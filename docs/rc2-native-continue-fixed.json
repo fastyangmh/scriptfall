@@ -1,0 +1,1437 @@
+{
+  "driver": "cocoa",
+  "attempted": "enemy = world.nearest_enemy()\n\nif enemy:\n    player.attack(enemy)",
+  "buffer": "enemy = world.nearest_enemy()\n\nif enemy:\n        player.attack(enemy)aA1 _=+*/%.,:;'\"()[]{}<>!#rom scriptfall import player, world\n\n\ndef update():\n    enemy = world.nearest_enemy()\n    if enemy:\n        player.attack(enemy)\n",
+  "events": [
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 1073741885
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 1073741885
+    },
+    {
+      "type": "WindowSizeChanged",
+      "text": null,
+      "key": null
+    },
+    {
+      "type": "VideoExpose",
+      "text": null,
+      "key": null
+    },
+    {
+      "type": "WindowExposed",
+      "text": null,
+      "key": null
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "e",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "n",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "e",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "m",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "y",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": " ",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "=",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": " ",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "w",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "o",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "r",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "l",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "d",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": ".",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "n",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "e",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "a",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "r",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "e",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "s",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "t",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "_",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "e",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "n",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "e",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "m",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "y",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "(",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": ")",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 13
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 13
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 13
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 13
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "i",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "f",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": " ",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "e",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "n",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "e",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "m",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "y",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": ":",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 13
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 13
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": " ",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": " ",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": " ",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": " ",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "p",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "l",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "a",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "y",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "e",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "r",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": ".",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "a",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "t",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "t",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "a",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "c",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "k",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "(",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "e",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "n",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "e",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "m",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "y",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": ")",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "a",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "A",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "1",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": " ",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "_",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "=",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "+",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "*",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "/",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "%",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": ".",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": ",",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": ":",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": ";",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "'",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "\"",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "(",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": ")",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "[",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "]",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "{",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "}",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "<",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": ">",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "!",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "#",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "TextInput",
+      "text": "\\",
+      "key": null
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 97
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 8
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 8
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 127
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 127
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 1073741904
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 1073741904
+    },
+    {
+      "type": "KeyDown",
+      "text": null,
+      "key": 1073741903
+    },
+    {
+      "type": "KeyUp",
+      "text": null,
+      "key": 1073741903
+    }
+  ]
+}

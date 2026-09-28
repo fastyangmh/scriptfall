@@ -12,3 +12,10 @@ assets from that project are included (see ARCHITECTURE.md).
 There is no application license in this repository. This milestone does not
 select one. Project ownership must resolve application licensing before public
 redistribution; the asset notice does not license the application source.
+
+RC typing/readability stabilization uses installed system fonts: Arial for the
+macOS UI and Menlo for Python/console/API/error text; Windows candidates are
+Arial and Consolas, with DejaVu/Liberation alternatives. These operating-system
+font files are not redistributed. The unused pygame FreeSansBold resource is
+excluded from the candidate bundle. Native library/runtime notices accompany
+`scriptfall/resources/licenses/`; see its README for provenance and review limits.

@@ -140,9 +140,12 @@ class ItemPanel:
 
     def draw(self, surface: pygame.Surface, state: Snapshot, font: pygame.font.Font) -> None:
         surface.fill((18, 18, 28))
+        from scriptfall.ui.fonts import ui_font
+        detail_font = ui_font(10)
 
         def text(message: str, x: int, y: int, color: tuple[int, int, int] = (210, 207, 194)) -> None:
-            surface.blit(font.render(message, False, color), (x, y))
+            selected_font = detail_font if y >= 179 else font
+            surface.blit(selected_font.render(message, False, color), (x, y))
 
         if self.stats_page:
             text('FINAL CHARACTER STATS / EQUIPPED POWERS', 12, 10)

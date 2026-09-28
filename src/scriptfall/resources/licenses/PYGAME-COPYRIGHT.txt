@@ -1,0 +1,13 @@
+pygame-ce 2.5.8 is derived from pygame; source __init__.py notice:
+
+Copyright (C) 2000-2001 Pete Shinners
+
+This library is free software; you can redistribute it and/or modify it under
+GNU Library General Public License version 2 or (at your option) any later
+version. It is distributed WITHOUT ANY WARRANTY, including MERCHANTABILITY
+or FITNESS FOR A PARTICULAR PURPOSE. See the accompanying PYGAME-LGPL.txt.
+
+See pygame-ce's exact source archive for per-file contributor notices:
+https://github.com/pygame-community/pygame-ce/archive/refs/tags/2.5.8.tar.gz
+Source references identify provenance; a link alone is not a claim that LGPL
+source-delivery/relinking obligations have been satisfied for public release.

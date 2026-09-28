@@ -25,6 +25,7 @@ class ProgrammingUI:
         self.editor_visible, self.console_visible = editor_visible, console_visible
         self.reference_visible = False
         self.focused = editor_visible
+        self._text_input_active = None
         self.category = self.reference_scroll = self.console_scroll = 0
         self.event_mode = False
         self.simulation_paused = self.step_requested = False
@@ -42,6 +43,13 @@ class ProgrammingUI:
     @property
     def size(self) -> tuple[int, int]:
         return (640, 400) if self.expanded else (480, 270)
+
+    def sync_text_input(self, *, suspended=False, reset=False):
+        """Own SDL text entry explicitly across title/game and focus transitions."""
+        active = self.editor_visible and self.focused and not suspended
+        if reset or active != self._text_input_active:
+            (pygame.key.start_text_input if active else pygame.key.stop_text_input)()
+            self._text_input_active = active
 
     def focus_pointer(self, x, y):
         self.focused = bool(y >= 270 and (self.editor_visible or self.reference_visible)
@@ -70,7 +78,7 @@ class ProgrammingUI:
             elif key == pygame.K_F5:
                 # Run reads disk. Unsaved buffers never override external files.
                 if self.editor.dirty:
-                    game.logs.append('[Editor] Unsaved buffer: Ctrl+S before F5. Running the saved file.')
+                    game.logs.append('[Editor] Unsaved buffer: Ctrl/Cmd+S before F5. Running the saved file.')
                 if runtime.run():
                     game.logs.append('[Python] Your script is running.')
             elif key == pygame.K_F6:
@@ -99,14 +107,14 @@ class ProgrammingUI:
                 name = tuple(TEMPLATES)[self.template_index]
                 self.template_index = (self.template_index + 1) % len(TEMPLATES)
                 self.editor.template(name)
-                game.logs.append(f'[Editor] {name} template in buffer; Ctrl+Z undo, Ctrl+S explicitly replaces saved code.')
+                game.logs.append(f'[Editor] {name} template in buffer; Ctrl+Z undo, Ctrl/Cmd+S explicitly replaces saved code.')
             elif key == pygame.K_F12:
                 self.event_mode = not self.event_mode
                 self.console_visible = True
                 self.console_scroll = 0
-            elif key == pygame.K_BACKQUOTE:
+            elif key == pygame.K_BACKQUOTE and not self.captures_keyboard:
                 self.console_visible = not self.console_visible
-            elif self.editor_visible and self.focused and key == pygame.K_s and event.mod & pygame.KMOD_CTRL:
+            elif self.editor_visible and self.focused and key == pygame.K_s and event.mod & (pygame.KMOD_CTRL | pygame.KMOD_GUI) and not event.mod & pygame.KMOD_ALT:
                 try:
                     self.editor.save(overwrite_external=bool(event.mod & pygame.KMOD_SHIFT))
                     game.logs.append('[Editor] Saved ' + str(self.editor.path))
@@ -147,6 +155,7 @@ class ProgrammingUI:
         return result
 
     def draw(self, surface, game, runtime: ScriptRuntime, font, hud_font=None, gameplay_hud=True) -> None:
+        line_height = max(12, font.get_linesize())
         def text(value, x, y, color=(200, 215, 235)):
             selected_font = hud_font if hud_font and 367 <= x < 480 and y < 270 else font
             surface.blit(selected_font.render(str(value), False, color), (x, y))
@@ -172,23 +181,23 @@ class ProgrammingUI:
             columns = max(12, (surface.get_width() - 492) // max(1, font.size('M')[0]))
             error_lines = textwrap.wrap(location, columns)[:2] + textwrap.wrap(exception, columns)[:5]
             for index, line in enumerate(error_lines):
-                text(line, 486, 184 + index * 11, (255, 160, 150))
+                text(line, 486, 184 + index * line_height, (255, 160, 150))
         left = pygame.Rect(0, 270, 420 if self.console_visible else 640, surface.get_height() - 270)
         if self.editor_visible:
             self.editor.draw(surface, left, font)
         elif self.reference_visible:
             pygame.draw.rect(surface, (20, 24, 35), left)
             lines = self._reference_lines()
-            rows = max(1, (left.height - 8) // 12)
+            rows = max(1, (left.height - 8) // line_height)
             self.reference_scroll = min(self.reference_scroll, max(0, len(lines) - rows))
             old_clip = surface.get_clip()
             surface.set_clip(left)
             for index, line in enumerate(lines[self.reference_scroll:self.reference_scroll + rows]):
-                text(line, 5, 274 + index * 12)
+                text(line, 5, 274 + index * line_height)
             surface.set_clip(old_clip)
         else:
             pygame.draw.rect(surface, (20, 24, 35), left)
-            for index, line in enumerate(('Observe -> write Python -> run -> observe', 'F4 editor | F10 API reference', 'Ctrl+S save script inside editor; F5 Run/Reload', 'F6 pause/resume automation; F9 stop', 'F7 pause/resume simulation; F8 one tick', 'F11 cycles templates in editor buffer', 'F12 logs/events; PgUp/PgDn scroll console', 'Tutorial: SCRIPTING.md | scripts/examples/', 'Player scripts are trusted local Python.')):
+            for index, line in enumerate(('Observe -> write Python -> run -> observe', 'F4 editor | F10 API reference', 'Ctrl/Cmd+S save script inside editor; F5 Run/Reload', 'F6 pause/resume automation; F9 stop', 'F7 pause/resume simulation; F8 one tick', 'F11 cycles templates in editor buffer', 'F12 logs/events; PgUp/PgDn scroll console', 'Tutorial: SCRIPTING.md | scripts/examples/', 'Player scripts are trusted local Python.')):
                 text(line, 8, 280 + index * 17)
         if self.console_visible:
             rect = pygame.Rect(420, 270, 220, surface.get_height() - 270)
@@ -200,12 +209,12 @@ class ProgrammingUI:
                 messages = [line for message in game.logs for line in message.splitlines()]
             columns = max(12, (rect.width - 10) // max(1, font.size('M')[0]))
             lines = [line for message in messages for line in (textwrap.wrap(message, columns, replace_whitespace=False) or [''])]
-            rows = max(1, (rect.height - 24) // 12)
+            rows = max(1, (rect.height - 24) // line_height)
             self.console_scroll = min(self.console_scroll, max(0, len(lines) - rows))
             end = len(lines) - self.console_scroll
             old_clip = surface.get_clip()
             surface.set_clip(rect)
             for index, line in enumerate(lines[max(0, end - rows):end]):
                 color = (250, 155, 150) if any(word in line for word in ('Error', 'Traceback', 'File ', 'exception')) else (150, 222, 169) if '[Python]' in line else (218, 184, 146) if '[Combat]' in line else (200, 215, 235)
-                text(line, 425, 291 + index * 12, color)
+                text(line, 425, 291 + index * line_height, color)
             surface.set_clip(old_clip)

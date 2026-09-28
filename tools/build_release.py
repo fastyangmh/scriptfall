@@ -38,6 +38,7 @@ def configuration(target):
         '--distpath', str(output), '--workpath', str(ROOT / 'build' / target),
         '--specpath', str(ROOT / 'build'), '--collect-all', 'scriptfall',
         '--collect-submodules', 'sqlalchemy.dialects.sqlite',
+        '--additional-hooks-dir', str(ROOT / 'tools' / 'hooks'),
         '--add-data', f'{ROOT / "scripts" / "examples"}:scriptfall/resources/examples',
         '--add-data', f'{ROOT / "scripts" / "build_strategy.py"}:scriptfall/resources',
         '--add-data', f'{ROOT / "scripts" / "loot_filter.py"}:scriptfall/resources']
@@ -52,11 +53,13 @@ def configuration(target):
 
 def collect_notices():
     target = ROOT / 'build' / 'licenses'
-    target.mkdir(parents=True, exist_ok=True)
+    if target.exists():
+        shutil.rmtree(target)
+    shutil.copytree(ROOT / 'src' / 'scriptfall' / 'resources' / 'licenses', target)
     inventory = []
     for distribution in distributions():
         name = distribution.metadata['Name']
-        if name.lower() in ('scriptfall', 'pytest', 'iniconfig', 'pluggy', 'pygments'):
+        if name.lower() not in ('pygame-ce', 'sqlalchemy', 'platformdirs', 'typing_extensions', 'pyinstaller'):
             continue
         files = []
         for relative in distribution.files or ():
@@ -72,8 +75,11 @@ def collect_notices():
     import pygame
     native = sorted(p.name for p in Path(pygame.__file__).parent.rglob('*') if p.suffix in ('.dll','.dylib'))
     (target / 'inventory.json').write_text(json.dumps(dict(distributions=inventory,native_libraries=native),indent=2)+'\n')
-    python_license = Path(sys.base_prefix) / 'LICENSE.txt'
-    if python_license.is_file(): shutil.copy2(python_license,target/'PYTHON-LICENSE.txt')
+    python_license = Path(sys.base_prefix) / 'lib' / f'python{sys.version_info.major}.{sys.version_info.minor}' / 'LICENSE.txt'
+    if python_license.is_file():
+        shutil.copy2(python_license, target / 'PYTHON-LICENSE.txt')
+    elif not (target / 'PYTHON-LICENSE.txt').is_file():
+        raise ValueError('Bundled runtime license text is required')
 
 
 def main():

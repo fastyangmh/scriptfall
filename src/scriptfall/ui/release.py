@@ -16,11 +16,11 @@ CONTROLS = (
     'F: interact / enter | I: inventory / equipment',
     'Enter: equip | U: unequip | D: drop',
     'Town: G Forge | Y dummy | [ ] tier | T theme | N Trials',
-    'PROGRAMMING', 'F4 editor | Ctrl+S save code | F5 run / reload',
+    'PROGRAMMING', 'F4 editor | Ctrl/Cmd+S save code | F5 run / reload',
     'F6 pause / resume script | F9 stop | F10 API reference',
     'F7 pause game | F8 one tick | ` console | F12 events',
     'UI', 'Esc: pause menu | F3 settings | Tab: loot labels',
-    'Ctrl+S outside editor: save character',
+    'Ctrl/Cmd+S outside editor: save character',
 )
 LEARN = (
     'Play manually, or control your character with Python.',
@@ -83,7 +83,8 @@ class Menu:
 def recovery(paths, message='Scriptfall could not load your save.', *, frames=None):
     pygame.display.init(); pygame.font.init()
     window = pygame.display.set_mode((960, 540))
-    canvas = pygame.Surface((480, 270)); font = pygame.font.Font(None, 16)
+    from scriptfall.ui.fonts import ui_font
+    canvas = pygame.Surface((480, 270)); font = ui_font(14)
     menu = Menu('Save recovery', ('Open Logs', 'Return to Title', 'Quit'),
                 (message, 'Your save has not been deleted.', 'Full details are in local logs.'))
     recovery_menu = menu
@@ -115,7 +116,8 @@ def title(paths, database_path, logger, *, frames=None):
     pygame.display.init(); pygame.font.init()
     window = pygame.display.set_mode((960, 540), pygame.RESIZABLE)
     pygame.display.set_caption(f'Scriptfall {__version__}')
-    canvas = pygame.Surface((480, 270)); font = pygame.font.Font(None, 16)
+    from scriptfall.ui.fonts import ui_font
+    canvas = pygame.Surface((480, 270)); font = ui_font(14)
     database = Database(database_path, logger.info)
     try:
         repository = SaveRepository(database)

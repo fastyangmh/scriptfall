@@ -1,0 +1,49 @@
+{
+  "validated_at_version": "0.1.0-rc1",
+  "internal_gate_satisfied": true,
+  "checks": {
+    "normal_editor_typing": true,
+    "packaged_editor_typing": true,
+    "python_punctuation": true,
+    "editor_focus_suppression": true,
+    "fonts_legible_native_audit": true,
+    "mapped_font_runtime_native_notice_texts": true,
+    "all_automated_tests_passed": true,
+    "native_macos_acceptance": true,
+    "clean_install": true,
+    "custom_scripts_preserved": true,
+    "no_new_known_blocker_high_runtime_regressions": true,
+    "project_license_status_explicitly_documented": true
+  },
+  "public_distribution_cleared": false,
+  "public_blockers": [
+    "Project application license unselected",
+    "LGPL corresponding-source/relinking delivery review"
+  ],
+  "api_version": "1.0",
+  "save_schema": 5,
+  "full_pytest": {
+    "passed": 626,
+    "failed": 0,
+    "skipped": 0,
+    "seconds": 936.4
+  },
+  "released_candidate_version": "0.1.0-rc2",
+  "final_artifact": "dist/Scriptfall-macOS-0.1.0-rc2/Scriptfall.app",
+  "final_artifact_checks": {
+    "native_typing": true,
+    "fullscreen": true,
+    "larger_window_os_clamped": true,
+    "clean_install": true,
+    "upgrade": true,
+    "three_character_plus_legacy_scripts_preserved": true,
+    "mapped_notices_and_signing": true
+  },
+  "post_version_pytest": {
+    "passed": 139,
+    "failed": 0,
+    "skipped": 0,
+    "seconds": 4.13
+  },
+  "new_regression_cases": 9
+}

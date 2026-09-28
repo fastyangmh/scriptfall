@@ -244,3 +244,89 @@ def test_editor_size_limit_allows_replacing_selected_large_source(tmp_path, disp
     editor.handle(pygame.event.Event(pygame.TEXTINPUT, text='def update():\n    pass\n'))
     editor.save()
     assert path.read_text() == 'def update():\n    pass\n'
+
+@pytest.mark.parametrize('value', [
+    'abcdefghijklmnopqrstuvwxyz', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', '0123456789',
+    "_ = + - * / % . , : ; ' \" ( ) [ ] { } < > ! # \\ `", '# 自動戰鬥',
+])
+def test_committed_text_and_keydown_do_not_duplicate(editor, display, value):
+    editor.handle(key(pygame.K_a, pygame.KMOD_SHIFT))
+    editor.anchor, editor.cursor = 0, len(editor.text)
+    editor.handle(pygame.event.Event(pygame.TEXTINPUT, text=value))
+    assert editor.text == value
+    editor.save()
+    assert editor.path.read_text(encoding='utf-8') == value
+
+
+@pytest.mark.parametrize('modifier', [pygame.KMOD_CTRL, pygame.KMOD_GUI])
+def test_os_shortcuts_selection_replace_and_undo(editor, display, modifier):
+    original = editor.text
+    editor.handle(key(pygame.K_a, modifier))
+    editor.handle(pygame.event.Event(pygame.TEXTINPUT, text='wasd'))
+    assert editor.text == 'wasd'
+    editor.handle(key(pygame.K_z, modifier))
+    assert editor.text == original
+
+
+def test_text_input_lifecycle_and_shortcut_routing(tmp_path, display, monkeypatch):
+    path = tmp_path / 'player.py'; path.write_text('')
+    game = Simulation(); runtime = ScriptRuntime(path, game.logs.append)
+    panel = ProgrammingUI(path)
+    calls = []
+    monkeypatch.setattr(pygame.key, 'start_text_input', lambda: calls.append('start'))
+    monkeypatch.setattr(pygame.key, 'stop_text_input', lambda: calls.append('stop'))
+    panel.sync_text_input()
+    panel.handle(key(pygame.K_F4), runtime, game)
+    panel.sync_text_input(); panel.sync_text_input()
+    assert calls == ['stop', 'start']
+    for letter in 'wasd`':
+        assert panel.handle(key(pygame.K_w), runtime, game)
+        assert panel.handle(pygame.event.Event(pygame.TEXTINPUT, text=letter), runtime, game)
+    assert panel.editor.text == 'wasd`'
+    assert panel.console_visible
+    assert not any(type(c).__name__ == 'Move' for c in game.commands.drain())
+    panel.handle(key(pygame.K_s, pygame.KMOD_GUI), runtime, game)
+    assert path.read_text() == 'wasd`'
+    panel.sync_text_input(suspended=True)
+    panel.sync_text_input()
+    panel.focus_pointer(10, 10); panel.sync_text_input()
+    assert calls[-3:] == ['stop', 'start', 'stop']
+    assert not panel.handle(key(pygame.K_w), runtime, game)
+    runtime.stop()
+
+    # The real host must suppress held WASD, then restore it on F4 release.
+    from scriptfall.ui import app
+    monkeypatch.setattr(app, 'Simulation', lambda *a, **k: game)
+    frames = iter([[key(pygame.K_F4)], [key(pygame.K_w)], [key(pygame.K_F4)]])
+    monkeypatch.setattr(pygame.event, 'get', lambda: next(frames, []))
+    class HeldKeys:
+        def __getitem__(self, value):
+            return value == pygame.K_w
+    monkeypatch.setattr(pygame.key, 'get_pressed', HeldKeys)
+    class Clock:
+        def tick(self, fps):
+            return 100
+    monkeypatch.setattr(pygame.time, 'Clock', Clock)
+    positions = []
+    initial = game.snapshot().player.position
+    monkeypatch.setattr(pygame.display, 'flip', lambda: positions.append(game.snapshot().player.position))
+    monkeypatch.setattr('sys.argv', ['scriptfall', '--training', '--script', str(path), '--frames', '3', '--no-audio'])
+    app.main()
+    assert positions[:2] == [initial, initial]
+    assert positions[2][1] < initial[1]
+
+
+def test_font_roles_monospace_glyphs_and_line_spacing(editor, display):
+    from scriptfall.ui.fonts import ui_font, programming_font
+    font = programming_font()
+    assert len({font.metrics(c)[0][4] for c in '0O1lI_[]{}()=;:'}) == 1
+    for left, right in [('0', 'O'), ('1', 'l'), ('l', 'I'), (':', ';'), (',', '.')]:
+        assert pygame.image.tobytes(font.render(left, False, 'white'), 'RGBA') != pygame.image.tobytes(font.render(right, False, 'white'), 'RGBA')
+    assert ui_font().render('Agyp_:0', False, 'white').get_bounding_rect().height <= 12
+    assert ui_font(10).render('Agyp_:0', False, 'white').get_bounding_rect().height <= 9
+    assert ui_font(14).render('Agyp_:0', False, 'white').get_bounding_rect().height <= 13
+    canvas = pygame.Surface((640,400))
+    editor.anchor, editor.cursor = 0, len(editor.text)
+    editor.insert('# 自動戰鬥')
+    editor.draw(canvas,pygame.Rect(0,270,420,130),font)
+    assert editor.visible_rows == (130-34)//max(12,font.get_linesize())

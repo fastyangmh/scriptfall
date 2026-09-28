@@ -175,3 +175,19 @@ minimap discovery remains authoritative and editor focus owns keyboard input.
 See ART_DIRECTION.md and MVP8_REPORT.md for reproduction commands and evidence.
 At that milestone, MVP-9 had not started. Commercial art/audio and sustained human
 ergonomics testing remain release follow-ups; current RC status is in MVP10_REPORT.md.
+
+## Post-v0.1 / v0.2 human playtest backlog
+
+Release stabilization fixes typing and readability only. The following requests
+are recorded without implementation:
+
+- New classes: potential Rogue and Martial Artist; additional class content.
+- Skill expansion: more active skills and a passive skill system.
+- Build breadth/depth: more class-specific item interactions, build-defining
+  powers and skill/passive synergies. Equipment, affixes, Legendary powers and
+  build-specific scripts already exist; this is demand for greater diversity.
+- Programming UX: detached/separate editor window. This affects pygame window
+  lifecycle, renderer ownership, keyboard focus, fullscreen, macOS window
+  management, Windows behavior, packaging and editor/game coordination. It is
+  deferred beyond the release-candidate bug-fix cycle; the current editor remains
+  single-window, toggleable and focus-safe.

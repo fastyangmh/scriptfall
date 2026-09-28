@@ -41,7 +41,7 @@ class CodeEditor:
     def save(self, *, overwrite_external: bool = False) -> None:
         disk = self.path.read_text(encoding='utf-8', errors='replace') if self.path.exists() else None
         if disk != self._disk and not overwrite_external:
-            raise EditorConflict('File changed externally. Ctrl+Shift+S explicitly overwrites it; close/reopen a clean editor to refresh.')
+            raise EditorConflict('File changed externally. Ctrl/Cmd+Shift+S explicitly overwrites it; close/reopen a clean editor to refresh.')
         # A temporary sibling plus replace prevents a reload seeing half a write.
         descriptor, name = tempfile.mkstemp(prefix='.scriptfall-', suffix='.py', dir=self.path.parent)
         try:
@@ -90,7 +90,8 @@ class CodeEditor:
 
     def handle(self, event: pygame.event.Event) -> None:
         if event.type == pygame.TEXTINPUT:
-            if not pygame.key.get_mods() & pygame.KMOD_CTRL:
+            mods = pygame.key.get_mods()
+            if not (mods & pygame.KMOD_GUI or (mods & pygame.KMOD_CTRL and not mods & pygame.KMOD_ALT)):
                 self.insert(event.text)
             return
         if event.type == pygame.MOUSEWHEEL:
@@ -98,8 +99,8 @@ class CodeEditor:
             return
         if event.type != pygame.KEYDOWN:
             return
-        control, shift = bool(event.mod & pygame.KMOD_CTRL), bool(event.mod & pygame.KMOD_SHIFT)
-        if control:
+        control, shift = bool(event.mod & (pygame.KMOD_CTRL | pygame.KMOD_GUI)), bool(event.mod & pygame.KMOD_SHIFT)
+        if control and not event.mod & pygame.KMOD_ALT:
             if event.key == pygame.K_a:
                 self.anchor, self.cursor = 0, len(self.text)
             elif event.key in (pygame.K_c, pygame.K_x):
@@ -138,19 +139,21 @@ class CodeEditor:
 
     def click(self, x: float, y: float, rect: pygame.Rect, font: pygame.font.Font, select: bool = False) -> None:
         lines = self.text.split('\n')
-        row = max(0, min(len(lines) - 1, self.scroll + int((y - rect.y - 32) // 12)))
+        line_height = max(12, font.get_linesize())
+        row = max(0, min(len(lines) - 1, self.scroll + int((y - rect.y - 32) // line_height)))
         column = self.column_scroll + max(0, int((x - rect.x - 30) // font.size('M')[0]))
         self.move_cursor(sum(len(line) + 1 for line in lines[:row]) + min(column, len(lines[row])), select)
 
     def draw(self, surface: pygame.Surface, rect: pygame.Rect, font: pygame.font.Font) -> None:
+        line_height = max(12, font.get_linesize())
         old_clip = surface.get_clip()
         surface.set_clip(rect)
         pygame.draw.rect(surface, (20, 24, 35), rect)
         def text(value, x, y, color=(215, 225, 238)):
             surface.blit(font.render(value, False, color), (x, y))
-        text(f'{self.path.name}{" *" if self.dirty else ""} | Ctrl+S Save | F5 Run', rect.x + 5, rect.y + 3)
-        text('F11 template | Ctrl+A/C/X/V/Z | wheel scroll', rect.x + 5, rect.y + 17, (145, 165, 185))
-        rows = max(1, (rect.height - 34) // 12)
+        text(f'{self.path.name}{" *" if self.dirty else ""} | Ctrl/Cmd+S Save | F5 Run', rect.x + 5, rect.y + 3)
+        text('F11 template | Ctrl/Cmd+A/C/X/V/Z | wheel scroll', rect.x + 5, rect.y + 17, (145, 165, 185))
+        rows = max(1, (rect.height - 34) // line_height)
         if rows != self.visible_rows:
             self.visible_rows = rows
             self.ensure_visible()
@@ -159,15 +162,15 @@ class CodeEditor:
         start, end = self.selection
         offset = sum(len(line) + 1 for line in lines[:self.scroll])
         for index, line in enumerate(lines[self.scroll:self.scroll + self.visible_rows]):
-            y = rect.y + 32 + index * 12
+            y = rect.y + 32 + index * line_height
             left, right = max(0, start - offset), min(len(line), end - offset)
             if right > left:
-                pygame.draw.rect(surface, (48, 74, 115), (rect.x + 30 + (left - self.column_scroll) * char_width, y, (right - left) * char_width, 12))
+                pygame.draw.rect(surface, (48, 74, 115), (rect.x + 30 + (left - self.column_scroll) * char_width, y, (right - left) * char_width, line_height))
             text(str(self.scroll + index + 1), rect.x + 3, y, (115, 130, 150))
             text(line[self.column_scroll:], rect.x + 30, y)
             offset += len(line) + 1
         row, column = self.row_column()
         if self.scroll <= row < self.scroll + self.visible_rows:
-            x, y = rect.x + 30 + (column - self.column_scroll) * char_width, rect.y + 32 + (row - self.scroll) * 12
-            pygame.draw.line(surface, (245, 210, 100), (x, y), (x, y + 11))
+            x, y = rect.x + 30 + (column - self.column_scroll) * char_width, rect.y + 32 + (row - self.scroll) * line_height
+            pygame.draw.line(surface, (245, 210, 100), (x, y), (x, y + line_height - 1))
         surface.set_clip(old_clip)

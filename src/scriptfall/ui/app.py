@@ -190,7 +190,8 @@ def _launch(paths, logger, force_title=False) -> bool:
         window = pygame.display.set_mode(initial_size, flags)
         pygame.display.set_caption(f'Scriptfall {scriptfall.__version__}: Code Your Destiny')
         surface = pygame.Surface((480, 270))
-        font = pygame.font.Font(None, 14)
+        from scriptfall.ui.fonts import ui_font, programming_font
+        font = ui_font(12)
         clock = pygame.time.Clock()
         scriptfall.bind(simulation)
         runtime = ScriptRuntime(args.script, simulation.logs.append, auto_start=automation)
@@ -201,7 +202,7 @@ def _launch(paths, logger, force_title=False) -> bool:
                             or programming.console_visible != application.preferences.console_visible):
             application.set_preferences(editor_visible=programming.editor_visible,
                                         console_visible=programming.console_visible)
-        code_font = pygame.font.SysFont('monospace', 11)
+        code_font = programming_font(12)
         presentation = Presentation(preferences, audio=not args.no_audio)
         settings = SettingsPanel()
         pygame.key.set_repeat(400, 35)
@@ -225,6 +226,7 @@ def _launch(paths, logger, force_title=False) -> bool:
                 preferences = application.preferences
                 presentation.configure(preferences)
             transform = DisplayTransform(surface.get_size(), window.get_size())
+            programming.sync_text_input(suspended=pause is not None or settings.open or forge.open)
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
                     running = False
@@ -438,6 +440,7 @@ def _launch(paths, logger, force_title=False) -> bool:
                 if not args.fullscreen:
                     size = tuple(v * preferences.ui_scale for v in programming.size)
                     window = pygame.display.set_mode(size, flags)
+                    programming.sync_text_input(suspended=pause is not None or settings.open or forge.open, reset=True)
             automation = runtime.state.value == 'Running'
             presentation.update(simulation.snapshot(), programming.simulation_paused)
             draw(surface, simulation, font, automation, show_log, panel, selected_tier, selected_theme, presentation, selected_challenge)

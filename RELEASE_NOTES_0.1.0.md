@@ -25,3 +25,16 @@ Windows packaging configuration exists, but native Windows execution remains
 unverified. That is a platform acceptance follow-up; a Windows release needs its
 own native validation. Project license decision remains required before public
 distribution, together with completion of bundled third-party notice review.
+
+## Release stabilization candidate
+
+- Fixed normal editor typing after leaving the title screen by restoring SDL
+  text input when the editor owns focus.
+- Added macOS Command editor shortcuts and preserved Python punctuation/input
+  ownership; gameplay controls remain suppressed while editing.
+- Improved UI and programming font roles and code/console line spacing using
+  installed system fonts. No system font files are bundled.
+- Added runtime and native component notice texts; public distribution still
+  requires project licensing and LGPL source/relinking review.
+- Recorded additional classes, skills, build diversity and a separate editor
+  window as v0.2 proposals without implementing them.

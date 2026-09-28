@@ -27,4 +27,4 @@ testpaths = ["tests"]
 pythonpath = ["src"]
 
 [tool.setuptools.package-data]
-scriptfall = ["assets/manifest.json", "assets/*/*.png", "assets/audio/*.wav", "assets/LICENSE.md", "resources/*.md", "resources/examples/*.py", "resources/*.py"]
+scriptfall = ["assets/manifest.json", "assets/*/*.png", "assets/audio/*.wav", "assets/LICENSE.md", "resources/*.md", "resources/examples/*.py", "resources/*.py", "resources/licenses/*.txt", "resources/licenses/*.md", "resources/licenses/native/*.txt", "resources/licenses/python-native/*.txt", "resources/licenses/python-native/*.json"]
