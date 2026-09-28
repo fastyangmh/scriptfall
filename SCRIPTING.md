@@ -555,3 +555,14 @@ DPS is measured damage per simulation second for this window, never a build grad
 Example `18_training.py` starts and reports one test. The offline balance command
 in README uses explicit equipment fixtures and measures six build policies;
 single-target measurements do not establish AoE effectiveness or survivability.
+
+## Rogue and Martial Artist facts
+
+`player.combo_points` / `max_combo_points` and `player.flow` / `max_flow`
+expose current mechanic values; they are zero for other class mechanics.
+`player.flow_remaining` gives expiry time. `player.traps()` returns immutable
+own-trap position/radius/lifetime/arming views; `player.effects()` exposes active
+status views including Counter's reaction window. No direct mutations are allowed.
+`skill_ready()` includes Combo Point/Flow requirements. Existing cast/build commands
+remain shared with manual controls. See [Phase 2](docs/phase2-classes.md) for the
+six standalone public strategies, timing rules and stacking policies.

@@ -13,6 +13,15 @@ class ClassDefinition:
     primary_stat: PrimaryStat
     base_stats: Stats
     skills: tuple[str, ...]
+    mechanic: str = ''
+    mechanic_cap: int = 0
+    description: str = ''
+    growth: tuple[tuple[str, float], ...] = ()
+
+    @property
+    def passives(self):
+        from scriptfall.game.skills import CLASS_PASSIVES
+        return CLASS_PASSIVES[self.id]
 
 
 CLASSES = MappingProxyType({
@@ -27,4 +36,19 @@ CLASSES = MappingProxyType({
                           Stats(max_health=70, max_resource=100, intelligence=14,
                                 attack_power=8, movement_speed=85, critical_chance=0.05, resource_regeneration=10),
                           ('fireball', 'frost_nova', 'teleport', 'chain_lightning')),
+    'rogue': ClassDefinition('rogue', 'Rogue', 'Energy', 9, 'dexterity',
+        Stats(max_health=88, max_resource=70, dexterity=13, armor=5,
+              attack_power=10, movement_speed=108, critical_chance=.18,
+              resource_regeneration=9),
+        ('quick_strike', 'fan_of_knives', 'shadowstep', 'finisher', 'poison_blade', 'poison_trap'),
+        'combo_points', 3,
+        'Fast melee specialist using Energy, poison and Combo Point finishers.',
+        (('max_health', 9), ('dexterity', 3), ('attack_power', 1))),
+    'martial_artist': ClassDefinition('martial_artist', 'Martial Artist', 'Spirit', 0, 'dexterity',
+        Stats(max_health=105, max_resource=60, dexterity=12, armor=9,
+              attack_power=11, movement_speed=103, critical_chance=.1),
+        ('jab', 'roundhouse', 'dash_strike', 'counter', 'flurry', 'spirit_burst'),
+        'flow', 3,
+        'Rapid melee fighter using Spirit and Flow to chain attacks and defensive techniques.',
+        (('max_health', 10), ('dexterity', 3), ('armor', .5), ('max_resource', 1))),
 })

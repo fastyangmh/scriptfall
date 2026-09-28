@@ -25,10 +25,10 @@ BUILDS = {
 
 def benchmark_state(class_id, power=None):
     """Declared generated level-37 equipment fixture; no live combat mutation."""
-    power = power or {'warrior': 'whirlwind_echo', 'ranger': 'splitting_arrows', 'mage': 'twin_flame'}[class_id]
+    power = power or {'warrior': 'whirlwind_echo', 'ranger': 'splitting_arrows', 'mage': 'twin_flame', 'rogue': 'assassins_edge', 'martial_artist': 'flowing_fists'}[class_id]
     bases = {'helmet':'iron_helmet', 'chest':'plate_chest', 'gloves':'leather_gloves',
              'boots':'travel_boots', 'amulet':'silver_amulet', 'ring_1':'copper_ring', 'ring_2':'copper_ring',
-             'weapon':{'warrior':'iron_sword','ranger':'short_bow','mage':'oak_staff'}[class_id],
+             'weapon':{'warrior':'iron_sword','ranger':'short_bow','mage':'oak_staff','rogue':'iron_sword','martial_artist':'iron_sword'}[class_id],
              'offhand':'wooden_shield' if class_id != 'mage' else 'arcane_focus'}
     from scriptfall.game.items.definitions import BASE_ITEMS
     # Resolve documented base names against current catalog.

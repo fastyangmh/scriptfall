@@ -212,3 +212,12 @@ minimap discovery remains authoritative and editor focus owns keyboard input.
 See ART_DIRECTION.md and MVP8_REPORT.md for reproduction commands and evidence.
 At that milestone, MVP-9 had not started. Commercial art/audio and sustained human
 ergonomics testing remain release follow-ups; current RC status is in MVP10_REPORT.md.
+
+## v0.2 Phase 2 — Rogue and Martial Artist
+
+The source now extends the Phase 1 framework with Rogue (Energy/Combo Points/
+poison/traps) and Martial Artist (hit-generated Spirit/Flow/multihit/Counter).
+Each has six ranked actives, seven class passives, three four-slot examples and
+three Legendary powers. Existing caps, schema 6, loot/affixes and shared command
+paths remain in place. See [Phase 2 report](V020_PHASE2_REPORT.md) for validation
+and balance facts. Phase 3 and all economy/detached-editor work remain deferred.

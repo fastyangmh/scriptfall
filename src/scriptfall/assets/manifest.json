@@ -3,6 +3,8 @@
     "warrior": "characters/warrior.png",
     "ranger": "characters/ranger.png",
     "mage": "characters/mage.png",
+    "rogue": "characters/rogue.png",
+    "martial_artist": "characters/martial_artist.png",
     "skeleton": "monsters/skeleton.png",
     "fallen": "monsters/fallen.png",
     "zombie": "monsters/zombie.png",
@@ -52,6 +54,18 @@
     "icon_frost_nova": "ui/icon_frost_nova.png",
     "icon_teleport": "ui/icon_teleport.png",
     "icon_chain_lightning": "ui/icon_chain_lightning.png",
+    "icon_quick_strike": "ui/icon_quick_strike.png",
+    "icon_fan_of_knives": "ui/icon_fan_of_knives.png",
+    "icon_shadowstep": "ui/icon_shadowstep.png",
+    "icon_finisher": "ui/icon_finisher.png",
+    "icon_poison_blade": "ui/icon_poison_blade.png",
+    "icon_poison_trap": "ui/icon_poison_trap.png",
+    "icon_jab": "ui/icon_jab.png",
+    "icon_roundhouse": "ui/icon_roundhouse.png",
+    "icon_dash_strike": "ui/icon_dash_strike.png",
+    "icon_counter": "ui/icon_counter.png",
+    "icon_flurry": "ui/icon_flurry.png",
+    "icon_spirit_burst": "ui/icon_spirit_burst.png",
     "arrow": "effects/arrow.png",
     "fireball": "effects/fireball.png",
     "cold": "effects/cold.png",
@@ -116,6 +130,50 @@
       ]
     },
     "mage": {
+      "size": [
+        16,
+        24
+      ],
+      "states": [
+        "idle",
+        "walk",
+        "attack",
+        "cast",
+        "hit",
+        "death",
+        "dash",
+        "charge"
+      ],
+      "directions": [
+        "down",
+        "up",
+        "left",
+        "right"
+      ]
+    },
+    "rogue": {
+      "size": [
+        16,
+        24
+      ],
+      "states": [
+        "idle",
+        "walk",
+        "attack",
+        "cast",
+        "hit",
+        "death",
+        "dash",
+        "charge"
+      ],
+      "directions": [
+        "down",
+        "up",
+        "left",
+        "right"
+      ]
+    },
+    "martial_artist": {
       "size": [
         16,
         24

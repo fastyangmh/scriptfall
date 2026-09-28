@@ -107,3 +107,11 @@ Legendary power and a public Python strategy. Results and exact deterministic
 replays are written to `docs/v020-build-measurements.json`. The single stationary
 zero-armor dummy cannot measure mobility, multiple-target AoE, incoming damage,
 or status efficacy against moving monsters.
+
+## Phase 2 rosters
+
+Rogue and Martial Artist extend this framework with six free rank-1 actives each
+(first four equipped), seven learnable class passives plus Endurance, and ranks
+1–5 throughout. Their mechanic state, conditional hooks, four-slot examples and
+Legendary interactions are documented in [Phase 2 classes](phase2-classes.md).
+The F6 catalog now scrolls; slot count and point economy are unchanged.

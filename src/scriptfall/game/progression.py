@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 from types import MappingProxyType
 from scriptfall.game.stats import StatModifier
+from scriptfall.game.classes import CLASSES
 
 LEVEL_CAP = 20
 SKILL_POINTS_PER_LEVEL = 2
@@ -9,6 +10,7 @@ XP_TABLE = tuple(100 + 40 * (level - 1) for level in range(1, LEVEL_CAP))
 CLASS_GROWTH = MappingProxyType({
     'warrior': (('max_health', 12), ('strength', 3), ('armor', 1)),
     'ranger': (('max_health', 8), ('dexterity', 3), ('attack_power', 1)),
+    **{id: c.growth for id, c in CLASSES.items() if c.growth},
     'mage': (('max_health', 7), ('intelligence', 3), ('max_resource', 4), ('attack_power', 1)),
 })
 

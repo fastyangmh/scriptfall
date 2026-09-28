@@ -74,7 +74,7 @@ class Entity:
         return self.stats.derived.movement_speed
 
     def view(self) -> EntityView:
-        effects = tuple(StatusView(e.id, e.duration, e.source, e.remaining, e.movement_multiplier, e.stat_modifiers)
+        effects = tuple(StatusView(e.id, e.duration, e.source, e.remaining, e.movement_multiplier, e.stat_modifiers, e.tick_interval, e.tick_remaining, e.tick_damage)
                         for e in self.effects)
         return EntityView(self.id, self.name, (self.x, self.y), self.hp, self.max_hp, effects, self.monster_id, self.elite, self.is_boss, self.level, self.elite_modifiers)
 
@@ -137,3 +137,9 @@ class Snapshot:
     skill_points: int = 0
     skill_catalog: tuple[SkillView, ...] = ()
     skill_slots: tuple[str | None, ...] = (None, None, None, None)
+    combo_points: int = 0
+    max_combo_points: int = 0
+    flow: int = 0
+    max_flow: int = 0
+    flow_remaining: float = 0
+    traps: tuple = ()

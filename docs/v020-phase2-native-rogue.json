@@ -1,0 +1,25 @@
+{
+  "class_id": "rogue",
+  "title_creation": true,
+  "manual_build": true,
+  "manual_learning": true,
+  "manual_equipping": true,
+  "manual_combat": true,
+  "mechanic_hud": true,
+  "python_upgrade": true,
+  "dungeon": true,
+  "python_combat": true,
+  "editor_script": "scripts/0a7ca281-780f-4971-807d-86068d9c331e/player.py",
+  "editor": true,
+  "python_automation": true,
+  "python_updates": 3,
+  "driver": "cocoa",
+  "frames": 91,
+  "persistence": true,
+  "slots": [
+    "quick_strike",
+    "fan_of_knives",
+    "shadowstep",
+    "deadly_precision"
+  ]
+}

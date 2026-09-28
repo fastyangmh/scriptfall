@@ -1,4 +1,4 @@
-"""The six MVP-1 actions and the targeting shapes they require."""
+"""Immutable ranked active/passive content and factual targeting metadata."""
 from dataclasses import dataclass, replace
 from enum import StrEnum
 from types import MappingProxyType
@@ -23,6 +23,7 @@ class DamageType(StrEnum):
     FIRE = 'fire'
     COLD = 'cold'
     LIGHTNING = 'lightning'
+    POISON = 'poison'
 
 
 @dataclass(frozen=True)
@@ -50,6 +51,18 @@ class SkillDefinition:
     category: SkillCategory = SkillCategory.ACTIVE
     passive_modifiers: tuple[StatModifier, ...] = ()
     factual_tags: tuple[str, ...] = ()
+    combo_gain: int = 0
+    combo_spender: bool = False
+    flow_spender: bool = False
+    resource_gain: float = 0
+    hits: int = 1
+    poison_duration: float = 0
+    poison_multiplier: float = 0
+    trap_lifetime: float = 0
+    counter_window: float = 0
+    passive_hook: str = ''
+    passive_value: float = 0
+    description: str = ''
     rank_damage: tuple[float, ...] = (1, 1.1, 1.2, 1.35, 1.5)
     rank_duration: tuple[float, ...] = (1, 1.1, 1.2, 1.3, 1.5)
     rank_cost: tuple[float, ...] = (1, 1, .95, .9, .85)
@@ -67,6 +80,12 @@ class SkillDefinition:
             damage_multiplier=self.damage_multiplier * self.rank_damage[i],
             buff_duration=self.buff_duration * self.rank_duration[i],
             slow_duration=self.slow_duration * self.rank_duration[i],
+            poison_duration=self.poison_duration * self.rank_duration[i],
+            trap_lifetime=self.trap_lifetime * self.rank_duration[i],
+            counter_window=self.counter_window * self.rank_duration[i],
+            resource_gain=self.resource_gain * (1 + .05 * i),
+            poison_multiplier=self.poison_multiplier * self.rank_damage[i],
+            passive_value=self.passive_value * rank,
             resource_cost=self.resource_cost * self.rank_cost[i],
             cooldown=self.cooldown * self.rank_cooldown[i],
             passive_modifiers=tuple(StatModifier(m.stat, m.flat * rank, m.percent * rank)
@@ -76,7 +95,7 @@ class SkillDefinition:
     def tags(self) -> tuple[str, ...]:
         tags = [str(self.damage_type)] if self.category == SkillCategory.ACTIVE else []
         if self.damage or self.damage_multiplier:
-            tags.append('melee' if self.id in ('slash', 'whirlwind', 'charge') else 'ranged')
+            tags.append('melee' if self.id in ('slash', 'whirlwind', 'charge') or 'melee' in self.factual_tags else 'ranged')
         if self.area_of_effect or self.targeting == Targeting.DIRECTION:
             tags.append('aoe')
         if self.movement_distance:
@@ -118,20 +137,63 @@ _ACTIVE_SKILLS = {
     'chain_lightning': SkillDefinition('chain_lightning', 'Chain Lightning', 5, 20, 0, 1.5, 160, 0,
                                        Targeting.SINGLE, DamageType.LIGHTNING, unlock_level=10,
                                        chain_jumps=3, chain_range=50),
+    'quick_strike': SkillDefinition('quick_strike', 'Quick Strike', .5, 4, 0, .85, 20, 0, Targeting.SINGLE,
+        combo_gain=1, factual_tags=('melee', 'combo_generator'), description='Successful hit generates one Combo Point (cap 3).'),
+    'fan_of_knives': SkillDefinition('fan_of_knives', 'Fan of Knives', 3, 20, 0, 1.1, 0, 42, Targeting.AROUND_PLAYER,
+        factual_tags=('melee', 'area'), description='Physical damage around the player.'),
+    'shadowstep': SkillDefinition('shadowstep', 'Shadowstep', 5, 10, 0, 0, 70, 0, Targeting.SINGLE,
+        movement_distance=70, unlock_level=6, factual_tags=('mobility',), description='Approach a visible target along clear discovered geometry.'),
+    'finisher': SkillDefinition('finisher', 'Finisher', 1.8, 18, 0, .8, 22, 0, Targeting.SINGLE,
+        combo_spender=True, factual_tags=('melee', 'combo_finisher'), description='Requires and spends all Combo Points; +75% damage per point.'),
+    'poison_blade': SkillDefinition('poison_blade', 'Poison Blade', 2, 14, 0, .65, 22, 0, Targeting.SINGLE,
+        DamageType.POISON, combo_gain=1, poison_duration=4, poison_multiplier=.3,
+        factual_tags=('melee', 'combo_generator'), description='Single poison effect; ticks each second, refreshes duration without stacking.'),
+    'poison_trap': SkillDefinition('poison_trap', 'Poison Trap', 5, 24, 0, .9, 65, 36, Targeting.POSITION,
+        DamageType.POISON, unlock_level=6, poison_duration=3, poison_multiplier=.2, trap_lifetime=6,
+        factual_tags=('trap', 'area'), description='Place on visible discovered floor; arms in 0.5s; finite ranked lifetime; maximum two traps.'),
+    'jab': SkillDefinition('jab', 'Jab', .45, 0, 0, .7, 20, 0, Targeting.SINGLE,
+        resource_gain=7, factual_tags=('melee', 'flow', 'spirit'), description='Successful hit generates Spirit; alternate techniques to gain Flow.'),
+    'roundhouse': SkillDefinition('roundhouse', 'Roundhouse Kick', 1.5, 10, 0, 1.15, 0, 32, Targeting.AROUND_PLAYER,
+        factual_tags=('melee', 'flow', 'area'), description='Nearby enemies take physical damage; alternating hits build Flow.'),
+    'dash_strike': SkillDefinition('dash_strike', 'Dash Strike', 4, 10, 0, .85, 65, 0, Targeting.SINGLE,
+        movement_distance=65, unlock_level=6, factual_tags=('melee', 'flow', 'mobility'), description='Validated approach followed by a strike.'),
+    'counter': SkillDefinition('counter', 'Counter', 5, 8, 0, 0, 0, 0, Targeting.SELF,
+        counter_window=1, factual_tags=('counter', 'defensive'), description='Next incoming hit within the window deals 35% damage; retaliate against a visible attacker.'),
+    'flurry': SkillDefinition('flurry', 'Flurry', 2, 18, 0, .45, 22, 0, Targeting.SINGLE,
+        hits=3, factual_tags=('melee', 'flow', 'multihit'), description='Three resolved hits; Flow adds 8% damage per point.'),
+    'spirit_burst': SkillDefinition('spirit_burst', 'Spirit Burst', 4, 30, 0, 1.4, 0, 44, Targeting.AROUND_PLAYER,
+        flow_spender=True, factual_tags=('melee', 'flow', 'spirit', 'area'), description='Requires Flow; consumes all Flow for +35% damage per point.'),
 }
 
 
-def _passive(id, name, modifiers, tags=()):
+def _passive(id, name, modifiers=(), tags=(), *, hook="", value=0, description=""):
     return SkillDefinition(id, name, 0, 0, 0, 0, 0, 0, Targeting.SELF,
-        category=SkillCategory.PASSIVE, passive_modifiers=modifiers, factual_tags=tags)
+        category=SkillCategory.PASSIVE, passive_modifiers=modifiers, factual_tags=tags,
+        passive_hook=hook, passive_value=value, description=description)
 
 
 CLASS_PASSIVES = MappingProxyType({
     'warrior': ('battle_training', 'iron_skin', 'rage_flow', 'endurance'),
     'ranger': ('keen_eye', 'volley_training', 'fleet_foot', 'endurance'),
     'mage': ('burning_soul', 'frozen_heart', 'arcane_flow', 'endurance'),
+    'rogue': ('deadly_precision', 'venom_mastery', 'toxic_momentum', 'energy_discipline', 'opportunist', 'prepared_traps', 'elusive_steps', 'endurance'),
+    'martial_artist': ('swift_hands', 'flowing_form', 'spirit_discipline', 'measured_sequence', 'iron_counter', 'thousand_hands', 'fleet_stance', 'endurance'),
 })
 SKILLS = MappingProxyType({**_ACTIVE_SKILLS,
+    'deadly_precision': _passive('deadly_precision', 'Deadly Precision', (StatModifier('critical_chance', flat=.025), StatModifier('critical_damage', flat=.04)), ('crit',)),
+    'venom_mastery': _passive('venom_mastery', 'Venom Mastery', tags=('poison',), hook='poison_mastery', value=.08, description='Per rank: +8% poison tick damage and +0.4s duration.'),
+    'toxic_momentum': _passive('toxic_momentum', 'Toxic Momentum', tags=('poison',), hook='poison_refund', value=1, description='Refund 1 Energy per rank when hitting poison; capped at half the paid cost.'),
+    'energy_discipline': _passive('energy_discipline', 'Energy Discipline', (StatModifier('resource_regeneration', flat=.8),)),
+    'opportunist': _passive('opportunist', 'Opportunist', tags=('melee',), hook='isolated', value=.06, description='Per rank: +6% direct damage against a target with no other visible enemy within 45 units.'),
+    'prepared_traps': _passive('prepared_traps', 'Prepared Traps', tags=('trap',), hook='trap_mastery', value=.1, description='Per rank: +10% trap damage, +3 radius and +0.5s lifetime.'),
+    'elusive_steps': _passive('elusive_steps', 'Elusive Steps', tags=('mobility', 'defensive'), hook='mobility_armor', value=4, description='Mobility grants 4 armor per rank for 2 seconds.'),
+    'swift_hands': _passive('swift_hands', 'Swift Hands', (StatModifier('attack_speed', percent=.035),), ('multihit',)),
+    'flowing_form': _passive('flowing_form', 'Flowing Form', tags=('flow',), hook='flow_retention', value=.3, description='Per rank: Flow lasts 0.3s longer.'),
+    'spirit_discipline': _passive('spirit_discipline', 'Spirit Discipline', tags=('spirit',), hook='spirit_efficiency', value=1, description='Per rank: Jab generates +1 Spirit; Spirit Burst costs 1 less.'),
+    'measured_sequence': _passive('measured_sequence', 'Measured Sequence', tags=('flow',), hook='flow_damage', value=.02, description='Per rank: direct techniques deal +2% damage per current Flow.'),
+    'iron_counter': _passive('iron_counter', 'Iron Counter', tags=('counter',), hook='counter_mastery', value=.08, description='Per rank: Counter lasts +0.1s and retaliates for +8% damage.'),
+    'thousand_hands': _passive('thousand_hands', 'Thousand Hands', tags=('multihit',), hook='multihit_refund', value=.5, description='Multihit techniques refund 0.5 Spirit per rank per resolved hit.'),
+    'fleet_stance': _passive('fleet_stance', 'Fleet Stance', tags=('mobility',), hook='mobility_speed', value=.04, description='Mobility grants +4% speed per rank for 2 seconds.'),
     'endurance': _passive('endurance', 'Endurance', (StatModifier('max_health', flat=5),), ('defensive',)),
     'battle_training': _passive('battle_training', 'Battle Training', (StatModifier('physical_damage', flat=.05),), ('physical', 'melee')),
     'iron_skin': _passive('iron_skin', 'Iron Skin', (StatModifier('armor', flat=3),), ('defensive',)),

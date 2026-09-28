@@ -1,0 +1,25 @@
+{
+  "class_id": "martial_artist",
+  "title_creation": true,
+  "manual_build": true,
+  "manual_learning": true,
+  "manual_equipping": true,
+  "manual_combat": true,
+  "mechanic_hud": true,
+  "python_upgrade": true,
+  "dungeon": true,
+  "python_combat": true,
+  "editor_script": "scripts/ef50d622-546b-4fdf-b983-8c5c37b79fdc/player.py",
+  "editor": true,
+  "python_automation": true,
+  "python_updates": 3,
+  "driver": "cocoa",
+  "frames": 91,
+  "persistence": true,
+  "slots": [
+    "jab",
+    "roundhouse",
+    "dash_strike",
+    "swift_hands"
+  ]
+}

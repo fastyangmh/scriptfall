@@ -1,0 +1,74 @@
+[
+  {
+    "class_id": "rogue",
+    "skill": "quick_strike",
+    "command_equal": true,
+    "snapshot_equal": true
+  },
+  {
+    "class_id": "rogue",
+    "skill": "fan_of_knives",
+    "command_equal": true,
+    "snapshot_equal": true
+  },
+  {
+    "class_id": "rogue",
+    "skill": "shadowstep",
+    "command_equal": true,
+    "snapshot_equal": true
+  },
+  {
+    "class_id": "rogue",
+    "skill": "finisher",
+    "command_equal": true,
+    "snapshot_equal": true
+  },
+  {
+    "class_id": "rogue",
+    "skill": "poison_blade",
+    "command_equal": true,
+    "snapshot_equal": true
+  },
+  {
+    "class_id": "rogue",
+    "skill": "poison_trap",
+    "command_equal": true,
+    "snapshot_equal": true
+  },
+  {
+    "class_id": "martial_artist",
+    "skill": "jab",
+    "command_equal": true,
+    "snapshot_equal": true
+  },
+  {
+    "class_id": "martial_artist",
+    "skill": "roundhouse",
+    "command_equal": true,
+    "snapshot_equal": true
+  },
+  {
+    "class_id": "martial_artist",
+    "skill": "dash_strike",
+    "command_equal": true,
+    "snapshot_equal": true
+  },
+  {
+    "class_id": "martial_artist",
+    "skill": "counter",
+    "command_equal": true,
+    "snapshot_equal": true
+  },
+  {
+    "class_id": "martial_artist",
+    "skill": "flurry",
+    "command_equal": true,
+    "snapshot_equal": true
+  },
+  {
+    "class_id": "martial_artist",
+    "skill": "spirit_burst",
+    "command_equal": true,
+    "snapshot_equal": true
+  }
+]

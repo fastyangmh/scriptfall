@@ -12,6 +12,18 @@ from scriptfall.persistence.mappers import Preferences
 from scriptfall.game.items.powers import LEGENDARY_POWERS
 
 SKILL_EFFECTS = {
+    'quick_strike': ('slash', (199, 173, 226), 20),
+    'fan_of_knives': ('whirlwind', (180, 160, 209), 42),
+    'shadowstep': ('trail', (174, 131, 217), 10),
+    'finisher': ('slash', (244, 124, 183), 26),
+    'poison_blade': ('slash', (114, 214, 114), 22),
+    'poison_trap': ('pulse', (114, 214, 114), 36),
+    'jab': ('slash', (227, 188, 113), 20),
+    'roundhouse': ('whirlwind', (235, 188, 99), 32),
+    'dash_strike': ('trail', (242, 190, 96), 10),
+    'counter': ('pulse', (119, 211, 224), 22),
+    'flurry': ('whirlwind', (248, 211, 136), 22),
+    'spirit_burst': ('pulse', (127, 227, 220), 44),
     'slash': ('slash', (231, 218, 178), 18),
     'whirlwind': ('whirlwind', (216, 220, 197), 45),
     'charge': ('trail', (198, 185, 145), 10),
@@ -213,6 +225,11 @@ class Presentation:
                                label=LEGENDARY_POWERS[power].name, duration=25)
                 if data['critical'] or power == 'twin_flame':
                     self.shake_until = max(self.shake_until, event.tick + 8)
+            elif event.type in ('poison_applied', 'trap_triggered', 'combo_finisher', 'flow_changed', 'counter_triggered'):
+                target = current.get(event.target_id)
+                position = event.data.get('position') or (target.position if target else state.player.position)
+                color = (110, 219, 118) if event.type in ('poison_applied', 'trap_triggered') else (120, 225, 219) if event.type in ('flow_changed', 'counter_triggered') else (245, 121, 183)
+                self.spawn('pulse', event.tick, position, color=color, radius=event.data.get('radius', 18), duration=20)
             elif event.type == 'enemy_died':
                 entity = event.data['enemy']
                 self.corpses.append((event.tick, entity))
@@ -254,7 +271,7 @@ class Presentation:
                 pygame.draw.circle(self._dummy_sprite, (213, 188, 130), (8, 9), 6)
                 pygame.draw.circle(self._dummy_sprite, (152, 71, 65), (8, 9), 3)
             return self._dummy_sprite
-        name = state.class_name.lower() if entity.id == 0 else entity.monster_id or 'skeleton'
+        name = state.class_name.lower().replace(' ', '_') if entity.id == 0 else entity.monster_id or 'skeleton'
         actor = self.actors.get(entity.id, ActorAnimation(entity.position, since=state.tick))
         animation = 'idle' if self.preferences.reduced_flashes and actor.state == 'hit' else actor.state
         return self.assets.animation(name, animation, actor.direction, state.tick - actor.since)
@@ -263,6 +280,8 @@ class Presentation:
         ox, oy = self.offset
         def point(position):
             return round(position[0] - ox), round(position[1] - oy)
+        for trap in state.traps:
+            pygame.draw.circle(surface, (114, 214, 114) if trap.armed else (123, 143, 101), point(trap.position), 7, 1)
         for effect in self.effects:
             age = state.tick - effect.tick
             if age < 0:

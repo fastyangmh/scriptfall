@@ -95,6 +95,76 @@ Returns: `float`.
 print(player.max_resource)
 ```
 
+### `player.combo_points`
+
+Current factual Combo Points; zero for other mechanics.
+
+Returns: `int`.
+
+```python
+print(player.combo_points)
+```
+
+### `player.max_combo_points`
+
+Combo Point cap; zero for other mechanics.
+
+Returns: `int`.
+
+```python
+print(player.max_combo_points)
+```
+
+### `player.flow`
+
+Current factual Flow; zero for other mechanics.
+
+Returns: `int`.
+
+```python
+print(player.flow)
+```
+
+### `player.max_flow`
+
+Flow cap; zero for other mechanics.
+
+Returns: `int`.
+
+```python
+print(player.max_flow)
+```
+
+### `player.flow_remaining`
+
+Seconds until current Flow expires.
+
+Returns: `float`.
+
+```python
+print(player.flow_remaining)
+```
+
+### `player.effects()`
+
+Immutable active status views, including the Counter reaction window.
+
+Returns: `tuple`.
+
+```python
+for effect in player.effects(): print(effect.id, effect.remaining)
+```
+
+### `player.traps()`
+
+Immutable views of your placed traps on known terrain.
+
+Returns: `tuple`.
+
+```python
+for trap in player.traps(): print(trap.position, trap.armed, trap.remaining)
+```
+
 ### `player.level`
 
 Current level, capped at 20.

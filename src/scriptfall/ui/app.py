@@ -55,7 +55,7 @@ def draw(surface: pygame.Surface, simulation: Simulation, font: pygame.font.Font
         text('Tab loot labels', 370, 200)
     pygame.draw.rect(surface, (23, 26, 36), (0, 210, 480, 60))
     text(f'{state.class_name}  {state.player.hp:.0f}/{state.player.max_hp:.0f} HP', 8, 214)
-    text(f'{state.resource_name} {state.resource:.0f}/{state.max_resource:.0f}', 246, 214, (151, 196, 227))
+    text(f'{state.resource_name} {state.resource:.0f}/{state.max_resource:.0f}' + (f' CP {state.combo_points}/{state.max_combo_points}' if state.max_combo_points else f' Flow {state.flow}/{state.max_flow}' if state.max_flow else ''), 246, 214, (151, 196, 227))
     pygame.draw.rect(surface, (70, 34, 43), (8, 225, 226, 4))
     pygame.draw.rect(surface, (184, 85, 93), (8, 225, round(226 * state.player.hp / state.player.max_hp), 4))
     pygame.draw.rect(surface, (33, 51, 72), (246, 225, 226, 4))
@@ -66,7 +66,11 @@ def draw(surface: pygame.Surface, simulation: Simulation, font: pygame.font.Font
         color = (206, 209, 194) if skill.unlocked else (115, 117, 130)
         if presentation and skill.category == 'active':
             surface.blit(presentation.assets.sprite('icon_' + skill.id), (x + 2, y + 3))
-        text(f'{(skill.slot if skill.slot is not None else index) + 1} {skill.name}', x + 21, y + 3, color)
+        slot_number = (skill.slot if skill.slot is not None else index) + 1
+        name = skill.name
+        while len(name) > 3 and font.size(f'{slot_number} {name} R{skill.rank}')[0] > 88:
+            name = name[:-1]
+        text(f'{slot_number} {name} R{skill.rank}', x + 21, y + 3, color)
         label = f'Passive R{skill.rank}' if skill.category == 'passive' else f'Lv {skill.unlock_level}' if not skill.unlocked else f'{skill.remaining_cooldown:.1f}s' if skill.remaining_cooldown > 1e-9 else f'{skill.resource_cost:g} {state.resource_name}'
         text(label, x + 21, y + 16, color)
         if skill.remaining_cooldown > 1e-9:
@@ -466,7 +470,7 @@ def _launch(paths, logger, force_title=False) -> bool:
             if pause is not None:
                 pause.draw(surface, font)
             elif show_python_hint and simulation.world.kind == 'town' and not programming.expanded and not panel.open and not forge.open and not builds.open:
-                surface.blit(font.render('F4: try Python | Esc: learn / controls (optional)', False, (245, 220, 160)), (8, 213))
+                surface.blit(font.render('F4: try Python | Esc: learn / controls (optional)', False, (245, 220, 160)), (8, 150))
             DisplayTransform(surface.get_size(), window.get_size()).draw(surface, window)
             pygame.display.flip()
             frames += 1

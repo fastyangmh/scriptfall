@@ -13,6 +13,7 @@ class DamageRequest:
     base_damage: float
     multiplier: float = 1
     legendary_power_id: str | None = None
+    can_crit: bool = True
 
 
 @dataclass(frozen=True)
@@ -27,7 +28,7 @@ class DamageEvent:
 
 def calculate_damage(request: DamageRequest, attacker: Stats, defender: Stats,
                      rng: Random) -> DamageEvent:
-    critical = rng.random() < attacker.critical_chance
+    critical = request.can_crit and rng.random() < attacker.critical_chance
     amount = max(0, request.base_damage + attacker.attack_power * request.multiplier)
     amount *= 1 + getattr(attacker, f'{request.damage_type}_damage', 0)
     if critical:

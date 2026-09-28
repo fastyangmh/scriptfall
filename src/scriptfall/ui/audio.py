@@ -59,7 +59,8 @@ class Audio:
         names = {'player_damaged': 'hurt', 'enemy_damaged': 'critical' if event.data.get('critical') else 'explosion' if event.data.get('damage_type') == 'fire' else 'melee',
                  'enemy_died': 'death', 'boss_ability': 'boss', 'item_picked_up': 'pickup',
                  'item_equipped': 'equip', 'item_unequipped': 'equip', 'level_up': 'pickup',
-                 'chest_opened': 'menu', 'shrine_activated': 'cast'}
+                 'poison_applied': 'cast', 'trap_triggered': 'explosion', 'combo_finisher': 'critical',
+                 'flow_changed': 'cast', 'counter_triggered': 'melee', 'chest_opened': 'menu', 'shrine_activated': 'cast'}
         if event.type == 'skill_cast':
             skill = event.data['skill_id']
             name = 'arrow' if skill in ('basic_shot', 'multishot', 'rain_of_arrows') else 'melee' if skill in ('slash', 'whirlwind', 'charge') else 'cast'

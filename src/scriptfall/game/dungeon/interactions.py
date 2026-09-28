@@ -88,6 +88,7 @@ class WorldActions:
                 game.items.rng = Random(seed ^ 0x5C71FA11 ^ (world.run << 32) ^ game.loot_namespace)
                 game.rng = Random(seed ^ 0xC0B47)
                 game.clear_navigation()
+                game.reset_mechanics()
                 world.discover(position)
                 game.logs.append(f'[World] Entered {world.name} seed={seed} tier={tier}')
                 game.emit('dungeon_entered', 0, obj.id, seed=seed, tier=tier, map_name=world.name, theme=theme, challenge=world.layout.challenge)
@@ -108,6 +109,7 @@ class WorldActions:
                 game.enemies.clear()
                 game.items.ground.clear()
                 game.clear_navigation()
+                game.reset_mechanics()
                 game.player.effects.clear()
                 game.sync_effect_stats()
                 healed = game.player.max_hp - game.player.hp

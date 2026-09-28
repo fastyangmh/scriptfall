@@ -1,0 +1,208 @@
+"""Explicit class-mechanic hooks shared by manual and Python combat.
+
+All clocks advance on simulation dt. No UI, strategy, or persistence owns combat
+state. Passives contribute only while equipped; traps snapshot ranked cast facts.
+"""
+from dataclasses import dataclass, field, replace
+from math import dist
+from scriptfall.game.classes import CLASSES
+from scriptfall.game.combat.damage import DamageRequest
+from scriptfall.game.combat.effects import StatusEffect
+from scriptfall.game.combat.targeting import CastRejected
+from scriptfall.game.skills import DamageType
+from scriptfall.game.stats import StatModifier
+
+
+@dataclass(frozen=True)
+class TrapView:
+    position: tuple[float, float]
+    radius: float
+    remaining: float
+    armed: bool
+
+
+@dataclass
+class Trap:
+    position: tuple[float, float]
+    skill: object
+    damage: float
+    poison_damage: float
+    remaining: float
+    arm_remaining: float = .5
+
+    def view(self):
+        return TrapView(self.position, self.skill.area_of_effect, self.remaining, self.arm_remaining <= 1e-9)
+
+
+@dataclass
+class CombatMechanics:
+    class_id: str
+    combo_points: int = 0
+    flow: int = 0
+    flow_remaining: float = 0
+    last_technique: str = ''
+    traps: list[Trap] = field(default_factory=list)
+    emit: object = None
+    measure: object = None
+
+    @property
+    def definition(self):
+        return CLASSES.get(self.class_id)
+
+    @property
+    def max_combo_points(self):
+        return self.definition.mechanic_cap if self.definition and self.definition.mechanic == 'combo_points' else 0
+
+    @property
+    def max_flow(self):
+        return self.definition.mechanic_cap if self.definition and self.definition.mechanic == 'flow' else 0
+
+    def reset(self):
+        self.combo_points = self.flow = 0
+        self.flow_remaining = 0
+        self.last_technique = ''
+        self.traps.clear()
+
+    def fact(self, event, metric=None, count=1, **data):
+        if self.emit:
+            self.emit(event, 0, **data)
+        if metric and self.measure:
+            self.measure(metric, count)
+
+    @staticmethod
+    def value(book, hook):
+        return sum(book.definition(s).passive_value for s in book.slots if s and
+                   book.level >= book.definition(s).unlock_level and book.definition(s).passive_hook == hook)
+
+    def prepare(self, skill, book):
+        factor = 1
+        if skill.combo_spender:
+            if not self.combo_points:
+                raise CastRejected('finisher requires Combo Points')
+            factor *= 1 + .75 * self.combo_points
+        if skill.flow_spender:
+            if not self.flow:
+                raise CastRejected('skill requires Flow')
+            factor *= 1 + .35 * self.flow
+            skill = replace(skill, resource_cost=max(1, skill.resource_cost - self.value(book, 'spirit_efficiency')))
+        if 'flow' in skill.tags:
+            factor *= 1 + self.flow * self.value(book, 'flow_damage')
+        if 'multihit' in skill.tags:
+            factor *= 1 + .08 * self.flow
+        venom = self.value(book, 'poison_mastery')
+        traps = self.value(book, 'trap_mastery') if 'trap' in skill.tags else 0
+        counter = self.value(book, 'counter_mastery')
+        return replace(skill, damage=skill.damage * factor * (1 + traps),
+            damage_multiplier=skill.damage_multiplier * factor * (1 + traps),
+            poison_duration=skill.poison_duration + (venom * 5 if skill.poison_duration else 0),
+            poison_multiplier=skill.poison_multiplier * (1 + venom),
+            area_of_effect=skill.area_of_effect + traps * 30,
+            trap_lifetime=skill.trap_lifetime + traps * 5,
+            counter_window=skill.counter_window + (counter * 1.25 if skill.counter_window else 0))
+
+    def target_factor(self, target, enemies, book):
+        bonus = self.value(book, 'isolated')
+        if bonus and not any(e.id != target.id and e.hp > 0 and e.distance(target) <= 45 for e in enemies):
+            return 1 + bonus
+        return 1
+
+    def poison(self, target, caster, skill, damage):
+        if not skill.poison_duration or target.hp <= 0:
+            return
+        old = next((e for e in target.effects if e.id == 'poison'), None)
+        # Single stack, replace potency/duration; preserve tick phase on refresh.
+        phase = old.tick_remaining if old else 1
+        target.effects[:] = [e for e in target.effects if e.id != 'poison']
+        target.effects.append(StatusEffect('poison', skill.poison_duration, caster.id,
+            skill.poison_duration, 1, tick_interval=1, tick_remaining=phase, tick_damage=damage))
+        self.fact('poison_applied', 'poison_applications', target_id=target.id,
+                  duration=skill.poison_duration, tick_damage=damage)
+
+    def after_cast(self, command, skill, caster, targets, events, book, poisoned):
+        if skill.trap_lifetime:
+            self.traps.append(Trap(command.position, skill,
+                (skill.damage + caster.damage * skill.damage_multiplier) * (1 + getattr(caster.stats.derived, 'poison_damage', 0)),
+                caster.damage * skill.poison_multiplier, skill.trap_lifetime))
+            self.traps[:] = self.traps[-2:]
+            self.fact('trap_placed', position=command.position, radius=skill.area_of_effect, remaining=skill.trap_lifetime)
+            return
+        successful = bool(events)
+        if successful and skill.combo_gain and self.max_combo_points:
+            gained = min(self.max_combo_points - self.combo_points, skill.combo_gain)
+            self.combo_points += gained
+            if gained:
+                self.fact('combo_point_gained', 'combo_generated', gained, points=self.combo_points, gained=gained)
+        if skill.combo_spender and successful:
+            spent = self.combo_points
+            self.combo_points = 0
+            self.fact('combo_finisher', 'combo_spent', spent, spent=spent)
+        if skill.flow_spender and successful:
+            spent = self.flow
+            self.flow = 0
+            self.flow_remaining = 0
+            self.last_technique = ''
+            self.fact('flow_changed', 'flow_consumed', spent, flow=0, reason='spent', amount=spent)
+        elif successful and 'flow' in skill.tags and self.max_flow:
+            gained = int(skill.id != self.last_technique and self.flow < self.max_flow)
+            self.flow += gained
+            self.last_technique = skill.id
+            self.flow_remaining = 2.5 + self.value(book, 'flow_retention')
+            if gained:
+                self.fact('flow_changed', 'flow_gained', gained, flow=self.flow, reason='sequence')
+                caster.stats.resource = min(caster.stats.derived.max_resource, caster.stats.resource + 2)
+        if successful:
+            gain = skill.resource_gain
+            if gain:
+                gain += self.value(book, 'spirit_efficiency')
+            refund = min(skill.resource_cost * .5, self.value(book, 'poison_refund')) if poisoned else 0
+            if 'multihit' in skill.tags:
+                refund += len(events) * self.value(book, 'multihit_refund')
+                if self.measure:
+                    self.measure('multihit_count', len(events))
+            caster.stats.resource = min(caster.stats.derived.max_resource, caster.stats.resource + gain + refund)
+            if refund:
+                self.fact('passive_triggered', 'passive_triggers', resource_restored=refund)
+        if skill.counter_window:
+            caster.effects[:] = [e for e in caster.effects if e.id != 'counter_ready']
+            caster.effects.append(StatusEffect('counter_ready', skill.counter_window, caster.id, skill.counter_window, 1))
+        if 'mobility' in skill.tags:
+            modifiers = ()
+            armor, speed = self.value(book, 'mobility_armor'), self.value(book, 'mobility_speed')
+            if armor:
+                modifiers += (StatModifier('armor', flat=armor),)
+            if speed:
+                modifiers += (StatModifier('movement_speed', percent=speed),)
+            if modifiers:
+                caster.effects[:] = [e for e in caster.effects if e.id != 'mobility_passive']
+                caster.effects.append(StatusEffect('mobility_passive', 2, caster.id, 2, 1, modifiers))
+                self.fact('passive_triggered', 'passive_triggers', modifiers=modifiers)
+
+    def advance(self, dt, game):
+        if self.flow:
+            self.flow_remaining = max(0, self.flow_remaining - dt)
+            if self.flow_remaining <= 1e-9:
+                expired = self.flow
+                self.flow = 0
+                self.last_technique = ''
+                self.fact('flow_changed', 'flow_expired', expired, flow=0, reason='expired')
+        for trap in tuple(self.traps):
+            active_dt = min(dt, trap.remaining)
+            trap.remaining -= dt
+            trap.arm_remaining -= active_dt
+            if trap.remaining < -1e-9:
+                self.traps.remove(trap)
+                continue
+            victims = tuple(e for e in game._visible_enemies() if dist(trap.position, (e.x, e.y)) <= trap.skill.area_of_effect
+                and (game.world.terrain is None or game.world.terrain.line_clear(game.world.terrain.cell(*trap.position),
+                     game.world.terrain.cell(e.x, e.y), game.world.closed_doors)))
+            if trap.arm_remaining <= 1e-9 and victims and game.player.hp > 0:
+                self.traps.remove(trap)
+                self.fact('trap_triggered', 'trap_triggers', position=trap.position, radius=trap.skill.area_of_effect,
+                          targets=tuple(e.id for e in victims))
+                from scriptfall.game.combat.actions import apply_damage
+                for target in victims:
+                    event = apply_damage(DamageRequest(0, target.id, DamageType.POISON, trap.damage, 0), game.player, target, game.rng)
+                    self.poison(target, game.player, trap.skill, trap.poison_damage)
+                    game._record_damage(event)
+            elif trap.remaining <= 1e-9:
+                self.traps.remove(trap)

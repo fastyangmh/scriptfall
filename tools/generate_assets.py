@@ -87,7 +87,7 @@ def actor(name, color, kind='human', folder='monsters'):
     manifest['actors'][name] = {'size': size, 'states': list(STATES), 'directions': list(DIRECTIONS)}
 
 
-for name, color, kind in [('warrior', (88, 156, 182), 'human'), ('ranger', (105, 153, 106), 'human'), ('mage', (133, 113, 188), 'robe')]:
+for name, color, kind in [('warrior', (88, 156, 182), 'human'), ('ranger', (105, 153, 106), 'human'), ('mage', (133, 113, 188), 'robe'), ('rogue', (143, 106, 178), 'human'), ('martial_artist', (202, 148, 75), 'human')]:
     actor(name, color, kind, 'characters')
 for name, color, kind in [('skeleton', (164, 170, 157), 'bone'), ('fallen', (161, 83, 77), 'imp'),
     ('zombie', (102, 123, 79), 'human'), ('skeleton_archer', (158, 137, 91), 'bone'),
@@ -142,19 +142,21 @@ for kind in ('door_closed', 'door_open', 'chest_closed', 'chest_open', 'shrine_h
         pygame.draw.rect(s, (118, 107, 87), (0, 21, 16, 3))
     save(kind, s, 'tiles')
 
-skills = ('slash', 'whirlwind', 'charge', 'war_cry', 'basic_shot', 'multishot', 'dash', 'rain_of_arrows', 'fireball', 'frost_nova', 'teleport', 'chain_lightning')
+skills = ('slash', 'whirlwind', 'charge', 'war_cry', 'basic_shot', 'multishot', 'dash', 'rain_of_arrows', 'fireball', 'frost_nova', 'teleport', 'chain_lightning',
+          'quick_strike', 'fan_of_knives', 'shadowstep', 'finisher', 'poison_blade', 'poison_trap',
+          'jab', 'roundhouse', 'dash_strike', 'counter', 'flurry', 'spirit_burst')
 for i, name in enumerate(skills):
     s = pygame.Surface((16, 16), pygame.SRCALPHA)
-    color = ((197, 179, 136), (136, 188, 132), (169, 153, 224))[i // 4]
+    color = ((197, 179, 136), (136, 188, 132), (169, 153, 224))[i // 4] if i < 12 else (167, 124, 207) if i < 18 else (221, 178, 102)
     pygame.draw.rect(s, INK, (0, 0, 16, 16)); pygame.draw.rect(s, (64, 61, 75), (0, 0, 16, 16), 1)
-    if name in ('slash', 'charge', 'basic_shot', 'multishot', 'rain_of_arrows'):
+    if name in ('slash', 'charge', 'basic_shot', 'multishot', 'rain_of_arrows', 'quick_strike', 'finisher', 'jab', 'poison_blade'):
         for j in range(3 if name in ('multishot', 'rain_of_arrows') else 1):
             x = 4 + j * 4
             pygame.draw.line(s, color, (x, 12), (x + 4, 3), 2); pygame.draw.line(s, color, (x + 4, 3), (x, 4))
-    elif name in ('whirlwind', 'war_cry', 'frost_nova', 'teleport'):
+    elif name in ('whirlwind', 'war_cry', 'frost_nova', 'teleport', 'fan_of_knives', 'poison_trap', 'roundhouse', 'counter', 'flurry', 'spirit_burst'):
         pygame.draw.circle(s, color, (8, 8), 5, 2); pygame.draw.line(s, color, (8, 1), (8, 5))
         if name in ('war_cry', 'frost_nova'): pygame.draw.line(s, color, (1, 8), (14, 8))
-    elif name in ('dash', 'chain_lightning'):
+    elif name in ('dash', 'chain_lightning', 'shadowstep', 'dash_strike'):
         pygame.draw.lines(s, color, False, [(2, 12), (8, 8), (5, 6), (13, 2)], 2)
     else:
         pygame.draw.polygon(s, (237, 149, 77), [(3, 13), (3, 8), (8, 2), (9, 7), (13, 10), (10, 14)])

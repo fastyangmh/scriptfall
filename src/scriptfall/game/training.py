@@ -14,6 +14,17 @@ class TrainingView:
     resource_used: float = 0
     passive_casts: int = 0
     status_seconds: float = 0
+    combo_generated: int = 0
+    combo_spent: int = 0
+    poison_applications: int = 0
+    trap_triggers: int = 0
+    flow_gained: int = 0
+    flow_consumed: int = 0
+    flow_expired: int = 0
+    multihit_count: int = 0
+    counters_triggered: int = 0
+    passive_triggers: int = 0
+    damage_taken: float = 0
 
     @property
     def dps(self):
@@ -40,6 +51,10 @@ class TrainingMeasurement:
     def status(self, dt, active):
         if self.view.active and active:
             self.view = replace(self.view, status_seconds=self.view.status_seconds + min(dt, TRAINING_DURATION - self.view.duration))
+
+    def mechanic(self, name, count=1):
+        if self.view.active:
+            self.view = replace(self.view, **{name: getattr(self.view, name) + count})
 
     def advance(self, dt):
         if self.view.active:

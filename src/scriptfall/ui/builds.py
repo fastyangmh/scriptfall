@@ -1,5 +1,6 @@
 """Factual skill inspection; input submits the same commands as Python."""
 from dataclasses import dataclass
+from textwrap import wrap
 import pygame
 from scriptfall.game.commands import LearnSkill, UpgradeSkill, EquipSkill, UnequipSkill, RespecSkills
 from scriptfall.ui.items import modifier_label
@@ -10,6 +11,7 @@ class BuildPanel:
     open: bool = False
     selected: int = 0
     slot: int = 0
+    scroll: int = 0
 
     def handle(self, event, state, submit, transform=None):
         if event.type == pygame.KEYDOWN and event.key == pygame.K_F6:
@@ -41,7 +43,7 @@ class BuildPanel:
             if pos is not None:
                 x, y = pos
                 if 40 <= y < 124 and x < 230:
-                    self.selected = min(len(state.skill_catalog) - 1, int((y - 40) // 12))
+                    self.selected = min(len(state.skill_catalog) - 1, self.scroll + int((y - 40) // 12))
                 elif 174 <= y < 222:
                     self.slot = int((y - 174) // 12)
         return True
@@ -49,11 +51,14 @@ class BuildPanel:
     @staticmethod
     def facts(skill):
         if skill.category == 'passive':
-            return [modifier_label(m) for m in skill.passive_modifiers]
+            return [modifier_label(m) for m in skill.passive_modifiers] + (wrap(skill.description, 38) if skill.passive_hook else [])
         return [f'Damage: {skill.damage:g} + {skill.damage_multiplier:g} x attack',
                 f'Cost {skill.resource_cost:g} / cooldown {skill.cooldown:g}s',
-                f'Range {skill.range:g} / area {skill.area_of_effect:g}',
-                f'Buff {skill.buff_duration:g}s / slow {skill.slow_duration:g}s']
+                f'Range {skill.range:g} / area {skill.area_of_effect:g}' + (f' / trap {skill.trap_lifetime:g}s' if skill.trap_lifetime else ''),
+                f'Buff {skill.buff_duration:g}s / slow {skill.slow_duration:g}s',
+                *([f'Poison {skill.poison_duration:g}s / tick {skill.poison_multiplier:g} x attack'] if skill.poison_duration else []),
+                *([f'{skill.hits} hits'] if skill.hits > 1 else []),
+                *([f'Counter window {skill.counter_window:g}s'] if skill.counter_window else [])]
 
     def draw(self, surface, state, font):
         surface.fill((21, 22, 30))
@@ -61,16 +66,26 @@ class BuildPanel:
             surface.blit(font.render(message, False, color), (x, y))
         text(f'SKILLS / {state.skill_points} points / F6 close', 10, 10)
         text('Build changes and free respec require town', 10, 25)
-        for i, skill in enumerate(state.skill_catalog):
+        self.selected = min(self.selected, len(state.skill_catalog) - 1)
+        self.scroll = max(0, min(self.scroll, self.selected))
+        if self.selected >= self.scroll + 7:
+            self.scroll = self.selected - 6
+        for i, skill in enumerate(state.skill_catalog[self.scroll:self.scroll + 7], self.scroll):
             label = f'{">" if i == self.selected else " "} {skill.name} R{skill.rank} {skill.category}'
-            text(label, 10, 40 + 12 * i)
+            text(label, 10, 40 + 12 * (i - self.scroll))
+        text(f'Rows {self.scroll+1}-{min(len(state.skill_catalog), self.scroll+7)} / {len(state.skill_catalog)}', 10, 134)
+        mechanic = f'Combo Points {state.combo_points}/{state.max_combo_points}' if state.max_combo_points else f'Flow {state.flow}/{state.max_flow} / {state.flow_remaining:.1f}s' if state.max_flow else ''
+        text(mechanic, 10, 148)
         skill = state.skill_catalog[self.selected]
         text(f'Level {skill.unlock_level} / max rank {skill.definition.max_rank}', 238, 40)
         for i, fact in enumerate(self.facts(skill.definition)):
             text(fact, 238, 54 + i * 12)
-        text('Next rank (1 point):' if skill.next_rank else 'Maximum rank', 238, 110)
+        if skill.category == 'active':
+            for i, line in enumerate(wrap(skill.definition.description, 38)[:3]):
+                text(line, 238, 114 + i * 12)
+        text('Next rank (1 point):' if skill.next_rank else 'Maximum rank', 238, 156)
         for i, fact in enumerate(self.facts(skill.next_rank) if skill.next_rank else []):
-            text(fact, 238, 124 + i * 12)
+            text(fact, 238, 170 + i * 12)
         for i, s in enumerate(state.skill_slots):
             text(f'{">" if i == self.slot else " "} Slot {i+1}: {s or "empty"}', 10, 174 + i * 12)
         text('Up/Down skill / Left/Right or 1-4 slot', 10, 226)

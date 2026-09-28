@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from pathlib import Path
 import scriptfall
 from scriptfall.game.simulation import Simulation
+from scriptfall.game.classes import CLASSES
 from scriptfall.game.stats import Stats
 from scriptfall.scripting.runtime import ScriptRuntime
 
@@ -60,7 +61,7 @@ def run_dungeon(class_id: str, seed: int, max_ticks: int = 30000,
 
 def main() -> None:
     parser = argparse.ArgumentParser(description='Run the public dungeon script headlessly')
-    parser.add_argument('--class', dest='class_id', choices=('warrior', 'ranger', 'mage'), default='warrior')
+    parser.add_argument('--class', dest='class_id', choices=tuple(CLASSES), default='warrior')
     parser.add_argument('--seed', type=int, default=123)
     parser.add_argument('--ticks', type=int, default=30000)
     parser.add_argument('--runs', type=int, choices=(1, 2, 3), default=1, help='Consecutive progression runs through the public script')

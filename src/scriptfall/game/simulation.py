@@ -10,11 +10,12 @@ from scriptfall.game.items.powers import LEGENDARY_POWERS
 from scriptfall.game.classes import CLASSES
 from scriptfall.game.commands import Attack, CastSkill, Command, CommandQueue, ITEM_COMMAND_TYPES, WORLD_COMMAND_TYPES, Move, MoveTo, PickupItem, Stop
 from scriptfall.game.combat.actions import SkillBook, apply_damage, cast_skill
+from scriptfall.game.combat.effects import advance_effects
 from scriptfall.game.combat.damage import DamageEvent, DamageRequest
 from scriptfall.game.combat.targeting import CastRejected
 from scriptfall.game.models import Entity, Snapshot
 from scriptfall.game.items.system import ItemSystem, PICKUP_RANGE
-from scriptfall.game.skills import SKILLS
+from scriptfall.game.skills import SKILLS, DamageType
 from scriptfall.game.dungeon.generation import DungeonConfig
 from scriptfall.game.dungeon.interactions import WorldActions
 from scriptfall.game.dungeon.navigation import Navigator, exploration_goal
@@ -79,6 +80,8 @@ class Simulation:
         self._target: int | None = None
         self.ticks = 0
         self.events = EventBuffer()
+        self.skills.mechanics.emit = self.emit
+        self.skills.mechanics.measure = self.training.mechanic
         self._spotted: set[int] = set()
         self._observed_items: set[str] = set()
         self.items.emit = self.emit
@@ -114,6 +117,10 @@ class Simulation:
         self._destination, self._direction, self._target, self._exploring = None, (0, 0), None, False
         self.navigator.routes.clear()
         self.ai.brains.clear()
+
+    def reset_mechanics(self) -> None:
+        self.skills.mechanics.reset()
+        self.player.effects[:] = [e for e in self.player.effects if e.id not in ('counter_ready', 'mobility_passive')]
 
     def sync_effect_stats(self) -> None:
         modifiers = self.skills.passive_modifiers() + tuple(m for e in self.player.effects for m in e.stat_modifiers)
@@ -159,7 +166,11 @@ class Simulation:
                         self._challenge_views(),
                         self.world.layout.challenge if self.world.layout else 0,
                         modifier_labels(self.world.layout.challenge if self.world.layout else 0), self.training.view,
-                        self.skills.skill_points, self.skills.catalog_views(), tuple(self.skills.slots))
+                        self.skills.skill_points, self.skills.catalog_views(), tuple(self.skills.slots),
+                        self.skills.mechanics.combo_points, self.skills.mechanics.max_combo_points,
+                        self.skills.mechanics.flow, self.skills.mechanics.max_flow,
+                        self.skills.mechanics.flow_remaining,
+                        tuple(t.view() for t in self.skills.mechanics.traps if self.world.known(t.position)))
 
     def grant_xp(self, amount: int, source: str) -> None:
         old_level = self.progression.level
@@ -188,6 +199,20 @@ class Simulation:
                     self.emit('dungeon_tier_unlocked', target_id=0, tier=tier)
         self.level_notice = f'LEVEL UP! Level {self.progression.level}' + (f' / New: {", ".join(unlocked)}' if unlocked else '')
         self._notice_remaining = 5
+
+    def _validate_skill_placement(self, position):
+        if position is None:
+            raise CastRejected('placement position required')
+        x, y = position
+        terrain = self.world.terrain
+        if terrain is not None:
+            cell = terrain.cell(x, y)
+            if (cell not in self.world.discovered or not self.world.visible((self.player.x, self.player.y), position)
+                    or not terrain.can_stand(x, y, self.world.closed_doors)
+                    or not terrain.line_clear(terrain.cell(self.player.x, self.player.y), cell, self.world.closed_doors)):
+                raise CastRejected('placement blocked or undiscovered')
+        elif not (8 <= x <= self.width - 8 and 8 <= y <= self.height - 8):
+            raise CastRejected('placement outside map')
 
     def _prepare_skill_movement(self, skill, command, targets):
         destination = command.position
@@ -228,6 +253,7 @@ class Simulation:
         self.items.ground.clear()
         self.clear_navigation()
         self.player.effects.clear()
+        self.reset_mechanics()
         self.sync_effect_stats()
         self.player.hp = self.player.max_hp
         self.player.stats.resource = self.player.stats.derived.max_resource
@@ -308,7 +334,7 @@ class Simulation:
             target = next((e for e in visible_enemies if e.id == command.target_id), None)
             aim = command.position or ((target.x, target.y) if target else origin)
             before_resource = self.player.stats.resource
-            events = cast_skill(command, self.player, visible_enemies, self.skills, self.rng, self._prepare_skill_movement, self.powers, basic_attack=basic_attack)
+            events = cast_skill(command, self.player, visible_enemies, self.skills, self.rng, self._prepare_skill_movement, self.powers, basic_attack=basic_attack, prepare_placement=self._validate_skill_placement)
             self.sync_effect_stats()
             self.training.cast(max(0, before_resource - self.player.stats.resource), self.skills.passive_modifiers())
             self.logs.append(f'[Skill] Casting {SKILLS[command.skill_id].name}')
@@ -337,8 +363,25 @@ class Simulation:
                     self.logs.append(message)
 
     def enemy_damage(self, enemy: Entity, damage_type, multiplier: float = 1) -> DamageEvent:
+        counter = next((e for e in self.player.effects if e.id == 'counter_ready' and e.remaining > 1e-9), None)
+        if counter:
+            self.player.effects.remove(counter)
+            multiplier *= .35
         event = apply_damage(DamageRequest(enemy.id, 0, damage_type, 0, multiplier), enemy, self.player, self.rng)
         self._record_damage(event)
+        self.training.mechanic('damage_taken', event.amount)
+        if counter and self.player.hp > 0:
+            visible = self.world.visible((self.player.x, self.player.y), (enemy.x, enemy.y))
+            self.skills.mechanics.fact('counter_triggered', 'counters_triggered',
+                target_id=enemy.id if visible else None, position=(self.player.x, self.player.y))
+            if visible and enemy.hp > 0:
+                rank = self.skills.ranks.get('counter', 1)
+                factor = (1 + .1 * (rank - 1)) * (1 + .25 * self.skills.mechanics.flow +
+                    self.skills.mechanics.value(self.skills, 'counter_mastery'))
+                retaliation = apply_damage(DamageRequest(0, enemy.id, DamageType.PHYSICAL, 0, factor),
+                    self.player, enemy, self.rng)
+                self._record_damage(retaliation)
+                self.player.stats.resource = min(self.player.stats.derived.max_resource, self.player.stats.resource + 6)
         return event
 
     def _enemy_attack(self, enemy: Entity) -> None:
@@ -353,6 +396,7 @@ class Simulation:
         self.clear_navigation()
         self.skills.cooldowns.clear()
         self.player.effects.clear()
+        self.reset_mechanics()
         self.sync_effect_stats()
         self.player.hp = self.player.max_hp
         self.player.stats.resource = self.player.stats.derived.max_resource
@@ -366,6 +410,7 @@ class Simulation:
         if isinstance(command, BUILD_COMMAND_TYPES):
             try:
                 self.skills.execute(command, in_town=self.world.kind == 'town' and self.player.hp > 0)
+                self.reset_mechanics()
                 self.sync_effect_stats()
                 self.emit('build_changed', 0, action=type(command).__name__)
                 self.logs.append('[Build] ' + type(command).__name__)
@@ -434,9 +479,11 @@ class Simulation:
         self.skills.advance(dt)
         for entity in [self.player, *self.enemies]:
             entity.cooldown = max(0, entity.cooldown - dt)
-            for effect in entity.effects:
-                effect.remaining -= dt
-            entity.effects[:] = [e for e in entity.effects if e.remaining > 1e-9]
+            for request in advance_effects(entity, dt):
+                if entity.hp > 0:
+                    event = apply_damage(request, self.player, entity, self.rng)
+                    self._record_damage(event)
+        self.skills.mechanics.advance(dt, self)
         self.sync_powers()
         if self.player.hp > 0:
             self.player.stats.resource = min(self.player.stats.derived.max_resource,

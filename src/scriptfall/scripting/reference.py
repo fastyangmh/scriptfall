@@ -126,6 +126,16 @@ DETAILS.update({'player.materials': ('Read-only material quantities.', 'print(pl
  'world.training_results': ('Frozen damage, hits, criticals, duration, active and measured DPS.',
                             'print(world.training_results())')})
 
+DETAILS.update({
+    'player.combo_points': ('Current factual Combo Points; zero for other mechanics.', 'print(player.combo_points)'),
+    'player.max_combo_points': ('Combo Point cap; zero for other mechanics.', 'print(player.max_combo_points)'),
+    'player.flow': ('Current factual Flow; zero for other mechanics.', 'print(player.flow)'),
+    'player.max_flow': ('Flow cap; zero for other mechanics.', 'print(player.max_flow)'),
+    'player.flow_remaining': ('Seconds until current Flow expires.', 'print(player.flow_remaining)'),
+    'player.effects': ('Immutable active status views, including the Counter reaction window.', 'for effect in player.effects(): print(effect.id, effect.remaining)'),
+    'player.traps': ('Immutable views of your placed traps on known terrain.', 'for trap in player.traps(): print(trap.position, trap.armed, trap.remaining)'),
+})
+
 ITEMS = {'inventory', 'equipment', 'pickup', 'drop', 'equip', 'unequip', 'compare', 'items', 'nearest_item', 'inventory_capacity', 'pickup_range'}
 SKILLS = {'skills', 'unlocked_skills', 'skill_ready', 'cooldown', 'cast', 'skill_points', 'available_skills', 'learned_skills', 'equipped_skills', 'skill_slots', 'skill_rank', 'learn_skill', 'upgrade_skill', 'equip_skill', 'unequip_skill', 'respec_skills'}
 NAVIGATION = {'move', 'move_to', 'stop', 'explore', 'path_to', 'distance', 'is_walkable', 'is_visible', 'exploration_complete'}

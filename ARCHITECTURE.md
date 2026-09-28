@@ -619,3 +619,15 @@ source files are preserved. No repair, deletion, network updater or telemetry.
 Local rotating logs record host startup/failures without source-line contents;
 ordinary Python errors remain in the scripting UI. See RELEASE_AUDIT.md and
 MVP10_REPORT.md for validation scope and limitations.
+
+## v0.2 Phase 2 combat hooks
+
+`SkillBook.mechanics` owns centralized `CombatMechanics` state configured by
+class metadata. `cast_skill()` prepares rank/tag/passive/power effects, validates
+targets/geometry/resources, then commits damage and class state. Periodic poison
+uses `StatusEffect` and `advance_effects()` on the simulation clock. Traps snapshot
+ranked cast facts and advance on the same clock; simulation gates targets through
+visibility and geometry. Counter enters the same incoming damage path used by
+monster hits and boss hazards. Immutable snapshots/API views and bounded events
+carry factual state to scripts/UI. Durable build persistence remains schema 6;
+transient combat mechanics follow existing reset/town resume semantics.

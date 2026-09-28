@@ -282,6 +282,32 @@ class PlayerAPI:
     def max_resource(self) -> float:
         return self._read().max_resource
 
+    @property
+    def combo_points(self) -> int:
+        return self._read().combo_points
+
+    @property
+    def max_combo_points(self) -> int:
+        return self._read().max_combo_points
+
+    @property
+    def flow(self) -> int:
+        return self._read().flow
+
+    @property
+    def max_flow(self) -> int:
+        return self._read().max_flow
+
+    @property
+    def flow_remaining(self) -> float:
+        return self._read().flow_remaining
+
+    def effects(self) -> tuple:
+        return self._read().player.effects
+
+    def traps(self) -> tuple:
+        return self._read().traps
+
     def skills(self) -> tuple[SkillView, ...]:
         return self._read().skills
 
@@ -352,7 +378,11 @@ class PlayerAPI:
     def skill_ready(self, skill_id: str) -> bool:
         state = self._read()
         return state.player.alive and any(s.id == skill_id and s.category == "active" and s.unlocked and s.remaining_cooldown <= 1e-9
-                    and state.resource >= s.definition.resource_cost for s in state.skills)
+                    and state.resource >= max(1 if s.definition.flow_spender else 0,
+                        s.definition.resource_cost - (sum(p.definition.passive_value for p in state.skills
+                        if p.definition.passive_hook == 'spirit_efficiency') if s.definition.flow_spender else 0))
+                    and (not s.definition.combo_spender or state.combo_points > 0)
+                    and (not s.definition.flow_spender or state.flow > 0) for s in state.skills)
 
     def cast(self, skill_id: str, target: EntityView | int | None = None, *,
              position: tuple[float, float] | None = None,

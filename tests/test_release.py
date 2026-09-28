@@ -234,7 +234,7 @@ def test_build_configuration_has_native_entry_docs_and_no_player_script():
     import importlib.util
     spec=importlib.util.spec_from_file_location('release_builder',Path('tools/build_release.py'))
     module=importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
-    assert module.validate_assets()==85
+    assert module.validate_assets()==99  # 85 original + 2 actors + 12 skill icons
     for target in ('macos','windows'):
         output,command=module.configuration(target)
         assert scriptfall.__version__ in output.name

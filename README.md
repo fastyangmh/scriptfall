@@ -1,7 +1,7 @@
 # Scriptfall: Code Your Destiny
 
 Scriptfall is an offline action RPG you can play manually or control with Python.
-Choose a Warrior, Ranger or Mage, explore procedural dungeons, collect gear, and
+Choose a Warrior, Ranger, Mage, Rogue or Martial Artist, explore procedural dungeons, collect gear, and
 edit your strategy while the game runs. Python submits the same actions as manual
 controls; combat, cooldowns, movement and ownership follow the same rules.
 
@@ -156,6 +156,8 @@ I opens equipment; B switches between item details and final stats/equipped powe
 | Warrior | 100 | 60 Rage / 5 | 85 | Strength | Slash, Whirlwind, Charge, War Cry |
 | Ranger | 85 | 80 Energy / 8 | 100 | Dexterity | Basic Shot, Multishot, Dash, Rain of Arrows |
 | Mage | 70 | 100 Mana / 10 | 85 | Intelligence | Fireball, Frost Nova, Teleport, Chain Lightning |
+| Rogue | 88 | 70 Energy / 9 | 108 | Dexterity | Quick Strike, Fan of Knives, Shadowstep, Finisher, Poison Blade, Poison Trap |
+| Martial Artist | 105 | 60 Spirit / 0 | 103 | Dexterity | Jab, Roundhouse Kick, Dash Strike, Counter, Flurry, Spirit Burst |
 
 Resources start full. Rage currently uses simple regeneration; hit-generated rage
 is deferred. Class and skill definitions are immutable Python data tables.
@@ -696,3 +698,12 @@ Press **F6** for skill points, ranks, active/passive loadouts, and free town res
 See [skill build documentation](docs/skill-builds.md) for progression, commands,
 save migration, and factual build measurements. Later content and economy phases
 remain deferred.
+
+## v0.2 Phase 2 development
+
+Rogue and Martial Artist use the shared ranked four-slot build framework. Rogue
+uses Energy, Combo Points, poison and traps; Martial Artist generates Spirit and
+chains Flow, multihits and timed counters. Each has six actives, seven class
+passives and three Legendary powers. Schema remains 6. See
+[mechanics and public examples](docs/phase2-classes.md) and
+[Phase 2 validation report](V020_PHASE2_REPORT.md). Phase 3 remains deferred.

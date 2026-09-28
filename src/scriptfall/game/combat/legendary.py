@@ -47,6 +47,17 @@ class LegendaryEffects:
 
     def prepare(self, skill: SkillDefinition, caster: 'Entity') -> SkillDefinition:
         for power in self.active:
+            if power.required_tag and power.required_tag in skill.tags:
+                if power.hook == PowerHook.TAG_DAMAGE:
+                    skill = replace(skill, damage=skill.damage * (1 + power.value),
+                        damage_multiplier=skill.damage_multiplier * (1 + power.value))
+                elif power.hook == PowerHook.POISON_DURATION and skill.poison_duration:
+                    skill = replace(skill, poison_duration=skill.poison_duration + power.value)
+                elif power.hook == PowerHook.EXTRA_HIT:
+                    skill = replace(skill, hits=skill.hits + int(power.value))
+                elif power.hook == PowerHook.TRAP_RADIUS:
+                    skill = replace(skill, area_of_effect=skill.area_of_effect + power.value,
+                        trap_lifetime=skill.trap_lifetime + 2)
             if power.skill_id == skill.id:
                 if power.hook == PowerHook.CHAIN:
                     skill = replace(skill, chain_jumps=skill.chain_jumps + int(power.value))

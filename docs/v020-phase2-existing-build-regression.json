@@ -1,0 +1,56 @@
+[
+  {
+    "build": "whirlwind",
+    "unchanged": true,
+    "damage": 5141.844824999999,
+    "dps": 514.1844825,
+    "hits": 31,
+    "criticals": 9,
+    "resource_used": 95.0
+  },
+  {
+    "build": "defensive_melee",
+    "unchanged": true,
+    "damage": 3458.2976999999996,
+    "dps": 345.82976999999994,
+    "hits": 21,
+    "criticals": 6,
+    "resource_used": 38.0
+  },
+  {
+    "build": "crit",
+    "unchanged": true,
+    "damage": 3196.7395200000005,
+    "dps": 319.67395200000004,
+    "hits": 20,
+    "criticals": 8,
+    "resource_used": 0
+  },
+  {
+    "build": "multihit",
+    "unchanged": true,
+    "damage": 3775.9598920000017,
+    "dps": 377.5959892000002,
+    "hits": 24,
+    "criticals": 10,
+    "resource_used": 47.5
+  },
+  {
+    "build": "fire",
+    "unchanged": true,
+    "damage": 9240.607710028795,
+    "dps": 924.0607710028795,
+    "hits": 56,
+    "criticals": 15,
+    "resource_used": 133.0
+  },
+  {
+    "build": "frost",
+    "unchanged": true,
+    "damage": 5584.963067520001,
+    "dps": 558.496306752,
+    "hits": 29,
+    "criticals": 9,
+    "resource_used": 220.0
+  }
+]

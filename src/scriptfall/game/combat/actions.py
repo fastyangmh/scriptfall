@@ -9,6 +9,7 @@ from scriptfall.game.combat.targeting import CastRejected, select_targets
 from scriptfall.game.models import Entity
 from scriptfall.game.skills import SKILLS, SkillView, SkillCategory, CLASS_PASSIVES
 from scriptfall.game.combat.legendary import LegendaryEffects
+from scriptfall.game.combat.mechanics import CombatMechanics
 
 
 @dataclass
@@ -21,9 +22,11 @@ class SkillBook:
     slots: list[str | None] = field(default_factory=list)
     skill_points: int | None = None
     class_id: str = ''
+    mechanics: CombatMechanics = field(init=False, repr=False)
     _definitions: dict = field(default_factory=dict, init=False, repr=False)
 
     def __post_init__(self):
+        self.mechanics = CombatMechanics(self.class_id)
         if not self.ranks:
             self.ranks = dict.fromkeys(self.skill_ids, 1)
         if not self.slots:
@@ -127,7 +130,7 @@ def apply_damage(request: DamageRequest, attacker: Entity, target: Entity,
 
 def cast_skill(command: CastSkill, caster: Entity, enemies: list[Entity],
                book: SkillBook, rng: Random, prepare_movement=None,
-               powers: LegendaryEffects | None = None, basic_attack: bool = False) -> tuple[DamageEvent, ...]:
+               powers: LegendaryEffects | None = None, basic_attack: bool = False, prepare_placement=None) -> tuple[DamageEvent, ...]:
     if caster.hp <= 0:
         raise CastRejected('player is dead')
     if command.skill_id not in book.ranks:
@@ -141,16 +144,23 @@ def cast_skill(command: CastSkill, caster: Entity, enemies: list[Entity],
         raise CastRejected(f'{skill.name} requires level {skill.unlock_level}')
     if book.cooldowns.get(skill.id, 0) > 1e-9:
         raise CastRejected('skill on cooldown')
-    if caster.stats.resource < skill.resource_cost:
-        raise CastRejected('insufficient resource')
     if powers is not None:
         skill = powers.prepare(skill, caster)
+    skill = book.mechanics.prepare(skill, book)
+    if caster.stats.resource < skill.resource_cost:
+        raise CastRejected('insufficient resource')
     targets = select_targets(skill, command, caster, enemies)
     movement = None
     if skill.movement_distance:
         if prepare_movement is None:
             raise CastRejected('movement skill requires map validation')
         movement = prepare_movement(skill, command, targets)
+    if skill.trap_lifetime:
+        if prepare_placement is None:
+            raise CastRejected('trap requires map validation')
+        prepare_placement(command.position)
+        targets = ()
+    poisoned = any(any(e.id == 'poison' for e in t.effects) for t in targets)
     caster.stats.resource -= skill.resource_cost
     book.cooldowns[skill.id] = skill.cooldown * (1 - caster.stats.derived.cooldown_reduction) / caster.stats.derived.attack_speed
     if movement:
@@ -162,14 +172,20 @@ def cast_skill(command: CastSkill, caster: Entity, enemies: list[Entity],
     for target in targets:
         if skill.damage == 0 and skill.damage_multiplier == 0:
             continue
-        request = DamageRequest(caster.id, target.id, skill.damage_type,
-                                skill.damage, skill.damage_multiplier)
-        events.append(apply_damage(request, caster, target, rng))
+        factor = book.mechanics.target_factor(target, enemies, book)
+        for _ in range(skill.hits):
+            if target.hp <= 0:
+                break
+            request = DamageRequest(caster.id, target.id, skill.damage_type,
+                                    skill.damage * factor, skill.damage_multiplier * factor)
+            events.append(apply_damage(request, caster, target, rng))
+        book.mechanics.poison(target, caster, skill, caster.damage * skill.poison_multiplier)
         if skill.slow_duration and target.hp > 0:
             # Refresh this effect rather than multiplying slows indefinitely.
             target.effects[:] = [e for e in target.effects if e.id != 'frost_slow']
             target.effects.append(StatusEffect('frost_slow', skill.slow_duration, caster.id,
                                                skill.slow_duration, skill.slow_multiplier))
+    book.mechanics.after_cast(command, skill, caster, targets, events, book, poisoned)
     if powers is not None:
         for request in powers.after_cast(command, skill, caster, targets, enemies):
             target = next(e for e in enemies if e.id == request.target_id)

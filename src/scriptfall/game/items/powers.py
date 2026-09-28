@@ -16,6 +16,10 @@ class PowerHook(StrEnum):
     FROST = 'frost'
     PRIME = 'prime'
     CHAIN = 'chain'
+    TAG_DAMAGE = 'tag_damage'
+    POISON_DURATION = 'poison_duration'
+    EXTRA_HIT = 'extra_hit'
+    TRAP_RADIUS = 'trap_radius'
 
 
 @dataclass(frozen=True)
@@ -41,6 +45,7 @@ class LegendaryPowerDefinition:
     modifiers: tuple[StatModifier, ...] = ()
     min_item_level: int = 1
     weight: float = 1
+    required_tag: str = ''
 
     def view(self) -> LegendaryPowerView:
         return LegendaryPowerView(self.id, self.name, self.description, self.class_id)
@@ -55,6 +60,19 @@ R = ARMOR | ACCESSORIES | frozenset((ItemType.BOW,))
 M = ARMOR | ACCESSORIES | frozenset((ItemType.STAFF, ItemType.WAND, ItemType.FOCUS))
 H = PowerHook
 LEGENDARY_POWERS = MappingProxyType({p.id: p for p in (
+    LegendaryPowerDefinition('assassins_edge', "Assassin's Edge",
+        'Combo finishers deal 25% more damage.', 'rogue', W, H.TAG_DAMAGE, value=.25, required_tag='combo_finisher'),
+    LegendaryPowerDefinition('lingering_venom', 'Lingering Venom',
+        'Poison applications last two additional seconds.', 'rogue', W, H.POISON_DURATION, value=2, required_tag='poison'),
+    LegendaryPowerDefinition('prepared_ambush', 'Prepared Ambush',
+        'Traps gain 12 radius and two seconds of lifetime.', 'rogue', W, H.TRAP_RADIUS, value=12, required_tag='trap'),
+    LegendaryPowerDefinition('flowing_fists', 'Flowing Fists',
+        'Multihit techniques resolve one additional hit.', 'martial_artist', W, H.EXTRA_HIT, value=1, required_tag='multihit'),
+    LegendaryPowerDefinition('counter_rhythm', 'Counter Rhythm',
+        'Counter grants 20 armor for one second.', 'martial_artist', W, H.BUFF, 'counter', duration=1,
+        modifiers=(StatModifier('armor', flat=20),)),
+    LegendaryPowerDefinition('spirit_crescendo', 'Spirit Crescendo',
+        'Spirit techniques deal 20% more damage.', 'martial_artist', W, H.TAG_DAMAGE, value=.2, required_tag='spirit'),
     LegendaryPowerDefinition('whirlwind_echo', 'Echoing Blades',
         'Whirlwind immediately echoes each surviving victim for 50% skill damage.',
         'warrior', W, H.ECHO, 'whirlwind', .5),

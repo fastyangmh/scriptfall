@@ -1,7 +1,9 @@
 """Release title, character creation, controls and recovery screens."""
 from dataclasses import replace
+from textwrap import wrap
 import pygame
 from scriptfall.version import __version__
+from scriptfall.game.classes import CLASSES
 from scriptfall.persistence import PersistenceError
 from scriptfall.persistence.database import Database
 from scriptfall.persistence.repositories import SaveRepository
@@ -35,7 +37,8 @@ LEARN = (
 )
 CLASS_INFO = {'warrior': 'Melee / durable / Strength',
               'ranger': 'Ranged / mobile / Dexterity',
-              'mage': 'Spells / elemental / Intelligence'}
+              'mage': 'Spells / elemental / Intelligence',
+              **{id: c.description for id, c in CLASSES.items() if c.description}}
 
 
 class Menu:
@@ -146,7 +149,7 @@ def title(paths, database_path, logger, *, frames=None):
                 if page == 'new' and event.type == pygame.KEYDOWN and event.key == pygame.K_BACKSPACE:
                     name = name[:-1]
                 if page == 'new':
-                    menu.lines = (f'Name: {name or "(type your name)"}', f'Class: {class_id.title()}', CLASS_INFO[class_id])
+                    menu.lines = (f'Name: {name or "(type your name)"}', f'Class: {CLASSES[class_id].name}', *wrap(CLASS_INFO[class_id], 58))
                 action = menu.handle(event, transform)
                 if action in ('Quit',): return None
                 if action == 'Continue': return dict(new=False, character_id=state.character_id, name='Player')
@@ -157,12 +160,12 @@ def title(paths, database_path, logger, *, frames=None):
                     page = 'new'; menu = Menu('New Character', ('Change Class', 'Create Character', 'Back'))
                     pygame.key.start_text_input()
                 elif page == 'new' and action == 'Change Class':
-                    classes = tuple(CLASS_INFO); class_id = classes[(classes.index(class_id) + 1) % 3]
+                    classes = tuple(CLASS_INFO); class_id = classes[(classes.index(class_id) + 1) % len(classes)]
                 elif page == 'new' and action == 'Create Character' and name.strip():
                     return dict(new=True, character_id=None, name=name.strip(), class_id=class_id)
                 elif action == 'Characters':
                     page = 'characters'; menu = Menu('Character Select',
-                        tuple(f'{n} / {c.title()} / Level {level}' for _, n, c, level in characters) + ('Back',))
+                        tuple(f'{n} / {CLASSES[c].name} / Level {level}' for _, n, c, level in characters) + ('Back',))
                 elif action in ('Learn to Play', 'Controls', 'Credits', 'Diagnostics'):
                     lines = LEARN if action == 'Learn to Play' else CONTROLS if action == 'Controls' else (
                         'Original Scriptfall placeholder art and synthesized audio.',
@@ -172,7 +175,7 @@ def title(paths, database_path, logger, *, frames=None):
                 elif action == 'Settings': settings.open = True
                 elif action in ('Back', 'Skip Tutorial'): menu = home; page = 'home'
             if page == 'new':
-                menu.lines = (f'Name: {name or "(type your name)"}', f'Class: {class_id.title()}', CLASS_INFO[class_id])
+                menu.lines = (f'Name: {name or "(type your name)"}', f'Class: {CLASSES[class_id].name}', *wrap(CLASS_INFO[class_id], 58))
             menu.draw(canvas, font)
             if settings.open: settings.draw(canvas, font, preferences)
             transform.draw(canvas, window); pygame.display.flip()
