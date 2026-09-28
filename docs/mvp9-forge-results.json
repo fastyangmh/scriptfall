@@ -1,0 +1,24 @@
+{
+  "driver": "cocoa",
+  "frames": 111,
+  "events": [
+    "affix_rerolled",
+    "dungeon_entered",
+    "enemy_spotted",
+    "item_equipped",
+    "item_salvaged",
+    "legendary_power_applied",
+    "legendary_power_unlocked",
+    "materials_gained",
+    "skill_cast",
+    "training_completed",
+    "training_hit",
+    "training_started"
+  ],
+  "materials": {
+    "scrap": 20,
+    "arcane_dust": 22,
+    "legendary_essence": 0
+  },
+  "sequence": 1
+}

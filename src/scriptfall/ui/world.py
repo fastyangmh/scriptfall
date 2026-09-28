@@ -1,0 +1,143 @@
+"""Pixel world rendering and fog-safe minimap from detached views."""
+import pygame
+from math import cos, sin
+from scriptfall.game.dungeon.maps import Tile
+from scriptfall.game.models import Snapshot
+from scriptfall.ui.items import draw_ground_loot
+from scriptfall.game.dungeon.themes import DEFAULT_THEME, DUNGEON_THEMES
+
+VIEWPORT = (360, 210)
+
+
+def camera(state: Snapshot) -> tuple[int, int]:
+    return (int(max(0, min(state.width - VIEWPORT[0], state.player.position[0] - VIEWPORT[0] / 2))),
+            int(max(0, min(state.height - VIEWPORT[1], state.player.position[1] - VIEWPORT[1] / 2))))
+
+
+def draw_world(surface: pygame.Surface, state: Snapshot, font: pygame.font.Font, presentation=None) -> None:
+    from scriptfall.ui.presentation import Presentation, ELITE_COLORS
+    if presentation is None:
+        presentation = Presentation(audio=False)
+        presentation.update(state)
+    ox, oy = presentation.offset
+    assets = presentation.assets
+    old_clip = surface.get_clip()
+    surface.set_clip((0, 0, *VIEWPORT))
+    surface.fill((12, 13, 20), (0, 0, *VIEWPORT))
+    view = state.map_view
+    theme = state.dungeon_theme or DEFAULT_THEME
+    if view is None:
+        for y in range(0, state.height, 16):
+            for x in range(0, state.width, 16):
+                surface.blit(assets.sprite(f'{theme}_floor_{tile_variant(x // 16, y // 16)}'), (x - ox, y - oy))
+    else:
+        size = view.tile_size
+        for y in range(max(0, oy // size), min(view.height, (oy + VIEWPORT[1]) // size + 1)):
+            for x in range(max(0, ox // size), min(view.width, (ox + VIEWPORT[0]) // size + 1)):
+                tile = view.tiles[y][x]
+                if tile is None:
+                    continue
+                kind = 'wall' if tile == Tile.WALL else 'floor'
+                surface.blit(assets.sprite(f'{theme}_{kind}_{tile_variant(x, y)}'), (x * size - ox, y * size - oy))
+    for obj in state.objects:
+        x, y = round(obj.position[0] - ox), round(obj.position[1] - oy)
+        key = ('door_open' if obj.state == 'open' else 'door_closed') if obj.kind == 'door' else (
+            'chest_open' if obj.state in ('open', 'used') else 'chest_closed') if obj.kind == 'chest' else (
+            'shrine_used' if obj.state == 'used' else 'shrine_' + obj.effect) if obj.kind == 'shrine' else (
+            'portal_active' if obj.state == 'active' else 'portal_locked')
+        surface.blit(assets.sprite(key), (x - 8, y - 18))
+        if obj.kind in ('entrance', 'exit') and obj.state == 'active':
+            radius = 4 + (state.tick // 8) % 3
+            pygame.draw.ellipse(surface, (121, 225, 216), (x - radius, y - 14, radius * 2, 10), 1)
+        if obj.kind in ('entrance', 'exit'):
+            surface.blit(font.render('EXIT' if obj.kind == 'exit' else 'ENTER', False,
+                (142, 216, 200) if obj.state == 'active' else (131, 115, 143)), (x - 10, y + 7))
+    for hazard in state.hazards:
+        pos = round(hazard.position[0] - ox), round(hazard.position[1] - oy)
+        radius = round(hazard.radius)
+        pygame.draw.circle(surface, (247, 159, 77), pos, radius, 2)
+        pygame.draw.circle(surface, (150, 67, 46), pos, max(1, round(radius * (1 - hazard.remaining))), 1)
+        pygame.draw.line(surface, (247, 159, 77), (pos[0] - 4, pos[1]), (pos[0] + 4, pos[1]))
+        pygame.draw.line(surface, (247, 159, 77), (pos[0], pos[1] - 4), (pos[0], pos[1] + 4))
+        surface.blit(font.render('BLAST', False, (255, 211, 147)), (pos[0] - 12, pos[1] - 5))
+    live_ids = {e.id for e in state.enemies}
+    for tick, entity in presentation.corpses:
+        if entity.id in live_ids:
+            continue
+        sprite = assets.animation(entity.monster_id or 'skeleton', 'death', 'down', state.tick - tick)
+        surface.blit(sprite, (round(entity.position[0] - ox) - sprite.get_width() // 2,
+                              round(entity.position[1] - oy) - sprite.get_height() + 3))
+    for entity in sorted((state.player, *state.enemies), key=lambda e: (e.position[1], e.id)):
+        x, y = round(entity.position[0] - ox), round(entity.position[1] - oy)
+        pygame.draw.ellipse(surface, (16, 18, 24), (x - 6, y - 2, 12, 5))
+        modifiers = entity.elite_modifiers or ((entity.elite,) if entity.elite else ())
+        for index, modifier in enumerate(modifiers):
+            color = ELITE_COLORS[modifier]
+            radius = 9 + index * 3
+            if modifier == 'armored':
+                pygame.draw.polygon(surface, color, [(x - 9, y - 18), (x - 4, y - 18), (x - 4, y - 12), (x - 7, y - 9), (x - 9, y - 12)], 1)
+            elif modifier == 'fast':
+                for i in range(3): pygame.draw.line(surface, color, (x - 12 - i * 2, y - 4 - i * 3), (x - 8, y - 4 - i * 3))
+            else:
+                pygame.draw.ellipse(surface, color, (x - radius, y - 4, radius * 2, 8), 1)
+                angle = state.tick / 15 + index
+                px, py = round(x + cos(angle) * radius), round(y - 4 + sin(angle) * 4)
+                if modifier == 'frozen': pygame.draw.line(surface, color, (px - 2, py - 2), (px + 2, py + 2))
+                elif modifier == 'fire_enchanted': pygame.draw.polygon(surface, color, [(px - 2, py), (px, py - 5), (px + 2, py)])
+                else: pygame.draw.rect(surface, color, (px, py, 2, 2))
+        sprite = presentation.actor_sprite(entity, state)
+        surface.blit(sprite, (x - sprite.get_width() // 2, y - sprite.get_height() + 3))
+        if entity.alive and entity.id != 0:
+            pygame.draw.rect(surface, (75, 38, 44), (x - 9, y - 24, 18, 2))
+            pygame.draw.rect(surface, (144, 191, 135), (x - 9, y - 24, round(18 * entity.hp / entity.max_hp), 2))
+        if modifiers and entity.alive:
+            label = font.render(entity.name[:32], False, (235, 205, 133))
+            surface.blit(label, (max(1, min(359 - label.get_width(), x - label.get_width() // 2)), y - 35))
+    draw_ground_loot(surface, state, font, (ox, oy), assets=assets, visible=presentation.show_loot)
+    presentation.draw_effects(surface, state, font)
+    boss = next((enemy for enemy in state.enemies if enemy.is_boss and enemy.alive), None)
+    if boss:
+        pygame.draw.rect(surface, (22, 22, 31), (67, 3, 226, 24))
+        label = boss.name + (' / BLAST' if state.hazards else ' / ENGAGED')
+        surface.blit(font.render(label, False, (237, 205, 155)), (80, 5))
+        pygame.draw.rect(surface, (74, 35, 44), (72, 18, 216, 5))
+        pygame.draw.rect(surface, (187, 82, 93), (72, 18, round(216 * boss.hp / boss.max_hp), 5))
+    for index, (_, message) in enumerate(presentation.notices):
+        label = font.render(message, False, (238, 214, 148))
+        surface.blit(label, ((360 - label.get_width()) // 2, 32 + index * 12))
+    if state.player.hp / state.player.max_hp < .25:
+        pygame.draw.rect(surface, (119, 48, 52), (0, 0, *VIEWPORT), 2)
+    surface.set_clip(old_clip)
+
+
+def tile_variant(x, y):
+    """Presentation-only coordinate hash; never touches any simulation RNG."""
+    return ((x * 73856093) ^ (y * 19349663)) % 4
+
+
+def draw_minimap(surface: pygame.Surface, state: Snapshot) -> None:
+    view = state.map_view
+    area = pygame.Rect(374, 47, 95, 65)
+    pygame.draw.rect(surface, (65, 60, 70), area, 1)
+    if view is None:
+        for entity in (state.player, *state.enemies):
+            pygame.draw.rect(surface, (93, 184, 218) if entity.id == 0 else (205, 85, 70),
+                             (375 + entity.position[0] / 4, 48 + entity.position[1] / 4, 2, 2))
+        return
+    scale = min((area.width - 2) / view.width, (area.height - 2) / view.height)
+    for x, y in sorted(view.discovered):
+        tile = view.tiles[y][x]
+        color = (75, 75, 85) if tile == Tile.WALL else (140, 125, 100) if (x, y) in view.closed_doors else (40, 46, 60)
+        pygame.draw.rect(surface, color, (area.x + 1 + x * scale, area.y + 1 + y * scale, max(1, scale), max(1, scale)))
+    for obj in state.objects:
+        if obj.kind in ('exit', 'entrance', 'chest', 'shrine', 'door'):
+            color = (80, 210, 150) if obj.kind in ('exit', 'entrance') and obj.state == 'active' else (
+                (155, 75, 135) if obj.kind in ('exit', 'entrance') else
+                (190, 150, 80) if obj.kind == 'chest' else (110, 193, 199) if obj.kind == 'shrine' else (155, 120, 85))
+            if obj.state in ('used', 'open'):
+                color = (70, 79, 90)
+            pygame.draw.rect(surface, color,
+                             (area.x + 1 + obj.position[0] / view.tile_size * scale,
+                              area.y + 1 + obj.position[1] / view.tile_size * scale, 2, 2))
+    pygame.draw.rect(surface, (93, 210, 245), (area.x + 1 + state.player.position[0] / view.tile_size * scale,
+                                           area.y + 1 + state.player.position[1] / view.tile_size * scale, 2, 2))

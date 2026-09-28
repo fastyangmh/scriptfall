@@ -1,0 +1,475 @@
+"""Fixed-step room combat; all state mutations occur on the simulation thread."""
+from collections import deque
+from math import ceil, dist, hypot, isfinite
+from random import Random
+from scriptfall.game.crafting import Crafting
+from scriptfall.game.challenges import available_challenges, ChallengeView, modifier_labels
+from scriptfall.game.training import TrainingMeasurement
+from scriptfall.game.commands import CRAFT_COMMAND_TYPES
+from scriptfall.game.items.powers import LEGENDARY_POWERS
+from scriptfall.game.classes import CLASSES
+from scriptfall.game.commands import Attack, CastSkill, Command, CommandQueue, ITEM_COMMAND_TYPES, WORLD_COMMAND_TYPES, Move, MoveTo, PickupItem, Stop
+from scriptfall.game.combat.actions import SkillBook, apply_damage, cast_skill
+from scriptfall.game.combat.damage import DamageEvent, DamageRequest
+from scriptfall.game.combat.targeting import CastRejected
+from scriptfall.game.models import Entity, Snapshot
+from scriptfall.game.items.system import ItemSystem, PICKUP_RANGE
+from scriptfall.game.skills import SKILLS
+from scriptfall.game.dungeon.generation import DungeonConfig
+from scriptfall.game.dungeon.interactions import WorldActions
+from scriptfall.game.dungeon.navigation import Navigator, exploration_goal
+from scriptfall.game.dungeon.world import INTERACTION_RANGE, WorldState
+from scriptfall.game.monsters.ai import MonsterAI
+from scriptfall.game.monsters.definitions import MONSTERS
+from scriptfall.game.items.loot import LOOT_PROFILES
+from scriptfall.game.stats import CharacterStats, Stats
+from scriptfall.game.progression import LEVEL_CAP, Progression
+from scriptfall.game.difficulty import available_tiers, progression_loot, xp_reward
+from scriptfall.game.events import EventBuffer
+from scriptfall.game.items.views import item_view
+from scriptfall.game.combat.legendary import LegendaryEffects
+from scriptfall.game.items.powers import PowerHook
+from scriptfall.game.monsters.elite import on_hit
+from scriptfall.game.dungeon.themes import available_themes
+
+STEP = 1 / 60
+
+
+class Simulation:
+    def __init__(self, class_id: str = 'warrior', seed: int = 0, *, start: str = 'training',
+                 dungeon_config: DungeonConfig = DungeonConfig(), loot_namespace: int = 0,
+                 progression: Progression | None = None, loot_profiles=None) -> None:
+        if start not in ('training', 'town'):
+            raise ValueError('Start must be training or town')
+        self.seed, self.dungeon_config = seed, dungeon_config
+        self.loot_namespace = loot_namespace
+        self.crafting = Crafting(loot_namespace)
+        self.training = TrainingMeasurement()
+        self.loot_profiles = LOOT_PROFILES if loot_profiles is None else loot_profiles
+        self.world = WorldState(start)
+        self.navigator, self.ai = Navigator(), MonsterAI()
+        self.world_actions = WorldActions(self)
+        self._enemy_id = 100
+        self._exploring = False
+        self.class_definition = CLASSES[class_id]
+        self.progression = progression or Progression()
+        self._rewarded_monsters: set[int] = set()
+        self._processed_deaths: set[int] = set()
+        self.level_notice, self._notice_remaining = '', 0.0
+        self.rng = Random(seed)
+        self.width, self.height = 360, 210
+        self.player = Entity(0, 'Player', 65, 105,
+                             CharacterStats(self.class_definition.base_stats,
+                                            self.class_definition.primary_stat))
+        self.player.level = self.progression.level
+        self.skills = SkillBook(self.class_definition.skills[:2] if start == 'training' else self.class_definition.skills,
+                                level=20 if start == 'training' else self.progression.level)
+        self.player.stats.set_level_modifiers(self.progression.growth(class_id))
+        self.player.hp = self.player.max_hp
+        self.player.stats.resource = self.player.stats.derived.max_resource
+        self.enemies = [Entity(i, 'Skeleton', x, y, CharacterStats(Stats()))
+                        for i, (x, y) in enumerate(((200, 55), (260, 105), (210, 155)), 1)]
+        self.commands = CommandQueue()
+        self.logs: deque[str] = deque(maxlen=100)
+        self.items = ItemSystem(Random(seed ^ 0x5C71FA11 ^ loot_namespace), self.logs.append, class_id=class_id)
+        self.powers = LegendaryEffects(class_id)
+        self.damage_events: deque[DamageEvent] = deque(maxlen=100)
+        self._destination: tuple[float, float] | None = None
+        self._direction = (0.0, 0.0)
+        self._target: int | None = None
+        self.ticks = 0
+        self.events = EventBuffer()
+        self._spotted: set[int] = set()
+        self._observed_items: set[str] = set()
+        self.items.emit = self.emit
+        if start == 'town':
+            self.enemies.clear()
+            self.width, self.height = 384, 256
+            self.player.x, self.player.y = self.world.terrain.center((11, 8))
+
+    def next_enemy_id(self) -> int:
+        self._enemy_id += 1
+        return self._enemy_id
+
+    def emit(self, type: str, source_id=None, target_id=None, **data) -> None:
+        self.events.emit(type, self.ticks, source_id, target_id, **data)
+
+    def observe(self) -> None:
+        """Publish discoveries only when the public observation rules allow them."""
+        self._spotted.intersection_update(enemy.id for enemy in self.enemies)
+        for enemy in self.enemies:
+            if (enemy.id not in self._spotted and enemy.hp > 0
+                    and self.world.visible((self.player.x, self.player.y), (enemy.x, enemy.y))):
+                self._spotted.add(enemy.id)
+                self.emit('enemy_spotted', target_id=enemy.id, enemy=enemy.view())
+                if enemy.is_boss:
+                    self.emit('boss_spawned', target_id=enemy.id, enemy=enemy.view())
+        for ground in self.items.ground.values():
+            if ground.item.id not in self._observed_items and self.world.known(ground.position):
+                self._observed_items.add(ground.item.id)
+                self.emit('item_dropped', target_id=ground.item.id, item=item_view(ground.item, ground.position, ground.id))
+        self._observed_items.intersection_update(self.items.ground)
+
+    def clear_navigation(self) -> None:
+        self._destination, self._direction, self._target, self._exploring = None, (0, 0), None, False
+        self.navigator.routes.clear()
+        self.ai.brains.clear()
+
+    def sync_effect_stats(self) -> None:
+        modifiers = tuple(m for e in self.player.effects for m in e.stat_modifiers)
+        if modifiers != self.player.stats.effect_modifiers:
+            self.player.stats.set_effect_modifiers(modifiers)
+
+    def sync_powers(self) -> None:
+        needs_enemies = (self.powers.revision != self.items.equipment.revision or
+                         any(p.hook == PowerHook.NEARBY_ARMOR for p in self.powers.active))
+        self.powers.sync(self.items.equipment, self.player, self._visible_enemies() if needs_enemies else [])
+        self.sync_effect_stats()
+
+    def _visible_enemies(self) -> list[Entity]:
+        return [e for e in self.enemies if e.hp > 0 and self.world.visible((self.player.x, self.player.y), (e.x, e.y))]
+
+    def _challenge_views(self):
+        signature = (self.progression.level, frozenset(self.world.normal_completed), frozenset(self.world.challenges_completed))
+        if signature != getattr(self, '_challenge_signature', None):
+            available = available_challenges(*signature)
+            self._challenge_cache = tuple(ChallengeView(i, i in signature[2], i in available) for i in range(1, 11))
+            self._challenge_signature = signature
+        return self._challenge_cache
+
+    def snapshot(self) -> Snapshot:
+        return Snapshot(self.player.view(), tuple(e.view() for e in self._visible_enemies()),
+                        self.width, self.height, self.class_definition.name,
+                        self.class_definition.resource_name, self.player.stats.resource,
+                        self.player.stats.derived.max_resource, self.player.stats.derived,
+                        self.skills.views(), tuple(i for i in self.items.ground_views() if i.position and self.world.known(i.position)),
+                        self.items.inventory_views(), self.items.equipment.views(),
+                        self.items.inventory.capacity, self.player.stats.base,
+                        self.player.stats.primary, self.player.stats.modifiers + self.player.stats.level_modifiers + self.player.stats.effect_modifiers, PICKUP_RANGE,
+                        self.world.kind, self.world.name, self.world.map_view(), self.world.object_views(),
+                        self.world.completed_runs, INTERACTION_RANGE,
+                        exploration_goal(self.world, (self.player.x, self.player.y)) if self.world.kind == 'dungeon' else None,
+                        self.progression.view(), available_tiers(self.progression.level),
+                        self.world.layout.tier if self.world.layout else None, self.level_notice,
+                        self.ticks, self.events.views(),
+                        self.world.layout.theme if self.world.layout else None,
+                        available_themes(self.progression.level), self.ai.hazards(self) if self.world.kind == 'dungeon' else (),
+                        tuple(self.crafting.balances.items()), tuple(LEGENDARY_POWERS[id].view() for id in sorted(self.crafting.unlocked)),
+                        self.crafting.sequence, self.crafting.identity,
+                        self._challenge_views(),
+                        self.world.layout.challenge if self.world.layout else 0,
+                        modifier_labels(self.world.layout.challenge if self.world.layout else 0), self.training.view)
+
+    def grant_xp(self, amount: int, source: str) -> None:
+        old_level = self.progression.level
+        levels = self.progression.grant(amount)
+        if old_level < LEVEL_CAP:
+            self.logs.append(f'[XP] +{amount} XP from {source}')
+            self.emit('xp_gained', target_id=0, amount=amount, source=source)
+        if not levels:
+            return
+        self.player.stats.set_level_modifiers(self.progression.growth(self.class_definition.id))
+        self.skills.level = self.progression.level
+        self.player.level = self.progression.level
+        unlocked = []
+        for level in levels:
+            self.logs.append(f'[Level] Level {level - 1} → {level}')
+            self.emit('level_up', target_id=0, level=level)
+            for skill_id in self.skills.skill_ids:
+                if SKILLS[skill_id].unlock_level == level:
+                    unlocked.append(SKILLS[skill_id].name)
+                    self.logs.append(f'[Skill] Unlocked {SKILLS[skill_id].name}')
+                    self.emit('skill_unlocked', target_id=0, skill_id=skill_id)
+            for tier in available_tiers(level):
+                if tier not in available_tiers(level - 1):
+                    self.logs.append(f'[Dungeon] Tier {tier} unlocked')
+                    self.emit('dungeon_tier_unlocked', target_id=0, tier=tier)
+        self.level_notice = f'LEVEL UP! Level {self.progression.level}' + (f' / New: {", ".join(unlocked)}' if unlocked else '')
+        self._notice_remaining = 5
+
+    def _prepare_skill_movement(self, skill, command, targets):
+        destination = command.position
+        if targets:
+            target = targets[0]
+            distance = self.player.distance(target)
+            remaining = max(0, distance - 12)
+            destination = (self.player.x + (target.x - self.player.x) * remaining / max(distance, 1),
+                           self.player.y + (target.y - self.player.y) * remaining / max(distance, 1))
+        if destination is None:
+            raise CastRejected('movement destination required')
+        x, y = destination
+        if hypot(x - self.player.x, y - self.player.y) > skill.movement_distance:
+            raise CastRejected('movement distance exceeded')
+        terrain = self.world.terrain
+        if terrain is not None:
+            cell = terrain.cell(x, y)
+            if (cell not in self.world.discovered or not terrain.can_stand(x, y, self.world.closed_doors)
+                    or not terrain.line_clear(terrain.cell(self.player.x, self.player.y), cell, self.world.closed_doors)):
+                raise CastRejected('movement blocked or undiscovered')
+        elif not (8 <= x <= self.width - 8 and 8 <= y <= self.height - 8):
+            raise CastRejected('movement destination outside map')
+        def move():
+            distance = hypot(x - self.player.x, y - self.player.y)
+            self._move(self.player, x - self.player.x, y - self.player.y, distance / max(self.player.speed, 1))
+            self._destination, self._direction, self._target, self._exploring = None, (0, 0), None, False
+            self.navigator.clear(self.player.id)
+            self.world.discover((self.player.x, self.player.y))
+        return move
+
+    def recover_from_death(self) -> None:
+        if self.world.kind != 'dungeon' or self.player.hp > 0:
+            return
+        self.world.failed_run_number = self.world.run
+        self.player.x, self.player.y = self.world.town()
+        self.width, self.height = 384, 256
+        self.enemies.clear()
+        self.items.ground.clear()
+        self.clear_navigation()
+        self.player.effects.clear()
+        self.player.stats.set_effect_modifiers(())
+        self.player.hp = self.player.max_hp
+        self.player.stats.resource = self.player.stats.derived.max_resource
+        self.commands.drain()
+        self.logs.append('[Death] Dungeon failed; returned to town with XP and items retained')
+
+    def _move(self, entity: Entity, dx: float, dy: float, dt: float) -> None:
+        length = hypot(dx, dy)
+        if length:
+            slow = min((e.movement_multiplier for e in entity.effects), default=1)
+            distance = min(length, entity.speed * slow * dt)
+            terrain = self.world.terrain
+            if terrain is None:
+                entity.x = max(8, min(self.width - 8, entity.x + dx / length * distance))
+                entity.y = max(8, min(self.height - 8, entity.y + dy / length * distance))
+                return
+            # Small axis sweeps avoid tunneling and allow sliding along walls.
+            steps = max(1, ceil(distance / 2))
+            sx, sy = dx / length * distance / steps, dy / length * distance / steps
+            closed = self.world.closed_doors
+            for _ in range(steps):
+                if terrain.can_stand(entity.x + sx, entity.y, closed):
+                    entity.x += sx
+                if terrain.can_stand(entity.x, entity.y + sy, closed):
+                    entity.y += sy
+
+    def _record_damage(self, event: DamageEvent) -> None:
+        self.damage_events.append(event)
+        dummy = next((e for e in self.enemies if e.id == event.target_id and e.monster_id == 'training_dummy'), None)
+        if dummy is not None:
+            self.training.hit(event)
+            self.emit('training_hit', event.source_id, dummy.id, amount=event.amount, critical=event.critical,
+                      damage_type=str(event.damage_type), position=(dummy.x, dummy.y), legendary_power_id=event.legendary_power_id)
+            dummy.hp = dummy.max_hp
+            return
+        target = self.player if event.target_id == 0 else next(e for e in self.enemies if e.id == event.target_id)
+        critical = ' CRITICAL' if event.critical else ''
+        self.logs.append(f'[Combat] {target.name} #{target.id} takes {event.amount:.1f} {event.damage_type}{critical}')
+        visible = target.id == 0 or self.world.visible((self.player.x, self.player.y), (target.x, target.y))
+        if visible:
+            # Incoming damage may originate outside sight. Do not reveal its ID.
+            attacker = next((enemy for enemy in self.enemies if enemy.id == event.source_id), None)
+            source = event.source_id if event.source_id == 0 or (attacker is not None and
+                self.world.visible((self.player.x, self.player.y), (attacker.x, attacker.y))) else None
+            self.emit('player_damaged' if target.id == 0 else 'enemy_damaged', source, target.id,
+                      amount=event.amount, critical=event.critical, damage_type=str(event.damage_type), position=(target.x, target.y),
+                      legendary_power_id=event.legendary_power_id)
+        if target.hp == 0 and (target.id == self.player.id or target.id not in self._processed_deaths):
+            if target.id != self.player.id:
+                self._processed_deaths.add(target.id)
+            self.logs.append(f'[Combat] {target.name} #{target.id} died')
+            if target.id != self.player.id:
+                if visible:
+                    self.emit('enemy_died', event.source_id, target.id, enemy=target.view())
+                if self.world.kind == 'dungeon':
+                    profile = 'elite' if target.elite else MONSTERS[target.monster_id].loot_profile
+                    table, rolls = self.loot_profiles[profile]
+                    self.items.monster_died(target, progression_loot(table, target.level), rolls)
+                    if target.id not in self._rewarded_monsters:
+                        self._rewarded_monsters.add(target.id)
+                        self.grant_xp(xp_reward(MONSTERS[target.monster_id].xp, target.level, target.dungeon_tier, bool(target.elite)), target.name)
+                    if target.is_boss:
+                        self.world.boss_defeated_run = self.world.run
+                        portal = next(o for o in self.world.objects.values() if o.kind == 'exit')
+                        portal.state = 'active'
+                        self.logs.append(f'[Boss] {MONSTERS[target.monster_id].name} defeated; exit unlocked')
+                        if visible:
+                            self.emit('boss_killed', event.source_id, target.id, enemy=target.view())
+                else:
+                    self.items.monster_died(target)
+
+    def _cast(self, command: CastSkill, report_failure: bool = True) -> None:
+        try:
+            self.sync_powers()
+            before_effects = {effect.id: effect.remaining for effect in self.player.effects}
+            origin = (self.player.x, self.player.y)
+            visible_enemies = self._visible_enemies()
+            target = next((e for e in visible_enemies if e.id == command.target_id), None)
+            aim = command.position or ((target.x, target.y) if target else origin)
+            events = cast_skill(command, self.player, visible_enemies, self.skills, self.rng, self._prepare_skill_movement, self.powers)
+            self.sync_effect_stats()
+            self.logs.append(f'[Skill] Casting {SKILLS[command.skill_id].name}')
+            enemy_by_id = {enemy.id: enemy for enemy in self.enemies}
+            refreshed_effects = {effect.id for effect in self.player.effects
+                                 if effect.remaining > before_effects.get(effect.id, -1)}
+            extra_hits = {event.legendary_power_id for event in events if event.legendary_power_id}
+            killed = any(enemy_by_id[event.target_id].hp == 0 for event in events)
+            triggered = tuple(p.id for p in self.powers.active if p.skill_id == command.skill_id
+                and (p.id in extra_hits or 'power:' + p.id in refreshed_effects
+                     or p.hook == PowerHook.CHAIN or (p.hook == PowerHook.KILL_REFUND and killed)))
+            self.emit('skill_cast', 0, command.target_id if target else None,
+                      skill_id=command.skill_id, origin=origin, position=(self.player.x, self.player.y),
+                      aim=aim, direction=command.direction,
+                      hits=tuple((event.target_id, (enemy_by_id[event.target_id].x, enemy_by_id[event.target_id].y))
+                                 for event in events),
+                      powers=triggered)
+            for event in events:
+                self._record_damage(event)
+        except CastRejected as error:
+            # Waiting on the repeating basic action is normal, not a new command
+            # failure. Resource failures remain visible without flooding the log.
+            if report_failure or str(error) != 'skill on cooldown':
+                message = f'[Skill] {command.skill_id} rejected: {error}'
+                if report_failure or not self.logs or self.logs[-1] != message:
+                    self.logs.append(message)
+
+    def enemy_damage(self, enemy: Entity, damage_type, multiplier: float = 1) -> DamageEvent:
+        event = apply_damage(DamageRequest(enemy.id, 0, damage_type, 0, multiplier), enemy, self.player, self.rng)
+        self._record_damage(event)
+        return event
+
+    def _enemy_attack(self, enemy: Entity) -> None:
+        if enemy.cooldown <= 1e-9 and enemy.distance(self.player) <= enemy.reach:
+            event = self.enemy_damage(enemy, enemy.damage_type)
+            enemy.cooldown = 1 / enemy.stats.derived.attack_speed
+            on_hit(self, enemy, event)
+
+    def start_training(self):
+        if self.world.kind != 'town':
+            raise ValueError('training requires town')
+        self.clear_navigation()
+        self.skills.cooldowns.clear()
+        self.player.effects.clear()
+        self.sync_effect_stats()
+        self.player.hp = self.player.max_hp
+        self.player.stats.resource = self.player.stats.derived.max_resource
+        self.rng = Random(self.seed ^ 0xD00D)
+        self.training.start()
+        self.enemies = [Entity(self.next_enemy_id(), 'Training Dummy', self.player.x + 16, self.player.y,
+            CharacterStats(Stats(max_health=1e9, attack_power=0, movement_speed=0, armor=0)), monster_id='training_dummy')]
+        self.emit('training_started', 0)
+
+    def _command(self, command: Command) -> None:
+        if isinstance(command, CRAFT_COMMAND_TYPES):
+            self.crafting.execute(self, command)
+            return
+        if isinstance(command, WORLD_COMMAND_TYPES):
+            self.world_actions.execute(command)
+            return
+        if isinstance(command, ITEM_COMMAND_TYPES):
+            if isinstance(command, PickupItem) and command.item_id in self.items.ground:
+                item = self.items.ground[command.item_id]
+                if not self.world.visible((self.player.x, self.player.y), item.position):
+                    self.logs.append('[Item] PickupItem rejected: loot blocked or undiscovered')
+                    return
+            self.items.execute(command, self.player)
+            self.sync_powers()
+            return
+        if isinstance(command, CastSkill):
+            self._cast(command)
+            return
+        if self.player.hp <= 0:
+            self.logs.append('[Command] rejected: player is dead')
+            return
+        if isinstance(command, (Move, MoveTo)):
+            values = (command.dx, command.dy) if isinstance(command, Move) else (command.x, command.y)
+            if not all(isfinite(v) for v in values):
+                self.logs.append('[Command] rejected: invalid position/direction')
+                return
+            self._target, self._exploring = None, False
+            if isinstance(command, Move):
+                self.navigator.clear(self.player.id)
+            if isinstance(command, MoveTo):
+                self._destination = (max(8, min(self.width - 8, command.x)),
+                                     max(8, min(self.height - 8, command.y)))
+                self._direction = (0, 0)
+            else:
+                length = hypot(*values)
+                self._direction = (command.dx / length, command.dy / length) if length else (0, 0)
+                self._destination = None
+        elif isinstance(command, Stop):
+            self._direction, self._destination, self._target, self._exploring = (0, 0), None, None, False
+            self.navigator.clear(self.player.id)
+        elif isinstance(command, Attack):
+            if any(e.id == command.target_id for e in self._visible_enemies()):
+                self._target, self._exploring = command.target_id, False
+                self._direction, self._destination = (0, 0), None
+            else:
+                self.logs.append('[Command] attack rejected: invalid target')
+
+    def tick(self, dt: float = STEP) -> None:
+        if not isfinite(dt) or dt <= 0 or dt > 0.1:
+            raise ValueError('Tick duration must be in (0, 0.1]')
+        self.ticks += 1
+        if self.world.kind == 'town' and self.training.view.duration and not self.training.view.active:
+            self.enemies.clear()
+            self.clear_navigation()
+        self.observe()
+        self._notice_remaining = max(0, self._notice_remaining - dt)
+        if not self._notice_remaining:
+            self.level_notice = ''
+        self.skills.advance(dt)
+        for entity in [self.player, *self.enemies]:
+            entity.cooldown = max(0, entity.cooldown - dt)
+            for effect in entity.effects:
+                effect.remaining -= dt
+            entity.effects[:] = [e for e in entity.effects if e.remaining > 1e-9]
+        self.sync_powers()
+        if self.player.hp > 0:
+            self.player.stats.resource = min(self.player.stats.derived.max_resource,
+                self.player.stats.resource + self.player.stats.derived.resource_regeneration * dt)
+        for command in self.commands.drain():
+            self._command(command)
+        if self.player.hp <= 0:
+            self.recover_from_death()
+            self.observe()
+            return
+        if self._exploring and self._visible_enemies():
+            self._destination, self._exploring = None, False
+            self.navigator.clear(self.player.id)
+        target = next((e for e in self._visible_enemies() if e.id == self._target), None)
+        if target:
+            primary = SKILLS[self.skills.skill_ids[0]]
+            if self.player.distance(target) > primary.range:
+                self.navigator.advance(self.player, (target.x, target.y), dt, self.world, self._move, player=True, chase=True)
+            if self.player.distance(target) <= primary.range:
+                self._cast(CastSkill(primary.id, target_id=target.id), report_failure=False)
+        elif self._destination:
+            x, y = self._destination
+            if not self.navigator.advance(self.player, (x, y), dt, self.world, self._move, player=True):
+                self.logs.append('[Navigation] destination unreachable or undiscovered')
+                self._destination, self._exploring = None, False
+            if hypot(x - self.player.x, y - self.player.y) < 0.01:
+                self._destination = None
+        else:
+            self._move(self.player, self._direction[0] * self.player.speed * dt,
+                       self._direction[1] * self.player.speed * dt, dt)
+        self.world.discover((self.player.x, self.player.y))
+        if self.world.kind == 'dungeon':
+            self.ai.update(self, dt)
+            self.recover_from_death()
+            self.observe()
+            return
+        was_training = self.training.view.active
+        self.training.advance(dt)
+        if was_training and not self.training.view.active:
+            self.emit('training_completed', 0, measurement=self.training.view)
+        for enemy in self.enemies:
+            if enemy.monster_id == 'training_dummy':
+                continue
+            if enemy.hp <= 0 or self.player.hp <= 0:
+                continue
+            if enemy.distance(self.player) <= 150:
+                if enemy.distance(self.player) > enemy.reach:
+                    self._move(enemy, self.player.x - enemy.x, self.player.y - enemy.y, dt)
+                self._enemy_attack(enemy)
+        self.observe()

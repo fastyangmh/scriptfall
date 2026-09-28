@@ -1,0 +1,52 @@
+[
+  {
+    "scenario": "infernal_crypt-mage",
+    "driver": "cocoa",
+    "frames": 1119,
+    "ticks": 16726,
+    "completed": true,
+    "seconds": 26.34,
+    "events_and_skills": [
+      "boss_ability",
+      "boss_killed",
+      "boss_spawned",
+      "chain_lightning",
+      "chest_opened",
+      "door_opened",
+      "dungeon_completed",
+      "dungeon_entered",
+      "dungeon_tier_unlocked",
+      "enemy_damaged",
+      "enemy_died",
+      "enemy_spotted",
+      "fireball",
+      "frost_nova",
+      "item_dropped",
+      "item_equipped",
+      "item_picked_up",
+      "level_up",
+      "player_damaged",
+      "player_healed",
+      "shrine_activated",
+      "skill_cast",
+      "teleport",
+      "twin_flame",
+      "xp_gained"
+    ],
+    "captures": [
+      "ability",
+      "boss",
+      "code",
+      "combat",
+      "comparison",
+      "elite",
+      "legendary",
+      "settings",
+      "stats",
+      "telegraph",
+      "world"
+    ],
+    "audio_requests_played": 0,
+    "mean_frame_ms_including_fixed_tick_work_and_cap": 22.94
+  }
+]

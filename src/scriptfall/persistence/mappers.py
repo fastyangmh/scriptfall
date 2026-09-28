@@ -1,0 +1,239 @@
+"""Validated immutable save data and reconstruction without RNG or ORM entities."""
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from math import isfinite
+from uuid import UUID
+from scriptfall.game.classes import CLASSES
+from scriptfall.game.inventory import Inventory
+from scriptfall.game.items.affixes import AFFIXES
+from scriptfall.game.items.definitions import BASE_ITEMS
+from scriptfall.game.items.generation import AFFIX_COUNTS
+from scriptfall.game.items.models import ItemInstance, Rarity, RolledAffix
+from scriptfall.game.items.slots import EquipmentSlot
+from scriptfall.game.simulation import Simulation
+from scriptfall.game.stats import StatModifier
+from scriptfall.persistence import PersistenceError
+from scriptfall.game.progression import Progression
+from scriptfall.game.difficulty import DUNGEON_TIERS
+from scriptfall.game.dungeon.themes import DEFAULT_THEME, DUNGEON_THEMES
+from scriptfall.game.items.powers import LEGENDARY_POWERS
+
+
+def now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+@dataclass(frozen=True)
+class Preferences:
+    automation: bool = False
+    show_log: bool = False
+    editor_visible: bool = False
+    console_visible: bool = False
+    master_volume: float = .7
+    music_volume: float = .15
+    effects_volume: float = .7
+    ui_volume: float = .5
+    screen_shake: bool = True
+    damage_numbers: bool = True
+    reduced_flashes: bool = False
+    smooth_camera: bool = True
+    ui_scale: int = 2
+    fullscreen: bool = False
+
+
+@dataclass(frozen=True)
+class RunRecord:
+    id: str
+    number: int
+    seed: int
+    class_id: str
+    started_at: str
+    completed_at: str | None = None
+    boss_defeated: bool = False
+    returned_to_town: bool = False
+    tier: int = 1
+    level_at_start: int = 1
+    level_at_completion: int | None = None
+    failed: bool = False
+    theme: str = DEFAULT_THEME
+    challenge: int = 0
+
+
+@dataclass(frozen=True)
+class SaveState:
+    character_id: str
+    name: str
+    class_id: str
+    created_at: str
+    last_played_at: str
+    seed: int
+    entered_runs: int
+    completed_runs: int
+    inventory: tuple[tuple[int, ItemInstance], ...]
+    equipment: tuple[tuple[EquipmentSlot, ItemInstance], ...]
+    waypoints: tuple[str, ...] = ('town',)
+    runs: tuple[RunRecord, ...] = ()
+    preferences: Preferences = Preferences()
+    level: int = 1
+    experience: int = 0
+    materials: tuple[tuple[str, int], ...] = (('scrap', 0), ('arcane_dust', 0), ('legendary_essence', 0))
+    legendary_library: tuple[str, ...] = ()
+    crafting_sequence: int = 0
+
+
+def reconstruct_item(item_id: str, base_id: str, rarity: str, level: int,
+                     affixes: tuple[RolledAffix, ...], legendary_power_id: str | None = None,
+                     reroll_slot: int | None = None, reroll_count: int = 0, power_changed: bool = False) -> ItemInstance:
+    try:
+        UUID(item_id)
+        base = BASE_ITEMS.get(base_id)
+        if base is None:
+            raise PersistenceError(f'Missing base item definition: {base_id}')
+        rarity_enum = Rarity(rarity)
+        if not isinstance(level, int) or level < base.required_level:
+            raise PersistenceError(f'Invalid item level for {item_id}')
+        low, high = AFFIX_COUNTS[rarity_enum]
+        if not low <= len(affixes) <= high:
+            raise PersistenceError(f'Invalid affix count for {item_id}')
+        families = set()
+        modifiers = list(base.base_stats)
+        for affix in affixes:
+            definition = AFFIXES.get(affix.definition_id)
+            if definition is None:
+                raise PersistenceError(f'Missing affix definition: {affix.definition_id}')
+            if (base.item_type not in definition.allowed_item_types or definition.family in families
+                    or not isinstance(affix.tier, int) or not 1 <= affix.tier <= len(definition.tiers)):
+                raise PersistenceError(f'Incompatible/duplicate affix: {affix.definition_id}')
+            tier = definition.tiers[affix.tier - 1]
+            if (level < tier.min_item_level or not isfinite(affix.value)
+                    or not tier.min_value <= affix.value <= tier.max_value):
+                raise PersistenceError(f'Invalid roll for affix: {affix.definition_id}')
+            families.add(definition.family)
+            modifiers.append(StatModifier(definition.stat, percent=affix.value) if definition.percent
+                             else StatModifier(definition.stat, flat=affix.value))
+        if legendary_power_id is not None:
+            power = LEGENDARY_POWERS.get(legendary_power_id)
+            if rarity_enum != Rarity.LEGENDARY or power is None or not power.eligible(base.item_type, level):
+                raise PersistenceError(f'Invalid legendary power: {legendary_power_id}')
+        if (type(reroll_count) is not int or reroll_count < 0 or type(power_changed) is not bool
+                or (reroll_count == 0 and reroll_slot is not None)
+                or (reroll_count > 0 and (type(reroll_slot) is not int or not 0 <= reroll_slot < len(affixes)))
+                or (power_changed and (rarity_enum != Rarity.LEGENDARY or legendary_power_id is None))):
+            raise PersistenceError('Invalid item crafting provenance')
+        return ItemInstance(item_id, base_id, rarity_enum, level, affixes, tuple(modifiers), legendary_power_id,
+                            reroll_slot, reroll_count, power_changed)
+    except (ValueError, TypeError, AttributeError) as error:
+        if isinstance(error, PersistenceError):
+            raise
+        raise PersistenceError(f'Invalid saved item {item_id}: {error}') from error
+
+
+def _timestamp(value: str) -> datetime:
+    parsed = datetime.fromisoformat(value)
+    if parsed.tzinfo is None:
+        raise PersistenceError('Saved timestamp has no timezone')
+    return parsed
+
+
+def validate(state: SaveState) -> None:
+    try:
+        UUID(state.character_id)
+        from scriptfall.game.crafting import MATERIALS
+        if (len(state.materials) != len(MATERIALS) or {m for m, _ in state.materials} != set(MATERIALS)
+                or any(type(q) is not int or q < 0 for _, q in state.materials)
+                or type(state.crafting_sequence) is not int or state.crafting_sequence < 0
+                or len(set(state.legendary_library)) != len(state.legendary_library)
+                or any(id not in LEGENDARY_POWERS for id in state.legendary_library)):
+            raise PersistenceError('Invalid crafting resources/library/sequence')
+        Progression(state.level, state.experience)
+        if state.class_id not in CLASSES or not state.name:
+            raise PersistenceError('Invalid character class/name')
+        if _timestamp(state.last_played_at) < _timestamp(state.created_at):
+            raise PersistenceError('Invalid character timestamps')
+        if not all(type(v) is int for v in (state.seed, state.entered_runs, state.completed_runs)):
+            raise PersistenceError('Invalid character counters/seed')
+        if not 0 <= state.completed_runs <= state.entered_runs:
+            raise PersistenceError('Invalid dungeon counters')
+        if any(type(getattr(state.preferences, name)) is not bool for name in
+               ('automation', 'show_log', 'editor_visible', 'console_visible', 'screen_shake',
+                'damage_numbers', 'reduced_flashes', 'smooth_camera', 'fullscreen')):
+            raise PersistenceError('Invalid saved preferences')
+        for name in ('master_volume', 'music_volume', 'effects_volume', 'ui_volume'):
+            value = getattr(state.preferences, name)
+            if type(value) not in (int, float) or not isfinite(value) or not 0 <= value <= 1:
+                raise PersistenceError('Invalid saved audio volume')
+        if type(state.preferences.ui_scale) is not int or not 1 <= state.preferences.ui_scale <= 3:
+            raise PersistenceError('Invalid saved UI scale')
+        positions = [position for position, _ in state.inventory]
+        slots = [slot for slot, _ in state.equipment]
+        if (len(positions) != len(set(positions)) or any(type(p) is not int or not 0 <= p < Inventory().capacity for p in positions)
+                or len(slots) != len(set(slots))):
+            raise PersistenceError('Invalid inventory/equipment positions')
+        items = [item for _, item in state.inventory + state.equipment]
+        if len({item.id for item in items}) != len(items):
+            raise PersistenceError('Duplicate item ownership')
+        for item in items:
+            restored = reconstruct_item(item.id, item.base_id, item.rarity, item.item_level, item.affixes, item.legendary_power_id, item.reroll_slot, item.reroll_count, item.power_changed)
+            if restored != item:
+                raise PersistenceError(f'Saved modifiers differ from definitions: {item.id}')
+        for slot, item in state.equipment:
+            if EquipmentSlot(slot) not in BASE_ITEMS[item.base_id].allowed_slots:
+                raise PersistenceError(f'Incompatible equipped item: {slot}')
+        if (len(set(state.waypoints)) != len(state.waypoints)
+                or any(not isinstance(w, str) or not w for w in state.waypoints)):
+            raise PersistenceError('Invalid waypoint records')
+        if len({run.id for run in state.runs}) != len(state.runs) or len({run.number for run in state.runs}) != len(state.runs):
+            raise PersistenceError('Duplicate dungeon history')
+        for run in state.runs:
+            UUID(run.id)
+            if type(run.challenge) is not int or not 0 <= run.challenge <= 10 or (run.challenge and run.tier != 7):
+                raise PersistenceError('Invalid challenge history')
+            if (type(run.tier) is not int or run.tier not in DUNGEON_TIERS or run.theme not in DUNGEON_THEMES
+                    or type(run.level_at_start) is not int or not 1 <= run.level_at_start <= 20
+                    or (run.level_at_completion is not None and (type(run.level_at_completion) is not int or not run.level_at_start <= run.level_at_completion <= 20))
+                    or type(run.failed) is not bool or (run.failed and run.returned_to_town)):
+                raise PersistenceError('Invalid dungeon progression history')
+            if (type(run.number) is not int or not 1 <= run.number <= state.entered_runs
+                    or type(run.seed) is not int or run.class_id != state.class_id
+                    or type(run.boss_defeated) is not bool or type(run.returned_to_town) is not bool):
+                raise PersistenceError('Invalid dungeon history')
+            start = _timestamp(run.started_at)
+            if run.completed_at is not None and _timestamp(run.completed_at) < start:
+                raise PersistenceError('Invalid dungeon history timestamps')
+            if run.returned_to_town and (not run.boss_defeated or run.completed_at is None):
+                raise PersistenceError('Invalid completed dungeon history')
+    except (ValueError, TypeError, AttributeError, OverflowError) as error:
+        if isinstance(error, PersistenceError):
+            raise
+        raise PersistenceError(f'Invalid save content: {error}') from error
+
+
+def restore(state: SaveState, *, loot_profiles=None) -> Simulation:
+    validate(state)
+    game = Simulation(state.class_id, state.seed, start='town', loot_namespace=UUID(state.character_id).int,
+                      progression=Progression(state.level, state.experience), loot_profiles=loot_profiles)
+    for position, item in state.inventory:
+        game.items.inventory.add(item, position=position)
+    for slot, item in state.equipment:
+        staging = Inventory()
+        staging.add(item)
+        game.items.equipment.equip(staging, item.id, slot)
+    game.player.stats.set_equipment_modifiers(game.items.equipment.modifiers())
+    game.sync_powers()
+    game.player.hp = game.player.max_hp
+    game.player.stats.resource = game.player.stats.derived.max_resource
+    game.world.run = state.entered_runs
+    game.world.completed_runs = state.completed_runs
+    game.crafting.balances = dict(state.materials)
+    game.crafting.unlocked = set(state.legendary_library)
+    game.crafting.sequence = state.crafting_sequence
+    game.world.normal_completed = {r.tier for r in state.runs if r.returned_to_town and not r.failed and not r.challenge}
+    game.world.challenges_completed = {r.challenge for r in state.runs if r.returned_to_town and not r.failed and r.challenge}
+    return game
+
+
+def logical_snapshot(state: SaveState) -> tuple:
+    """Stable test/debug comparison; last-played timestamps are intentionally excluded."""
+    return (state.character_id, state.name, state.class_id, state.created_at, state.seed,
+            state.entered_runs, state.completed_runs, state.inventory, state.equipment,
+            state.waypoints, state.runs, state.preferences, state.level, state.experience, state.materials, state.legendary_library, state.crafting_sequence)

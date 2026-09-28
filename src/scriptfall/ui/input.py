@@ -1,0 +1,72 @@
+"""Translate manual intentions into the same commands as the Python API."""
+from scriptfall.game.commands import Attack, CastSkill, DropItem, EquipItem, Move, MoveTo, PickupItem, UnequipItem, Interact, EnterDungeon
+from scriptfall.game.models import Snapshot
+from math import hypot
+from scriptfall.game.skills import Targeting
+from scriptfall.game.items.models import ItemView
+from scriptfall.game.items.slots import EquipmentSlot
+from scriptfall.game.dungeon.world import ObjectView
+
+
+def movement(left: bool, right: bool, up: bool, down: bool) -> Move:
+    return Move(int(right) - int(left), int(down) - int(up))
+
+
+def click(state: Snapshot, x: float, y: float, tier: int | None = None, theme: str = 'ashen_catacombs', challenge: int = 0) -> Attack | PickupItem | Interact | MoveTo | EnterDungeon:
+    enemy = min(state.enemies, key=lambda e: hypot(e.position[0] - x, e.position[1] - y), default=None)
+    if enemy and hypot(enemy.position[0] - x, enemy.position[1] - y) <= 12:
+        return Attack(enemy.id)
+    loot = min(state.ground_items, key=lambda item: hypot(item.position[0] - x, item.position[1] - y)
+               if item.position else float('inf'), default=None)
+    if loot and loot.position and hypot(loot.position[0] - x, loot.position[1] - y) <= 8:
+        if hypot(loot.position[0] - state.player.position[0], loot.position[1] - state.player.position[1]) <= state.pickup_range:
+            return PickupItem(loot.id)
+        return MoveTo(*loot.position)
+    obj = min(state.objects, key=lambda o: hypot(o.position[0] - x, o.position[1] - y), default=None)
+    if obj and hypot(obj.position[0] - x, obj.position[1] - y) <= 9:
+        if obj.kind == 'entrance' and tier is not None:
+            return EnterDungeon(tier=7 if challenge else tier, theme=theme, challenge=challenge)
+        return Interact(obj.id)
+    return MoveTo(x, y)
+
+
+def skill_slot(state: Snapshot, slot: int,
+               aim: tuple[float, float] | None = None) -> CastSkill:
+    """1/2 target the nearest enemy; explicit aim supports cone/position/self."""
+    skill = state.skills[slot].definition
+    if skill.targeting in (Targeting.AROUND_PLAYER, Targeting.SELF):
+        return CastSkill(skill.id, target_self=aim is not None and Targeting.SELF in skill.alternate_targeting)
+    if aim is not None:
+        if skill.targeting == Targeting.DIRECTION:
+            return CastSkill(skill.id, direction=(aim[0] - state.player.position[0],
+                                                 aim[1] - state.player.position[1]))
+        if skill.targeting == Targeting.POSITION or Targeting.POSITION in skill.alternate_targeting:
+            return CastSkill(skill.id, position=aim)
+    enemy = min(state.enemies, key=lambda e: hypot(e.position[0] - state.player.position[0],
+                e.position[1] - state.player.position[1]), default=None)
+    return CastSkill(skill.id, target_id=enemy.id if enemy else None)
+
+
+def pickup_nearest(state: Snapshot) -> PickupItem | None:
+    item = min(state.ground_items, key=lambda i: hypot(i.position[0] - state.player.position[0],
+               i.position[1] - state.player.position[1]) if i.position else float('inf'), default=None)
+    return PickupItem(item.id) if item else None
+
+
+def equip_selected(item: ItemView, slot: EquipmentSlot | None = None) -> EquipItem:
+    return EquipItem(item.id, slot)
+
+
+def drop_selected(item: ItemView) -> DropItem:
+    return DropItem(item.id)
+
+
+def unequip_selected(slot: EquipmentSlot) -> UnequipItem:
+    return UnequipItem(slot)
+
+
+def interact_nearest(state: Snapshot, tier: int | None = None, theme: str = 'ashen_catacombs', challenge: int = 0) -> Interact | EnterDungeon | None:
+    objects = [o for o in state.objects if o.state not in ('open', 'used')]
+    obj = min(objects, key=lambda o: hypot(o.position[0] - state.player.position[0],
+              o.position[1] - state.player.position[1]), default=None)
+    return EnterDungeon(tier=7 if challenge else tier, theme=theme, challenge=challenge) if obj and obj.kind == 'entrance' and tier is not None else Interact(obj.id) if obj else None

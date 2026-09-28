@@ -1,0 +1,184 @@
+"""Bounded execution of trusted local Python; this is not a security sandbox."""
+from contextlib import contextmanager, redirect_stdout
+from enum import StrEnum
+from io import TextIOBase
+from pathlib import Path
+import os
+import signal
+import sys
+from threading import current_thread, main_thread
+from time import monotonic
+from types import ModuleType
+import traceback
+from typing import Callable
+from scriptfall.game.commands import command_batch
+
+
+class ScriptState(StrEnum):
+    STOPPED = 'Stopped'
+    RUNNING = 'Running'
+    PAUSED = 'Paused'
+    ERROR = 'Error'
+
+
+class ExecutionLimit(BaseException):
+    """Ordinary exception handlers should not accidentally swallow a timeout."""
+
+
+class Console(TextIOBase):
+    def __init__(self, log: Callable[[str], None]) -> None:
+        self.log, self.pending, self.remaining = log, '', 8192
+
+    def write(self, value: str) -> int:
+        size = len(value)
+        if size > self.remaining:
+            raise ExecutionLimit('stdout exceeded 8192 characters per execution')
+        self.remaining -= size
+        self.pending += value
+        while '\n' in self.pending:
+            line, self.pending = self.pending.split('\n', 1)
+            self.log('[Python] ' + line)
+        return size
+
+    def flush(self) -> None:
+        if self.pending:
+            self.log('[Python] ' + self.pending)
+            self.pending = ''
+
+
+@contextmanager
+def execution_budget(filename: str, seconds: float, lines: int):
+    """Trace script-origin Python calls; POSIX main-thread timer catches sleeps."""
+    deadline, previous_trace, remaining = monotonic() + seconds, sys.gettrace(), lines
+
+    def trace(frame, event, arg):
+        nonlocal remaining
+        if event == 'call':
+            script = frame.f_code.co_filename == filename
+            # Frozen bytecode has relative co_filename values, while __file__
+            # points inside the bundle. Module identity works in both hosts.
+            module_name = frame.f_globals.get('__name__', '')
+            engine = isinstance(module_name, str) and (module_name == 'scriptfall' or module_name.startswith('scriptfall.'))
+            caller_traced = frame.f_back is not None and frame.f_back.f_trace is trace
+            return trace if script or (caller_traced and not engine) else None
+        if event == 'line':
+            remaining -= 1
+            if remaining <= 0 or monotonic() >= deadline:
+                raise ExecutionLimit(f'execution budget exceeded ({lines} lines / {seconds:g}s)')
+        return trace
+
+    def timeout(signum, frame):
+        raise ExecutionLimit(f'execution deadline exceeded ({seconds:g}s)')
+
+    timer = hasattr(signal, 'setitimer') and current_thread() is main_thread()
+    if timer and signal.getitimer(signal.ITIMER_REAL) != (0.0, 0.0):
+        timer = False
+    previous_handler = signal.getsignal(signal.SIGALRM) if timer else None
+    try:
+        sys.settrace(trace)
+        if timer:
+            signal.signal(signal.SIGALRM, timeout)
+            signal.setitimer(signal.ITIMER_REAL, seconds)
+        yield
+    finally:
+        if timer:
+            signal.setitimer(signal.ITIMER_REAL, 0)
+            signal.signal(signal.SIGALRM, previous_handler)
+        sys.settrace(previous_trace)
+
+
+class ScriptRuntime:
+    def __init__(self, path: Path, log: Callable[[str], None], *,
+                 seconds: float = 0.1, lines: int = 20000, auto_start: bool = True) -> None:
+        self.path, self.log = Path(path), log
+        if seconds <= 0 or lines <= 0:
+            raise ValueError('Execution budgets must be positive')
+        self.seconds, self.lines = seconds, lines
+        self.state = ScriptState.RUNNING if auto_start else ScriptState.STOPPED
+        self._revision: tuple[int, int] | None = None
+        self._module: ModuleType | None = None
+        self._healthy_module: ModuleType | None = None
+        self.last_error = ''
+        self.last_execution_tick: int | None = None
+        self.last_execution_ms = 0.0
+        self.executions = 0
+
+    def _execute(self, function):
+        console, started = Console(self.log), monotonic()
+        try:
+            with redirect_stdout(console), command_batch(), execution_budget(str(self.path.resolve()), self.seconds, self.lines):
+                return function()
+        finally:
+            console.flush()
+            self.last_execution_ms = (monotonic() - started) * 1000
+
+    def _error(self, error: BaseException) -> None:
+        self.state = ScriptState.ERROR
+        message = str(self.path) + '\n' + ''.join(traceback.format_exception(error))[-8192:]
+        if message != self.last_error:
+            self.log('[Script Error]\n' + message)
+        self.last_error = message
+
+    def reload(self) -> bool:
+        """Validate a fresh module before swapping; preserve the healthy module."""
+        try:
+            stat = self.path.stat()
+            self._revision = (stat.st_mtime_ns, stat.st_size)
+            if stat.st_size > 262144:
+                raise ValueError('Script exceeds 256 KiB')
+            code = compile(self.path.read_text(encoding='utf-8'), str(self.path.resolve()), 'exec')
+            module = ModuleType('_scriptfall_player')
+            module.__file__ = str(self.path.resolve())
+            def load():
+                exec(code, module.__dict__)
+                if not callable(getattr(module, 'update', None)):
+                    raise ValueError('Script must define update()')
+            self._execute(load)
+            self._module = module
+            self.last_error = ''
+            if self.state == ScriptState.ERROR:
+                self.state = ScriptState.PAUSED
+            self.log('[Script] Loaded ' + str(self.path))
+            return True
+        except (Exception, ExecutionLimit, SystemExit) as error:
+            self._error(error)
+            return False
+
+    def run(self) -> bool:
+        if self.reload():
+            self.state = ScriptState.RUNNING
+            return True
+        return False
+
+    def pause(self) -> None:
+        if self.state == ScriptState.RUNNING:
+            self.state = ScriptState.PAUSED
+
+    def resume(self) -> bool:
+        if self._module is None:
+            return self.run()
+        self.state = ScriptState.RUNNING
+        return True
+
+    def stop(self) -> None:
+        self.state = ScriptState.STOPPED
+
+    def update(self, tick: int | None = None) -> None:
+        if self.state in (ScriptState.STOPPED, ScriptState.PAUSED):
+            return
+        try:
+            stat = self.path.stat()
+            revision = (stat.st_mtime_ns, stat.st_size)
+            if revision != self._revision:
+                if not self.reload():
+                    return
+                self.state = ScriptState.RUNNING
+            if self.state != ScriptState.RUNNING or self._module is None:
+                return
+            self.last_execution_tick = tick
+            self.executions += 1
+            self._execute(self._module.update)
+            self._healthy_module = self._module
+        except (Exception, ExecutionLimit, SystemExit) as error:
+            self._module = self._healthy_module
+            self._error(error)

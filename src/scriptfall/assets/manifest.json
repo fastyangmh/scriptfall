@@ -1,0 +1,497 @@
+{
+  "sprites": {
+    "warrior": "characters/warrior.png",
+    "ranger": "characters/ranger.png",
+    "mage": "characters/mage.png",
+    "skeleton": "monsters/skeleton.png",
+    "fallen": "monsters/fallen.png",
+    "zombie": "monsters/zombie.png",
+    "skeleton_archer": "monsters/skeleton_archer.png",
+    "cultist": "monsters/cultist.png",
+    "imp": "monsters/imp.png",
+    "hellhound": "monsters/hellhound.png",
+    "pyromancer": "monsters/pyromancer.png",
+    "bone_knight": "monsters/bone_knight.png",
+    "wraith": "monsters/wraith.png",
+    "grave_warden": "bosses/grave_warden.png",
+    "ash_tyrant": "bosses/ash_tyrant.png",
+    "ashen_catacombs_floor_0": "tiles/ashen_catacombs_floor_0.png",
+    "ashen_catacombs_floor_1": "tiles/ashen_catacombs_floor_1.png",
+    "ashen_catacombs_floor_2": "tiles/ashen_catacombs_floor_2.png",
+    "ashen_catacombs_floor_3": "tiles/ashen_catacombs_floor_3.png",
+    "ashen_catacombs_wall_0": "tiles/ashen_catacombs_wall_0.png",
+    "ashen_catacombs_wall_1": "tiles/ashen_catacombs_wall_1.png",
+    "ashen_catacombs_wall_2": "tiles/ashen_catacombs_wall_2.png",
+    "ashen_catacombs_wall_3": "tiles/ashen_catacombs_wall_3.png",
+    "infernal_crypt_floor_0": "tiles/infernal_crypt_floor_0.png",
+    "infernal_crypt_floor_1": "tiles/infernal_crypt_floor_1.png",
+    "infernal_crypt_floor_2": "tiles/infernal_crypt_floor_2.png",
+    "infernal_crypt_floor_3": "tiles/infernal_crypt_floor_3.png",
+    "infernal_crypt_wall_0": "tiles/infernal_crypt_wall_0.png",
+    "infernal_crypt_wall_1": "tiles/infernal_crypt_wall_1.png",
+    "infernal_crypt_wall_2": "tiles/infernal_crypt_wall_2.png",
+    "infernal_crypt_wall_3": "tiles/infernal_crypt_wall_3.png",
+    "door_closed": "tiles/door_closed.png",
+    "door_open": "tiles/door_open.png",
+    "chest_closed": "tiles/chest_closed.png",
+    "chest_open": "tiles/chest_open.png",
+    "shrine_healing": "tiles/shrine_healing.png",
+    "shrine_power": "tiles/shrine_power.png",
+    "shrine_used": "tiles/shrine_used.png",
+    "portal_active": "tiles/portal_active.png",
+    "portal_locked": "tiles/portal_locked.png",
+    "icon_slash": "ui/icon_slash.png",
+    "icon_whirlwind": "ui/icon_whirlwind.png",
+    "icon_charge": "ui/icon_charge.png",
+    "icon_war_cry": "ui/icon_war_cry.png",
+    "icon_basic_shot": "ui/icon_basic_shot.png",
+    "icon_multishot": "ui/icon_multishot.png",
+    "icon_dash": "ui/icon_dash.png",
+    "icon_rain_of_arrows": "ui/icon_rain_of_arrows.png",
+    "icon_fireball": "ui/icon_fireball.png",
+    "icon_frost_nova": "ui/icon_frost_nova.png",
+    "icon_teleport": "ui/icon_teleport.png",
+    "icon_chain_lightning": "ui/icon_chain_lightning.png",
+    "arrow": "effects/arrow.png",
+    "fireball": "effects/fireball.png",
+    "cold": "effects/cold.png",
+    "enemy_fire": "effects/enemy_fire.png",
+    "item_sword": "items/item_sword.png",
+    "item_axe": "items/item_axe.png",
+    "item_bow": "items/item_bow.png",
+    "item_staff": "items/item_staff.png",
+    "item_wand": "items/item_wand.png",
+    "item_helmet": "items/item_helmet.png",
+    "item_chest": "items/item_chest.png",
+    "item_gloves": "items/item_gloves.png",
+    "item_boots": "items/item_boots.png",
+    "item_shield": "items/item_shield.png",
+    "item_focus": "items/item_focus.png",
+    "item_amulet": "items/item_amulet.png",
+    "item_ring": "items/item_ring.png"
+  },
+  "actors": {
+    "warrior": {
+      "size": [
+        16,
+        24
+      ],
+      "states": [
+        "idle",
+        "walk",
+        "attack",
+        "cast",
+        "hit",
+        "death",
+        "dash",
+        "charge"
+      ],
+      "directions": [
+        "down",
+        "up",
+        "left",
+        "right"
+      ]
+    },
+    "ranger": {
+      "size": [
+        16,
+        24
+      ],
+      "states": [
+        "idle",
+        "walk",
+        "attack",
+        "cast",
+        "hit",
+        "death",
+        "dash",
+        "charge"
+      ],
+      "directions": [
+        "down",
+        "up",
+        "left",
+        "right"
+      ]
+    },
+    "mage": {
+      "size": [
+        16,
+        24
+      ],
+      "states": [
+        "idle",
+        "walk",
+        "attack",
+        "cast",
+        "hit",
+        "death",
+        "dash",
+        "charge"
+      ],
+      "directions": [
+        "down",
+        "up",
+        "left",
+        "right"
+      ]
+    },
+    "skeleton": {
+      "size": [
+        16,
+        24
+      ],
+      "states": [
+        "idle",
+        "walk",
+        "attack",
+        "cast",
+        "hit",
+        "death",
+        "dash",
+        "charge"
+      ],
+      "directions": [
+        "down",
+        "up",
+        "left",
+        "right"
+      ]
+    },
+    "fallen": {
+      "size": [
+        16,
+        24
+      ],
+      "states": [
+        "idle",
+        "walk",
+        "attack",
+        "cast",
+        "hit",
+        "death",
+        "dash",
+        "charge"
+      ],
+      "directions": [
+        "down",
+        "up",
+        "left",
+        "right"
+      ]
+    },
+    "zombie": {
+      "size": [
+        16,
+        24
+      ],
+      "states": [
+        "idle",
+        "walk",
+        "attack",
+        "cast",
+        "hit",
+        "death",
+        "dash",
+        "charge"
+      ],
+      "directions": [
+        "down",
+        "up",
+        "left",
+        "right"
+      ]
+    },
+    "skeleton_archer": {
+      "size": [
+        16,
+        24
+      ],
+      "states": [
+        "idle",
+        "walk",
+        "attack",
+        "cast",
+        "hit",
+        "death",
+        "dash",
+        "charge"
+      ],
+      "directions": [
+        "down",
+        "up",
+        "left",
+        "right"
+      ]
+    },
+    "cultist": {
+      "size": [
+        16,
+        24
+      ],
+      "states": [
+        "idle",
+        "walk",
+        "attack",
+        "cast",
+        "hit",
+        "death",
+        "dash",
+        "charge"
+      ],
+      "directions": [
+        "down",
+        "up",
+        "left",
+        "right"
+      ]
+    },
+    "imp": {
+      "size": [
+        16,
+        24
+      ],
+      "states": [
+        "idle",
+        "walk",
+        "attack",
+        "cast",
+        "hit",
+        "death",
+        "dash",
+        "charge"
+      ],
+      "directions": [
+        "down",
+        "up",
+        "left",
+        "right"
+      ]
+    },
+    "hellhound": {
+      "size": [
+        16,
+        24
+      ],
+      "states": [
+        "idle",
+        "walk",
+        "attack",
+        "cast",
+        "hit",
+        "death",
+        "dash",
+        "charge"
+      ],
+      "directions": [
+        "down",
+        "up",
+        "left",
+        "right"
+      ]
+    },
+    "pyromancer": {
+      "size": [
+        16,
+        24
+      ],
+      "states": [
+        "idle",
+        "walk",
+        "attack",
+        "cast",
+        "hit",
+        "death",
+        "dash",
+        "charge"
+      ],
+      "directions": [
+        "down",
+        "up",
+        "left",
+        "right"
+      ]
+    },
+    "bone_knight": {
+      "size": [
+        16,
+        24
+      ],
+      "states": [
+        "idle",
+        "walk",
+        "attack",
+        "cast",
+        "hit",
+        "death",
+        "dash",
+        "charge"
+      ],
+      "directions": [
+        "down",
+        "up",
+        "left",
+        "right"
+      ]
+    },
+    "wraith": {
+      "size": [
+        16,
+        24
+      ],
+      "states": [
+        "idle",
+        "walk",
+        "attack",
+        "cast",
+        "hit",
+        "death",
+        "dash",
+        "charge"
+      ],
+      "directions": [
+        "down",
+        "up",
+        "left",
+        "right"
+      ]
+    },
+    "grave_warden": {
+      "size": [
+        24,
+        32
+      ],
+      "states": [
+        "idle",
+        "walk",
+        "attack",
+        "cast",
+        "hit",
+        "death",
+        "dash",
+        "charge"
+      ],
+      "directions": [
+        "down",
+        "up",
+        "left",
+        "right"
+      ]
+    },
+    "ash_tyrant": {
+      "size": [
+        24,
+        32
+      ],
+      "states": [
+        "idle",
+        "walk",
+        "attack",
+        "cast",
+        "hit",
+        "death",
+        "dash",
+        "charge"
+      ],
+      "directions": [
+        "down",
+        "up",
+        "left",
+        "right"
+      ]
+    }
+  },
+  "sounds": {
+    "melee": "audio/melee.wav",
+    "arrow": "audio/arrow.wav",
+    "cast": "audio/cast.wav",
+    "explosion": "audio/explosion.wav",
+    "critical": "audio/critical.wav",
+    "hurt": "audio/hurt.wav",
+    "death": "audio/death.wav",
+    "boss": "audio/boss.wav",
+    "select": "audio/select.wav",
+    "equip": "audio/equip.wav",
+    "pickup": "audio/pickup.wav",
+    "menu": "audio/menu.wav",
+    "town": "audio/town.wav",
+    "ashen_catacombs": "audio/ashen_catacombs.wav",
+    "infernal_crypt": "audio/infernal_crypt.wav",
+    "boss_music": "audio/boss_music.wav"
+  },
+  "clips": {
+    "idle": {
+      "frames": [
+        0,
+        1,
+        2
+      ],
+      "fps": 6,
+      "loop": true
+    },
+    "walk": {
+      "frames": [
+        0,
+        1,
+        2
+      ],
+      "fps": 10,
+      "loop": true
+    },
+    "attack": {
+      "frames": [
+        0,
+        1,
+        2
+      ],
+      "fps": 10,
+      "loop": false
+    },
+    "cast": {
+      "frames": [
+        0,
+        1,
+        2
+      ],
+      "fps": 10,
+      "loop": false
+    },
+    "hit": {
+      "frames": [
+        0,
+        1,
+        2
+      ],
+      "fps": 10,
+      "loop": false
+    },
+    "death": {
+      "frames": [
+        0,
+        1,
+        2
+      ],
+      "fps": 10,
+      "loop": false
+    },
+    "dash": {
+      "frames": [
+        0,
+        1,
+        2
+      ],
+      "fps": 10,
+      "loop": false
+    },
+    "charge": {
+      "frames": [
+        0,
+        1,
+        2
+      ],
+      "fps": 10,
+      "loop": false
+    }
+  }
+}

@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "scriptfall"
+dynamic = ["version"]
+description = "Code your destiny: an offline programmable action RPG"
+requires-python = ">=3.12"
+dependencies = ["pygame-ce>=2.5,<3", "SQLAlchemy>=2.0,<3", "platformdirs>=4,<5"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8,<10"]
+build = ["pyinstaller>=6.16,<7"]
+
+[tool.setuptools.dynamic]
+version = {attr = "scriptfall.version.__version__"}
+
+[project.scripts]
+scriptfall = "scriptfall.ui.app:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.setuptools.package-data]
+scriptfall = ["assets/manifest.json", "assets/*/*.png", "assets/audio/*.wav", "assets/LICENSE.md", "resources/*.md", "resources/examples/*.py", "resources/*.py"]

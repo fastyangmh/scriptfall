@@ -1,0 +1,13 @@
+{
+  "source_schema": 4,
+  "target_schema": 5,
+  "characters_preserved": 4,
+  "items_preserved": 73,
+  "affix_rows_preserved": 122,
+  "inventory_rows_preserved": 50,
+  "equipment_rows_preserved": 23,
+  "run_rows_preserved": 19,
+  "settings_rows_preserved": 14,
+  "all_original_columns_exact": true,
+  "source_save_unchanged": true
+}

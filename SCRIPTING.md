@@ -1,0 +1,557 @@
+# Playing Scriptfall with Python
+
+Observe the world, change your strategy, run it, and inspect the result. All examples
+use public facts and ordinary gameplay commands. Python is a controller; movement,
+combat, resource costs, cooldowns, range, geometry, tier locks and ownership remain
+simulation rules. `scriptfall.api_version` is `"1.0"`. Existing API names are retained.
+
+## Start coding
+
+In a packaged app, create or Continue a character from the title. Open Programming
+from the Escape menu (or F4), save with Ctrl+S, then Run with F5. No terminal or
+separate Python installation is needed. You can skip the introduction and play
+manually. The visible Running state confirms that your strategy is active.
+
+`world.nearest_enemy()` finds a visible enemy; `world.items()` inspects known ground
+loot, and `player.inventory()` inspects carried gear. An error pauses your script
+and shows its traceback in the programming UI while the game remains available.
+Correct the code, Save, then Run again. The first example below demonstrates
+`update()`, the function the game calls repeatedly while your script is Running.
+
+
+Launch `.venv/bin/python -m scriptfall --editor --console`. F4 opens/closes the
+file-backed editor, F5 runs/reloads the **saved** file, and F6 pauses/resumes Python.
+The default file is `<user-data>/scripts/<character UUID>/player.py`;
+Diagnostics shows the user-data directory. `--script path.py` selects another normal
+UTF-8 Python file. VS Code, vim and other external editors remain supported.
+
+A missing file receives the small basic-combat starter. Existing files are never
+replaced when creating a character or launching the game. This repository's existing
+`player.py` is retained for compatibility; the complete educational bot is also
+available explicitly as `scripts/examples/08_full_bot.py`. Beginners can select
+Basic Combat using F11 and then explicitly save, or choose a new `--script` path.
+
+```python
+from scriptfall import player, world
+
+
+def update():
+    enemy = world.nearest_enemy()
+    if enemy:
+        player.attack(enemy)
+```
+
+`update()` normally runs every six simulation ticks (10 Hz). Commands take effect
+on the next simulation tick. The shared queue validates payload types/shapes and
+detaches coordinate lists into numeric tuples, so malformed API arguments become
+readable script errors instead of failing later inside the simulation. Reading after `player.equip()` still reads the current
+snapshot; return and inspect the result on a later update. Attack pursues a visible
+target and repeats the class's basic skill. Explicit casts do not pursue targets.
+
+## Controls and layout
+
+| Control | Effect |
+| --- | --- |
+| F4 | Open/close Python editor; opening shows the console and cancels current movement |
+| Ctrl+S inside editor | Save script atomically; does not run it |
+| Ctrl+Shift+S inside editor | Explicitly overwrite an external edit after a conflict warning |
+| F5 | Run/reload saved script; resets module globals on successful load |
+| F6 | Pause/resume automation; Error can resume the retained healthy module |
+| F7 | Pause/resume simulation independently of Python state |
+| F8 | Pause simulation and advance exactly one tick, including one Python update if Running |
+| F9 | Stop automation and cancel pending commands/movement |
+| F10 | Toggle API browser; Tab/Left/Right changes category, arrows/PageUp/PageDown scroll |
+| F11 inside editor | Cycle Empty, Basic Combat, Loot Hunter, Dungeon Explorer into buffer; Ctrl+Z undoes |
+| Backtick | Toggle console visibility |
+| F12 | Toggle console between logs and structured events |
+| PageUp/PageDown with only console focused | Scroll console history |
+| Ctrl+A/C/X/V/Z inside editor | Select all, copy/cut/paste selection, undo; clipboard is editor-local |
+| Arrows/Home/End/PageUp/PageDown | Move cursor; Shift extends selection |
+| Enter/Tab | Newline with simple indentation / four spaces |
+| Mouse click / wheel | Position cursor / scroll text; Shift+click extends selection |
+| Ctrl+S outside coding panels | Save character |
+| L | Toggle compact gameplay log |
+| Escape | Pause menu: Programming, API, Controls, Save and Quit |
+
+Typing in editor/browser never moves the character or triggers skills. Close them
+for keyboard gameplay; world mouse controls still work above the coding area.
+Opening an editor does **not** automatically pause time or Python: use F6/F7 to
+experiment safely. Expanded panels use a 640×400 canvas in a 1280×800 window; hidden
+panels restore the 480×270 canvas / 960×540 window. HP/resource, XP, skills, minimap,
+inventory/equipment and boss HP remain visible. Floating damage numbers mark
+critical hits with `!`. Interaction prompts describe nearby usable objects.
+
+Editor and console visibility and automation preference are saved in existing
+SQLite settings. The script stays on disk; Python objects, cursor/selection,
+buffers, events and simulation pause are transient. Closing the game does not
+implicitly save an edited script buffer. Save it with Ctrl+S first.
+
+## Lifecycle, errors and reload
+
+States are **Stopped**, **Running**, **Paused**, **Error**. F5 validates a new module
+and starts it. Stopped/Paused do not execute or watch edits; F5 reloads them. Running
+watches file revisions; Error watches for a new revision so fixing the file can
+recover automatically. F6 resumes existing module globals; F9 stops execution.
+Host `ScriptRuntime` also exposes `run`, `reload`, `pause`, `resume`, `stop`.
+`reload` preserves Running/Paused/Stopped; a successful reload from Error becomes
+Paused, ready to resume. F5 always performs Run.
+
+A failed compile or top-level module execution leaves the healthy module installed
+but enters Error, suspending Python. F6 can explicitly resume that older revision;
+F5 retries disk. Runtime exceptions also suspend the revision. If the first callback of an
+automatically loaded edit fails, F6 can resume the last successfully executed
+strategy, including its globals. This does not roll back arbitrary script I/O or
+global mutations made during earlier successful executions. A successful reload
+resets globals. Normal Python tracebacks include the file, line and exception;
+syntax/name/attribute/type/API errors and `SystemExit` do not stop the game. For
+example, nearest enemies come from `world.nearest_enemy()`, not `player`.
+
+`print()` is captured only during module/update execution and appears as `[Python]`.
+The host's stdout and trace function are restored even on exceptions/timeouts.
+The console wraps multiline tracebacks. Debugging shows state, tick, last execution
+tick/duration, execution count, queued command types, and most recent error.
+No hidden entities or private AI state are displayed.
+
+## Responsiveness and trust
+
+**Player scripts are trusted local Python code. This is not a security sandbox.**
+They retain normal imports/filesystem permissions. The supported gameplay API
+provides no direct state/database mutation, but Python introspection and arbitrary
+imports are not security boundaries. Only run code you trust.
+
+Each module load/update has a 20,000 script-origin Python-line and 100 ms execution budget.
+A trace catches ordinary infinite loops, including imported Python helpers called
+from the script. Engine API internals are excluded from line counting.
+On POSIX main threads, a restored `SIGALRM`/interval timer also interrupts ordinary
+blocking sleeps and imported Python loops. The runtime avoids replacing an already
+active embedding timer. Other platforms/worker threads use the trace fallback.
+Output is capped at 8,192 characters per execution, script source/buffer at 256 KiB,
+and command batches at queue capacity (128). Successful executions commit ordinary
+commands; failed/over-budget executions discard their command batch. A timer/trace
+error enters Error and leaves the main loop able to handle input and simulation.
+
+These limits protect common accidental scripts; they do not isolate memory use,
+background threads, child processes, exception/timer manipulation or native
+extensions that block without returning to Python. Trace-only fallback cannot
+interrupt blocking native calls. Arbitrary uninterruptible native code requires a
+future worker-process design, not a stronger claim about this trusted runtime.
+Use `except Exception` for ordinary recovery: bare `except` or `BaseException`
+handlers can swallow a budget exception. These guards are not tamper-proof.
+Imported modules follow Python's normal import caching; hot reload replaces only
+the player module. Simulation time remains fixed-step; arbitrary speed controls
+are deliberately omitted from MVP-6.
+
+## API discovery and immutable views
+
+F10 browses **player / world / events / items / skills / navigation** with names,
+live signatures, return types, descriptions and examples. The same catalog produces
+[API_REFERENCE.md](API_REFERENCE.md); it is checked against the source in tests.
+Regenerate with:
+
+```sh
+.venv/bin/python -m scriptfall.scripting.reference --write API_REFERENCE.md
+```
+
+Player/entity views expose frozen IDs, position, health, effects, class/resource,
+progression and derived stats. Skill views include definitions (targeting, range,
+resource cost), unlock level/state and remaining cooldown. `skill_ready` checks
+life/unlocks/resource/cooldown; check range and targeting yourself.
+`skill.damage_type` and `skill.tags` expose actual immutable damage/shape/movement
+metadata; the same values are available on `skill.definition`.
+
+Item views include ID, rarity, item level/type, slot, base stats, rolled affixes,
+final modifiers and optional ground position. `item.stats` is read-only: flat
+values use stat names, fractional percentages use `*_percent` names. Equipment
+is a read-only slot mapping. `player.compare(item, slot=None)` gives final stat
+**deltas** for a known candidate, accounting for class primary-stat scaling and
+all current modifiers. No power score, best item/skill/enemy/build helper exists.
+Ring comparisons/equipment can explicitly name `ring_1` or `ring_2`.
+`item.legendary_power` is None or a frozen view with ID, name, description and
+class_id. Old migrated Legendaries may be powerless. Powers activate only for
+their class; duplicate IDs do not stack. `compare()` evaluates ordinary stat
+modifiers in the current effect context, not future power triggers.
+
+World observations respect fog. Enemies require current visibility; items and
+objects require discovered tiles. Historical positions are facts, not live hidden
+tracking. Paths reconstruct **known** terrain only; unknown tiles are walls.
+`world.distance(a, b)` accepts known views or two-coordinate tuples. Nearest
+chest/shrine/door helpers are factual and include used/open objects: filter state
+in your strategy. Tier selection happens only on normal validated entry commands.
+Theme selection uses the same boundary:
+
+```python
+print(world.available_dungeon_themes())  # IDs; Infernal Crypt unlocks at level 10.
+if 'infernal_crypt' in world.available_dungeon_themes():
+    world.enter_dungeon(tier=3, theme='infernal_crypt')  # Also check tier access.
+print(world.current_dungeon_theme())  # None outside a dungeon.
+for warning in world.hazards():
+    print(warning.position, warning.radius, warning.remaining, warning.damage_type)
+```
+
+Manual T selects an unlocked theme in town; [ ] chooses tier, F/click enters.
+I opens equipment; B shows final stats/equipped powers. Selection is transient.
+Ground warnings are frozen, currently visible facts. The build examples dodge
+them through known paths and ordinary movement; hidden boss state is never read.
+
+## Structured events
+
+Events are frozen `EventView`s: `id`, `type`, `tick`, `source_id`, `target_id`, and
+recursively immutable `data`. Item events also expose `event.item`; enemy discovery/
+death carries `data['enemy']`, a frozen view at event time. No mutable entities,
+inventory, dictionary or list leaks through the payloads.
+
+| Event types | Payload facts |
+| --- | --- |
+| enemy_spotted, boss_spawned | target ID, frozen enemy view; boss_spawned is published at first visible discovery, never at hidden generation |
+| enemy_damaged, player_damaged | amount, critical, damage_type, observed impact position, nullable legendary_power_id; an unseen incoming source has ID None |
+| enemy_died, boss_killed | target ID, frozen dead enemy view |
+| player_healed | amount; source shrine/exit ID |
+| item_dropped | target ID and frozen ground item at first discovery |
+| item_dropped_by_player | source player ID, target ID and item |
+| item_picked_up, item_equipped, item_unequipped | source player ID, target ID, item; equipment changes also carry slot |
+| xp_gained | amount and source display name |
+| level_up, skill_unlocked, dungeon_tier_unlocked | level / skill_id / tier |
+| dungeon_entered | seed, tier, theme, map_name |
+| dungeon_completed | completed_runs, tier, theme |
+| door_opened, chest_opened | source player ID and target object ID |
+| shrine_activated | source/target IDs and effect |
+
+The simulation retains **512 events** in chronological order; older events are
+evicted by count, not age. This is recent observation history, not persistent
+replay. `events.recent(limit=50)` returns the newest retained facts (request 512
+for all). `events.since(tick)` is **strictly greater** than tick. Multiple events
+share ticks, so `events.after(id)` is recommended for deduplication. IDs increase
+within a simulation session and reset on restart/load. Slow consumers can miss
+evicted events; use snapshots as the source of current truth. Historical events
+may remain after map changes; their frozen payloads never track hidden movement.
+
+```python
+from scriptfall import events
+last_id = 0
+
+
+def update():
+    global last_id
+    for event in events.after(last_id):
+        last_id = event.id
+        if event.type == 'item_dropped':
+            print(event.item.name, event.item.rarity)
+        elif event.type == 'level_up':
+            print('Reached level', event.data['level'])
+```
+
+## API parity inventory (MVP-6 audit)
+
+The pre-change audit found core gameplay actions already shared commands. The
+intentional differences below remain; no supported manual gameplay action needs a
+privileged Python substitute. Runtime/editor operations are host controls rather
+than gameplay API actions.
+
+| Meaningful action | Classification | Manual | Public Python / reason |
+| --- | --- | --- | --- |
+| Directional movement | Both | WASD/arrows | player.move(direction) |
+| Navigate to position | Both | Click floor | player.move_to(x, y) |
+| Stop/pursuit cancel | Both | Release movement / F9 | player.stop() |
+| Basic attack/pursuit | Both | Click enemy / Space | player.attack(target) |
+| Cast unlocked skills | Both | 1–4 | player.cast(skill_id, target, ...) |
+| Position/direction/self targeting | Both | Cursor / Shift+skill | cast position/direction/target_self keywords |
+| Interact / open door/chest / use shrine | Both | F / click object | player.interact(object) |
+| Enter dungeon | Both | F / click entrance | world.enter_dungeon() or interact entrance |
+| Choose unlocked entry tier | Both | [ ] then F/click portal | world.enter_dungeon(tier=...) |
+| Choose unlocked theme | Both | T then F/click portal | world.enter_dungeon(theme=...) |
+| Exit completed dungeon | Both | F / click active exit | world.exit_dungeon() or interact exit |
+| Pick up item | Both | E / click nearby loot | player.pickup(item) |
+| Drop carried item | Both | Inventory D | player.drop(item) |
+| Equip item / select either ring | Both | Enter / F1/F2 | player.equip(item, slot) |
+| Unequip item | Both | Equipment selection U | player.unequip(slot) |
+| Observe vitals/resources/XP/skills/cooldowns | Both | HUD/panels | player properties / skills() / cooldown() |
+| Observe items/affixes/equipment/final stats | Both | Inventory/equipment panels | inventory() / equipment() / stats / compare() |
+| Observe discovered map/monsters/objects | Both | World/minimap | world read methods |
+| Observe ground warnings | Both | Visible circle | world.hazards(); position/radius/timer/damage type |
+| Observe history/errors/output | Both | Console/event/debug panels | events methods / print (errors are host reports) |
+| Autonomous frontier exploration | Python only | No dedicated manual auto-explore key | player.explore(); manual navigation uses floor clicks |
+| Exact distance/radius/path queries | Python only | Manual player estimates visible geometry | world.distance/enemies_in_range/path_to; read-only factual helpers |
+| Class/new character, save/load/restart | Manual only | Launch flags / Ctrl+S / R | Intentional application lifecycle boundary, no gameplay SQL API |
+| Panels, templates, run/pause/stop, simulation step | Manual only | Programming controls above | Host UI/runtime operations, not gameplay commands |
+| Potions/consumables | Not currently supported | None | No use/potion API; healing shrines exist |
+| Teleport, award XP, change HP, instant boss death | Not currently supported | None | No direct mutation/cheat gameplay API |
+| Town salvage/reroll/power replacement | Both | G Forge, confirm action | player.salvage/reroll/apply_legendary_power |
+| Finite challenge selection | Both | N, [ ], T, F/click | world.enter_challenge |
+| Dummy measurement | Both | Y, ordinary attack/cast | world.start_training/training_dummy/training_results |
+| Trade/vendors/skill trees/respec | Not currently supported | None | Outside current gameplay scope |
+| Change tier in an active dungeon | Not currently supported | None | Tier is fixed on validated entry |
+
+## Six short lessons
+
+1. **Move.** In the training room, write `player.move_to(100, 105)` in `update()`.
+   F5 Run; F7 Pause; F8 Step. Watch the tick/queue and movement. Commands aren't
+   teleports. Repeated movement intentions do not advance simulation time.
+2. **Observe.** Assign `enemy = world.nearest_enemy()` and `print(enemy)`.
+   Use F12 to see discoveries. `None` means no currently visible living enemy.
+3. **Attack.** Guard with `if enemy:` then `player.attack(enemy)`. The basic action
+   pursues until in range and obeys resource/cooldown rules. Try
+   `scripts/examples/01_basic_combat.py` through `--script`.
+4. **Branch.** Add `if player.hp_percent < 30:`. Choose a discovered unused healing
+   shrine, approach it using a known path, then interact. No potions exist.
+   `02_health_and_survival.py` demonstrates a deliberately simple threshold policy.
+5. **Loot/build.** `item = world.nearest_item()`. Approach a known item; pick up
+   within `player.pickup_range` and sight. On a subsequent update evaluate
+   `player.compare(item)` and queue `player.equip(item)` if your policy accepts
+   the trade-offs. Read rarity/affixes yourself. Examples 04/05 show filtering
+   and conservative upgrades; class examples choose different priorities.
+6. **Automate the loop.** Approach town entrance, enter an unlocked tier, combine
+   combat, explicit doors/chests/shrines, loot and `player.explore()`. Defeat the
+   visible boss, approach the active exit and return. Example 06 covers navigation;
+   example 08 combines the public API into a three-run bot. Example 07 consumes
+   events without duplicate prints. Modify a single policy, reload and compare.
+
+## Examples and a realistic session
+
+`scripts/examples/` contains 01_basic_combat, 02_health_and_survival,
+03_class_skills, 04_loot_pickup, 05_auto_equip, 06_dungeon_explorer, 07_events,
+08_full_bot, plus warrior_build, ranger_build and mage_build. Small examples teach
+one concern and are intentionally incomplete strategies. The full bot combines
+those concerns without defining engine-side subjective scoring. Launch examples
+with `--script scripts/examples/<name>.py --auto`, or copy into your editor buffer.
+
+For example, after starting from Basic Combat, this Warrior strategy reports
+levels, changes between combat and exploration, and explicitly opens nearby doors:
+
+```python
+from scriptfall import player, world, events
+last_id = 0
+
+
+def update():
+    global last_id
+    for event in events.after(last_id):
+        last_id = event.id
+        if event.type == 'level_up':
+            print('Reached level', event.data['level'])
+
+    if world.in_town():
+        entrance = world.entrance()
+        if entrance and world.can_interact(entrance):
+            world.enter_dungeon(tier=max(world.available_dungeon_tiers()))
+        elif entrance:
+            player.move_to(*entrance.position)
+        return
+
+    enemy = world.nearest_enemy()
+    if enemy:
+        if player.class_name == 'Warrior' and player.skill_ready('whirlwind') and len(world.enemies_in_range(36)) >= 2:
+            player.cast('whirlwind')
+        else:
+            player.attack(enemy)
+        return
+
+    item = world.nearest_item()
+    if item and len(player.inventory()) < player.inventory_capacity:
+        if world.distance(player.position, item) <= player.pickup_range and world.is_visible(*item.position):
+            player.pickup(item)
+            return
+        path = world.path_to(*item.position)
+        if path:
+            player.move_to(*path[-1])
+            return
+
+    for door in world.doors():
+        if door.state == 'closed' and world.can_interact(door):
+            player.interact(door)
+            return
+    portal = world.exit()
+    if portal and portal.state == 'active' and world.exploration_complete():
+        if world.can_interact(portal):
+            world.exit_dungeon()
+        else:
+            player.move_to(*portal.position)
+        return
+    player.explore()
+```
+
+This is an illustrative policy rather than a victory guarantee; add equipment and
+survival trade-offs from the small examples, or start with example 08. No potion,
+perfect-build, hidden-map or best-target API is assumed.
+
+## Affix reachability audit
+
+MVP-7 progression produces item levels 1–37. The third tiers (minimum 30) of
+`mighty`, `nimble`, `learned`, `reinforced`, `of_endurance`, `of_discipline`,
+`of_celerity`, `of_guarding` are reachable in tiers 6–7. Their definitions remain
+10/20/30; the other 40 definitions use 1/10/20. Tiers 6/7 unlock at character levels
+18/20 and yield item ranges 28–32 / 33–37. The character cap stays 20. Generation
+only chooses eligible tiers; the audit tests now prove every tier has a loot source.
+
+## Build lessons (MVP-7)
+
+Examples 09–12 run the full public dungeon loop with four different equipment and
+skill policies. Their shared `scripts/build_strategy.py` loads example 08's normal
+navigation, while overriding equipment preferences and combat using public APIs.
+Power discoveries and actual extra-hit events print once per ID. Modify weights
+and the style string yourself: `tank` emphasizes Iron Fortress/War Cry; `arrows`
+emphasizes Multishot/Rain, alongside Whirlwind, crit, fire and frost policies.
+Example 13 is a filter/pickup teaching fragment, not a full bot.
+
+```python
+for item in player.inventory():
+    power = item.legendary_power
+    if power and power.class_id == 'mage' and power.id == 'twin_flame':
+        player.equip(item)  # Still validates ownership/slot; await the next tick.
+        break
+```
+
+Useful final stats include physical_damage, fire_damage, cold_damage,
+cooldown_reduction, resource_regeneration, fire_resistance and cold_resistance.
+Damage/CDR/critical values are fractions; resistance is a rating. Matching damage
+uses `1 + bonus`; fire/cold mitigation uses `100 / (100 + resistance)`. Skill
+cooldown is `base × (1-CDR) / attack_speed`, with CDR limited to 75%. Regeneration
+is units/second. Powers use normal costs, cooldowns, visible targets and effects.
+Frozen Heart makes Nova's slow stronger/longer; Twin Flame adds a second immediate
+explosion. Extra Rain/Whirlwind hits are immediate rather than persistent pulses.
+
+## Validation and remaining limits
+
+Tests cover contracts, command parity, compile/runtime failures, reload recovery,
+stdout restoration, infinite loops/top-level loops/sleeps, command/output limits,
+immutable bounded fog-safe events, editor conflict safety, actual pygame input
+routing, simulation step, fresh/schema-3 preferences and starter-to-edited-bot
+combat → event → loot → compare → equip → exploration → boss → completion.
+Existing deterministic campaigns and persistence/progression regressions remain.
+
+No autocomplete, external OS clipboard, syntax highlighting, breakpoint debugger,
+worker process, speed multiplier, runtime-object saves or content expansion is
+included. Trace timing and the UI are host diagnostics, not deterministic gameplay
+inputs. Native/background-code isolation, more editor ergonomics, human playtesting
+and balance remain possible follow-up work. The release host now adds title,
+character selection and separate strategies. See [MVP10_REPORT.md](MVP10_REPORT.md)
+for current validation and [MVP7_REPORT.md](MVP7_REPORT.md) for historical content work.
+
+## MVP-8 presentation workflow
+
+Gameplay APIs and command semantics remain unchanged. Instant ranged damage now
+has visual projectiles, trails, bursts and floating text; scripts should still
+observe simulation facts/cooldowns, never infer an impact from an animation.
+F7/F8 freeze/step simulation and tick-based presentation together. Runtime
+pause/resume/stop (F6/F9) remains separate from simulation pause.
+
+F4 opens/focuses the editor; click the game to restore manual input while panels
+stay visible, or click code/reference to focus coding again. Gameplay keys are
+consumed during coding focus, and held movement is suppressed in coding,
+inventory and comfort settings. Ctrl+S saves the buffer in editor focus and the
+character outside coding focus. Backtick toggles console; F12 switches logs/events.
+The 640×400 coding canvas fits 1280×800 at 2×; rows scroll automatically with the
+cursor and can be scrolled manually. Full tracebacks remain in the console, with
+an always-readable filename/line/exception/message summary in the debug sidebar.
+
+F3 changes persisted audio/comfort/window scale. C in inventory shows the same
+objective final-stat deltas as `player.compare()`. J/K selects a ring slot for
+comparison; F1/F2 still equips into ring_1/ring_2. No item score or power forecast
+is introduced. Tab outside coding focus toggles ground-item labels.
+
+The existing structured event stream now additionally includes `skill_cast`
+(successful skill ID, origin, resulting position, known aim/direction, known hit
+positions and triggered power IDs) and `boss_ability` (visible boss's
+summon or ground-warning start). They are observation facts, emitted after normal
+validation and consumed through the same `events.after(last_id)` cursor. Hidden
+bosses do not publish ability facts. Actual power damage remains identified by
+`legendary_power_id` on damage events. Event history remains bounded/evictable;
+use snapshots for current state. No animation/audio control API is exposed.
+
+## MVP-9 crafting and endgame lessons
+
+All writes submit legitimate commands and take effect on a later tick. Craft in
+town using **carried** equipment: unequip first. `salvage()` is explicit destruction;
+the manual Forge confirms before execution, while scripts express their own policy.
+Material maps, affix choices, power views and challenge/training facts are immutable.
+There is no engine item score or best-reroll recommendation. API 1.0 remains compatible.
+
+```python
+from scriptfall import player, world
+from scripts.loot_filter import should_keep  # Editable example, not an optimal policy.
+
+
+def update():
+    if not world.in_town():
+        return
+    print(dict(player.materials()))
+    for item in player.inventory():
+        if not should_keep(item):
+            print(item.name, dict(player.salvage_yield(item)))
+            player.salvage(item)
+            return  # Await deletion/material grant before using the balance.
+```
+
+Use example `14_salvage.py` only after reviewing its policy for your gear. Filters
+never hide or delete items as an engine rule. Items rejected by your script remain
+available until an explicit pickup/drop/salvage action.
+
+```python
+# Inside your town policy, after selecting a carried item:
+index = item.reroll_slot if item.reroll_slot is not None else 0
+choices = player.reroll_options(item, index)
+for candidate in choices:
+    print(candidate.choice, candidate.affix.stat, candidate.affix.value,
+          candidate.affix.tier, candidate.cost)
+    if candidate.affix.stat == 'critical_chance' and all(
+            player.materials()[material] >= quantity for material, quantity in candidate.cost):
+        player.reroll(item, index, candidate.choice, sequence=candidate.sequence)
+        break
+```
+
+Choice indices are **zero-based**. The first commit locks that affix index;
+subsequent rerolls only change it. Magic costs 2 scrap initially; Rare/Legendary
+also cost 1 dust. Each cost multiplies by `1 + item.reroll_count`. Common items
+have no affix to reroll. Candidates preserve kind and obey ordinary item-type,
+level/tier and duplicate-family rules; other affixes/power stay intact. Previewing
+consumes no materials/RNG and remains identical after save/load at the same
+persisted character/item/sequence/index. Passing candidate.sequence explicitly
+rejects stale choices if another reroll has committed. Example `15_reroll.py`
+expresses a specific stat preference once per item, not an automatic optimizer.
+
+```python
+print(player.legendary_powers())  # Frozen id/name/description/class_id views.
+# Salvaging a Legendary extracts its existing power as well as normal materials.
+# An already unlocked power is never duplicated.
+# For a carried eligible Legendary with a different power:
+player.apply_legendary_power(item, 'twin_flame')  # Costs one Legendary Essence.
+```
+
+Application validates unlocked ID/type/item level/Legendary rarity, replaces only
+the power, and leaves ordinary affixes intact. Applying the same power rejects
+without cost. Powers remain fixed definitions; no ranks/aspect inventory exists.
+Off-class powers follow the existing rule: wearable eligible gear, inactive hooks
+for a different class. Example `16_legendary_library.py` demonstrates Mage targeting.
+
+```python
+print(world.challenge_progress())  # All ten frozen completed/available facts.
+print(world.available_challenges(), world.highest_completed_challenge())
+if 1 in world.available_challenges():
+    world.enter_challenge(1, theme='infernal_crypt')  # Approach town portal first.
+```
+
+Unlock requires level 20 plus successful normal Tier 7 return. Completing Challenge
+N unlocks N+1, capped at 10. Failure retains XP/items and returns to town; neither
+failure nor interrupted entry counts as completion. Challenge modifiers reuse
+normal monster/elite/boss/loot systems. `world.current_challenge()` is zero outside
+challenge mode; `world.challenge_modifiers()` returns factual current labels.
+Manual N/[ ]/T/F and example `17_challenge_runner.py` share entry rules. Edit its
+CHALLENGE/THEME choices yourself. Maximum monster/item levels are 56/57; all intended
+affix tiers are reachable, with the existing character cap 20 and normal tiers 1–7.
+
+```python
+world.start_training()  # Town only; take effect next tick.
+# On later updates:
+dummy = world.training_dummy()
+if dummy and world.training_results().active:
+    player.attack(dummy)  # Or use an ordinary unlocked skill.
+result = world.training_results()
+print(result.damage, result.hits, result.criticals, result.duration, result.dps)
+```
+
+The dummy does not attack/drop loot/grant XP. Starting resets test vitals,
+cooldowns/effects and combat RNG; the fixed ten-second window uses simulation
+time, freezes with F7 and advances with F8. Results are transient across reload.
+DPS is measured damage per simulation second for this window, never a build grade.
+Example `18_training.py` starts and reports one test. The offline balance command
+in README uses explicit equipment fixtures and measures six build policies;
+single-target measurements do not establish AoE effectiveness or survivability.

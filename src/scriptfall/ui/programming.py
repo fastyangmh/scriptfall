@@ -1,0 +1,211 @@
+"""Programming panels and controls, independent of the persistent game host."""
+from pathlib import Path
+import textwrap
+import re
+import pygame
+from scriptfall.scripting.reference import CATEGORIES, entries
+from scriptfall.scripting.runtime import ScriptRuntime, ScriptState
+from scriptfall.scripting.templates import TEMPLATES, ensure_starter
+from scriptfall.ui.editor import CodeEditor
+from scriptfall.game.commands import Stop
+
+
+def error_summary(traceback):
+    """Keep filename/line/type/message visible even when full paths are long."""
+    locations = re.findall(r'File "([^"\n]+)", line (\d+)', traceback)
+    lines = traceback.strip().splitlines()
+    location = f'{Path(locations[-1][0]).name}:{locations[-1][1]}' if locations else 'Script error'
+    return location, lines[-1] if lines else ''
+
+
+class ProgrammingUI:
+    def __init__(self, path: Path, *, editor_visible: bool = False, console_visible: bool = False) -> None:
+        ensure_starter(path)
+        self.editor = CodeEditor(path)
+        self.editor_visible, self.console_visible = editor_visible, console_visible
+        self.reference_visible = False
+        self.focused = editor_visible
+        self.category = self.reference_scroll = self.console_scroll = 0
+        self.event_mode = False
+        self.simulation_paused = self.step_requested = False
+        self.template_index = 0
+        self.catalog = entries()
+
+    @property
+    def expanded(self) -> bool:
+        return self.editor_visible or self.console_visible or self.reference_visible
+
+    @property
+    def captures_keyboard(self) -> bool:
+        return (self.editor_visible or self.reference_visible) and self.focused
+
+    @property
+    def size(self) -> tuple[int, int]:
+        return (640, 400) if self.expanded else (480, 270)
+
+    def focus_pointer(self, x, y):
+        self.focused = bool(y >= 270 and (self.editor_visible or self.reference_visible)
+                            and x < (420 if self.console_visible else 640))
+
+    def handle(self, event, runtime: ScriptRuntime, game, application=None) -> bool:
+        """Return True when coding controls consume input before gameplay."""
+        try:
+            return self._handle(event, runtime, game, application)
+        except (OSError, ValueError, OverflowError) as error:
+            game.logs.append('[Editor] ' + str(error))
+            return True
+
+    def _handle(self, event, runtime: ScriptRuntime, game, application=None) -> bool:
+        if event.type == pygame.KEYDOWN:
+            key = event.key
+            if key == pygame.K_F4:
+                self.editor_visible = not self.editor_visible
+                self.focused = self.editor_visible
+                if self.editor_visible:
+                    self.editor.refresh()
+                    self.reference_visible = False
+                    self.console_visible = True
+                    game.commands.drain()
+                    game.commands.submit(Stop())
+            elif key == pygame.K_F5:
+                # Run reads disk. Unsaved buffers never override external files.
+                if self.editor.dirty:
+                    game.logs.append('[Editor] Unsaved buffer: Ctrl+S before F5. Running the saved file.')
+                if runtime.run():
+                    game.logs.append('[Python] Your script is running.')
+            elif key == pygame.K_F6:
+                if runtime.state == ScriptState.RUNNING:
+                    runtime.pause()
+                else:
+                    runtime.resume()
+                game.commands.drain()
+                game.commands.submit(Stop())
+            elif key == pygame.K_F7:
+                self.simulation_paused = not self.simulation_paused
+            elif key == pygame.K_F8:
+                self.simulation_paused = True
+                self.step_requested = True
+            elif key == pygame.K_F9:
+                runtime.stop()
+                game.commands.drain()
+                game.commands.submit(Stop())
+            elif key == pygame.K_F10:
+                self.reference_visible = not self.reference_visible
+                self.focused = self.reference_visible
+                if self.reference_visible:
+                    self.editor_visible = False
+                    self.console_visible = True
+            elif key == pygame.K_F11 and self.editor_visible:
+                name = tuple(TEMPLATES)[self.template_index]
+                self.template_index = (self.template_index + 1) % len(TEMPLATES)
+                self.editor.template(name)
+                game.logs.append(f'[Editor] {name} template in buffer; Ctrl+Z undo, Ctrl+S explicitly replaces saved code.')
+            elif key == pygame.K_F12:
+                self.event_mode = not self.event_mode
+                self.console_visible = True
+                self.console_scroll = 0
+            elif key == pygame.K_BACKQUOTE:
+                self.console_visible = not self.console_visible
+            elif self.editor_visible and self.focused and key == pygame.K_s and event.mod & pygame.KMOD_CTRL:
+                try:
+                    self.editor.save(overwrite_external=bool(event.mod & pygame.KMOD_SHIFT))
+                    game.logs.append('[Editor] Saved ' + str(self.editor.path))
+                except (OSError, ValueError) as error:
+                    game.logs.append('[Editor] ' + str(error))
+            elif self.reference_visible and self.focused:
+                if key in (pygame.K_TAB, pygame.K_LEFT, pygame.K_RIGHT):
+                    self.category = (self.category + (-1 if key == pygame.K_LEFT else 1)) % len(CATEGORIES)
+                    self.reference_scroll = 0
+                elif key in (pygame.K_UP, pygame.K_DOWN, pygame.K_PAGEUP, pygame.K_PAGEDOWN):
+                    delta = {pygame.K_UP: -1, pygame.K_DOWN: 1, pygame.K_PAGEUP: -12, pygame.K_PAGEDOWN: 12}[key]
+                    self.reference_scroll = max(0, self.reference_scroll + delta)
+                return True
+            elif self.editor_visible and self.focused:
+                self.editor.handle(event)
+                return True
+            elif self.console_visible and key in (pygame.K_PAGEUP, pygame.K_PAGEDOWN):
+                self.console_scroll = max(0, self.console_scroll + (10 if key == pygame.K_PAGEUP else -10))
+                return True
+            else:
+                return False
+            if application:
+                application.set_preferences(automation=runtime.state == ScriptState.RUNNING,
+                                            editor_visible=self.editor_visible, console_visible=self.console_visible)
+            return True
+        if self.editor_visible and self.focused and event.type in (pygame.TEXTINPUT, pygame.MOUSEWHEEL):
+            self.editor.handle(event)
+            return True
+        return False
+
+    def _reference_lines(self) -> list[str]:
+        result = [f'API 1.0 | {CATEGORIES[self.category]}', 'Tab: category | arrows / PgUp/PgDn: scroll', '']
+        for entry in self.catalog:
+            if entry.category == CATEGORIES[self.category]:
+                for line in (entry.signature, 'Returns: ' + entry.returns, entry.description, 'Example:', *entry.example.splitlines()):
+                    result.extend(textwrap.wrap(line, 57, replace_whitespace=False) or [''])
+                result.append('')
+        return result
+
+    def draw(self, surface, game, runtime: ScriptRuntime, font, hud_font=None, gameplay_hud=True) -> None:
+        def text(value, x, y, color=(200, 215, 235)):
+            selected_font = hud_font if hud_font and 367 <= x < 480 and y < 270 else font
+            surface.blit(selected_font.render(str(value), False, color), (x, y))
+        if gameplay_hud:
+            pygame.draw.rect(surface, (15, 14, 23), (367, 117, 112, 47))
+            text(f'{runtime.state}', 370, 120, (245, 205, 110))
+            text('F4 code F5 run', 370, 133)
+            text('F3 opts I pack', 370, 146)
+        if not self.expanded:
+            return
+        pygame.draw.rect(surface, (19, 22, 32), (480, 0, 160, 270))
+        text('SCRIPT DEBUG', 486, 8)
+        debug = [f'State: {runtime.state}', f'Tick: {game.ticks}',
+                 f'Last tick: {runtime.last_execution_tick}', f'Last: {runtime.last_execution_ms:.2f}ms',
+                 f'Executions: {runtime.executions}', 'Simulation: ' + ('Paused' if self.simulation_paused else 'Running'),
+                 'Queue: ' + (', '.join(type(c).__name__ for c in game.commands.pending()) or 'empty'),
+                 'F7 sim pause / F8 step', 'F9 stop / ` console', 'F12 log / event view']
+        for index, line in enumerate(debug):
+            text(line[:23], 486, 25 + index * 13)
+        if runtime.last_error:
+            text('Last error:', 486, 170, (255, 130, 130))
+            location, exception = error_summary(runtime.last_error)
+            columns = max(12, (surface.get_width() - 492) // max(1, font.size('M')[0]))
+            error_lines = textwrap.wrap(location, columns)[:2] + textwrap.wrap(exception, columns)[:5]
+            for index, line in enumerate(error_lines):
+                text(line, 486, 184 + index * 11, (255, 160, 150))
+        left = pygame.Rect(0, 270, 420 if self.console_visible else 640, surface.get_height() - 270)
+        if self.editor_visible:
+            self.editor.draw(surface, left, font)
+        elif self.reference_visible:
+            pygame.draw.rect(surface, (20, 24, 35), left)
+            lines = self._reference_lines()
+            rows = max(1, (left.height - 8) // 12)
+            self.reference_scroll = min(self.reference_scroll, max(0, len(lines) - rows))
+            old_clip = surface.get_clip()
+            surface.set_clip(left)
+            for index, line in enumerate(lines[self.reference_scroll:self.reference_scroll + rows]):
+                text(line, 5, 274 + index * 12)
+            surface.set_clip(old_clip)
+        else:
+            pygame.draw.rect(surface, (20, 24, 35), left)
+            for index, line in enumerate(('Observe -> write Python -> run -> observe', 'F4 editor | F10 API reference', 'Ctrl+S save script inside editor; F5 Run/Reload', 'F6 pause/resume automation; F9 stop', 'F7 pause/resume simulation; F8 one tick', 'F11 cycles templates in editor buffer', 'F12 logs/events; PgUp/PgDn scroll console', 'Tutorial: SCRIPTING.md | scripts/examples/', 'Player scripts are trusted local Python.')):
+                text(line, 8, 280 + index * 17)
+        if self.console_visible:
+            rect = pygame.Rect(420, 270, 220, surface.get_height() - 270)
+            pygame.draw.rect(surface, (12, 16, 24), rect)
+            text('EVENTS' if self.event_mode else 'CONSOLE', 425, 273)
+            if self.event_mode:
+                messages = [f'#{e.id} t{e.tick} {e.type} {e.target_id}' for e in game.events.views()]
+            else:
+                messages = [line for message in game.logs for line in message.splitlines()]
+            columns = max(12, (rect.width - 10) // max(1, font.size('M')[0]))
+            lines = [line for message in messages for line in (textwrap.wrap(message, columns, replace_whitespace=False) or [''])]
+            rows = max(1, (rect.height - 24) // 12)
+            self.console_scroll = min(self.console_scroll, max(0, len(lines) - rows))
+            end = len(lines) - self.console_scroll
+            old_clip = surface.get_clip()
+            surface.set_clip(rect)
+            for index, line in enumerate(lines[max(0, end - rows):end]):
+                color = (250, 155, 150) if any(word in line for word in ('Error', 'Traceback', 'File ', 'exception')) else (150, 222, 169) if '[Python]' in line else (218, 184, 146) if '[Combat]' in line else (200, 215, 235)
+                text(line, 425, 291 + index * 12, color)
+            surface.set_clip(old_clip)

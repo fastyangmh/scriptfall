@@ -1,0 +1,134 @@
+"""Application lifecycle: safe tick-boundary saves, preferences and run history."""
+from dataclasses import replace
+from pathlib import Path
+from uuid import uuid4
+from scriptfall.persistence import PersistenceError
+from scriptfall.persistence.database import DEFAULT_DATABASE, Database
+from scriptfall.persistence.mappers import Preferences, RunRecord, SaveState, now, restore
+from scriptfall.persistence.repositories import SaveRepository
+
+
+class Application:
+    def __init__(self, database: Database, state: SaveState) -> None:
+        self.database = database
+        self.repository = SaveRepository(database)
+        self.state = state
+        self.simulation = restore(state)
+        self.preferences = state.preferences
+        self.runs = list(state.runs)
+        self.waypoints = state.waypoints
+        self._observed_run = state.entered_runs
+        self._observed_completed = state.completed_runs
+        self._observed_level = state.level
+        self._fingerprint = self._ownership()
+
+    @classmethod
+    def open(cls, path: Path | str = DEFAULT_DATABASE, *, class_id: str | None = None,
+             new: bool = False, seed: int | None = None, character_id: str | None = None,
+             name: str = 'Player', log=print) -> 'Application':
+        database = Database(path, log)
+        try:
+            repository = SaveRepository(database)
+            state = None if new else repository.load(character_id if repository.characters() else None)
+            if state is None:
+                timestamp = now()
+                state = SaveState(character_id or str(uuid4()), name.strip(), class_id or 'warrior',
+                                  timestamp, timestamp, seed or 0, 0, 0, (), (), preferences=repository.preferences())
+                # Validate and construct before writing a new active character.
+                app = cls(database, state)
+                repository.save(state)
+                app.simulation.logs.append(f'[Save] Created {state.class_id} character')
+            else:
+                if class_id is not None and class_id != state.class_id:
+                    raise PersistenceError(f'Saved class is {state.class_id}; use --new --class {class_id} for a separate character')
+                if seed is not None:
+                    state = replace(state, seed=seed)
+                app = cls(database, state)
+                app.simulation.logs.append(f'[Load] Loaded {app.simulation.class_definition.name}; '
+                                           f'{len(state.inventory)} inventory items and {len(state.equipment)} equipment slots restored')
+            return app
+        except Exception:
+            database.close()
+            raise
+
+    def _ownership(self) -> tuple:
+        items = self.simulation.items
+        return (items.inventory.slots(), tuple((view.slot, view.item.id if view.item else None)
+                                               for view in items.equipment.views()), tuple(self.simulation.crafting.balances.items()),
+                tuple(sorted(self.simulation.crafting.unlocked)), self.simulation.crafting.sequence)
+
+    def _observe(self) -> bool:
+        game = self.simulation
+        changed = False
+        if game.world.run != self._observed_run:
+            self._observed_run = game.world.run
+            self.runs.append(RunRecord(str(uuid4()), game.world.run, game.world.layout.seed,
+                                       game.class_definition.id, now(), tier=game.world.layout.tier, level_at_start=game.progression.level, theme=game.world.layout.theme, challenge=game.world.layout.challenge))
+            changed = True
+        if self.runs:
+            boss_dead = game.world.boss_defeated_run == self.runs[-1].number or any(o.kind == 'exit' and o.state == 'active' for o in game.world.objects.values())
+            if boss_dead and not self.runs[-1].boss_defeated:
+                self.runs[-1] = replace(self.runs[-1], boss_defeated=True)
+                changed = True
+        if game.world.completed_runs != self._observed_completed:
+            self._observed_completed = game.world.completed_runs
+            self.runs[-1] = replace(self.runs[-1], boss_defeated=True, returned_to_town=True, completed_at=now(), level_at_completion=game.progression.level)
+            changed = True
+        if game.world.failed_run_number and self.runs and self.runs[-1].number == game.world.failed_run_number and not self.runs[-1].failed:
+            self.runs[-1] = replace(self.runs[-1], failed=True, completed_at=now(), level_at_completion=game.progression.level)
+            changed = True
+        return changed
+
+    def capture(self) -> SaveState:
+        self._observe()
+        game = self.simulation
+        equipment = game.items.equipment.items()
+        return replace(self.state, last_played_at=now(), seed=game.seed,
+                       entered_runs=game.world.run, completed_runs=game.world.completed_runs,
+                       inventory=game.items.inventory.slots(), equipment=equipment,
+                       preferences=self.preferences, waypoints=tuple(sorted(self.waypoints)), runs=tuple(self.runs),
+                       level=game.progression.level, experience=game.progression.xp, materials=tuple(game.crafting.balances.items()),
+                       legendary_library=tuple(sorted(game.crafting.unlocked)), crafting_sequence=game.crafting.sequence)
+
+    def save(self) -> bool:
+        try:
+            state = self.capture()
+            self.repository.save(state)
+            self.state = state
+            self.simulation.logs.append('[Save] Character saved')
+            return True
+        except PersistenceError as error:
+            self.simulation.logs.append(f'[Save] Failed: {error}')
+            return False
+
+    def tick(self) -> None:
+        self.simulation.tick()
+        history_changed = self._observe()
+        level_changed = self._observed_level != self.simulation.progression.level
+        self._observed_level = self.simulation.progression.level
+        fingerprint = self._ownership()
+        if fingerprint != self._fingerprint or history_changed or level_changed:
+            if self.save():
+                self._fingerprint = fingerprint
+
+    def set_preferences(self, *, automation: bool | None = None, show_log: bool | None = None,
+                        editor_visible: bool | None = None, console_visible: bool | None = None,
+                        presentation: Preferences | None = None) -> None:
+        self.preferences = replace(presentation or self.preferences,
+            **{name: value for name, value in dict(automation=automation, show_log=show_log,
+                editor_visible=editor_visible, console_visible=console_visible).items() if value is not None})
+        self.save()
+
+    def restart(self) -> None:
+        """End the transient encounter and retain the current persistent build."""
+        if not self.save():
+            raise PersistenceError('Cannot restart: save failed')
+        self.simulation = restore(self.state)
+        self._fingerprint = self._ownership()
+        self.simulation.logs.append('[Load] Restarted in town with saved equipment')
+
+    def close(self) -> bool:
+        try:
+            return self.save()
+        finally:
+            self.database.close()

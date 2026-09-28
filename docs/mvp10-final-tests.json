@@ -1,0 +1,12 @@
+{
+  "version": "0.1.0-rc1",
+  "command": ".venv/bin/python -m pytest -q",
+  "collected": 617,
+  "passed": 617,
+  "failed": 0,
+  "skipped": 0,
+  "wall_seconds": 941.92,
+  "date": "2026-09-28",
+  "release_scripting_selected_passed": 89,
+  "migration_corruption_selected_passed": 13
+}

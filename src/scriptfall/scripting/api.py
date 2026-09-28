@@ -1,0 +1,407 @@
+"""Public facades expose detached values and command submission only."""
+from math import hypot
+from typing import Callable, Mapping
+from types import MappingProxyType
+from scriptfall.game.commands import Attack, CastSkill, Command, DropItem, EquipItem, Move, MoveTo, PickupItem, Stop, UnequipItem, EnterDungeon, ExitDungeon, Explore, Interact
+from scriptfall.game.commands import SalvageItem, RerollAffix, ApplyLegendaryPower, StartTraining
+from scriptfall.game.crafting import reroll_options, reroll_cost, salvage_yield
+from scriptfall.game.items.powers import LegendaryPowerView
+from scriptfall.game.crafting import RerollOption
+from scriptfall.game.training import TrainingView
+from scriptfall.game.models import EntityView, HazardView, Snapshot
+from scriptfall.game.skills import SkillView
+from scriptfall.game.equipment import compare_item
+from scriptfall.game.items.models import ItemView
+from scriptfall.game.items.slots import EquipmentSlot
+from scriptfall.game.stats import Stats
+from scriptfall.game.dungeon.maps import Tile, TileMap
+from scriptfall.game.dungeon.pathfinding import NEIGHBORS, find_path
+from scriptfall.game.dungeon.world import ObjectView, PERCEPTION_RANGE
+from scriptfall.game.events import EventView
+
+
+class EventsAPI:
+    def __init__(self, read: Callable[[], Snapshot]) -> None:
+        self._read = read
+
+    @property
+    def tick(self) -> int:
+        """Current simulation tick."""
+        return self._read().tick
+
+    def recent(self, limit: int = 50) -> tuple[EventView, ...]:
+        """Newest retained facts in chronological order (at most 512)."""
+        if type(limit) is not int or limit < 0:
+            raise ValueError('limit must be a nonnegative integer')
+        return self._read().events[-limit:] if limit else ()
+
+    def since(self, tick: int) -> tuple[EventView, ...]:
+        """Retained events with tick strictly greater than tick."""
+        return tuple(e for e in self._read().events if e.tick > tick)
+
+    def after(self, event_id: int) -> tuple[EventView, ...]:
+        """Retained events with larger IDs; useful for same-tick deduplication."""
+        return tuple(e for e in self._read().events if e.id > event_id)
+
+
+class WorldAPI:
+    def __init__(self, read: Callable[[], Snapshot], submit: Callable[[Command], None] | None = None) -> None:
+        self._read, self._submit = read, submit
+
+    def enemies(self) -> tuple[EntityView, ...]:
+        return self._read().enemies
+
+    def nearest_enemy(self) -> EntityView | None:
+        state = self._read()
+        x, y = state.player.position
+        return min(state.enemies, key=lambda e: hypot(e.position[0] - x, e.position[1] - y), default=None)
+
+    def enemies_in_range(self, radius: float) -> tuple[EntityView, ...]:
+        state = self._read()
+        x, y = state.player.position
+        return tuple(e for e in state.enemies if hypot(e.position[0] - x, e.position[1] - y) <= radius)
+
+    def items(self) -> tuple[ItemView, ...]:
+        return self._read().ground_items
+
+    def nearest_item(self) -> ItemView | None:
+        state = self._read()
+        x, y = state.player.position
+        return min(state.ground_items, key=lambda item: hypot(item.position[0] - x,
+                   item.position[1] - y) if item.position else float('inf'), default=None)
+
+    def distance(self, a: EntityView | ItemView | ObjectView | tuple[float, float],
+                 b: EntityView | ItemView | ObjectView | tuple[float, float]) -> float:
+        """Euclidean distance between known views or coordinate pairs."""
+        from math import dist, isfinite
+        positions = tuple(value.position if hasattr(value, 'position') else value for value in (a, b))
+        if any(p is None or len(p) != 2 or not all(isfinite(v) for v in p) for p in positions):
+            raise ValueError('distance requires two finite coordinate pairs')
+        return dist(*positions)
+
+    def nearest_chest(self) -> ObjectView | None:
+        """Nearest discovered chest, including used chests."""
+        return min(self.chests(), key=lambda o: self.distance(self._read().player.position, o), default=None)
+
+    def nearest_shrine(self) -> ObjectView | None:
+        """Nearest discovered shrine, including used shrines."""
+        return min(self.shrines(), key=lambda o: self.distance(self._read().player.position, o), default=None)
+
+    def nearest_door(self) -> ObjectView | None:
+        """Nearest discovered door, including open doors."""
+        return min(self.doors(), key=lambda o: self.distance(self._read().player.position, o), default=None)
+
+    def current_map(self) -> str:
+        return self._read().map_name
+
+    def in_town(self) -> bool:
+        return self._read().map_kind == 'town'
+
+    def in_dungeon(self) -> bool:
+        return self._read().map_kind == 'dungeon'
+
+    @property
+    def completed_runs(self) -> int:
+        return self._read().completed_runs
+
+    def doors(self) -> tuple[ObjectView, ...]:
+        return tuple(o for o in self._read().objects if o.kind == 'door')
+
+    def chests(self) -> tuple[ObjectView, ...]:
+        return tuple(o for o in self._read().objects if o.kind == 'chest')
+
+    def shrines(self) -> tuple[ObjectView, ...]:
+        return tuple(o for o in self._read().objects if o.kind == 'shrine')
+
+    def entrance(self) -> ObjectView | None:
+        return next((o for o in self._read().objects if o.kind == 'entrance'), None)
+
+    def exit(self) -> ObjectView | None:
+        return next((o for o in self._read().objects if o.kind == 'exit'), None)
+
+    def exit_available(self) -> bool:
+        portal = self.exit()
+        return portal is not None and portal.state == 'active'
+
+    def exploration_complete(self) -> bool:
+        return self._read().exploration_target is None
+
+    def is_walkable(self, x: float, y: float) -> bool:
+        state = self._read()
+        if state.map_view is None:
+            return 8 <= x <= state.width - 8 and 8 <= y <= state.height - 8
+        return state.map_view.is_walkable(x, y)
+
+    def is_visible(self, x: float, y: float) -> bool:
+        state = self._read()
+        view = state.map_view
+        if view is None:
+            return True
+        terrain = TileMap(view.width, view.height, view.tile_size,
+                          tuple(tuple(tile or Tile.WALL for tile in row) for row in view.tiles))
+        return (hypot(x - state.player.position[0], y - state.player.position[1]) <= PERCEPTION_RANGE
+                and terrain.line_clear(terrain.cell(*state.player.position), terrain.cell(x, y), view.closed_doors))
+
+    def can_interact(self, entity: ObjectView | str) -> bool:
+        state = self._read()
+        entity_id = entity.id if isinstance(entity, ObjectView) else entity
+        obj = next((o for o in state.objects if o.id == entity_id), None)
+        if obj is None or not state.player.alive or hypot(obj.position[0] - state.player.position[0],
+                obj.position[1] - state.player.position[1]) > state.interaction_range:
+            return False
+        view = state.map_view
+        if view is None:
+            return False
+        terrain = TileMap(view.width, view.height, view.tile_size,
+                          tuple(tuple(tile or Tile.WALL for tile in row) for row in view.tiles))
+        closed = view.closed_doors - {terrain.cell(*obj.position)} if obj.kind == 'door' else view.closed_doors
+        return terrain.line_clear(terrain.cell(*state.player.position), terrain.cell(*obj.position), frozenset(closed))
+
+    def path_to(self, x: float, y: float) -> tuple[tuple[float, float], ...]:
+        """Known tiles only. Closed door destinations resolve to an adjacent tile."""
+        state = self._read()
+        view = state.map_view
+        if view is None:
+            return (state.player.position, (x, y)) if self.is_walkable(x, y) else ()
+        from math import isfinite
+        if not all(isfinite(v) for v in (x, y)):
+            return ()
+        terrain = TileMap(view.width, view.height, view.tile_size,
+                          tuple(tuple(tile or Tile.WALL for tile in row) for row in view.tiles))
+        start, goal = terrain.cell(*state.player.position), terrain.cell(x, y)
+        goals = [(goal[0] + dx, goal[1] + dy) for dx, dy in NEIGHBORS] if goal in view.closed_doors else [goal]
+        paths = [path for destination in goals if (path := find_path(terrain, start, destination, view.closed_doors))]
+        if not paths:
+            return ()
+        path = min(paths, key=lambda p: (len(p), p))
+        return tuple(terrain.center(cell) for cell in path)
+
+    def available_dungeon_tiers(self) -> tuple[int, ...]:
+        return self._read().available_tiers
+
+    def current_dungeon_tier(self) -> int | None:
+        return self._read().dungeon_tier
+
+    def available_dungeon_themes(self) -> tuple[str, ...]:
+        return self._read().available_themes
+
+    def hazards(self) -> tuple[HazardView, ...]:
+        return self._read().hazards
+
+    def current_dungeon_theme(self) -> str | None:
+        return self._read().dungeon_theme
+
+    def enter_dungeon(self, seed: int | None = None, *, tier: int = 1, theme: str = 'ashen_catacombs') -> None:
+        if self._submit is None:
+            raise RuntimeError('World API has no command sink')
+        self._submit(EnterDungeon(seed, tier, theme))
+
+    def available_challenges(self) -> tuple[int, ...]:
+        return tuple(c.level for c in self._read().challenges if c.available)
+
+    def highest_completed_challenge(self) -> int:
+        return max((c.level for c in self._read().challenges if c.completed), default=0)
+
+    def challenge_progress(self) -> tuple:
+        return self._read().challenges
+
+    def current_challenge(self) -> int:
+        return self._read().current_challenge
+
+    def challenge_modifiers(self) -> tuple[str, ...]:
+        return self._read().challenge_modifiers
+
+    def enter_challenge(self, level: int, theme: str = 'ashen_catacombs', seed: int | None = None) -> None:
+        if type(level) is not int or not 1 <= level <= 10:
+            raise ValueError('challenge must be between 1 and 10')
+        if self._submit is None:
+            raise RuntimeError('World API has no command sink')
+        self._submit(EnterDungeon(seed, 7, theme, level))
+
+    def start_training(self) -> None:
+        self._submit(StartTraining())
+
+    def training_dummy(self) -> EntityView | None:
+        return next((e for e in self._read().enemies if e.monster_id == 'training_dummy'), None)
+
+    def training_results(self) -> TrainingView:
+        return self._read().training
+
+    def exit_dungeon(self) -> None:
+        if self._submit is None:
+            raise RuntimeError('World API has no command sink')
+        self._submit(ExitDungeon())
+
+
+class PlayerAPI:
+    def __init__(self, read: Callable[[], Snapshot], submit: Callable[[Command], None]) -> None:
+        self._read, self._submit = read, submit
+
+    @property
+    def hp(self) -> float:
+        return self._read().player.hp
+
+    @property
+    def max_hp(self) -> float:
+        return self._read().player.max_hp
+
+    @property
+    def hp_percent(self) -> float:
+        return 100 * self.hp / self.max_hp
+
+    @property
+    def position(self) -> tuple[float, float]:
+        return self._read().player.position
+
+    def move_to(self, x: float, y: float) -> None:
+        self._submit(MoveTo(x, y))
+
+    def move(self, direction: str) -> None:
+        dx, dy = {'north': (0, -1), 'south': (0, 1), 'east': (1, 0), 'west': (-1, 0)}[direction]
+        self._submit(Move(dx, dy))
+
+    def stop(self) -> None:
+        self._submit(Stop())
+
+    def attack(self, target: EntityView | int) -> None:
+        self._submit(Attack(target if isinstance(target, int) else target.id))
+
+    @property
+    def class_name(self) -> str:
+        return self._read().class_name
+
+    @property
+    def resource_name(self) -> str:
+        return self._read().resource_name
+
+    @property
+    def resource(self) -> float:
+        return self._read().resource
+
+    @property
+    def max_resource(self) -> float:
+        return self._read().max_resource
+
+    def skills(self) -> tuple[SkillView, ...]:
+        return self._read().skills
+
+    def unlocked_skills(self) -> tuple[SkillView, ...]:
+        return tuple(skill for skill in self.skills() if skill.unlocked)
+
+    @property
+    def level(self) -> int:
+        return self._read().progression.level
+
+    @property
+    def xp(self) -> int:
+        return self._read().progression.xp
+
+    @property
+    def xp_to_next_level(self) -> int:
+        return self._read().progression.xp_to_next_level
+
+    @property
+    def progress_to_next_level(self) -> float:
+        return self._read().progression.progress_to_next_level
+
+    def cooldown(self, skill_id: str) -> float:
+        for skill in self.skills():
+            if skill.id == skill_id:
+                return skill.remaining_cooldown
+        raise ValueError(f'Unknown or unlearned skill: {skill_id}')
+
+    def skill_ready(self, skill_id: str) -> bool:
+        state = self._read()
+        return state.player.alive and any(s.id == skill_id and s.unlocked and s.remaining_cooldown <= 1e-9
+                    and state.resource >= s.definition.resource_cost for s in state.skills)
+
+    def cast(self, skill_id: str, target: EntityView | int | None = None, *,
+             position: tuple[float, float] | None = None,
+             direction: tuple[float, float] | None = None, target_self: bool = False) -> None:
+        target_id = target.id if isinstance(target, EntityView) else target
+        self._submit(CastSkill(skill_id, target_id, position, direction, target_self))
+
+    @property
+    def stats(self) -> Stats:
+        return self._read().stats
+
+    @property
+    def pickup_range(self) -> float:
+        return self._read().pickup_range
+
+    @property
+    def inventory_capacity(self) -> int:
+        return self._read().inventory_capacity
+
+    def materials(self) -> Mapping[str, int]:
+        return MappingProxyType(dict(self._read().materials))
+
+    def legendary_powers(self) -> tuple[LegendaryPowerView, ...]:
+        return self._read().legendary_library
+
+    def _carried(self, item):
+        item_id = item if isinstance(item, str) else item.id
+        known = next((i for i in self._read().inventory if i.id == item_id), None)
+        if known is None:
+            raise ValueError('item is not in inventory')
+        return known
+
+    def salvage_yield(self, item: ItemView | str) -> Mapping[str, int]:
+        return salvage_yield(self._carried(item))
+
+    def salvage(self, item: ItemView | str) -> None:
+        self._submit(SalvageItem(item if isinstance(item, str) else item.id))
+
+    def reroll_cost(self, item: ItemView | str) -> Mapping[str, int]:
+        return reroll_cost(self._carried(item))
+
+    def reroll_options(self, item: ItemView | str, affix_index: int) -> tuple[RerollOption, ...]:
+        state = self._read()
+        return reroll_options(self._carried(item), affix_index, state.crafting_identity, state.crafting_sequence)
+
+    def reroll(self, item: ItemView | str, affix_index: int, choice: int, *, sequence: int | None = None) -> None:
+        self._submit(RerollAffix(item if isinstance(item, str) else item.id, affix_index, choice,
+                               self._read().crafting_sequence if sequence is None else sequence))
+
+    def apply_legendary_power(self, item: ItemView | str, power_id: str) -> None:
+        self._submit(ApplyLegendaryPower(item if isinstance(item, str) else item.id, power_id))
+
+    def inventory(self) -> tuple[ItemView, ...]:
+        return self._read().inventory
+
+    def equipment(self) -> Mapping[EquipmentSlot, ItemView | None]:
+        return MappingProxyType({view.slot: view.item for view in self._read().equipment})
+
+    def pickup(self, item: ItemView | str) -> None:
+        self._submit(PickupItem(item.id if isinstance(item, ItemView) else item))
+
+    def drop(self, item: ItemView | str) -> None:
+        self._submit(DropItem(item.id if isinstance(item, ItemView) else item))
+
+    def equip(self, item: ItemView | str, slot: EquipmentSlot | str | None = None) -> None:
+        self._submit(EquipItem(item.id if isinstance(item, ItemView) else item, slot))
+
+    def unequip(self, slot: EquipmentSlot | str) -> None:
+        self._submit(UnequipItem(slot))
+
+    def compare(self, item: ItemView | str,
+                slot: EquipmentSlot | str | None = None) -> Mapping[str, float]:
+        state = self._read()
+        item_id = item.id if isinstance(item, ItemView) else item
+        known = (*state.ground_items, *state.inventory,
+                 *(view.item for view in state.equipment if view.item is not None))
+        candidate = next((view for view in known if view.id == item_id), None)
+        if candidate is None:
+            raise ValueError('Unknown or stale item')
+        return compare_item(state.base_stats, state.primary_stat, state.intrinsic_modifiers,
+                            state.equipment, candidate, slot)
+
+    @property
+    def interaction_range(self) -> float:
+        return self._read().interaction_range
+
+    def interact(self, entity: ObjectView | str) -> None:
+        self._submit(Interact(entity.id if isinstance(entity, ObjectView) else entity))
+
+    def explore(self) -> None:
+        self._submit(Explore())

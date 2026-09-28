@@ -1,0 +1,147 @@
+"""Mutable world objects/discovery; snapshots reveal only discovered content."""
+from dataclasses import dataclass
+from math import dist
+from scriptfall.game.dungeon.generation import DungeonConfig, DungeonGenerator, DungeonLayout
+from scriptfall.game.dungeon.maps import Cell, MapView, Tile, TileMap, line_cells
+from scriptfall.game.dungeon.themes import DEFAULT_THEME, DUNGEON_THEMES
+
+INTERACTION_RANGE = 26
+PERCEPTION_RANGE = 112
+
+
+@dataclass(frozen=True)
+class ObjectView:
+    id: str
+    kind: str
+    name: str
+    position: tuple[float, float]
+    state: str
+    effect: str = ''
+
+
+@dataclass
+class WorldObject:
+    id: str
+    kind: str
+    name: str
+    cell: Cell
+    state: str
+    effect: str = ''
+
+    def view(self, terrain: TileMap) -> ObjectView:
+        return ObjectView(self.id, self.kind, self.name, terrain.center(self.cell), self.state, self.effect)
+
+
+class WorldState:
+    def __init__(self, kind: str = 'training') -> None:
+        self.kind = kind
+        self.name = 'Training room' if kind == 'training' else 'Town'
+        self.terrain: TileMap | None = None
+        self.layout: DungeonLayout | None = None
+        self.objects: dict[str, WorldObject] = {}
+        self.discovered: set[Cell] = set()
+        self.revision = 0
+        self._cached_view: MapView | None = None
+        self._last_discovery: tuple[Cell, int] | None = None
+        self._explore_signature: tuple[Cell, int, int] | None = None
+        self._explore_goal: tuple[float, float] | None = None
+        self.run = 0
+        self.completed_runs = 0
+        self.failed_run_number: int | None = None
+        self.boss_defeated_run: int | None = None
+        self.normal_completed: set[int] = set()
+        self.challenges_completed: set[int] = set()
+        if kind == 'town':
+            self.town()
+
+    @property
+    def closed_doors(self) -> frozenset[Cell]:
+        return frozenset(o.cell for o in self.objects.values() if o.kind == 'door' and o.state == 'closed')
+
+    def town(self) -> tuple[float, float]:
+        self.kind, self.name, self.layout = 'town', 'Town', None
+        self.terrain = TileMap(24, 16, 16, tuple(tuple(Tile.FLOOR if 0 < x < 23 and 0 < y < 15 else Tile.WALL
+                                                   for x in range(24)) for y in range(16)))
+        self.objects = {'town:entrance': WorldObject('town:entrance', 'entrance', 'Catacombs entrance', (12, 8), 'active')}
+        self.discovered = {(x, y) for y in range(16) for x in range(24)}
+        self.changed()
+        return self.terrain.center((11, 8))  # Within normal interaction distance.
+
+    def enter(self, seed: int, config: DungeonConfig, tier: int = 1, *, theme: str = DEFAULT_THEME, challenge: int = 0) -> tuple[float, float]:
+        layout = DungeonGenerator(seed, config, tier, theme=theme).generate()
+        from scriptfall.game.challenges import modify_layout
+        layout = modify_layout(layout, challenge)
+        self.layout, self.terrain = layout, layout.terrain
+        self.kind, self.name = 'dungeon', DUNGEON_THEMES[theme].name
+        self.run += 1
+        self.failed_run_number = None
+        self.boss_defeated_run = None
+        self.objects = {}
+        for index, placement in enumerate(layout.objects):
+            kind = placement.kind
+            name = placement.effect.title() + ' Shrine' if kind == 'shrine' else kind.title()
+            state = 'closed' if kind == 'door' else 'locked' if kind == 'exit' else 'unused'
+            key = f'run{self.run}:{kind}:{index}'
+            self.objects[key] = WorldObject(key, kind, name, placement.cell, state, placement.effect)
+        self.discovered = set()
+        self.changed()
+        return layout.terrain.center(layout.start)
+
+    def changed(self) -> None:
+        self.revision += 1
+        self._cached_view = None
+
+    def discover(self, position: tuple[float, float]) -> None:
+        terrain = self.terrain
+        if terrain is None or self.kind != 'dungeon':
+            return
+        px, py = terrain.cell(*position)
+        signature = ((px, py), self.revision)
+        if getattr(self, '_last_discovery', None) == signature:
+            return
+        self._last_discovery = signature
+        radius = int(PERCEPTION_RANGE / terrain.tile_size)
+        added: set[Cell] = set()
+        closed = self.closed_doors
+        for y in range(max(0, py - radius), min(terrain.height, py + radius + 1)):
+            for x in range(max(0, px - radius), min(terrain.width, px + radius + 1)):
+                if (x - px) ** 2 + (y - py) ** 2 > radius ** 2:
+                    continue
+                previous = (px, py)
+                for cell in line_cells((px, py), (x, y)):
+                    if cell[0] != previous[0] and cell[1] != previous[1] and (
+                            not terrain.walkable((cell[0], previous[1]), closed) or
+                            not terrain.walkable((previous[0], cell[1]), closed)):
+                        break
+                    added.add(cell)
+                    previous = cell
+                    if not terrain.walkable(cell, closed):
+                        break
+        if not added <= self.discovered:
+            self.discovered.update(added)
+            self._cached_view = None
+
+    def visible(self, viewer: tuple[float, float], position: tuple[float, float]) -> bool:
+        terrain = self.terrain
+        return (terrain is None or (dist(viewer, position) <= PERCEPTION_RANGE and
+                terrain.line_clear(terrain.cell(*viewer), terrain.cell(*position), self.closed_doors)))
+
+    def known(self, position: tuple[float, float]) -> bool:
+        return self.terrain is None or self.terrain.cell(*position) in self.discovered
+
+    def object_views(self) -> tuple[ObjectView, ...]:
+        if self.terrain is None:
+            return ()
+        return tuple(o.view(self.terrain) for o in self.objects.values() if o.cell in self.discovered)
+
+    def map_view(self) -> MapView | None:
+        terrain = self.terrain
+        if terrain is None:
+            return None
+        if self._cached_view is None:
+            tiles = tuple(tuple(tile if (x, y) in self.discovered else None for x, tile in enumerate(row))
+                          for y, row in enumerate(terrain.tiles))
+            self._cached_view = MapView(self.name, self.kind, terrain.width, terrain.height,
+                                       terrain.tile_size, tiles, self.closed_doors & self.discovered,
+                                       frozenset(self.discovered))
+        return self._cached_view

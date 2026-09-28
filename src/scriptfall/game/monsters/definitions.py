@@ -1,0 +1,63 @@
+"""Five normal types, composable elite modifiers and the Grave Warden boss."""
+from dataclasses import dataclass
+from types import MappingProxyType
+from scriptfall.game.skills import DamageType
+from scriptfall.game.stats import StatModifier, Stats
+
+
+@dataclass(frozen=True)
+class MonsterDefinition:
+    id: str
+    name: str
+    stats: Stats
+    attack_range: float
+    detection_range: float
+    damage_type: DamageType = DamageType.PHYSICAL
+    ranged: bool = False
+    preferred_distance: float = 0
+    loot_profile: str = 'normal'
+    boss: bool = False
+    xp: int = 20
+    summon_id: str = ''
+    reposition_period: float = 0
+    ground_period: float = 0
+    ground_radius: float = 0
+
+
+MONSTERS = MappingProxyType({
+    'skeleton': MonsterDefinition('skeleton', 'Skeleton', Stats(max_health=20, attack_power=1.5, movement_speed=25), 18, 112),
+    'fallen': MonsterDefinition('fallen', 'Fallen', Stats(max_health=16, attack_power=1, movement_speed=38), 18, 112),
+    'zombie': MonsterDefinition('zombie', 'Zombie', Stats(max_health=32, armor=3, attack_power=2, movement_speed=17), 18, 112),
+    'skeleton_archer': MonsterDefinition('skeleton_archer', 'Skeleton Archer', Stats(max_health=18, attack_power=1.5, movement_speed=24), 90, 112, ranged=True, preferred_distance=56),
+    'cultist': MonsterDefinition('cultist', 'Cultist', Stats(max_health=22, attack_power=2, movement_speed=22), 80, 112, DamageType.FIRE, True, 48),
+    'grave_warden': MonsterDefinition('grave_warden', 'Grave Warden', Stats(max_health=180, armor=8, attack_power=3, movement_speed=26), 20, 112, loot_profile='boss', boss=True, xp=200, summon_id='skeleton'),
+    'imp': MonsterDefinition('imp', 'Imp', Stats(max_health=14, attack_power=1.2, movement_speed=45), 16, 112),
+    'hellhound': MonsterDefinition('hellhound', 'Hellhound', Stats(max_health=23, attack_power=1.8, attack_speed=1.3, movement_speed=36, fire_resistance=25), 19, 112),
+    'pyromancer': MonsterDefinition('pyromancer', 'Cultist Pyromancer', Stats(max_health=20, attack_power=2.2, movement_speed=22, fire_resistance=35), 95, 112, DamageType.FIRE, True, 64),
+    'bone_knight': MonsterDefinition('bone_knight', 'Bone Knight', Stats(max_health=34, armor=20, attack_power=2.4, movement_speed=18), 22, 112),
+    'wraith': MonsterDefinition('wraith', 'Wraith', Stats(max_health=19, attack_power=1.8, movement_speed=28, cold_resistance=35), 55, 112, DamageType.COLD, True, 32, reposition_period=4),
+    'ash_tyrant': MonsterDefinition('ash_tyrant', 'Ash Tyrant', Stats(max_health=180, armor=6, attack_power=3, movement_speed=24, fire_resistance=30), 90, 112, DamageType.FIRE, True, 48, 'boss', True, 200, reposition_period=6, ground_period=5, ground_radius=32),
+})
+
+
+@dataclass(frozen=True)
+class EliteDefinition:
+    id: str
+    modifiers: tuple[StatModifier, ...] = ()
+    life_steal: float = 0
+    bonus_fire: float = 0
+    slow_duration: float = 0
+    slow_multiplier: float = 1
+    reposition_period: float = 0
+
+
+ELITE_DEFINITIONS = MappingProxyType({e.id: e for e in (
+    EliteDefinition('fast', (StatModifier('movement_speed', percent=.5), StatModifier('attack_speed', percent=.4))),
+    EliteDefinition('armored', (StatModifier('armor', flat=18), StatModifier('max_health', percent=.4))),
+    EliteDefinition('vampiric', life_steal=.25),
+    EliteDefinition('fire_enchanted', (StatModifier('fire_resistance', flat=30),), bonus_fire=.5),
+    EliteDefinition('frozen', (StatModifier('cold_resistance', flat=30),), slow_duration=1.5, slow_multiplier=.65),
+    EliteDefinition('teleporting', reposition_period=4),
+)})
+# Compatibility: existing consumers can still inspect passive modifier tuples.
+ELITES = MappingProxyType({id: e.modifiers for id, e in ELITE_DEFINITIONS.items()})

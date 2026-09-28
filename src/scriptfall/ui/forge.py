@@ -1,0 +1,171 @@
+"""Small factual town forge. Confirmed actions submit ordinary domain commands."""
+from dataclasses import dataclass
+import pygame
+from scriptfall.game.commands import SalvageItem, RerollAffix, ApplyLegendaryPower, StartTraining
+from scriptfall.game.crafting import reroll_options, salvage_yield, POWER_COST
+from scriptfall.game.items.definitions import BASE_ITEMS
+from scriptfall.game.items.powers import LEGENDARY_POWERS
+from scriptfall.game.stats import StatModifier
+from scriptfall.ui.items import modifier_label
+
+
+@dataclass
+class ForgePanel:
+    open: bool = False
+    item_index: int = 0
+    tab: int = 0
+    slot: int = 0
+    choice: int = 0
+    confirmation: object = None
+    error: str = ''
+
+    def selected(self, state):
+        if not state.inventory:
+            return None
+        self.item_index = max(0, min(self.item_index, len(state.inventory) - 1))
+        return state.inventory[self.item_index]
+
+    def preview(self, state):
+        item = self.selected(state)
+        if item is None:
+            raise ValueError('No carried items. Unequip gear before crafting.')
+        if self.tab == 0:
+            cost = dict(salvage_yield(item))
+            return SalvageItem(item.id), [f'DESTROY {item.name}', 'Materials gained: ' + self.amounts(cost),
+                'Extract: ' + (item.legendary_power.name if item.legendary_power else 'no power')]
+        if self.tab == 1:
+            options = reroll_options(item, self.slot, state.crafting_identity, state.crafting_sequence)
+            if not options:
+                raise ValueError('No eligible reroll candidates')
+            self.choice %= len(options)
+            old, candidate = item.affixes[self.slot], options[self.choice]
+            def label(a):
+                return modifier_label(StatModifier(a.stat, percent=a.value) if a.percent else StatModifier(a.stat, flat=a.value))
+            return RerollAffix(item.id, self.slot, self.choice, candidate.sequence), [
+                f'Slot {self.slot + 1} / Current: {label(old)}',
+                *[f'{i + 1}: {label(o.affix)}' + (' <' if i == self.choice else '') for i, o in enumerate(options)],
+                'Cost: ' + self.amounts(dict(candidate.cost))]
+        powers = [p for p in state.legendary_library if LEGENDARY_POWERS[p.id].eligible(
+            BASE_ITEMS[item.base_id].item_type, item.item_level)]
+        if item.rarity != 'Legendary' or not powers:
+            raise ValueError('Select a Legendary with eligible unlocked powers')
+        self.choice %= len(powers)
+        power = powers[self.choice]
+        return ApplyLegendaryPower(item.id, power.id), [
+            'Current: ' + (item.legendary_power.name if item.legendary_power else 'none'),
+            'Replace with: ' + power.name, power.description,
+            'Cost: ' + self.amounts(POWER_COST)]
+
+    @staticmethod
+    def amounts(values):
+        return ', '.join(f'{q} {m.replace("_", " ")}' for m, q in values.items() if q) or 'none'
+
+    def handle(self, event, state, submit, transform=None):
+        if event.type == pygame.KEYDOWN and event.key == pygame.K_g and state.map_kind == 'town':
+            self.open = not self.open
+            self.confirmation = None
+            return True
+        if not self.open:
+            return False
+        if state.map_kind != 'town':
+            self.open = False
+            return False
+        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            pointer = transform.point(event.pos) if transform else event.pos
+            if pointer is None:
+                return True
+            x, y = pointer
+            if 40 <= y < 60:
+                key = (pygame.K_s, pygame.K_r, pygame.K_p)[max(0, min(2, int(x // 160)))]
+            elif 68 <= y < 140 and x < 200:
+                self.item_index = max(0, self.item_index - self.item_index % 6) + int((y - 68) // 12)
+                self.slot = self.choice = 0
+                self.confirmation = None
+                return True
+            elif y >= 240:
+                key = pygame.K_RETURN if x < 300 else pygame.K_ESCAPE
+            elif x >= 200 and 68 <= y < 80 and self.tab == 1:
+                key = pygame.K_a
+            elif x >= 200 and 80 <= y < 116 and self.tab == 1:
+                self.choice = int((y - 80) // 12)
+                self.confirmation = None
+                return True
+            elif y < 40:
+                return True
+            else:
+                key = pygame.K_RIGHT
+            event = pygame.event.Event(pygame.KEYDOWN, key=key)
+        if event.type != pygame.KEYDOWN:
+            return True
+        key = event.key
+        if key in (pygame.K_ESCAPE, pygame.K_g):
+            if self.confirmation:
+                self.confirmation = None
+            else:
+                self.open = False
+        elif key in (pygame.K_s, pygame.K_r, pygame.K_p, pygame.K_TAB):
+            self.tab = {pygame.K_s: 0, pygame.K_r: 1, pygame.K_p: 2}.get(key, (self.tab + 1) % 3)
+            self.choice = 0
+            self.confirmation = None
+        elif key in (pygame.K_UP, pygame.K_DOWN):
+            self.item_index += -1 if key == pygame.K_UP else 1
+            self.slot = self.choice = 0
+            self.confirmation = None
+        elif key in (pygame.K_LEFT, pygame.K_RIGHT):
+            self.choice += -1 if key == pygame.K_LEFT else 1
+            self.confirmation = None
+        elif key == pygame.K_a:
+            item = self.selected(state)
+            if item and item.affixes:
+                self.slot = (self.slot + 1) % len(item.affixes)
+            self.confirmation = None
+        elif key == pygame.K_y:
+            submit(StartTraining())
+            self.open = False
+        elif key == pygame.K_RETURN:
+            try:
+                command, _ = self.preview(state)
+                if self.confirmation == command:
+                    submit(command)
+                    self.confirmation = None
+                else:
+                    self.confirmation = command
+                self.error = ''
+            except ValueError as error:
+                self.error = str(error)
+        return True
+
+    def draw(self, surface, state, font):
+        surface.fill((21, 22, 30))
+        def text(message, x, y, color=(216, 208, 187)):
+            surface.blit(font.render(message[:98], False, color), (x, y))
+        text('FORGE | G close | Y dummy', 10, 10)
+        text(self.amounts(dict(state.materials)), 10, 25)
+        for tab, label in enumerate(('S Salvage', 'R Reroll', 'P Powers')):
+            pygame.draw.rect(surface, (68, 57, 41) if tab == self.tab else (37, 37, 48), (10 + tab * 160, 40, 148, 16))
+            text(label, 16 + tab * 160, 43)
+        text('Up/Down item | A affix slot | Left/Right choice', 10, 173)
+        item = self.selected(state)
+        start = self.item_index - self.item_index % 6
+        for index, carried in enumerate(state.inventory[start:start + 6]):
+            text(('> ' if carried == item else '  ') + carried.name[:29], 10, 68 + index * 12)
+        try:
+            _, lines = self.preview(state)
+            from textwrap import wrap
+            row = 0
+            for line in lines:
+                for part in wrap(line, 43):
+                    text(part, 204, 68 + row * 12)
+                    row += 1
+        except ValueError as error:
+            text(str(error), 10, 153)
+        if state.training.duration:
+            t = state.training
+            text(f'Dummy: {t.damage:.1f} dmg / {t.hits} hits / {t.criticals} crit / {t.duration:.2f}s / {t.dps:.1f} DPS', 10, 193)
+        progress = ' '.join(f'{c.level}{"+" if c.completed else ">" if c.available else "x"}' for c in state.challenges)
+        text('Trials: ' + progress + ' (+ done, > open, x locked)', 10, 210)
+        text(self.error, 10, 225, (236, 152, 132))
+        pygame.draw.rect(surface, (74, 53, 41) if self.confirmation else (39, 45, 54), (10, 240, 280, 20))
+        pygame.draw.rect(surface, (39, 45, 54), (310, 240, 155, 20))
+        text('Enter CONFIRM irreversible action' if self.confirmation else 'Enter preview/confirm', 16, 245)
+        text('Esc cancel', 316, 245)

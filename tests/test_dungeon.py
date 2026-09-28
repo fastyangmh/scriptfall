@@ -1,0 +1,470 @@
+"""MVP-3 geometry, visibility, interactions, AI and public-script run tests."""
+from dataclasses import FrozenInstanceError
+from functools import lru_cache
+from random import Random
+import pytest
+import scriptfall
+from scriptfall.game.commands import Attack, CastSkill, EnterDungeon, ExitDungeon, Explore, Interact, Move, MoveTo, EquipItem
+from scriptfall.game.dungeon.generation import DungeonConfig, DungeonGenerator, MonsterPlacement
+from scriptfall.game.dungeon.maps import Tile, TileMap
+from scriptfall.game.dungeon.pathfinding import find_path
+from scriptfall.game.dungeon.world import WorldObject, WorldState
+from scriptfall.game.items.generation import generate_item
+from scriptfall.game.items.models import Rarity
+from scriptfall.game.monsters.ai import MonsterAI
+from scriptfall.game.monsters.definitions import ELITES, MONSTERS
+from scriptfall.game.monsters.spawning import spawn_monster
+from scriptfall.game.simulation import Simulation
+from scriptfall.scripting.api import PlayerAPI, WorldAPI
+from scriptfall.scripting.runner import run_dungeon
+from scriptfall.ui.input import click, interact_nearest
+
+
+def terrain(rows: tuple[str, ...]) -> TileMap:
+    symbols = {'#': Tile.WALL, '.': Tile.FLOOR, 'D': Tile.DOOR}
+    return TileMap(len(rows[0]), len(rows), 16, tuple(tuple(symbols[c] for c in row) for row in rows))
+
+
+def arena(class_id: str = 'warrior') -> Simulation:
+    game = Simulation(class_id)
+    game.world = WorldState()
+    game.world.kind, game.world.name = 'dungeon', 'Test dungeon'
+    game.world.terrain = terrain(('########', '#......#', '#......#', '#......#', '#......#', '########'))
+    game.world.discovered = {(x, y) for y in range(6) for x in range(8)}
+    game.width, game.height = 128, 96
+    game.player.x, game.player.y = game.world.terrain.center((2, 2))
+    game.enemies.clear()
+    game.ai = MonsterAI()
+    return game
+
+
+def apis(game: Simulation) -> tuple[PlayerAPI, WorldAPI]:
+    return PlayerAPI(game.snapshot, game.commands.submit), WorldAPI(game.snapshot, game.commands.submit)
+
+
+def test_legendary_audit_all_four_affixes_reach_api():
+    game = Simulation()
+    rng = Random(12345)
+    for base, rarity in zip(('iron_sword', 'short_bow', 'oak_staff', 'copper_ring'), Rarity):
+        item = generate_item(base, rarity, 12, rng)
+    game.items.place(item, (65, 105))
+    view = apis(game)[1].nearest_item()
+    assert item == generate_item('copper_ring', Rarity.LEGENDARY, 12, replay_legendary_rng())
+    assert len(item.affixes) == len(view.affixes) == 4
+    assert {a.family for a in view.affixes} == {'armor', 'attack_speed', 'dexterity', 'strength'}
+    assert dict(view.stats) == {'max_health': 5, 'armor': 7, 'dexterity': 8, 'attack_speed_percent': .0942, 'strength': 6}
+
+
+def replay_legendary_rng() -> Random:
+    rng = Random(12345)
+    for base, rarity in zip(('iron_sword', 'short_bow', 'oak_staff'), tuple(Rarity)[:3]):
+        generate_item(base, rarity, 12, rng)
+    return rng
+
+
+@pytest.mark.parametrize('seed', [7, 123, 12345])
+def test_generation_determinism_constraints_connectivity(seed):
+    config = DungeonConfig()
+    layout = DungeonGenerator(seed, config).generate()
+    assert layout == DungeonGenerator(seed, config).generate()
+    assert config.min_rooms <= len(layout.rooms) <= config.max_rooms
+    for index, room in enumerate(layout.rooms):
+        assert room.x >= 2 and room.y >= 2
+        assert room.x + room.width <= config.width - 2
+        assert room.y + room.height <= config.height - 2
+        assert not any(room.overlaps(other) for other in layout.rooms[index + 1:])
+        assert find_path(layout.terrain, layout.start, room.center)
+    assert find_path(layout.terrain, layout.start, layout.rooms[layout.boss_room].center)
+    assert find_path(layout.terrain, layout.rooms[layout.boss_room].center, layout.exit)
+    distances = {room.id: len(find_path(layout.terrain, layout.start, room.center)) for room in layout.rooms}
+    assert distances[layout.boss_room] == max(distances.values())
+    assert {'door', 'chest', 'shrine', 'exit'} <= {o.kind for o in layout.objects}
+    assert {'healing', 'power'} <= {o.effect for o in layout.objects if o.kind == 'shrine'}
+    assert {m.elite for m in layout.monsters if m.elite} == {'fast', 'armored'}
+    from scriptfall.game.dungeon.themes import DUNGEON_THEMES
+    theme = DUNGEON_THEMES[layout.theme]
+    assert {m.monster_id for m in layout.monsters} == set(theme.monster_pool) | {theme.boss_id}
+    for monster in layout.monsters:
+        assert layout.rooms[monster.room_id].contains(monster.cell)
+        assert monster.room_id != layout.start_room
+    boss = next(m for m in layout.monsters if m.monster_id == 'grave_warden')
+    assert boss.room_id == layout.boss_room
+
+
+def test_seeds_differ_and_generation_owns_rng():
+    first, second = DungeonGenerator(7).generate(), DungeonGenerator(123).generate()
+    assert first.terrain != second.terrain
+    assert first.monsters != second.monsters
+    with pytest.raises(FrozenInstanceError):
+        first.rooms[0].x = 100
+    with pytest.raises(TypeError):
+        first.terrain.tiles[0][0] = Tile.FLOOR
+
+
+@pytest.mark.parametrize('config', [dict(min_rooms=1), dict(max_rooms=3), dict(tile_size=0), dict(width=4)])
+def test_bad_generation_config(config):
+    with pytest.raises(ValueError):
+        DungeonConfig(**config)
+
+
+def test_impossible_room_constraints_fail_explicitly():
+    with pytest.raises(ValueError, match='Cannot fit'):
+        DungeonGenerator(123, DungeonConfig(width=18, height=18, min_rooms=8, max_rooms=8, attempts=20)).generate()
+
+
+def test_pathfinding_closed_doors_unreachable_and_stable():
+    grid = terrain(('#######', '#..D..#', '#######'))
+    assert find_path(grid, (1, 1), (5, 1)) == ((1, 1), (2, 1), (3, 1), (4, 1), (5, 1))
+    assert find_path(grid, (1, 1), (5, 1), frozenset({(3, 1)})) == ()
+    assert find_path(grid, (1, 1), (0, 0)) == ()
+    assert find_path(grid, (0, 0), (1, 1)) == ()
+    assert find_path(grid, (1, 1), (1, 1)) == ((1, 1),)
+    assert not grid.walkable((-1, 1))
+    assert grid.walkable((3, 1))
+    assert not grid.walkable((3, 1), frozenset({(3, 1)}))
+
+
+def test_astar_routes_around_wall_deterministically():
+    grid = terrain(('#######', '#..#..#', '#.....#', '#######'))
+    path = find_path(grid, (1, 1), (5, 1))
+    assert path == find_path(grid, (1, 1), (5, 1))
+    assert (3, 1) not in path
+    assert (3, 2) in path
+    assert all(grid.walkable(cell) for cell in path)
+
+
+def test_corner_visibility_does_not_see_or_shoot_through_walls():
+    grid = terrain(('####', '#.##', '##.#', '####'))
+    assert not grid.line_clear((1, 1), (2, 2), frozenset())
+    game = arena('mage')
+    game.world.terrain = terrain(('########', '#..#...#', '#..#...#', '#..#...#', '#..#...#', '########'))
+    enemy = spawn_monster(101, MonsterPlacement('skeleton', (5, 2), 0), game.world.terrain)
+    game.enemies.append(enemy)
+    assert not apis(game)[1].enemies()
+    game.commands.submit(CastSkill('fireball', enemy.id))
+    game.tick()
+    assert enemy.hp == enemy.max_hp
+    assert 'invalid target' in game.logs[-1]
+
+
+def test_keyboard_collision_and_door_interaction_match_navigation_rules():
+    game = arena()
+    grid = terrain(('#######', '#..D..#', '#######'))
+    game.world.terrain = grid
+    game.world.discovered = {(x, y) for y in range(3) for x in range(7)}
+    game.world.objects['door'] = WorldObject('door', 'door', 'Door', (3, 1), 'closed')
+    game.player.x, game.player.y = grid.center((1, 1))
+    game.commands.submit(Move(1, 0))
+    for _ in range(60):
+        game.tick()
+    assert game.player.x < 48 - 2
+    assert game.world.closed_doors == frozenset({(3, 1)})
+    player, world = apis(game)
+    assert not world.is_walkable(*grid.center((3, 1)))
+    old = world.doors()[0]
+    player.interact(old)
+    game.tick()
+    assert old.state == 'closed'
+    assert world.doors()[0].state == 'open'
+    assert world.is_walkable(*grid.center((3, 1)))
+    for _ in range(60):
+        game.tick()
+    assert game.player.x > 80
+    assert game.player.x < 96  # Outer wall still blocks.
+
+
+def test_move_to_paths_without_teleport_and_does_not_auto_open():
+    game = arena()
+    grid = terrain(('#######', '#..D..#', '#######'))
+    game.world.terrain = grid
+    game.world.objects['door'] = WorldObject('door', 'door', 'Door', (3, 1), 'closed')
+    game.world.discovered = {(x, y) for y in range(3) for x in range(7)}
+    game.player.x, game.player.y = grid.center((1, 1))
+    player, world = apis(game)
+    before = player.position
+    player.move_to(*grid.center((5, 1)))
+    assert player.position == before
+    game.tick()
+    assert player.position == before
+    assert game.world.objects['door'].state == 'closed'
+    assert 'unreachable' in game.logs[-1]
+    game.world.objects['door'].state = 'open'
+    game.world.changed()
+    player.move_to(*grid.center((5, 1)))
+    game.tick()
+    assert player.position != grid.center((5, 1))
+    for _ in range(90):
+        game.tick()
+    assert player.position == pytest.approx(grid.center((5, 1)))
+    assert world.path_to(*grid.center((0, 0))) == ()
+
+
+def test_navigation_does_not_reverse_for_target_tile_boundary_jitter():
+    game = arena()
+    for tick in range(80):
+        goal = (90, 47.99 if tick % 2 else 48.01)
+        assert game.navigator.advance(game.player, goal, 1 / 60, game.world, game._move, player=True, chase=True)
+    assert game.player.x > 75
+
+
+def test_town_entry_commands_and_hidden_content():
+    game = Simulation(start='town', seed=123)
+    player, world = apis(game)
+    assert world.in_town()
+    assert world.current_map() == 'Town'
+    assert world.enemies() == ()
+    world.enter_dungeon()
+    assert game.world.kind == 'town'
+    assert game.commands.drain() == (EnterDungeon(),)
+    world.enter_dungeon()
+    game.tick()
+    assert world.in_dungeon()
+    assert world.current_map() == 'Ashen Catacombs'
+    assert not any(e.is_boss for e in world.enemies())
+    assert world.exit() is None
+    assert not world.exit_available()
+    boss = next(e for e in game.enemies if e.is_boss)
+    assert not world.is_walkable(boss.x, boss.y)
+    assert not world.path_to(boss.x, boss.y)
+    assert len(game.world.discovered) < game.world.terrain.width * game.world.terrain.height
+    view = game.snapshot().map_view
+    with pytest.raises(FrozenInstanceError):
+        view.kind = 'town'
+    with pytest.raises(TypeError):
+        view.tiles[0][0] = Tile.FLOOR
+    assert player.position == game.world.terrain.center(game.world.layout.start)
+
+
+def test_entry_requires_nearby_portal_and_dead_actor_is_rejected():
+    game = Simulation(start='town')
+    game.commands.submit(EnterDungeon('bad seed'))
+    game.tick()
+    assert game.world.kind == 'town'
+    assert 'seed must be an integer' in game.logs[-1]
+    game.player.x, game.player.y = 40, 40
+    game.commands.submit(EnterDungeon())
+    game.tick()
+    assert game.world.kind == 'town'
+    assert 'out of interaction range' in game.logs[-1]
+    game.player.hp = 0
+    game.commands.submit(EnterDungeon())
+    game.tick()
+    assert 'player is dead' in game.logs[-1]
+
+
+def test_interaction_manual_api_parity_and_immutability():
+    game = Simulation(start='town')
+    player, world = apis(game)
+    portal = world.entrance()
+    player.interact(portal)
+    assert game.commands.drain() == (interact_nearest(game.snapshot()),)
+    assert click(game.snapshot(), *portal.position) == Interact(portal.id)
+    assert world.can_interact(portal)
+    with pytest.raises(FrozenInstanceError):
+        portal.state = 'used'
+    player.explore()
+    world.exit_dungeon()
+    assert game.commands.drain() == (Explore(), ExitDungeon())
+    player.interact('undiscovered')
+    game.tick()
+    assert 'unknown or undiscovered' in game.logs[-1]
+
+
+def test_exploration_moves_with_normal_speed_and_pauses_for_enemies():
+    game = Simulation(start='town', seed=123)
+    game.commands.submit(EnterDungeon())
+    game.tick()
+    game.enemies.clear()
+    before = game.player.view().position
+    game.commands.submit(Explore())
+    game.tick()
+    after = game.player.view().position
+    assert 0 < ((before[0] - after[0]) ** 2 + (before[1] - after[1]) ** 2) ** 0.5 <= game.player.speed / 60 + 1e-9
+    assert game._exploring
+    cell = game.world.terrain.cell(*after)
+    enemy = spawn_monster(999, MonsterPlacement('skeleton', cell, 0), game.world.terrain)
+    game.enemies.append(enemy)
+    game.tick()
+    assert not game._exploring
+    assert game._destination is None
+
+
+def test_discovery_hides_objects_items_and_guessed_interactions():
+    game = Simulation(start='town', seed=123)
+    game.commands.submit(EnterDungeon())
+    game.tick()
+    player, world = apis(game)
+    hidden = next(o for o in game.world.objects.values() if o.cell not in game.world.discovered)
+    player.interact(hidden.id)
+    game.tick()
+    assert 'undiscovered' in game.logs[-1]
+    item = generate_item('iron_sword', Rarity.COMMON, 1, Random(0))
+    boss = next(e for e in game.enemies if e.is_boss)
+    game.items.place(item, (boss.x, boss.y))
+    assert world.items() == ()
+    old = game.snapshot().map_view
+    game.player.x, game.player.y = boss.x, boss.y
+    game.world.discover((boss.x, boss.y))
+    assert world.nearest_item().id == item.id
+    assert game.snapshot().map_view != old
+    assert not old.is_walkable(boss.x, boss.y)
+
+
+def test_five_monsters_and_elite_modifiers_use_existing_stats():
+    assert len([m for m in MONSTERS.values() if not m.boss]) == 10
+    assert set(ELITES) == {'fast', 'armored', 'vampiric', 'fire_enchanted', 'frozen', 'teleporting'}
+    grid = arena().world.terrain
+    plain = spawn_monster(1, MonsterPlacement('skeleton', (2, 2), 0), grid)
+    fast = spawn_monster(2, MonsterPlacement('skeleton', (2, 2), 0, 'fast'), grid)
+    armored = spawn_monster(3, MonsterPlacement('skeleton', (2, 2), 0, 'armored'), grid)
+    assert fast.speed == plain.speed * 1.5
+    assert fast.stats.derived.attack_speed == 1.4
+    assert armored.stats.derived.armor == plain.stats.derived.armor + 18
+    assert armored.max_hp == plain.max_hp * 1.4
+    assert armored.hp == armored.max_hp
+    assert fast.name == 'Fast Skeleton'
+
+
+def test_melee_ai_chases_attacks_and_returns():
+    game = arena()
+    enemy = spawn_monster(101, MonsterPlacement('skeleton', (5, 2), 0), game.world.terrain)
+    game.enemies.append(enemy)
+    x = enemy.x
+    game.tick()
+    assert enemy.x < x
+    assert game.ai.brains[101].state == 'chase'
+    enemy.x, enemy.y = game.player.x + 10, game.player.y
+    game.tick()
+    assert game.player.hp < game.player.max_hp
+    assert game.ai.brains[101].state == 'attack'
+    game.player.x = 500
+    game.tick()
+    assert game.ai.brains[101].state in ('return', 'idle')
+
+
+def test_ranged_ai_repositions_and_elemental_attack_uses_pipeline():
+    game = arena()
+    enemy = spawn_monster(101, MonsterPlacement('cultist', (3, 2), 0), game.world.terrain)
+    game.enemies.append(enemy)
+    distance = enemy.distance(game.player)
+    game.tick()
+    assert enemy.distance(game.player) > distance
+    assert game.ai.brains[101].state == 'reposition'
+    assert game.player.hp == 98  # Fire ignores warrior armor.
+    assert game.damage_events[-1].damage_type == 'fire'
+
+
+def test_monster_cannot_move_or_attack_through_closed_door():
+    game = arena()
+    game.world.terrain = terrain(('########', '#..D...#', '########'))
+    game.world.objects['door'] = WorldObject('door', 'door', 'Door', (3, 1), 'closed')
+    game.player.x, game.player.y = game.world.terrain.center((1, 1))
+    enemy = spawn_monster(101, MonsterPlacement('skeleton_archer', (5, 1), 0), game.world.terrain)
+    game.enemies.append(enemy)
+    for _ in range(180):
+        game.tick()
+    assert game.player.hp == game.player.max_hp
+    assert (enemy.x, enemy.y) == game.world.terrain.center((5, 1))
+
+
+def test_boss_special_behavior_summons_on_simulation_time():
+    game = arena()
+    boss = spawn_monster(101, MonsterPlacement('grave_warden', (5, 3), 0), game.world.terrain)
+    game.enemies.append(boss)
+    for _ in range(119):
+        game.tick()
+    assert len(game.enemies) == 1
+    game.tick()
+    assert len(game.enemies) == 3
+    assert all(e.monster_id == 'skeleton' for e in game.enemies[1:])
+    assert '[Boss] Grave Warden summons Skeletons' in game.logs
+
+
+def test_boss_defeat_unlocks_exit_and_returns_with_equipment():
+    game = arena()
+    game.world.objects['exit'] = WorldObject('exit', 'exit', 'Exit', (3, 2), 'locked')
+    game.commands.submit(ExitDungeon())
+    game.tick()
+    assert 'exit locked' in game.logs[-1]
+    boss = spawn_monster(101, MonsterPlacement('grave_warden', (3, 2), 0), game.world.terrain)
+    boss.hp = 1
+    game.enemies.append(boss)
+    sword = generate_item('iron_sword', Rarity.COMMON, 1, Random(0))
+    game.items.inventory.add(sword)
+    game.commands.submit(EquipItem(sword.id))
+    game.commands.submit(Attack(boss.id))
+    game.tick()
+    assert boss.hp == 0
+    assert game.world.objects['exit'].state == 'active'
+    assert len(game.items.ground) == 3
+    assert any('exit unlocked' in e for e in game.logs)
+    game.commands.submit(ExitDungeon())
+    game.tick()
+    assert game.world.kind == 'town'
+    assert game.world.completed_runs == 1
+    assert game.player.damage == 23 + 1.5 * (game.progression.level - 1)
+    assert not game.items.ground
+
+
+def test_chest_once_and_deterministic_existing_loot():
+    games = [arena(), arena()]
+    for game in games:
+        game.world.objects['chest'] = WorldObject('chest', 'chest', 'Chest', (3, 2), 'unused')
+        game.commands.submit(Interact('chest'))
+        game.tick()
+        assert len(game.items.ground) == 2
+        old = game.items.ground_views()
+        game.commands.submit(Interact('chest'))
+        game.tick()
+        assert game.items.ground_views() == old
+        assert 'already opened' in game.logs[-1]
+    assert games[0].items.ground_views() == games[1].items.ground_views()
+
+
+@pytest.mark.parametrize('effect', ['healing', 'power'])
+def test_shrine_once_and_temporary_expiration_preserves_equipment(effect):
+    game = arena()
+    game.world.objects['shrine'] = WorldObject('shrine', 'shrine', 'Shrine', (3, 2), 'unused', effect)
+    game.player.hp = 10
+    sword = generate_item('iron_sword', Rarity.COMMON, 1, Random(0))
+    game.items.inventory.add(sword)
+    game.commands.submit(Interact('shrine'))
+    game.commands.submit(EquipItem(sword.id))
+    game.tick()
+    assert game.world.objects['shrine'].state == 'used'
+    if effect == 'healing':
+        assert game.player.hp == game.player.max_hp
+    else:
+        assert game.player.damage == 33
+        assert game.player.effects[0].remaining == 12
+        for _ in range(120):
+            game.tick(0.1)
+        assert game.player.damage == 23
+        assert not game.player.effects
+    game.commands.submit(Interact('shrine'))
+    game.tick()
+    assert 'already used' in game.logs[-1]
+
+
+@lru_cache(maxsize=None)
+def completed_run(class_id: str, seed: int):
+    return run_dungeon(class_id, seed)
+
+
+@pytest.mark.parametrize('seed', [7, 123, 12345])
+@pytest.mark.parametrize('class_id', ['warrior', 'ranger', 'mage'])
+def test_public_script_full_dungeon_all_classes_and_seeds(class_id, seed):
+    result = completed_run(class_id, seed)
+    assert result.completed and result.health > 0, '\n'.join(result.events[-20:])
+    for marker in ('Entered Ashen Catacombs', 'Opened door', 'Opened chest', '[World] Activated',
+                   '[Item] Picked up', '[Item] Equipped', '[Stats]', 'exit unlocked', 'Returned to Town'):
+        assert any(marker in e for e in result.events), marker
+    assert any('Fast ' in e and 'died' in e for e in result.events)
+    assert any('Armored ' in e and 'died' in e for e in result.events)
+    assert any('Skeleton #' in e and 'died' in e for e in result.events)
+    assert not any('Error:' in e or 'rejected' in e for e in result.events)
+
+
+def test_full_public_script_deterministic_replay():
+    first = completed_run('warrior', 123)
+    assert run_dungeon('warrior', 123) == first

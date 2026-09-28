@@ -1,0 +1,136 @@
+"""Domain state and detached read models; no graphics dependencies."""
+from dataclasses import dataclass, field
+from math import hypot
+from scriptfall.game.combat.effects import StatusEffect, StatusView
+from scriptfall.game.skills import SkillView
+from scriptfall.game.stats import CharacterStats, PrimaryStat, StatModifier, Stats
+from scriptfall.game.items.models import EquipmentView, ItemView
+from scriptfall.game.dungeon.maps import MapView
+from scriptfall.game.dungeon.world import ObjectView
+from scriptfall.game.skills import DamageType
+from scriptfall.game.progression import ProgressionView
+from scriptfall.game.events import EventView
+from scriptfall.game.challenges import ChallengeView
+from scriptfall.game.training import TrainingView
+from scriptfall.game.items.powers import LegendaryPowerView
+
+
+@dataclass(frozen=True)
+class EntityView:
+    id: int
+    name: str
+    position: tuple[float, float]
+    hp: float
+    max_hp: float
+    effects: tuple[StatusView, ...] = ()
+    monster_id: str = ''
+    elite: str = ''
+    is_boss: bool = False
+    level: int = 1
+    elite_modifiers: tuple[str, ...] = ()
+
+    @property
+    def alive(self) -> bool:
+        return self.hp > 0
+
+
+@dataclass
+class Entity:
+    id: int
+    name: str
+    x: float
+    y: float
+    stats: CharacterStats
+    reach: float = 18
+    cooldown: float = 0
+    effects: list[StatusEffect] = field(default_factory=list)
+    monster_id: str = ''
+    elite: str = ''
+    is_boss: bool = False
+    detection_range: float = 150
+    damage_type: DamageType = DamageType.PHYSICAL
+    level: int = 1
+    dungeon_tier: int = 1
+    elite_modifiers: tuple[str, ...] = ()
+
+    @property
+    def hp(self) -> float:
+        return self.stats.health
+
+    @hp.setter
+    def hp(self, value: float) -> None:
+        self.stats.health = max(0, min(self.max_hp, value))
+
+    @property
+    def max_hp(self) -> float:
+        return self.stats.derived.max_health
+
+    @property
+    def damage(self) -> float:
+        return self.stats.derived.attack_power
+
+    @property
+    def speed(self) -> float:
+        return self.stats.derived.movement_speed
+
+    def view(self) -> EntityView:
+        effects = tuple(StatusView(e.id, e.duration, e.source, e.remaining, e.movement_multiplier, e.stat_modifiers)
+                        for e in self.effects)
+        return EntityView(self.id, self.name, (self.x, self.y), self.hp, self.max_hp, effects, self.monster_id, self.elite, self.is_boss, self.level, self.elite_modifiers)
+
+    def distance(self, other: 'Entity') -> float:
+        return hypot(self.x - other.x, self.y - other.y)
+
+
+@dataclass(frozen=True)
+class HazardView:
+    position: tuple[float, float]
+    radius: float
+    remaining: float
+    damage_type: DamageType
+
+
+@dataclass(frozen=True)
+class Snapshot:
+    player: EntityView
+    enemies: tuple[EntityView, ...]
+    width: int
+    height: int
+    class_name: str
+    resource_name: str
+    resource: float
+    max_resource: float
+    stats: Stats
+    skills: tuple[SkillView, ...]
+    ground_items: tuple[ItemView, ...]
+    inventory: tuple[ItemView, ...]
+    equipment: tuple[EquipmentView, ...]
+    inventory_capacity: int
+    base_stats: Stats
+    primary_stat: PrimaryStat
+    intrinsic_modifiers: tuple[StatModifier, ...]
+    pickup_range: float
+    map_kind: str
+    map_name: str
+    map_view: MapView | None
+    objects: tuple[ObjectView, ...]
+    completed_runs: int
+    interaction_range: float
+    exploration_target: tuple[float, float] | None
+    progression: ProgressionView = ProgressionView(1, 0, 100)
+    available_tiers: tuple[int, ...] = (1,)
+    dungeon_tier: int | None = None
+    level_notice: str = ''
+    tick: int = 0
+    events: tuple[EventView, ...] = ()
+    dungeon_theme: str | None = None
+    available_themes: tuple[str, ...] = ('ashen_catacombs',)
+    hazards: tuple[HazardView, ...] = ()
+    materials: tuple[tuple[str, int], ...] = ()
+    legendary_library: tuple[LegendaryPowerView, ...] = ()
+    crafting_sequence: int = 0
+    crafting_identity: int = 0
+    challenges: tuple[ChallengeView, ...] = ()
+    current_challenge: int = 0
+    challenge_modifiers: tuple[str, ...] = ()
+    training: TrainingView = TrainingView()

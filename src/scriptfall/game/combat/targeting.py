@@ -1,0 +1,75 @@
+"""Select victims without changing state; reject invalid targeting intentions."""
+from math import hypot, isfinite
+from scriptfall.game.commands import CastSkill
+from scriptfall.game.models import Entity
+from scriptfall.game.skills import SkillDefinition, Targeting
+
+
+class CastRejected(ValueError):
+    pass
+
+
+def select_targets(skill: SkillDefinition, command: CastSkill, caster: Entity,
+                   enemies: list[Entity]) -> tuple[Entity, ...]:
+    selectors = sum((command.target_id is not None, command.position is not None,
+                     command.direction is not None, command.target_self))
+    if selectors > 1:
+        raise CastRejected('ambiguous targeting')
+    alive = [enemy for enemy in enemies if enemy.hp > 0]
+    target = None
+    if command.target_id is not None:
+        target = next((e for e in alive if e.id == command.target_id), None)
+        if target is None:
+            raise CastRejected('invalid target')
+        mode = Targeting.DIRECTION if skill.targeting == Targeting.DIRECTION else Targeting.SINGLE
+    elif command.position is not None:
+        mode = Targeting.POSITION
+    elif command.direction is not None:
+        mode = Targeting.DIRECTION
+    elif command.target_self:
+        mode = Targeting.SELF
+    else:
+        mode = skill.targeting
+        if mode in (Targeting.SINGLE, Targeting.DIRECTION, Targeting.POSITION):
+            raise CastRejected('target required')
+    if mode not in (skill.targeting, *skill.alternate_targeting):
+        raise CastRejected('unsupported targeting mode')
+    if mode in (Targeting.SELF, Targeting.AROUND_PLAYER):
+        return tuple(e for e in alive if caster.distance(e) <= skill.area_of_effect)
+    if mode == Targeting.SINGLE:
+        assert target is not None
+        if caster.distance(target) > skill.range:
+            raise CastRejected('target out of range')
+        if not skill.area_of_effect:
+            if skill.chain_jumps:
+                chosen = [target]
+                for _ in range(skill.chain_jumps):
+                    nearby = [e for e in alive if e not in chosen and chosen[-1].distance(e) <= skill.chain_range]
+                    if not nearby:
+                        break
+                    chosen.append(min(nearby, key=lambda e: (chosen[-1].distance(e), e.id)))
+                return tuple(chosen)
+            return (target,)
+        return tuple(e for e in alive if target.distance(e) <= skill.area_of_effect)
+    if mode == Targeting.POSITION:
+        assert command.position is not None
+        x, y = command.position
+        if not all(isfinite(v) for v in (x, y)):
+            raise CastRejected('invalid position')
+        if hypot(x - caster.x, y - caster.y) > skill.range:
+            raise CastRejected('position out of range')
+        return tuple(e for e in alive if hypot(e.x - x, e.y - y) <= skill.area_of_effect)
+    if target:
+        if caster.distance(target) > skill.range:
+            raise CastRejected('target out of range')
+        dx, dy = target.x - caster.x, target.y - caster.y
+    else:
+        assert command.direction is not None
+        dx, dy = command.direction
+    length = hypot(dx, dy)
+    if not all(isfinite(v) for v in (dx, dy, length)) or length == 0:
+        raise CastRejected('invalid direction')
+    return tuple(e for e in alive if caster.distance(e) <= skill.range and
+                 (caster.distance(e) == 0 or
+                  ((e.x - caster.x) * dx + (e.y - caster.y) * dy) /
+                  (caster.distance(e) * length) >= skill.cone_cosine))

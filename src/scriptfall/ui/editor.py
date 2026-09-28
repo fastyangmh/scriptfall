@@ -1,0 +1,173 @@
+"""Small file-backed text editor. No runtime or simulation state lives here."""
+from pathlib import Path
+import os
+import tempfile
+import pygame
+from scriptfall.scripting.templates import TEMPLATES
+
+
+class EditorConflict(OSError):
+    pass
+
+
+class CodeEditor:
+    def __init__(self, path: Path) -> None:
+        self.path = Path(path)
+        self.text = self._disk = self.path.read_text(encoding='utf-8', errors='replace')
+        self.cursor = self.anchor = 0
+        self.scroll = self.column_scroll = 0
+        self.visible_rows = 14
+        self.clipboard = ''
+        self._undo: list[tuple[str, int, int]] = []
+
+    @property
+    def dirty(self) -> bool:
+        return self.text != self._disk
+
+    @property
+    def selection(self) -> tuple[int, int]:
+        return min(self.anchor, self.cursor), max(self.anchor, self.cursor)
+
+    def refresh(self) -> bool:
+        """Clean buffers follow external edits; dirty buffers remain untouched."""
+        disk = self.path.read_text(encoding='utf-8', errors='replace')
+        if disk != self._disk and not self.dirty:
+            self.text = self._disk = disk
+            self.cursor = self.anchor = min(self.cursor, len(disk))
+            self._undo.clear()
+            return True
+        return False
+
+    def save(self, *, overwrite_external: bool = False) -> None:
+        disk = self.path.read_text(encoding='utf-8', errors='replace') if self.path.exists() else None
+        if disk != self._disk and not overwrite_external:
+            raise EditorConflict('File changed externally. Ctrl+Shift+S explicitly overwrites it; close/reopen a clean editor to refresh.')
+        # A temporary sibling plus replace prevents a reload seeing half a write.
+        descriptor, name = tempfile.mkstemp(prefix='.scriptfall-', suffix='.py', dir=self.path.parent)
+        try:
+            with os.fdopen(descriptor, 'w', encoding='utf-8') as file:
+                file.write(self.text)
+            os.replace(name, self.path)
+            self._disk = self.text
+        finally:
+            if os.path.exists(name):
+                os.unlink(name)
+
+    def insert(self, value: str) -> None:
+        start, end = self.selection
+        if len(self.text) - (end - start) + len(value) > 262144:
+            raise ValueError('Editor buffer exceeds 256 KiB')
+        self._undo.append((self.text, self.cursor, self.anchor))
+        self._undo = self._undo[-100:]
+        self.text = self.text[:start] + value + self.text[end:]
+        self.cursor = self.anchor = start + len(value)
+        self.ensure_visible()
+
+    def template(self, name: str) -> None:
+        """Replace the buffer only; writing it requires an explicit Save."""
+        self.anchor, self.cursor = 0, len(self.text)
+        self.insert(TEMPLATES[name])
+
+    def row_column(self) -> tuple[int, int]:
+        before = self.text[:self.cursor]
+        return before.count('\n'), len(before.rsplit('\n', 1)[-1])
+
+    def ensure_visible(self, rows: int | None = None, columns: int = 49) -> None:
+        rows = self.visible_rows if rows is None else rows
+        row, column = self.row_column()
+        self.scroll = max(0, min(self.scroll, row))
+        if row >= self.scroll + rows:
+            self.scroll = row - rows + 1
+        self.column_scroll = max(0, min(self.column_scroll, column))
+        if column >= self.column_scroll + columns:
+            self.column_scroll = column - columns + 1
+
+    def move_cursor(self, position: int, select: bool = False) -> None:
+        self.cursor = max(0, min(len(self.text), position))
+        if not select:
+            self.anchor = self.cursor
+        self.ensure_visible()
+
+    def handle(self, event: pygame.event.Event) -> None:
+        if event.type == pygame.TEXTINPUT:
+            if not pygame.key.get_mods() & pygame.KMOD_CTRL:
+                self.insert(event.text)
+            return
+        if event.type == pygame.MOUSEWHEEL:
+            self.scroll = max(0, min(max(0, len(self.text.split('\n')) - 1), self.scroll - event.y * 3))
+            return
+        if event.type != pygame.KEYDOWN:
+            return
+        control, shift = bool(event.mod & pygame.KMOD_CTRL), bool(event.mod & pygame.KMOD_SHIFT)
+        if control:
+            if event.key == pygame.K_a:
+                self.anchor, self.cursor = 0, len(self.text)
+            elif event.key in (pygame.K_c, pygame.K_x):
+                start, end = self.selection
+                self.clipboard = self.text[start:end]
+                if event.key == pygame.K_x and start != end:
+                    self.insert('')
+            elif event.key == pygame.K_v:
+                self.insert(self.clipboard)
+            elif event.key == pygame.K_z and self._undo:
+                self.text, self.cursor, self.anchor = self._undo.pop()
+                self.ensure_visible()
+            return
+        row, column = self.row_column()
+        lines = self.text.split('\n')
+        if event.key in (pygame.K_LEFT, pygame.K_RIGHT):
+            self.move_cursor(self.cursor + (-1 if event.key == pygame.K_LEFT else 1), shift)
+        elif event.key in (pygame.K_UP, pygame.K_DOWN, pygame.K_PAGEUP, pygame.K_PAGEDOWN):
+            delta = {pygame.K_UP: -1, pygame.K_DOWN: 1, pygame.K_PAGEUP: -self.visible_rows, pygame.K_PAGEDOWN: self.visible_rows}[event.key]
+            target = max(0, min(len(lines) - 1, row + delta))
+            self.move_cursor(sum(len(line) + 1 for line in lines[:target]) + min(column, len(lines[target])), shift)
+        elif event.key in (pygame.K_HOME, pygame.K_END):
+            start = self.cursor - column
+            self.move_cursor(start if event.key == pygame.K_HOME else start + len(lines[row]), shift)
+        elif event.key == pygame.K_RETURN:
+            indent = lines[row][:len(lines[row]) - len(lines[row].lstrip(' '))]
+            if lines[row][:column].rstrip().endswith(':'):
+                indent += '    '
+            self.insert('\n' + indent)
+        elif event.key == pygame.K_TAB:
+            self.insert('    ')
+        elif event.key in (pygame.K_BACKSPACE, pygame.K_DELETE):
+            if self.cursor == self.anchor:
+                self.anchor = max(0, self.cursor - 1) if event.key == pygame.K_BACKSPACE else min(len(self.text), self.cursor + 1)
+            self.insert('')
+
+    def click(self, x: float, y: float, rect: pygame.Rect, font: pygame.font.Font, select: bool = False) -> None:
+        lines = self.text.split('\n')
+        row = max(0, min(len(lines) - 1, self.scroll + int((y - rect.y - 32) // 12)))
+        column = self.column_scroll + max(0, int((x - rect.x - 30) // font.size('M')[0]))
+        self.move_cursor(sum(len(line) + 1 for line in lines[:row]) + min(column, len(lines[row])), select)
+
+    def draw(self, surface: pygame.Surface, rect: pygame.Rect, font: pygame.font.Font) -> None:
+        old_clip = surface.get_clip()
+        surface.set_clip(rect)
+        pygame.draw.rect(surface, (20, 24, 35), rect)
+        def text(value, x, y, color=(215, 225, 238)):
+            surface.blit(font.render(value, False, color), (x, y))
+        text(f'{self.path.name}{" *" if self.dirty else ""} | Ctrl+S Save | F5 Run', rect.x + 5, rect.y + 3)
+        text('F11 template | Ctrl+A/C/X/V/Z | wheel scroll', rect.x + 5, rect.y + 17, (145, 165, 185))
+        rows = max(1, (rect.height - 34) // 12)
+        if rows != self.visible_rows:
+            self.visible_rows = rows
+            self.ensure_visible()
+        lines = self.text.split('\n')
+        char_width = font.size('M')[0]
+        start, end = self.selection
+        offset = sum(len(line) + 1 for line in lines[:self.scroll])
+        for index, line in enumerate(lines[self.scroll:self.scroll + self.visible_rows]):
+            y = rect.y + 32 + index * 12
+            left, right = max(0, start - offset), min(len(line), end - offset)
+            if right > left:
+                pygame.draw.rect(surface, (48, 74, 115), (rect.x + 30 + (left - self.column_scroll) * char_width, y, (right - left) * char_width, 12))
+            text(str(self.scroll + index + 1), rect.x + 3, y, (115, 130, 150))
+            text(line[self.column_scroll:], rect.x + 30, y)
+            offset += len(line) + 1
+        row, column = self.row_column()
+        if self.scroll <= row < self.scroll + self.visible_rows:
+            x, y = rect.x + 30 + (column - self.column_scroll) * char_width, rect.y + 32 + (row - self.scroll) * 12
+            pygame.draw.line(surface, (245, 210, 100), (x, y), (x, y + 11))
+        surface.set_clip(old_clip)

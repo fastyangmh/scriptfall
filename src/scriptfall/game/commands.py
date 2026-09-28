@@ -1,0 +1,222 @@
+"""Shared intentions submitted by input and automation."""
+from dataclasses import dataclass, replace
+from collections import deque
+from contextlib import contextmanager
+from contextvars import ContextVar
+from numbers import Real
+from scriptfall.game.items.slots import EquipmentSlot
+
+
+@dataclass(frozen=True)
+class MoveTo:
+    x: float
+    y: float
+
+
+@dataclass(frozen=True)
+class Move:
+    dx: float
+    dy: float
+
+
+@dataclass(frozen=True)
+class Stop:
+    pass
+
+
+@dataclass(frozen=True)
+class Attack:
+    target_id: int
+
+
+@dataclass(frozen=True)
+class CastSkill:
+    skill_id: str
+    target_id: int | None = None
+    position: tuple[float, float] | None = None
+    direction: tuple[float, float] | None = None
+    target_self: bool = False
+
+
+@dataclass(frozen=True)
+class PickupItem:
+    item_id: str
+
+
+@dataclass(frozen=True)
+class DropItem:
+    item_id: str
+
+
+@dataclass(frozen=True)
+class EquipItem:
+    item_id: str
+    slot: EquipmentSlot | str | None = None
+
+
+@dataclass(frozen=True)
+class UnequipItem:
+    slot: EquipmentSlot | str
+
+
+@dataclass(frozen=True)
+class SalvageItem:
+    item_id: str
+
+
+@dataclass(frozen=True)
+class RerollAffix:
+    item_id: str
+    affix_index: int
+    choice: int
+    sequence: int
+
+
+@dataclass(frozen=True)
+class ApplyLegendaryPower:
+    item_id: str
+    power_id: str
+
+
+CRAFT_COMMAND_TYPES = (SalvageItem, RerollAffix, ApplyLegendaryPower)
+
+
+ItemCommand = PickupItem | DropItem | EquipItem | UnequipItem
+ITEM_COMMAND_TYPES = (PickupItem, DropItem, EquipItem, UnequipItem)
+@dataclass(frozen=True)
+class Interact:
+    entity_id: str
+
+
+@dataclass(frozen=True)
+class EnterDungeon:
+    seed: int | None = None
+    tier: int = 1
+    theme: str = 'ashen_catacombs'
+    challenge: int = 0
+
+
+@dataclass(frozen=True)
+class ExitDungeon:
+    pass
+
+
+@dataclass(frozen=True)
+class Explore:
+    pass
+
+
+@dataclass(frozen=True)
+class StartTraining:
+    pass
+
+
+WORLD_COMMAND_TYPES = (Interact, EnterDungeon, ExitDungeon, Explore, StartTraining)
+Command = MoveTo | Move | Stop | Attack | CastSkill | ItemCommand | SalvageItem | RerollAffix | ApplyLegendaryPower | StartTraining | Interact | EnterDungeon | ExitDungeon | Explore
+
+
+def checked_command(command: Command) -> Command:
+    """Validate transport shapes; eligibility/range/cost still belong to simulation."""
+    def number(value):
+        if not isinstance(value, Real) or isinstance(value, bool):
+            raise TypeError('Coordinates/directions must be real numbers')
+        try:
+            return float(value)
+        except (OverflowError, ValueError) as error:
+            raise ValueError('Coordinate outside supported numeric range') from error
+
+    def pair(value):
+        if value is None:
+            return None
+        if not isinstance(value, (tuple, list)) or len(value) != 2:
+            raise TypeError('Position/direction must contain two numbers')
+        return tuple(number(component) for component in value)
+
+    def text(value, name):
+        if not isinstance(value, str):
+            raise TypeError(f'{name} must be a string')
+
+    if isinstance(command, (Move, MoveTo)):
+        if isinstance(command, Move):
+            command = replace(command, dx=number(command.dx), dy=number(command.dy))
+        else:
+            command = replace(command, x=number(command.x), y=number(command.y))
+    elif isinstance(command, (Attack, CastSkill)):
+        target = command.target_id
+        if target is not None and (type(target) is not int):
+            raise TypeError('Target ID must be an integer')
+        if isinstance(command, CastSkill):
+            text(command.skill_id, 'Skill ID')
+            if type(command.target_self) is not bool:
+                raise TypeError('target_self must be a bool')
+            command = replace(command, position=pair(command.position), direction=pair(command.direction))
+    elif isinstance(command, CRAFT_COMMAND_TYPES):
+        text(command.item_id, 'Item ID')
+        if isinstance(command, RerollAffix):
+            if any(type(v) is not int for v in (command.affix_index, command.choice, command.sequence)):
+                raise TypeError('Affix index, choice and sequence must be integers')
+        if isinstance(command, ApplyLegendaryPower):
+            text(command.power_id, 'Power ID')
+    elif isinstance(command, ITEM_COMMAND_TYPES):
+        if isinstance(command, (PickupItem, DropItem, EquipItem)):
+            text(command.item_id, 'Item ID')
+        if isinstance(command, (EquipItem, UnequipItem)) and command.slot is not None:
+            text(command.slot, 'Equipment slot')
+    elif isinstance(command, Interact):
+        text(command.entity_id, 'Object ID')
+    elif isinstance(command, EnterDungeon):
+        text(command.theme, 'Dungeon theme')
+    return command
+
+_script_batch: ContextVar[list | None] = ContextVar('scriptfall_commands', default=None)
+
+
+@contextmanager
+def command_batch():
+    """Commit script intentions only after successful bounded execution."""
+    batch = []
+    token = _script_batch.set(batch)
+    try:
+        yield
+        queues = {queue for queue, command in batch}
+        if any(len(queue.pending()) + sum(q is queue for q, c in batch) > queue.capacity for queue in queues):
+            raise OverflowError('Command queue is full')
+    except BaseException:
+        raise
+    else:
+        _script_batch.reset(token)
+        token = None
+        for queue, command in batch:
+            queue.submit(command)
+    finally:
+        if token is not None:
+            _script_batch.reset(token)
+
+
+class CommandQueue:
+    def __init__(self, capacity: int = 128) -> None:
+        self._pending: deque[Command] = deque()
+        self.capacity = capacity
+
+    def submit(self, command: Command) -> None:
+        if not isinstance(command, (MoveTo, Move, Stop, Attack, CastSkill, *ITEM_COMMAND_TYPES, *CRAFT_COMMAND_TYPES, *WORLD_COMMAND_TYPES)):
+            raise TypeError('Unknown command')
+        command = checked_command(command)
+        batch = _script_batch.get()
+        if batch is not None:
+            if len(batch) >= self.capacity:
+                raise OverflowError('Script command batch is full')
+            batch.append((self, command))
+            return
+        if len(self._pending) >= self.capacity:
+            raise OverflowError('Command queue is full')
+        self._pending.append(command)
+
+    def pending(self) -> tuple[Command, ...]:
+        """Detached intentions for host debugging, with no queue mutation."""
+        return tuple(self._pending)
+
+    def drain(self) -> tuple[Command, ...]:
+        result = tuple(self._pending)
+        self._pending.clear()
+        return result

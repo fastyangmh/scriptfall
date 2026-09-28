@@ -1,0 +1,147 @@
+"""One small repository: exact rows in, validated detached save data out."""
+import json
+from dataclasses import fields
+from sqlalchemy import delete, select
+from sqlalchemy.exc import SQLAlchemyError
+from scriptfall.game.items.models import RolledAffix
+from scriptfall.game.items.slots import EquipmentSlot
+from scriptfall.persistence import PersistenceError
+from scriptfall.persistence.database import Database
+from scriptfall.persistence.mappers import Preferences, RunRecord, SaveState, reconstruct_item, validate
+from scriptfall.persistence.models import (Character, Item, Affix, InventorySlot,
+    EquipmentSlotRow, Waypoint, DungeonRun, Setting, MaterialBalance, LegendaryUnlock)
+
+
+class SaveRepository:
+    def __init__(self, database: Database) -> None:
+        self.database = database
+
+    def save_preferences(self, preferences):
+        # Validate through a detached temporary state; no character is created.
+        from scriptfall.persistence.mappers import now
+        from uuid import uuid4
+        stamp = now()
+        validate(SaveState(str(uuid4()), 'Preferences', 'warrior', stamp, stamp,
+                           0, 0, 0, (), (), preferences=preferences))
+        with self.database.sessions.begin() as session:
+            for field in fields(Preferences):
+                session.merge(Setting(key=field.name, value_json=json.dumps(getattr(preferences, field.name))))
+
+    def preferences(self):
+        with self.database.sessions() as session:
+            settings = {r.key: json.loads(r.value_json) for r in session.scalars(select(Setting))}
+            result = Preferences(**{f.name: settings.get(f.name, f.default) for f in fields(Preferences)})
+        from scriptfall.persistence.mappers import now
+        stamp = now()
+        validate(SaveState('00000000-0000-4000-8000-000000000001', 'Preferences', 'warrior',
+                           stamp, stamp, 0, 0, 0, (), (), preferences=result))
+        return result
+
+    def characters(self):
+        with self.database.sessions() as session:
+            return tuple((c.id, c.name, c.class_id, c.level) for c in session.scalars(
+                select(Character).order_by(Character.last_played_at.desc(), Character.id)))
+
+    def check_all(self):
+        """Validate every character without changing the active selection."""
+        for character_id, *_ in self.characters():
+            self.load(character_id)
+        self.load()
+
+    def load(self, character_id: str | None = None) -> SaveState | None:
+        try:
+            with self.database.sessions.begin() as session:
+                settings = {row.key: json.loads(row.value_json) for row in session.scalars(select(Setting))}
+                active = character_id or settings.get('active_character')
+                if active is None:
+                    if session.scalar(select(Character.id).limit(1)) is not None:
+                        raise PersistenceError('Characters exist but active character is missing')
+                    return None
+                if not isinstance(active, str):
+                    raise PersistenceError('Invalid active character setting')
+                character = session.get(Character, active)
+                if character is None:
+                    raise PersistenceError('Active character does not exist')
+                preferences = Preferences(**{field.name: settings.get(field.name, field.default)
+                                             for field in fields(Preferences)})
+                items = {}
+                for row in session.scalars(select(Item).where(Item.character_id == active)):
+                    affixes = list(session.scalars(select(Affix).where(Affix.item_id == row.id).order_by(Affix.position)))
+                    if [a.position for a in affixes] != list(range(len(affixes))):
+                        raise PersistenceError(f'Invalid affix ordering for {row.id}')
+                    items[row.id] = reconstruct_item(row.id, row.base_id, row.rarity, row.item_level,
+                                                    tuple(RolledAffix(a.definition_id, a.tier, a.value) for a in affixes), row.legendary_power_id, row.reroll_slot, row.reroll_count, row.power_changed)
+                def owned_item(item_id):
+                    if item_id not in items:
+                        raise PersistenceError(f'Ownership references missing or foreign item: {item_id}')
+                    return items[item_id]
+                inventory = tuple((r.position, owned_item(r.item_id)) for r in session.scalars(
+                    select(InventorySlot).where(InventorySlot.character_id == active).order_by(InventorySlot.position)))
+                equipment = tuple((EquipmentSlot(r.slot), owned_item(r.item_id)) for r in session.scalars(
+                    select(EquipmentSlotRow).where(EquipmentSlotRow.character_id == active)))
+                equipment = tuple(sorted(equipment, key=lambda pair: list(EquipmentSlot).index(pair[0])))
+                if {item.id for _, item in inventory + equipment} != set(items):
+                    raise PersistenceError('Saved items have missing ownership records')
+                waypoints = tuple(session.scalars(select(Waypoint.waypoint_id).where(Waypoint.character_id == active).order_by(Waypoint.waypoint_id)))
+                runs = tuple(RunRecord(r.id, r.run_number, r.seed, r.class_id, r.started_at, r.completed_at,
+                                       r.boss_defeated, r.returned_to_town, r.tier, r.level_at_start, r.level_at_completion, r.failed, r.theme, r.challenge) for r in session.scalars(
+                                           select(DungeonRun).where(DungeonRun.character_id == active).order_by(DungeonRun.run_number)))
+                from scriptfall.game.crafting import MATERIALS
+                quantities = {r.material_id: r.quantity for r in session.scalars(select(MaterialBalance).where(MaterialBalance.character_id == active))}
+                library = tuple(session.scalars(select(LegendaryUnlock.legendary_power_id).where(LegendaryUnlock.character_id == active).order_by(LegendaryUnlock.legendary_power_id)))
+                state = SaveState(character.id, character.name, character.class_id, character.created_at,
+                                  character.last_played_at, character.seed, character.entered_runs, character.completed_runs,
+                                  inventory, equipment, waypoints, runs, preferences, character.level, character.experience,
+                                  tuple((m, quantities.get(m, 0)) for m in MATERIALS), library, character.crafting_sequence)
+                validate(state)
+                return state
+        except (SQLAlchemyError, ValueError, KeyError, TypeError, OverflowError) as error:
+            raise PersistenceError(f'Cannot load save: {error}') from error
+
+    def save(self, state: SaveState) -> None:
+        validate(state)
+        try:
+            with self.database.sessions.begin() as session:
+                existing = session.get(Character, state.character_id)
+                if existing is not None and (existing.class_id != state.class_id or existing.created_at != state.created_at):
+                    raise PersistenceError('Character identity cannot be overwritten')
+                session.merge(Character(id=state.character_id, name=state.name, class_id=state.class_id,
+                    created_at=state.created_at, last_played_at=state.last_played_at, seed=state.seed,
+                    entered_runs=state.entered_runs, completed_runs=state.completed_runs, level=state.level, experience=state.experience, crafting_sequence=state.crafting_sequence))
+                session.flush()
+                # Deleting instances cascades to their rolls and ownership rows.
+                session.execute(delete(Item).where(Item.character_id == state.character_id))
+                session.execute(delete(Waypoint).where(Waypoint.character_id == state.character_id))
+                session.execute(delete(DungeonRun).where(DungeonRun.character_id == state.character_id))
+                for _, item in state.inventory + state.equipment:
+                    session.add(Item(id=item.id, character_id=state.character_id, base_id=item.base_id,
+                                     rarity=item.rarity.value, item_level=item.item_level, legendary_power_id=item.legendary_power_id,
+                                     reroll_slot=item.reroll_slot, reroll_count=item.reroll_count, power_changed=item.power_changed))
+                session.flush()
+                for _, item in state.inventory + state.equipment:
+                    for position, roll in enumerate(item.affixes):
+                        session.add(Affix(item_id=item.id, position=position, definition_id=roll.definition_id,
+                                          tier=roll.tier, value=roll.value))
+                for position, item in state.inventory:
+                    session.add(InventorySlot(character_id=state.character_id, position=position, item_id=item.id))
+                for slot, item in state.equipment:
+                    session.add(EquipmentSlotRow(character_id=state.character_id, slot=slot.value, item_id=item.id))
+                for waypoint in state.waypoints:
+                    session.add(Waypoint(character_id=state.character_id, waypoint_id=waypoint))
+                for run in state.runs:
+                    session.add(DungeonRun(id=run.id, character_id=state.character_id, run_number=run.number,
+                        seed=run.seed, class_id=run.class_id, started_at=run.started_at, completed_at=run.completed_at,
+                        boss_defeated=run.boss_defeated, returned_to_town=run.returned_to_town,
+                        tier=run.tier, level_at_start=run.level_at_start, level_at_completion=run.level_at_completion, failed=run.failed, theme=run.theme, challenge=run.challenge))
+                session.execute(delete(MaterialBalance).where(MaterialBalance.character_id == state.character_id))
+                session.execute(delete(LegendaryUnlock).where(LegendaryUnlock.character_id == state.character_id))
+                for material, quantity in state.materials:
+                    session.add(MaterialBalance(character_id=state.character_id, material_id=material, quantity=quantity))
+                for power in state.legendary_library:
+                    session.add(LegendaryUnlock(character_id=state.character_id, legendary_power_id=power))
+                for key, value in [('active_character', state.character_id)] + [
+                        (field.name, getattr(state.preferences, field.name)) for field in fields(Preferences)]:
+                    session.merge(Setting(key=key, value_json=json.dumps(value)))
+                session.flush()
+        except (SQLAlchemyError, PersistenceError, OverflowError) as error:
+            raise PersistenceError(f'Cannot save character: {error}') from error

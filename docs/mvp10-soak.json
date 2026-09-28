@@ -1,0 +1,908 @@
+{
+  "version": "0.1.0-rc1",
+  "runs": [
+    {
+      "run": 1,
+      "theme": "ashen_catacombs",
+      "ticks": 7651,
+      "rss_peak_bytes": 73957376,
+      "events": 243,
+      "logs": 100,
+      "effects": 1,
+      "corpses": 0,
+      "actors": 1,
+      "database_bytes": 122880,
+      "rows": {
+        "item_instances": 9,
+        "dungeon_runs": 2,
+        "material_balances": 3
+      },
+      "log_bytes": 422
+    },
+    {
+      "run": 2,
+      "theme": "infernal_crypt",
+      "ticks": 5275,
+      "rss_peak_bytes": 76578816,
+      "events": 503,
+      "logs": 100,
+      "effects": 0,
+      "corpses": 0,
+      "actors": 1,
+      "database_bytes": 131072,
+      "rows": {
+        "item_instances": 9,
+        "dungeon_runs": 3,
+        "material_balances": 3
+      },
+      "log_bytes": 422
+    },
+    {
+      "run": 3,
+      "theme": "ashen_catacombs",
+      "ticks": 5863,
+      "rss_peak_bytes": 76824576,
+      "events": 512,
+      "logs": 100,
+      "effects": 0,
+      "corpses": 0,
+      "actors": 1,
+      "database_bytes": 131072,
+      "rows": {
+        "item_instances": 9,
+        "dungeon_runs": 4,
+        "material_balances": 3
+      },
+      "log_bytes": 422
+    },
+    {
+      "run": 4,
+      "theme": "infernal_crypt",
+      "ticks": 6871,
+      "rss_peak_bytes": 77414400,
+      "events": 512,
+      "logs": 100,
+      "effects": 1,
+      "corpses": 0,
+      "actors": 1,
+      "database_bytes": 131072,
+      "rows": {
+        "item_instances": 9,
+        "dungeon_runs": 5,
+        "material_balances": 3
+      },
+      "log_bytes": 422
+    },
+    {
+      "run": 5,
+      "theme": "ashen_catacombs",
+      "ticks": 4627,
+      "rss_peak_bytes": 77479936,
+      "events": 512,
+      "logs": 100,
+      "effects": 0,
+      "corpses": 0,
+      "actors": 1,
+      "database_bytes": 131072,
+      "rows": {
+        "item_instances": 9,
+        "dungeon_runs": 6,
+        "material_balances": 3
+      },
+      "log_bytes": 422
+    },
+    {
+      "run": 6,
+      "theme": "infernal_crypt",
+      "ticks": 5833,
+      "rss_peak_bytes": 78708736,
+      "events": 232,
+      "logs": 100,
+      "effects": 0,
+      "corpses": 0,
+      "actors": 1,
+      "database_bytes": 131072,
+      "rows": {
+        "item_instances": 9,
+        "dungeon_runs": 7,
+        "material_balances": 3
+      },
+      "log_bytes": 422
+    },
+    {
+      "run": 7,
+      "theme": "ashen_catacombs",
+      "ticks": 7165,
+      "rss_peak_bytes": 78741504,
+      "events": 438,
+      "logs": 100,
+      "effects": 0,
+      "corpses": 0,
+      "actors": 1,
+      "database_bytes": 131072,
+      "rows": {
+        "item_instances": 9,
+        "dungeon_runs": 8,
+        "material_balances": 3
+      },
+      "log_bytes": 422
+    },
+    {
+      "run": 8,
+      "theme": "infernal_crypt",
+      "ticks": 4807,
+      "rss_peak_bytes": 78741504,
+      "events": 512,
+      "logs": 100,
+      "effects": 0,
+      "corpses": 0,
+      "actors": 1,
+      "database_bytes": 131072,
+      "rows": {
+        "item_instances": 9,
+        "dungeon_runs": 9,
+        "material_balances": 3
+      },
+      "log_bytes": 422
+    },
+    {
+      "run": 9,
+      "theme": "ashen_catacombs",
+      "ticks": 6469,
+      "rss_peak_bytes": 78741504,
+      "events": 512,
+      "logs": 100,
+      "effects": 0,
+      "corpses": 0,
+      "actors": 1,
+      "database_bytes": 131072,
+      "rows": {
+        "item_instances": 9,
+        "dungeon_runs": 10,
+        "material_balances": 3
+      },
+      "log_bytes": 422
+    },
+    {
+      "run": 10,
+      "theme": "infernal_crypt",
+      "ticks": 6733,
+      "rss_peak_bytes": 78938112,
+      "events": 512,
+      "logs": 100,
+      "effects": 0,
+      "corpses": 0,
+      "actors": 1,
+      "database_bytes": 131072,
+      "rows": {
+        "item_instances": 9,
+        "dungeon_runs": 11,
+        "material_balances": 3
+      },
+      "log_bytes": 422
+    },
+    {
+      "run": 11,
+      "theme": "ashen_catacombs",
+      "ticks": 7777,
+      "rss_peak_bytes": 78970880,
+      "events": 207,
+      "logs": 100,
+      "effects": 0,
+      "corpses": 0,
+      "actors": 1,
+      "database_bytes": 131072,
+      "rows": {
+        "item_instances": 9,
+        "dungeon_runs": 12,
+        "material_balances": 3
+      },
+      "log_bytes": 422
+    },
+    {
+      "run": 12,
+      "theme": "infernal_crypt",
+      "ticks": 7603,
+      "rss_peak_bytes": 78987264,
+      "events": 417,
+      "logs": 100,
+      "effects": 0,
+      "corpses": 0,
+      "actors": 1,
+      "database_bytes": 131072,
+      "rows": {
+        "item_instances": 9,
+        "dungeon_runs": 13,
+        "material_balances": 3
+      },
+      "log_bytes": 422
+    },
+    {
+      "run": 13,
+      "theme": "ashen_catacombs",
+      "ticks": 8293,
+      "rss_peak_bytes": 78987264,
+      "events": 512,
+      "logs": 100,
+      "effects": 0,
+      "corpses": 0,
+      "actors": 1,
+      "database_bytes": 131072,
+      "rows": {
+        "item_instances": 9,
+        "dungeon_runs": 14,
+        "material_balances": 3
+      },
+      "log_bytes": 422
+    },
+    {
+      "run": 14,
+      "theme": "infernal_crypt",
+      "ticks": 7093,
+      "rss_peak_bytes": 78987264,
+      "events": 512,
+      "logs": 100,
+      "effects": 0,
+      "corpses": 0,
+      "actors": 1,
+      "database_bytes": 131072,
+      "rows": {
+        "item_instances": 9,
+        "dungeon_runs": 15,
+        "material_balances": 3
+      },
+      "log_bytes": 422
+    },
+    {
+      "run": 15,
+      "theme": "ashen_catacombs",
+      "ticks": 7651,
+      "rss_peak_bytes": 78987264,
+      "events": 512,
+      "logs": 100,
+      "effects": 0,
+      "corpses": 0,
+      "actors": 1,
+      "database_bytes": 131072,
+      "rows": {
+        "item_instances": 9,
+        "dungeon_runs": 16,
+        "material_balances": 3
+      },
+      "log_bytes": 422
+    },
+    {
+      "run": 16,
+      "theme": "infernal_crypt",
+      "ticks": 8011,
+      "rss_peak_bytes": 79380480,
+      "events": 247,
+      "logs": 100,
+      "effects": 0,
+      "corpses": 0,
+      "actors": 1,
+      "database_bytes": 131072,
+      "rows": {
+        "item_instances": 9,
+        "dungeon_runs": 17,
+        "material_balances": 3
+      },
+      "log_bytes": 422
+    },
+    {
+      "run": 17,
+      "theme": "ashen_catacombs",
+      "ticks": 6619,
+      "rss_peak_bytes": 79380480,
+      "events": 476,
+      "logs": 100,
+      "effects": 0,
+      "corpses": 0,
+      "actors": 1,
+      "database_bytes": 131072,
+      "rows": {
+        "item_instances": 9,
+        "dungeon_runs": 18,
+        "material_balances": 3
+      },
+      "log_bytes": 422
+    },
+    {
+      "run": 18,
+      "theme": "infernal_crypt",
+      "ticks": 9703,
+      "rss_peak_bytes": 79380480,
+      "events": 512,
+      "logs": 100,
+      "effects": 0,
+      "corpses": 0,
+      "actors": 1,
+      "database_bytes": 131072,
+      "rows": {
+        "item_instances": 9,
+        "dungeon_runs": 19,
+        "material_balances": 3
+      },
+      "log_bytes": 422
+    },
+    {
+      "run": 19,
+      "theme": "ashen_catacombs",
+      "ticks": 6907,
+      "rss_peak_bytes": 79380480,
+      "events": 512,
+      "logs": 100,
+      "effects": 0,
+      "corpses": 0,
+      "actors": 1,
+      "database_bytes": 131072,
+      "rows": {
+        "item_instances": 9,
+        "dungeon_runs": 20,
+        "material_balances": 3
+      },
+      "log_bytes": 422
+    },
+    {
+      "run": 20,
+      "theme": "infernal_crypt",
+      "ticks": 8359,
+      "rss_peak_bytes": 79380480,
+      "events": 512,
+      "logs": 100,
+      "effects": 0,
+      "corpses": 0,
+      "actors": 1,
+      "database_bytes": 131072,
+      "rows": {
+        "item_instances": 9,
+        "dungeon_runs": 21,
+        "material_balances": 3
+      },
+      "log_bytes": 422
+    },
+    {
+      "run": 21,
+      "theme": "ashen_catacombs",
+      "ticks": 7339,
+      "rss_peak_bytes": 79511552,
+      "events": 223,
+      "logs": 100,
+      "effects": 0,
+      "corpses": 0,
+      "actors": 1,
+      "database_bytes": 131072,
+      "rows": {
+        "item_instances": 9,
+        "dungeon_runs": 22,
+        "material_balances": 3
+      },
+      "log_bytes": 422
+    },
+    {
+      "run": 22,
+      "theme": "infernal_crypt",
+      "ticks": 7171,
+      "rss_peak_bytes": 81444864,
+      "events": 412,
+      "logs": 100,
+      "effects": 1,
+      "corpses": 0,
+      "actors": 1,
+      "database_bytes": 131072,
+      "rows": {
+        "item_instances": 9,
+        "dungeon_runs": 23,
+        "material_balances": 3
+      },
+      "log_bytes": 422
+    },
+    {
+      "run": 23,
+      "theme": "ashen_catacombs",
+      "ticks": 7039,
+      "rss_peak_bytes": 81444864,
+      "events": 512,
+      "logs": 100,
+      "effects": 0,
+      "corpses": 0,
+      "actors": 1,
+      "database_bytes": 131072,
+      "rows": {
+        "item_instances": 9,
+        "dungeon_runs": 24,
+        "material_balances": 3
+      },
+      "log_bytes": 422
+    },
+    {
+      "run": 24,
+      "theme": "infernal_crypt",
+      "ticks": 9703,
+      "rss_peak_bytes": 81444864,
+      "events": 512,
+      "logs": 100,
+      "effects": 0,
+      "corpses": 0,
+      "actors": 1,
+      "database_bytes": 131072,
+      "rows": {
+        "item_instances": 9,
+        "dungeon_runs": 25,
+        "material_balances": 3
+      },
+      "log_bytes": 422
+    },
+    {
+      "run": 25,
+      "theme": "ashen_catacombs",
+      "ticks": 6541,
+      "rss_peak_bytes": 81444864,
+      "events": 512,
+      "logs": 100,
+      "effects": 1,
+      "corpses": 0,
+      "actors": 1,
+      "database_bytes": 131072,
+      "rows": {
+        "item_instances": 9,
+        "dungeon_runs": 26,
+        "material_balances": 3
+      },
+      "log_bytes": 422
+    },
+    {
+      "run": 26,
+      "theme": "infernal_crypt",
+      "ticks": 5851,
+      "rss_peak_bytes": 81461248,
+      "events": 181,
+      "logs": 100,
+      "effects": 0,
+      "corpses": 0,
+      "actors": 1,
+      "database_bytes": 131072,
+      "rows": {
+        "item_instances": 9,
+        "dungeon_runs": 27,
+        "material_balances": 3
+      },
+      "log_bytes": 422
+    },
+    {
+      "run": 27,
+      "theme": "ashen_catacombs",
+      "ticks": 7105,
+      "rss_peak_bytes": 81674240,
+      "events": 367,
+      "logs": 100,
+      "effects": 0,
+      "corpses": 0,
+      "actors": 1,
+      "database_bytes": 131072,
+      "rows": {
+        "item_instances": 9,
+        "dungeon_runs": 28,
+        "material_balances": 3
+      },
+      "log_bytes": 422
+    },
+    {
+      "run": 28,
+      "theme": "infernal_crypt",
+      "ticks": 7597,
+      "rss_peak_bytes": 81674240,
+      "events": 512,
+      "logs": 100,
+      "effects": 0,
+      "corpses": 0,
+      "actors": 1,
+      "database_bytes": 131072,
+      "rows": {
+        "item_instances": 9,
+        "dungeon_runs": 29,
+        "material_balances": 3
+      },
+      "log_bytes": 422
+    },
+    {
+      "run": 29,
+      "theme": "ashen_catacombs",
+      "ticks": 5119,
+      "rss_peak_bytes": 81674240,
+      "events": 512,
+      "logs": 100,
+      "effects": 0,
+      "corpses": 0,
+      "actors": 1,
+      "database_bytes": 131072,
+      "rows": {
+        "item_instances": 9,
+        "dungeon_runs": 30,
+        "material_balances": 3
+      },
+      "log_bytes": 422
+    },
+    {
+      "run": 30,
+      "theme": "infernal_crypt",
+      "ticks": 4027,
+      "rss_peak_bytes": 81674240,
+      "events": 512,
+      "logs": 100,
+      "effects": 0,
+      "corpses": 0,
+      "actors": 1,
+      "database_bytes": 131072,
+      "rows": {
+        "item_instances": 9,
+        "dungeon_runs": 31,
+        "material_balances": 3
+      },
+      "log_bytes": 422
+    },
+    {
+      "run": 31,
+      "theme": "ashen_catacombs",
+      "ticks": 6187,
+      "rss_peak_bytes": 81952768,
+      "events": 231,
+      "logs": 100,
+      "effects": 0,
+      "corpses": 0,
+      "actors": 1,
+      "database_bytes": 131072,
+      "rows": {
+        "item_instances": 9,
+        "dungeon_runs": 32,
+        "material_balances": 3
+      },
+      "log_bytes": 422
+    },
+    {
+      "run": 32,
+      "theme": "infernal_crypt",
+      "ticks": 5665,
+      "rss_peak_bytes": 81952768,
+      "events": 418,
+      "logs": 100,
+      "effects": 0,
+      "corpses": 0,
+      "actors": 1,
+      "database_bytes": 131072,
+      "rows": {
+        "item_instances": 9,
+        "dungeon_runs": 33,
+        "material_balances": 3
+      },
+      "log_bytes": 422
+    },
+    {
+      "run": 33,
+      "theme": "ashen_catacombs",
+      "ticks": 5503,
+      "rss_peak_bytes": 81952768,
+      "events": 512,
+      "logs": 100,
+      "effects": 0,
+      "corpses": 0,
+      "actors": 1,
+      "database_bytes": 131072,
+      "rows": {
+        "item_instances": 9,
+        "dungeon_runs": 34,
+        "material_balances": 3
+      },
+      "log_bytes": 422
+    },
+    {
+      "run": 34,
+      "theme": "infernal_crypt",
+      "ticks": 5965,
+      "rss_peak_bytes": 81952768,
+      "events": 512,
+      "logs": 100,
+      "effects": 0,
+      "corpses": 0,
+      "actors": 1,
+      "database_bytes": 131072,
+      "rows": {
+        "item_instances": 9,
+        "dungeon_runs": 35,
+        "material_balances": 3
+      },
+      "log_bytes": 422
+    },
+    {
+      "run": 35,
+      "theme": "ashen_catacombs",
+      "ticks": 7687,
+      "rss_peak_bytes": 81952768,
+      "events": 512,
+      "logs": 100,
+      "effects": 0,
+      "corpses": 0,
+      "actors": 1,
+      "database_bytes": 131072,
+      "rows": {
+        "item_instances": 9,
+        "dungeon_runs": 36,
+        "material_balances": 3
+      },
+      "log_bytes": 422
+    },
+    {
+      "run": 36,
+      "theme": "infernal_crypt",
+      "ticks": 6271,
+      "rss_peak_bytes": 81969152,
+      "events": 227,
+      "logs": 100,
+      "effects": 1,
+      "corpses": 0,
+      "actors": 1,
+      "database_bytes": 131072,
+      "rows": {
+        "item_instances": 9,
+        "dungeon_runs": 37,
+        "material_balances": 3
+      },
+      "log_bytes": 422
+    },
+    {
+      "run": 37,
+      "theme": "ashen_catacombs",
+      "ticks": 5557,
+      "rss_peak_bytes": 81969152,
+      "events": 444,
+      "logs": 100,
+      "effects": 0,
+      "corpses": 0,
+      "actors": 1,
+      "database_bytes": 131072,
+      "rows": {
+        "item_instances": 9,
+        "dungeon_runs": 38,
+        "material_balances": 3
+      },
+      "log_bytes": 422
+    },
+    {
+      "run": 38,
+      "theme": "infernal_crypt",
+      "ticks": 7399,
+      "rss_peak_bytes": 81969152,
+      "events": 512,
+      "logs": 100,
+      "effects": 0,
+      "corpses": 0,
+      "actors": 1,
+      "database_bytes": 131072,
+      "rows": {
+        "item_instances": 9,
+        "dungeon_runs": 39,
+        "material_balances": 3
+      },
+      "log_bytes": 422
+    },
+    {
+      "run": 39,
+      "theme": "ashen_catacombs",
+      "ticks": 7639,
+      "rss_peak_bytes": 81969152,
+      "events": 512,
+      "logs": 100,
+      "effects": 0,
+      "corpses": 0,
+      "actors": 1,
+      "database_bytes": 131072,
+      "rows": {
+        "item_instances": 9,
+        "dungeon_runs": 40,
+        "material_balances": 3
+      },
+      "log_bytes": 422
+    },
+    {
+      "run": 40,
+      "theme": "infernal_crypt",
+      "ticks": 4489,
+      "rss_peak_bytes": 81969152,
+      "events": 512,
+      "logs": 100,
+      "effects": 0,
+      "corpses": 0,
+      "actors": 1,
+      "database_bytes": 131072,
+      "rows": {
+        "item_instances": 9,
+        "dungeon_runs": 41,
+        "material_balances": 3
+      },
+      "log_bytes": 422
+    },
+    {
+      "run": 41,
+      "theme": "ashen_catacombs",
+      "ticks": 4561,
+      "rss_peak_bytes": 82001920,
+      "events": 214,
+      "logs": 100,
+      "effects": 1,
+      "corpses": 0,
+      "actors": 1,
+      "database_bytes": 131072,
+      "rows": {
+        "item_instances": 9,
+        "dungeon_runs": 42,
+        "material_balances": 3
+      },
+      "log_bytes": 422
+    },
+    {
+      "run": 42,
+      "theme": "infernal_crypt",
+      "ticks": 5689,
+      "rss_peak_bytes": 82001920,
+      "events": 392,
+      "logs": 100,
+      "effects": 0,
+      "corpses": 0,
+      "actors": 1,
+      "database_bytes": 131072,
+      "rows": {
+        "item_instances": 9,
+        "dungeon_runs": 43,
+        "material_balances": 3
+      },
+      "log_bytes": 422
+    },
+    {
+      "run": 43,
+      "theme": "ashen_catacombs",
+      "ticks": 5389,
+      "rss_peak_bytes": 82001920,
+      "events": 512,
+      "logs": 100,
+      "effects": 0,
+      "corpses": 0,
+      "actors": 1,
+      "database_bytes": 131072,
+      "rows": {
+        "item_instances": 9,
+        "dungeon_runs": 44,
+        "material_balances": 3
+      },
+      "log_bytes": 422
+    },
+    {
+      "run": 44,
+      "theme": "infernal_crypt",
+      "ticks": 8887,
+      "rss_peak_bytes": 83968000,
+      "events": 512,
+      "logs": 100,
+      "effects": 0,
+      "corpses": 0,
+      "actors": 1,
+      "database_bytes": 135168,
+      "rows": {
+        "item_instances": 9,
+        "dungeon_runs": 45,
+        "material_balances": 3
+      },
+      "log_bytes": 422
+    },
+    {
+      "run": 45,
+      "theme": "ashen_catacombs",
+      "ticks": 8527,
+      "rss_peak_bytes": 83968000,
+      "events": 512,
+      "logs": 100,
+      "effects": 0,
+      "corpses": 0,
+      "actors": 1,
+      "database_bytes": 135168,
+      "rows": {
+        "item_instances": 9,
+        "dungeon_runs": 46,
+        "material_balances": 3
+      },
+      "log_bytes": 422
+    },
+    {
+      "run": 46,
+      "theme": "infernal_crypt",
+      "ticks": 7405,
+      "rss_peak_bytes": 84557824,
+      "events": 208,
+      "logs": 100,
+      "effects": 0,
+      "corpses": 0,
+      "actors": 1,
+      "database_bytes": 135168,
+      "rows": {
+        "item_instances": 9,
+        "dungeon_runs": 47,
+        "material_balances": 3
+      },
+      "log_bytes": 422
+    },
+    {
+      "run": 47,
+      "theme": "ashen_catacombs",
+      "ticks": 5173,
+      "rss_peak_bytes": 84787200,
+      "events": 394,
+      "logs": 100,
+      "effects": 0,
+      "corpses": 0,
+      "actors": 1,
+      "database_bytes": 135168,
+      "rows": {
+        "item_instances": 9,
+        "dungeon_runs": 48,
+        "material_balances": 3
+      },
+      "log_bytes": 422
+    },
+    {
+      "run": 48,
+      "theme": "infernal_crypt",
+      "ticks": 7141,
+      "rss_peak_bytes": 84819968,
+      "events": 512,
+      "logs": 100,
+      "effects": 1,
+      "corpses": 0,
+      "actors": 1,
+      "database_bytes": 135168,
+      "rows": {
+        "item_instances": 9,
+        "dungeon_runs": 49,
+        "material_balances": 3
+      },
+      "log_bytes": 422
+    },
+    {
+      "run": 49,
+      "theme": "ashen_catacombs",
+      "ticks": 6193,
+      "rss_peak_bytes": 84819968,
+      "events": 512,
+      "logs": 100,
+      "effects": 0,
+      "corpses": 0,
+      "actors": 1,
+      "database_bytes": 135168,
+      "rows": {
+        "item_instances": 9,
+        "dungeon_runs": 50,
+        "material_balances": 3
+      },
+      "log_bytes": 422
+    },
+    {
+      "run": 50,
+      "theme": "infernal_crypt",
+      "ticks": 7489,
+      "rss_peak_bytes": 84819968,
+      "events": 512,
+      "logs": 100,
+      "effects": 0,
+      "corpses": 0,
+      "actors": 1,
+      "database_bytes": 135168,
+      "rows": {
+        "item_instances": 9,
+        "dungeon_runs": 51,
+        "material_balances": 3
+      },
+      "log_bytes": 422
+    }
+  ],
+  "simulated_seconds": 5593.633333333333,
+  "wall_seconds": 568.6770756249316,
+  "memory_measurement": "OS peak RSS; warmup/cache growth included; no current-RSS claim"
+}

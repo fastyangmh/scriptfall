@@ -1,0 +1,98 @@
+"""Static, typed legendary content; instances store only an ID."""
+from dataclasses import dataclass
+from enum import StrEnum
+from types import MappingProxyType
+from scriptfall.game.items.slots import ACCESSORIES, ARMOR, ItemType
+from scriptfall.game.stats import StatModifier
+
+
+class PowerHook(StrEnum):
+    ECHO = 'echo'
+    SPLIT = 'split'
+    KILL_REFUND = 'kill_refund'
+    NEARBY_ARMOR = 'nearby_armor'
+    BUFF = 'buff'
+    MULTI_BUFF = 'multi_buff'
+    FROST = 'frost'
+    PRIME = 'prime'
+    CHAIN = 'chain'
+
+
+@dataclass(frozen=True)
+class LegendaryPowerView:
+    id: str
+    name: str
+    description: str
+    class_id: str
+
+
+@dataclass(frozen=True)
+class LegendaryPowerDefinition:
+    id: str
+    name: str
+    description: str
+    class_id: str
+    allowed_item_types: frozenset[ItemType]
+    hook: PowerHook
+    skill_id: str = ''
+    value: float = 0
+    radius: float = 0
+    duration: float = 0
+    modifiers: tuple[StatModifier, ...] = ()
+    min_item_level: int = 1
+    weight: float = 1
+
+    def view(self) -> LegendaryPowerView:
+        return LegendaryPowerView(self.id, self.name, self.description, self.class_id)
+
+    def eligible(self, item_type: ItemType, level: int, class_id: str | None = None) -> bool:
+        return (item_type in self.allowed_item_types and level >= self.min_item_level
+                and (class_id is None or class_id == self.class_id))
+
+
+W = ARMOR | ACCESSORIES | frozenset((ItemType.SWORD, ItemType.AXE, ItemType.SHIELD))
+R = ARMOR | ACCESSORIES | frozenset((ItemType.BOW,))
+M = ARMOR | ACCESSORIES | frozenset((ItemType.STAFF, ItemType.WAND, ItemType.FOCUS))
+H = PowerHook
+LEGENDARY_POWERS = MappingProxyType({p.id: p for p in (
+    LegendaryPowerDefinition('whirlwind_echo', 'Echoing Blades',
+        'Whirlwind immediately echoes each surviving victim for 50% skill damage.',
+        'warrior', W, H.ECHO, 'whirlwind', .5),
+    LegendaryPowerDefinition('blood_rush', 'Blood Rush',
+        'A Charge kill refunds 75% of its remaining cooldown.',
+        'warrior', W, H.KILL_REFUND, 'charge', .75, min_item_level=10),
+    LegendaryPowerDefinition('iron_fortress', 'Iron Fortress',
+        'Gain 35 armor while at least two visible enemies are within 60 units.',
+        'warrior', W, H.NEARBY_ARMOR, value=35, radius=60),
+    LegendaryPowerDefinition('battle_cry', 'Battle Rhythm',
+        'War Cry also grants 40% attack speed for six seconds.',
+        'warrior', W, H.BUFF, 'war_cry', duration=6,
+        modifiers=(StatModifier('attack_speed', percent=.4),), min_item_level=10),
+    LegendaryPowerDefinition('splitting_arrows', 'Splitting Arrows',
+        'Basic Shot hits one additional visible enemy within 40 units of its target for 60% damage.',
+        'ranger', R, H.SPLIT, 'basic_shot', .6, 40),
+    LegendaryPowerDefinition('endless_volley', 'Endless Volley',
+        'Multishot hitting two enemies grants 35% attack speed for three seconds.',
+        'ranger', R, H.MULTI_BUFF, 'multishot', duration=3,
+        modifiers=(StatModifier('attack_speed', percent=.35),)),
+    LegendaryPowerDefinition('shadow_step', 'Shadow Step',
+        'Dash grants 30 percentage points of critical chance for three seconds.',
+        'ranger', R, H.BUFF, 'dash', duration=3,
+        modifiers=(StatModifier('critical_chance', flat=.3),), min_item_level=10),
+    LegendaryPowerDefinition('storm_of_arrows', 'Storm of Arrows',
+        'Rain of Arrows immediately strikes surviving victims again for 50% skill damage.',
+        'ranger', R, H.ECHO, 'rain_of_arrows', .5, min_item_level=10),
+    LegendaryPowerDefinition('twin_flame', 'Twin Flame',
+        'Fireball creates a second explosion of radius 24 for 40% skill damage, centered on its aim.',
+        'mage', M, H.ECHO, 'fireball', .4, 24),
+    LegendaryPowerDefinition('frozen_heart', 'Frozen Heart',
+        'Frost Nova slows to 25% speed for 3.5 seconds and grants 20 armor and 25 cold resistance for four seconds.',
+        'mage', M, H.FROST, 'frost_nova', duration=4,
+        modifiers=(StatModifier('armor', flat=20), StatModifier('cold_resistance', flat=25))),
+    LegendaryPowerDefinition('arcane_momentum', 'Arcane Momentum',
+        'Teleport primes the next damaging cast within five seconds for 50% more skill damage.',
+        'mage', M, H.PRIME, 'teleport', .5, duration=5, min_item_level=10),
+    LegendaryPowerDefinition('chain_reaction', 'Chain Reaction',
+        'Chain Lightning can bounce to one additional visible enemy.',
+        'mage', M, H.CHAIN, 'chain_lightning', 1, min_item_level=10),
+)})
