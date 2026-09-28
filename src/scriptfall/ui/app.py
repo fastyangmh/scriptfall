@@ -18,6 +18,7 @@ from scriptfall.application import Application
 from scriptfall.persistence import PersistenceError
 from scriptfall.persistence.database import DEFAULT_DATABASE
 from scriptfall.ui.programming import ProgrammingUI
+from scriptfall.ui.programming_window import ProgrammingWindow
 from scriptfall.ui.presentation import Presentation
 from scriptfall.ui.display import DisplayTransform
 from scriptfall.ui.settings import SettingsPanel
@@ -207,7 +208,14 @@ def _launch(paths, logger, force_title=False) -> bool:
                             or programming.console_visible != application.preferences.console_visible):
             application.set_preferences(editor_visible=programming.editor_visible,
                                         console_visible=programming.console_visible)
+        programming_window = ProgrammingWindow(programming, preferences)
+        if programming_window.fallback:
+            simulation.logs.append('[Programming] Native window unavailable; using embedded editor.')
+            programming.focused = programming.editor_visible
+        elif programming.expanded:
+            programming_window.open(simulation, application)
         code_font = programming_font(12)
+        detached_font = programming_font(14)
         presentation = Presentation(preferences, audio=not args.no_audio)
         settings = SettingsPanel()
         pygame.key.set_repeat(400, 35)
@@ -232,8 +240,16 @@ def _launch(paths, logger, force_title=False) -> bool:
                 preferences = application.preferences
                 presentation.configure(preferences)
             transform = DisplayTransform(surface.get_size(), window.get_size())
-            programming.sync_text_input(suspended=pause is not None or settings.open or forge.open or builds.open)
+            programming.sync_text_input(suspended=(pause is not None or settings.open or forge.open or builds.open or not programming_window.game_focused) if programming_window.fallback else not programming.focused)
             for event in pygame.event.get():
+                destination = programming_window.route(event, runtime, simulation, application)
+                if destination == 'quit':
+                    running = False
+                    continue
+                if destination != 'game':
+                    if event.type == pygame.KEYDOWN and event.key == pygame.K_F4:
+                        show_python_hint = False
+                    continue
                 if event.type == pygame.QUIT:
                     running = False
                 elif pause is not None:
@@ -244,8 +260,11 @@ def _launch(paths, logger, force_title=False) -> bool:
                         else:
                             pause = pause_home
                     elif action in ('Programming', 'API Reference'):
-                        programming.handle(pygame.event.Event(pygame.KEYDOWN,
-                            key=pygame.K_F4 if action == 'Programming' else pygame.K_F10, mod=0), runtime, simulation, application)
+                        if not programming_window.fallback:
+                            programming_window.open(simulation, application, 'Editor' if action == 'Programming' else 'API')
+                        else:
+                            programming.handle(pygame.event.Event(pygame.KEYDOWN,
+                                key=pygame.K_F4 if action == 'Programming' else pygame.K_F10, mod=0), runtime, simulation, application)
                         pause = None
                     elif action == 'Settings':
                         settings.open = True
@@ -282,6 +301,8 @@ def _launch(paths, logger, force_title=False) -> bool:
                             application.set_preferences(presentation=preferences)
                         if args.fullscreen != old_fullscreen or (not args.fullscreen and preferences.ui_scale != old_scale):
                             window = pygame.display.set_mode((0, 0) if args.fullscreen else tuple(v * preferences.ui_scale for v in surface.get_size()), flags)
+                            programming_window.refresh_main()
+                            programming.sync_text_input(reset=True)
                     if settings.open != was_open:
                         presentation.audio.play('menu', 'ui')
                         simulation.commands.submit(Stop())
@@ -294,6 +315,8 @@ def _launch(paths, logger, force_title=False) -> bool:
                     simulation.commands.submit(Stop())
                 elif programming.handle(event, runtime, simulation, application):
                     automation = runtime.state.value == 'Running'
+                    if programming.detached and application and event.type == pygame.KEYDOWN and event.key in (pygame.K_F5, pygame.K_F6, pygame.K_F9):
+                        application.set_preferences(automation=automation)
                     if event.type == pygame.KEYDOWN and event.key == pygame.K_F4:
                         show_python_hint = False
                 elif event.type == pygame.KEYDOWN:
@@ -399,7 +422,8 @@ def _launch(paths, logger, force_title=False) -> bool:
                         continue
                     x, y = pointer
                     previously_focused = programming.captures_keyboard
-                    programming.focus_pointer(x, y)
+                    if not programming.detached:
+                        programming.focus_pointer(x, y)
                     if programming.captures_keyboard and not previously_focused:
                         simulation.commands.drain()
                         simulation.commands.submit(Stop())
@@ -421,7 +445,7 @@ def _launch(paths, logger, force_title=False) -> bool:
                                keys[pygame.K_d] or keys[pygame.K_RIGHT],
                                keys[pygame.K_w] or keys[pygame.K_UP],
                                keys[pygame.K_s] or keys[pygame.K_DOWN])
-            if panel.open or forge.open or builds.open or programming.captures_keyboard or settings.open:
+            if panel.open or forge.open or builds.open or programming.captures_keyboard or settings.open or not programming_window.game_focused:
                 command = movement(False, False, False, False)
             moving = bool(command.dx or command.dy)
             if keys[pygame.K_LCTRL] or keys[pygame.K_RCTRL]:
@@ -450,6 +474,7 @@ def _launch(paths, logger, force_title=False) -> bool:
                 if not args.fullscreen:
                     size = tuple(v * preferences.ui_scale for v in programming.size)
                     window = pygame.display.set_mode(size, flags)
+                    programming_window.refresh_main()
                     programming.sync_text_input(suspended=pause is not None or settings.open or forge.open or builds.open, reset=True)
             automation = runtime.state.value == 'Running'
             presentation.update(simulation.snapshot(), programming.simulation_paused)
@@ -473,6 +498,7 @@ def _launch(paths, logger, force_title=False) -> bool:
                 surface.blit(font.render('F4: try Python | Esc: learn / controls (optional)', False, (245, 220, 160)), (8, 150))
             DisplayTransform(surface.get_size(), window.get_size()).draw(surface, window)
             pygame.display.flip()
+            programming_window.draw(simulation, runtime, detached_font)
             frames += 1
             if args.frames is not None and frames >= args.frames:
                 running = False
@@ -480,6 +506,8 @@ def _launch(paths, logger, force_title=False) -> bool:
         try:
             if 'runtime' in locals():
                 runtime.stop()
+            if 'programming_window' in locals():
+                programming_window.shutdown(application)
             if application and not application.close():
                 logger.error('Shutdown save failed; previous committed save retained')
         finally:

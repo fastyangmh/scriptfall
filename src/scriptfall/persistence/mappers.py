@@ -39,6 +39,11 @@ class Preferences:
     smooth_camera: bool = True
     ui_scale: int = 2
     fullscreen: bool = False
+    programming_width: int = 960
+    programming_height: int = 640
+    programming_x: int | None = None
+    programming_y: int | None = None
+    programming_panel: str = 'Editor'
 
 
 @dataclass(frozen=True)
@@ -176,6 +181,16 @@ def validate(state: SaveState) -> None:
                 raise PersistenceError('Invalid saved audio volume')
         if type(state.preferences.ui_scale) is not int or not 1 <= state.preferences.ui_scale <= 3:
             raise PersistenceError('Invalid saved UI scale')
+        for name, low, high in (('programming_width', 480, 7680), ('programming_height', 320, 4320)):
+            value = getattr(state.preferences, name)
+            if type(value) is not int or not low <= value <= high:
+                raise PersistenceError('Invalid programming window size')
+        for name in ('programming_x', 'programming_y'):
+            value = getattr(state.preferences, name)
+            if value is not None and type(value) is not int:
+                raise PersistenceError('Invalid programming window position')
+        if state.preferences.programming_panel not in ('Editor', 'Console', 'API', 'Events'):
+            raise PersistenceError('Invalid programming panel')
         positions = [position for position, _ in state.inventory]
         slots = [slot for slot, _ in state.equipment]
         if (len(positions) != len(set(positions)) or any(type(p) is not int or not 0 <= p < Inventory().capacity for p in positions)

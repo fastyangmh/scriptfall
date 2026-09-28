@@ -631,3 +631,21 @@ visibility and geometry. Counter enters the same incoming damage path used by
 monster hits and boss hazards. Immutable snapshots/API views and bounded events
 carry factual state to scripts/UI. Durable build persistence remains schema 6;
 transient combat mechanics follow existing reset/town resume semantics.
+
+## v0.2 Phase 3 graphical host
+
+`ui/programming_window.py` owns a lazy native pygame-ce `Window`, its surface,
+visibility, panel selection and SDL window identity. `ProgrammingUI` and its
+`CodeEditor` remain the shared model/controller for detached rendering and the
+embedded fallback. The display-module main window uses a narrow compatibility
+bridge for SDL identity; no second process, simulation, runtime or command queue
+is created. Event routing runs before gameplay/menu handlers and requires the
+correct focused window for input. Held movement additionally requires game focus.
+
+SDL text input follows focused editor visibility, independently of simulation
+pause. Hiding programming retains its window and editor object; application quit
+stops the runtime, remembers layout, destroys the secondary window and closes the
+application normally. Native usable display bounds validate saved placement;
+unavailable bounds use OS default placement. Layout settings are existing settings
+JSON rows, with schema 6 retained. Secondary rendering runs at 15 Hz while idle,
+with immediate repaint on input/resize; the main loop remains authoritative.

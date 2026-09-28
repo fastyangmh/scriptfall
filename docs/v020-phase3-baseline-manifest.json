@@ -1,0 +1,87 @@
+{
+  "wall_seconds": 657.324167707935,
+  "groups": [
+    {
+      "command": [
+        "/Users/austin_yang/Desktop/scriptfall/.venv/bin/python",
+        "-m",
+        "pytest",
+        "-q",
+        "--basetemp",
+        "/private/tmp/sf3-baseline-0",
+        "-o",
+        "cache_dir=/private/tmp/sf3-cache-baseline-0",
+        "tests/test_progression.py",
+        "tests/test_combat.py",
+        "tests/test_font_fallback.py",
+        "tests/test_game.py",
+        "tests/test_persistence.py",
+        "tests/test_programming_ui.py",
+        "tests/test_scripting.py"
+      ],
+      "exit_code": 0,
+      "log": "docs/v020-phase3-baseline-1.txt",
+      "passed": 243
+    },
+    {
+      "command": [
+        "/Users/austin_yang/Desktop/scriptfall/.venv/bin/python",
+        "-m",
+        "pytest",
+        "-q",
+        "--basetemp",
+        "/private/tmp/sf3-baseline-1",
+        "-o",
+        "cache_dir=/private/tmp/sf3-cache-baseline-1",
+        "tests/test_builds.py",
+        "tests/test_endgame.py"
+      ],
+      "exit_code": 0,
+      "log": "docs/v020-phase3-baseline-2.txt",
+      "passed": 129
+    },
+    {
+      "command": [
+        "/Users/austin_yang/Desktop/scriptfall/.venv/bin/python",
+        "-m",
+        "pytest",
+        "-q",
+        "--basetemp",
+        "/private/tmp/sf3-baseline-2",
+        "-o",
+        "cache_dir=/private/tmp/sf3-cache-baseline-2",
+        "tests/test_phase2.py",
+        "tests/test_dungeon.py"
+      ],
+      "exit_code": 0,
+      "log": "docs/v020-phase3-baseline-3.txt",
+      "passed": 164
+    },
+    {
+      "command": [
+        "/Users/austin_yang/Desktop/scriptfall/.venv/bin/python",
+        "-m",
+        "pytest",
+        "-q",
+        "--basetemp",
+        "/private/tmp/sf3-baseline-3",
+        "-o",
+        "cache_dir=/private/tmp/sf3-cache-baseline-3",
+        "tests/test_loot_chase.py",
+        "tests/test_clipboard.py",
+        "tests/test_crafting.py",
+        "tests/test_forge_ui.py",
+        "tests/test_items.py",
+        "tests/test_presentation.py",
+        "tests/test_release.py",
+        "tests/test_skill_builds.py"
+      ],
+      "exit_code": 0,
+      "log": "docs/v020-phase3-baseline-4.txt",
+      "passed": 378
+    }
+  ],
+  "full_suite": true,
+  "passed": 914,
+  "success": true
+}

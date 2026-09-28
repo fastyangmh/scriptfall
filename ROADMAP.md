@@ -9,21 +9,21 @@ MACOS_RELEASE_REPORT.md; no new gameplay scope is part of stabilization.
 
 Bug fixes, data preservation, launch/save regressions and onboarding/UX fixes.
 
-## v0.2 candidates (not implemented)
+## v0.2 development
 
 ### Programming UX
 
-- Detached/separate editor window.
+- Detached Programming Window: implemented in Phase 3; see report below.
 
 ### Classes
 
-- Rogue.
-- Martial Artist.
+- Rogue: complete in Phase 2.
+- Martial Artist: complete in Phase 2.
 
 ### Skills
 
-- More active skills.
-- Passive skill system.
+- Ranked skills/passive framework: complete in Phase 1.
+- More active skills and passives in a future Phase 4.
 
 ### Builds
 
@@ -220,4 +220,17 @@ poison/traps) and Martial Artist (hit-generated Spirit/Flow/multihit/Counter).
 Each has six ranked actives, seven class passives, three four-slot examples and
 three Legendary powers. Existing caps, schema 6, loot/affixes and shared command
 paths remain in place. See [Phase 2 report](V020_PHASE2_REPORT.md) for validation
-and balance facts. Phase 3 and all economy/detached-editor work remain deferred.
+and balance facts. Economy features remain deferred.
+
+## v0.2 Phase 3 — detached Programming Window
+
+Programming UI uses one native SDL window alongside the unchanged game window.
+Editor, console, API and event views share the existing controller and runtime.
+Input routing isolates focus; hiding/reopening retains unsaved editor state.
+Settings use schema 6. See [Phase 3 report](V020_PHASE3_REPORT.md) for full pytest,
+native Cocoa, frozen macOS, five-class and performance evidence.
+
+Phase 4 has not begun. Recommended remaining v0.2 work: more skills/passives,
+Legendary synergies, deeper builds, balance and human playtesting. Equipment sets,
+gold, upgrade materials, enhancement, cap increases, additional classes/themes
+and large monster expansion remain outside this phase and its recommendation.

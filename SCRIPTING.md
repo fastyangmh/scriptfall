@@ -19,7 +19,7 @@ Correct the code, Save, then Run again. The first example below demonstrates
 `update()`, the function the game calls repeatedly while your script is Running.
 
 
-Launch `.venv/bin/python -m scriptfall --editor --console`. F4 opens/closes the
+Launch `.venv/bin/python -m scriptfall --editor --console`. F4 opens/focuses the separate Programming Window and its
 file-backed editor, F5 runs/reloads the **saved** file, and F6 pauses/resumes Python.
 The default file is `<user-data>/scripts/<character UUID>/player.py`;
 Diagnostics shows the user-data directory. `--script path.py` selects another normal
@@ -52,7 +52,7 @@ target and repeats the class's basic skill. Explicit casts do not pursue targets
 
 | Control | Effect |
 | --- | --- |
-| F4 | Open/close Python editor; opening shows the console and cancels current movement |
+| F4 | Open the Programming Window, or focus it if already open |
 | Ctrl+S inside editor | Save script atomically; does not run it |
 | Ctrl+Shift+S inside editor | Explicitly overwrite an external edit after a conflict warning |
 | F5 | Run/reload saved script; resets module globals on successful load |
@@ -60,31 +60,43 @@ target and repeats the class's basic skill. Explicit casts do not pursue targets
 | F7 | Pause/resume simulation independently of Python state |
 | F8 | Pause simulation and advance exactly one tick, including one Python update if Running |
 | F9 | Stop automation and cancel pending commands/movement |
-| F10 | Toggle API browser; Tab/Left/Right changes category, arrows/PageUp/PageDown scroll |
+| F10 | Open/select the API tab; Tab/Left/Right changes category, arrows/PageUp/PageDown scroll |
 | F11 inside editor | Cycle Empty, Basic Combat, Loot Hunter, Dungeon Explorer into buffer; Ctrl+Z undoes |
-| Backtick | Toggle console visibility |
-| F12 | Toggle console between logs and structured events |
+| Backtick | Open/select the Console tab |
+| F12 | Open/select the Events tab |
 | PageUp/PageDown with only console focused | Scroll console history |
-| Ctrl+A/C/X/V/Z inside editor | Select all, copy/cut/paste selection, undo; clipboard is editor-local |
+| Ctrl+A/C/X/V/Z inside editor | Select all, copy/cut/paste selection, undo; uses the system clipboard |
 | Arrows/Home/End/PageUp/PageDown | Move cursor; Shift extends selection |
 | Enter/Tab | Newline with simple indentation / four spaces |
 | Mouse click / wheel | Position cursor / scroll text; Shift+click extends selection |
 | Ctrl+S outside coding panels | Save character |
 | L | Toggle compact gameplay log |
-| Escape | Pause menu: Programming, API, Controls, Save and Quit |
+| Escape | Game focus: pause menu; programming focus: hide programming window |
+| Ctrl/Cmd+Shift+Z (or Ctrl/Cmd+Y) | Redo an undone editor change |
 
-Typing in editor/browser never moves the character or triggers skills. Close them
-for keyboard gameplay; world mouse controls still work above the coding area.
-Opening an editor does **not** automatically pause time or Python: use F6/F7 to
-experiment safely. Expanded panels use a 640×400 canvas in a 1280×800 window; hidden
-panels restore the 480×270 canvas / 960×540 window. HP/resource, XP, skills, minimap,
-inventory/equipment and boss HP remain visible. Floating damage numbers mark
-critical hits with `!`. Interaction prompts describe nearby usable objects.
+Typing in the Programming Window never moves the character or triggers skills.
+Focus the game window to restore manual keyboard and mouse controls. The Editor,
+Console, API and Events tabs share the same editor state, bounded logs and runtime.
+F11 still offers templates in the Editor tab.
 
-Editor and console visibility and automation preference are saved in existing
-SQLite settings. The script stays on disk; Python objects, cursor/selection,
-buffers, events and simulation pause are transient. Closing the game does not
-implicitly save an edited script buffer. Save it with Ctrl+S first.
+Opening or focusing programming does **not** pause simulation or Python. Use F6
+for script pause/resume and F7/F8 for simulation pause/step. The game always keeps
+its 480×270 canvas (960×540 at 2×); opening programming does not resize its HUD,
+camera, world coordinates or viewport.
+
+The programming close button and Escape hide the window. Reopening retains unsaved
+text, cursor/selection, undo/redo, scrolling and runtime state within the session.
+Main-window close quits the application and closes both windows. Save code with
+Command/Ctrl+S before quitting: application shutdown does not implicitly save
+unsaved script buffers. F5 reads the saved file; external edits retain conflict-safe
+atomic write protection and a clean buffer refreshes on reopening.
+
+Open state, size, selected tab and safely validated position persist in existing
+SQLite settings (schema 6). Off-screen saved positions fall back to visible desktop
+placement. Let the OS move programming to a second monitor. Fullscreen gameplay
+remains fullscreen; programming stays windowed and may take focus. On a small
+single display, move/resize windows as needed. If native second-window creation
+fails, an explicit log warning accompanies the existing embedded editor fallback.
 
 ## Lifecycle, errors and reload
 
@@ -434,12 +446,12 @@ observe simulation facts/cooldowns, never infer an impact from an animation.
 F7/F8 freeze/step simulation and tick-based presentation together. Runtime
 pause/resume/stop (F6/F9) remains separate from simulation pause.
 
-F4 opens/focuses the editor; click the game to restore manual input while panels
-stay visible, or click code/reference to focus coding again. Gameplay keys are
+F4 opens/focuses the Programming Window; click the game window to restore manual
+input, or click the programming window to focus coding again. Gameplay keys are
 consumed during coding focus, and held movement is suppressed in coding,
 inventory and comfort settings. Ctrl+S saves the buffer in editor focus and the
-character outside coding focus. Backtick toggles console; F12 switches logs/events.
-The 640×400 coding canvas fits 1280×800 at 2×; rows scroll automatically with the
+character outside coding focus. Backtick selects Console; F12 selects Events.
+The programming window resizes independently; rows scroll automatically with the
 cursor and can be scrolled manually. Full tracebacks remain in the console, with
 an always-readable filename/line/exception/message summary in the debug sidebar.
 

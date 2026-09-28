@@ -25,7 +25,7 @@ Windows is not supported in v0.1.0. No public download is configured yet.
 Open `Scriptfall.app` from the release folder; packaged players do not need
 Python, uv or a terminal. Start at the title, create a named character, and find
 Learn to Play, Controls and Settings there or through the Escape pause menu.
-F4 opens the character strategy; Command/Ctrl+S saves it and F5 runs it.
+F4 opens the separate Programming Window for the character strategy; Command/Ctrl+S saves it and F5 runs it.
 [SCRIPTING.md](SCRIPTING.md) explains the programming loop.
 
 Scriptfall's project code is licensed under the [MIT License](LICENSE),
@@ -115,7 +115,7 @@ its user-data directory. Back it up before an update or manual recovery operatio
   movement keys are disabled while it is open. `--inventory` opens it on launch.
 - F interacts with the nearest nearby world object; clicking an object interacts
   when nearby or moves toward it. Doors must be opened explicitly.
-- F4 opens the Python editor; F5 runs/reloads saved code; F6 pauses/resumes automation.
+- F4 opens/focuses the Programming Window; F5 runs/reloads saved code; F6 pauses/resumes automation.
   F9 stops automation. `--auto` starts it on launch. F10 opens the API browser.
 - Ctrl+S saves the script inside the editor, or the character outside it. L toggles
   the compact log. Backtick toggles console; F12 switches logs/events.
@@ -137,13 +137,17 @@ class's first skill. An explicit cast rejects an out-of-range target rather than
 moving. Both use the same skill, cost, damage and cooldown rules.
 
 The resizable 960×540 window scales a 480×270 pixel canvas with nearest-neighbor
-integer scaling and letterboxing. Coding expands to 640×400 (1280×800 at 2×).
+integer scaling and letterboxing. Coding uses a separate resizable OS window,
+leaving the game canvas and viewport unchanged.
 The HUD shows health/resource bars, skill icons/cooldowns/costs, status timers and XP.
 F3 opens persisted audio/comfort settings; Tab toggles ground-loot labels.
 `--scale 1|2|3`, `--fullscreen` and `--no-audio` are available.
 In inventory, C compares current/candidate gear with factual final-stat deltas;
 J/K selects ring_1/ring_2 for comparison. Click the game or editor to choose keyboard
-focus. F4/backtick toggle editor/console; F7/F8 still pause/step the simulation.
+focus. F4 opens/focuses the Programming Window; its Editor, Console, API and Events
+tabs share the same script runtime. Escape or its close button hides it without
+losing unsaved code or stopping Python. Gameplay continues while editing unless
+explicitly paused; F7/F8 pause/step the simulation.
 In town, `[` / `]` selects an unlocked tier; F or clicking the portal enters that
 tier through the shared command queue. T cycles unlocked themes; Infernal Crypt
 unlocks at level 10. Manual selection defaults to Tier 1 / Ashen Catacombs.
@@ -706,4 +710,21 @@ uses Energy, Combo Points, poison and traps; Martial Artist generates Spirit and
 chains Flow, multihits and timed counters. Each has six actives, seven class
 passives and three Legendary powers. Schema remains 6. See
 [mechanics and public examples](docs/phase2-classes.md) and
-[Phase 2 validation report](V020_PHASE2_REPORT.md). Phase 3 remains deferred.
+[Phase 2 validation report](V020_PHASE2_REPORT.md).
+
+## v0.2 Phase 3 programming UX
+
+**F4 opens the Programming Window.** It uses a separate native SDL window in the
+same process. Focus it to edit; focus the game to use gameplay controls. Editor
+text, selection, undo/redo and scrolling survive hiding/reopening within the session.
+Use Command/Ctrl+S before quitting the application to save code. Open state, size,
+validated position and selected tab use existing settings; save schema stays 6.
+
+The OS handles monitor placement. Fullscreen gameplay stays fullscreen while the
+programming window stays windowed and may take focus. A small single-monitor
+desktop may require moving/resizing windows to see both at once. Unsupported
+second-window initialization logs a warning and opens the existing embedded editor.
+See [Phase 3 report](V020_PHASE3_REPORT.md) for acceptance evidence and limitations,
+with [game](docs/v020-phase3-packaged-martial_artist-game.png) and
+[Programming Window](docs/v020-phase3-packaged-warrior-programming-editor.png) captures.
+Phase 4 has not started.

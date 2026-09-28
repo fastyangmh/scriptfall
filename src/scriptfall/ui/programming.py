@@ -25,6 +25,7 @@ class ProgrammingUI:
         self.editor_visible, self.console_visible = editor_visible, console_visible
         self.reference_visible = False
         self.focused = editor_visible
+        self.detached = False
         self._text_input_active = None
         self.category = self.reference_scroll = self.console_scroll = 0
         self.event_mode = False
@@ -38,11 +39,11 @@ class ProgrammingUI:
 
     @property
     def captures_keyboard(self) -> bool:
-        return (self.editor_visible or self.reference_visible) and self.focused
+        return (self.detached or self.editor_visible or self.reference_visible) and self.focused
 
     @property
     def size(self) -> tuple[int, int]:
-        return (640, 400) if self.expanded else (480, 270)
+        return (640, 400) if self.expanded and not self.detached else (480, 270)
 
     def sync_text_input(self, *, suspended=False, reset=False):
         """Own SDL text entry explicitly across title/game and focus transitions."""
@@ -136,7 +137,7 @@ class ProgrammingUI:
                 return True
             else:
                 return False
-            if application:
+            if application and not self.detached:
                 application.set_preferences(automation=runtime.state == ScriptState.RUNNING,
                                             editor_visible=self.editor_visible, console_visible=self.console_visible)
             return True
@@ -145,18 +146,25 @@ class ProgrammingUI:
             return True
         return False
 
-    def _reference_lines(self) -> list[str]:
+    def _reference_lines(self, columns=57) -> list[str]:
         result = [f'API 1.0 | {CATEGORIES[self.category]}', 'Tab: category | arrows / PgUp/PgDn: scroll', '']
         for entry in self.catalog:
             if entry.category == CATEGORIES[self.category]:
                 for line in (entry.signature, 'Returns: ' + entry.returns, entry.description, 'Example:', *entry.example.splitlines()):
-                    result.extend(textwrap.wrap(line, 57, replace_whitespace=False) or [''])
+                    result.extend(textwrap.wrap(line, columns, replace_whitespace=False) or [''])
                 result.append('')
         return result
 
-    def draw(self, surface, game, runtime: ScriptRuntime, font, hud_font=None, gameplay_hud=True) -> None:
+    @staticmethod
+    def programming_rect(size):
+        return pygame.Rect(0, 92, size[0] - 160, size[1] - 92)
+
+    def draw(self, surface, game, runtime: ScriptRuntime, font, hud_font=None, gameplay_hud=True,
+             detached_layout=False) -> None:
         line_height = max(12, font.get_linesize())
         def text(value, x, y, color=(200, 215, 235)):
+            if detached_layout and x >= 480 and y < 270:
+                x, y = x - 480 + surface.get_width() - 160, y + 32
             selected_font = hud_font if hud_font and 367 <= x < 480 and y < 270 else font
             surface.blit(selected_font.render(str(value), False, color), (x, y))
         if gameplay_hud:
@@ -164,45 +172,47 @@ class ProgrammingUI:
             text(f'{runtime.state}', 370, 120, (245, 205, 110))
             text('F4 code F5 run', 370, 133)
             text('F3 opts I pack', 370, 146)
-        if not self.expanded:
+        if not self.expanded or (self.detached and not detached_layout):
             return
-        pygame.draw.rect(surface, (19, 22, 32), (480, 0, 160, 270))
+        pygame.draw.rect(surface, (19, 22, 32), (surface.get_width() - 160, 28, 160, surface.get_height() - 28) if detached_layout else (480, 0, 160, 270))
         text('SCRIPT DEBUG', 486, 8)
         debug = [f'State: {runtime.state}', f'Tick: {game.ticks}',
                  f'Last tick: {runtime.last_execution_tick}', f'Last: {runtime.last_execution_ms:.2f}ms',
                  f'Executions: {runtime.executions}', 'Simulation: ' + ('Paused' if self.simulation_paused else 'Running'),
                  'Queue: ' + (', '.join(type(c).__name__ for c in game.commands.pending()) or 'empty'),
                  'F7 sim pause / F8 step', 'F9 stop / ` console', 'F12 log / event view']
+        debug_spacing = line_height if detached_layout else 13
         for index, line in enumerate(debug):
-            text(line[:23], 486, 25 + index * 13)
+            text(line[:max(12, 148 // max(1, font.size('M')[0]))], 486, 25 + index * debug_spacing)
         if runtime.last_error:
-            text('Last error:', 486, 170, (255, 130, 130))
+            error_y = 25 + len(debug) * debug_spacing + 8 if detached_layout else 170
+            text('Last error:', 486, error_y, (255, 130, 130))
             location, exception = error_summary(runtime.last_error)
-            columns = max(12, (surface.get_width() - 492) // max(1, font.size('M')[0]))
+            columns = max(12, (148 if detached_layout else surface.get_width() - 492) // max(1, font.size('M')[0]))
             error_lines = textwrap.wrap(location, columns)[:2] + textwrap.wrap(exception, columns)[:5]
             for index, line in enumerate(error_lines):
-                text(line, 486, 184 + index * line_height, (255, 160, 150))
-        left = pygame.Rect(0, 270, 420 if self.console_visible else 640, surface.get_height() - 270)
+                text(line, 486, error_y + line_height + index * line_height, (255, 160, 150))
+        left = self.programming_rect(surface.get_size()) if detached_layout else pygame.Rect(0, 270, 420 if self.console_visible else 640, surface.get_height() - 270)
         if self.editor_visible:
             self.editor.draw(surface, left, font)
         elif self.reference_visible:
             pygame.draw.rect(surface, (20, 24, 35), left)
-            lines = self._reference_lines()
+            lines = self._reference_lines(max(12, (left.width - 10) // max(1, font.size('M')[0])))
             rows = max(1, (left.height - 8) // line_height)
             self.reference_scroll = min(self.reference_scroll, max(0, len(lines) - rows))
             old_clip = surface.get_clip()
             surface.set_clip(left)
             for index, line in enumerate(lines[self.reference_scroll:self.reference_scroll + rows]):
-                text(line, 5, 274 + index * line_height)
+                text(line, 5, left.y + 4 + index * line_height)
             surface.set_clip(old_clip)
         else:
             pygame.draw.rect(surface, (20, 24, 35), left)
             for index, line in enumerate(('Observe -> write Python -> run -> observe', 'F4 editor | F10 API reference', 'Ctrl/Cmd+S save script inside editor; F5 Run/Reload', 'F6 pause/resume automation; F9 stop', 'F7 pause/resume simulation; F8 one tick', 'F11 cycles templates in editor buffer', 'F12 logs/events; PgUp/PgDn scroll console', 'Tutorial: SCRIPTING.md | scripts/examples/', 'Player scripts are trusted local Python.')):
                 text(line, 8, 280 + index * 17)
         if self.console_visible:
-            rect = pygame.Rect(420, 270, 220, surface.get_height() - 270)
+            rect = left if detached_layout else pygame.Rect(420, 270, 220, surface.get_height() - 270)
             pygame.draw.rect(surface, (12, 16, 24), rect)
-            text('EVENTS' if self.event_mode else 'CONSOLE', 425, 273)
+            text('EVENTS' if self.event_mode else 'CONSOLE', rect.x + 5, rect.y + 3)
             if self.event_mode:
                 messages = [f'#{e.id} t{e.tick} {e.type} {e.target_id}' for e in game.events.views()]
             else:
@@ -216,5 +226,5 @@ class ProgrammingUI:
             surface.set_clip(rect)
             for index, line in enumerate(lines[max(0, end - rows):end]):
                 color = (250, 155, 150) if any(word in line for word in ('Error', 'Traceback', 'File ', 'exception')) else (150, 222, 169) if '[Python]' in line else (218, 184, 146) if '[Combat]' in line else (200, 215, 235)
-                text(line, 425, 291 + index * line_height, color)
+                text(line, rect.x + 5, rect.y + 21 + index * line_height, color)
             surface.set_clip(old_clip)

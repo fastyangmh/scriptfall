@@ -18,6 +18,7 @@ class CodeEditor:
         self.scroll = self.column_scroll = 0
         self.visible_rows = 14
         self._undo: list[tuple[str, int, int]] = []
+        self._redo: list[tuple[str, int, int]] = []
 
     @property
     def dirty(self) -> bool:
@@ -34,6 +35,7 @@ class CodeEditor:
             self.text = self._disk = disk
             self.cursor = self.anchor = min(self.cursor, len(disk))
             self._undo.clear()
+            self._redo.clear()
             return True
         return False
 
@@ -56,6 +58,7 @@ class CodeEditor:
         start, end = self.selection
         if len(self.text) - (end - start) + len(value) > 262144:
             raise ValueError('Editor buffer exceeds 256 KiB')
+        self._redo.clear()
         self._undo.append((self.text, self.cursor, self.anchor))
         self._undo = self._undo[-100:]
         self.text = self.text[:start] + value + self.text[end:]
@@ -119,9 +122,13 @@ class CodeEditor:
                     raise OSError('System clipboard paste failed; document unchanged.') from error
                 if value:
                     self.insert(value.replace('\r\n', '\n').replace('\r', '\n'))
-            elif event.key == pygame.K_z and self._undo:
-                self.text, self.cursor, self.anchor = self._undo.pop()
-                self.ensure_visible()
+            elif event.key in (pygame.K_z, pygame.K_y):
+                redo = event.key == pygame.K_y or shift
+                source, destination = (self._redo, self._undo) if redo else (self._undo, self._redo)
+                if source:
+                    destination.append((self.text, self.cursor, self.anchor))
+                    self.text, self.cursor, self.anchor = source.pop()
+                    self.ensure_visible()
             return
         row, column = self.row_column()
         lines = self.text.split('\n')

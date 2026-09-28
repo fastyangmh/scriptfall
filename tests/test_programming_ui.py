@@ -188,11 +188,29 @@ def test_real_host_routes_editor_save_run_and_resizes(monkeypatch, tmp_path):
     game = Simulation()
     monkeypatch.setattr(app, 'Simulation', lambda *a, **k: game)
     path = tmp_path / 'player.py'
-    frames = iter([
-        [key(pygame.K_F4), key(pygame.K_a, pygame.KMOD_CTRL),
-         pygame.event.Event(pygame.TEXTINPUT, text='from scriptfall import player, world\ndef update():\n    print("in-game")\n    enemy = world.nearest_enemy()\n    if enemy: player.attack(enemy)\n'),
-         key(pygame.K_s, pygame.KMOD_CTRL), key(pygame.K_F5)], [], []])
-    monkeypatch.setattr(pygame.event, 'get', lambda: next(frames, []))
+    shells = []
+    original_shell = app.ProgrammingWindow
+    def create_shell(*args, **kwargs):
+        shell = original_shell(*args, **kwargs)
+        shell.focused_id = shell.main.id
+        shells.append(shell)
+        return shell
+    monkeypatch.setattr(app, 'ProgrammingWindow', create_shell)
+    frame = 0
+    def events():
+        nonlocal frame
+        frame += 1
+        if frame == 1:
+            return [key(pygame.K_F4)]
+        if frame == 2:
+            batch = [key(pygame.K_a, pygame.KMOD_CTRL),
+                pygame.event.Event(pygame.TEXTINPUT, text='from scriptfall import player, world\ndef update():\n    print("in-game")\n    enemy = world.nearest_enemy()\n    if enemy: player.attack(enemy)\n'),
+                key(pygame.K_s, pygame.KMOD_CTRL), key(pygame.K_F5)]
+            for event in batch:
+                event.window = shells[0].window
+            return batch
+        return []
+    monkeypatch.setattr(pygame.event, 'get', events)
     class Clock:
         def tick(self, fps):
             return 100
@@ -203,7 +221,8 @@ def test_real_host_routes_editor_save_run_and_resizes(monkeypatch, tmp_path):
     app.main()
     assert '[Python] in-game' in game.logs
     assert 'in-game' in path.read_text()
-    assert sizes == [(1280, 800)] * 3
+    assert sizes == [(960, 540)] * 3
+    assert shells[0].window is None
     assert game.player.x > 65
 
 
@@ -296,11 +315,29 @@ def test_text_input_lifecycle_and_shortcut_routing(tmp_path, display, monkeypatc
     assert not panel.handle(key(pygame.K_w), runtime, game)
     runtime.stop()
 
-    # The real host must suppress held WASD, then restore it on F4 release.
+    # The real host suppresses held WASD until the game regains OS focus.
     from scriptfall.ui import app
     monkeypatch.setattr(app, 'Simulation', lambda *a, **k: game)
-    frames = iter([[key(pygame.K_F4)], [key(pygame.K_w)], [key(pygame.K_F4)]])
-    monkeypatch.setattr(pygame.event, 'get', lambda: next(frames, []))
+    shells = []
+    original_shell = app.ProgrammingWindow
+    def create_shell(*args, **kwargs):
+        shell = original_shell(*args, **kwargs)
+        shell.focused_id = shell.main.id
+        shells.append(shell)
+        return shell
+    monkeypatch.setattr(app, 'ProgrammingWindow', create_shell)
+    frame = 0
+    def events():
+        nonlocal frame
+        frame += 1
+        if frame == 1:
+            return [key(pygame.K_F4)]
+        if frame == 2:
+            event = key(pygame.K_w)
+            event.window = shells[0].window
+            return [event]
+        return [pygame.event.Event(pygame.WINDOWFOCUSGAINED, window=shells[0].main)]
+    monkeypatch.setattr(pygame.event, 'get', events)
     class HeldKeys:
         def __getitem__(self, value):
             return value == pygame.K_w
