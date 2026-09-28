@@ -1,3 +1,5 @@
+> Superseded release-preparation history. Current v0.1.0 evidence and decision: [RELEASE_REPORT_0.1.0.md](RELEASE_REPORT_0.1.0.md).
+
 # macOS v0.1.0 release preparation — 2026-09-28
 
 **Stable gate: not passed. Do not publish or tag v0.1.0.** Project MIT licensing

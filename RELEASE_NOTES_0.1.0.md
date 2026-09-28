@@ -1,7 +1,8 @@
-# Scriptfall 0.1.0 release notes (pending stable gate)
+# Scriptfall 0.1.0 release notes
 
-Current version: **0.1.0-rc3**. Stable 0.1.0 is not yet released.
-Project code: MIT License. Scripting API: **1.0**. Save schema: **5**.
+Stable version: **0.1.0**.
+Project source: MIT License. LGPL third-party corresponding source is provided
+separately in `Scriptfall-LGPL-Source-0.1.0.tar.gz`. Scripting API: **1.0**. Save schema: **5**.
 
 ## Platform
 
@@ -34,8 +35,8 @@ Windows is not supported in v0.1.0; future support requires native validation.
   identity is available on the preparation host. Direct downloads may be blocked
   by Gatekeeper; follow [Apple's per-app instructions](https://support.apple.com/en-us/102445)
   where local policy allows. Quarantined-download acceptance has not been tested.
-- LGPL corresponding-source provenance/delivery and modified-library replacement
-  acceptance remain public-release blockers; see MACOS_RELEASE_REPORT.md.
+- Practical library rebuild instructions and the marked libsndfile replacement
+  evidence are provided in RELINKING.md and the separate LGPL source kit.
 
 ## Fonts and updates
 

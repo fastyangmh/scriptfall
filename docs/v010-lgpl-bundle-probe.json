@@ -1,0 +1,17 @@
+{
+  "libfluidsynth.3.5.6.dylib": {
+    "runtime_version": "2.5.7",
+    "sha256": "18e51436f50ceca1ce28a7882b7c5d4d10d988eb7c2b12d9b07b7936687069e5",
+    "links": "/Users/austin_yang/Desktop/scriptfall/dist/Scriptfall-macOS-0.1.0/Scriptfall.app/Contents/Frameworks/pygame/__dot__dylibs/libfluidsynth.3.5.6.dylib:\n\t@rpath/libfluidsynth.3.5.6.dylib (compatibility version 3.0.0, current version 3.5.6)\n\t/System/Library/Frameworks/CoreAudio.framework/Versions/A/CoreAudio (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/Frameworks/AudioUnit.framework/Versions/A/AudioUnit (compatibility version 1.0.0, current version 1.0.0)\n\t/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation (compatibility version 150.0.0, current version 3502.1.255)\n\t/System/Library/Frameworks/CoreMIDI.framework/Versions/A/CoreMIDI (compatibility version 1.0.0, current version 69.0.0)\n\t/System/Library/Frameworks/CoreServices.framework/Versions/A/CoreServices (compatibility version 1.0.0, current version 1226.0.0)\n\t/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1351.0.0)\n\t@rpath/libsndfile.1.0.37.dylib (compatibility version 2.0.0, current version 2.37.0)\n\t/usr/lib/libc++.1.dylib (compatibility version 1.0.0, current version 1900.180.0)\n"
+  },
+  "libsndfile.1.0.37.dylib": {
+    "runtime_version": "libsndfile-1.2.2",
+    "sha256": "0ffac2e6d1d0f6d2a18056bc25d945d44e3b22972d0b85bd2ca6c974f64018c9",
+    "links": "/Users/austin_yang/Desktop/scriptfall/dist/Scriptfall-macOS-0.1.0/Scriptfall.app/Contents/Frameworks/pygame/__dot__dylibs/libsndfile.1.0.37.dylib:\n\t@rpath/libsndfile.1.0.37.dylib (compatibility version 2.0.0, current version 2.37.0)\n\t/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1351.0.0)\n\t@rpath/libogg.0.8.6.dylib (compatibility version 0.0.0, current version 0.8.6)\n\t@rpath/libvorbisenc.2.0.12.dylib (compatibility version 2.0.12, current version 0.0.0)\n\t@rpath/libFLAC.14.0.0.dylib (compatibility version 14.0.0, current version 14.0.0)\n\t@rpath/libopus.0.dylib (compatibility version 12.0.0, current version 12.1.0)\n\t@rpath/libvorbis.0.4.9.dylib (compatibility version 0.4.9, current version 0.0.0)\n"
+  },
+  "libmpg123.0.dylib": {
+    "binary_version_string": "1.33.7",
+    "sha256": "a9a7ea984547315ef05ef8560b18654c64b0d0447d7b9f283085c758116c5056"
+  },
+  "native_libraries_identical_to_accepted_rc3": true
+}

@@ -17,8 +17,9 @@ def update():
 ## Play a release build
 
 The initial public v0.1.0 platform is **macOS on Apple Silicon only**.
-The current internal candidate remains **0.1.0-rc3**; stable public distribution
-is pending the LGPL source/replacement gate in [the LGPL delivery record](LGPL_DISTRIBUTION.md).
+Stable version: **0.1.0**. MIT Scriptfall source and the separate LGPL source kit
+accompany the binary; see [source delivery](LGPL_DISTRIBUTION.md) and
+[rebuild instructions](RELINKING.md).
 Windows is not supported in v0.1.0. No public download is configured yet.
 
 Open `Scriptfall.app` from the release folder; packaged players do not need
@@ -59,9 +60,7 @@ Build on an Apple Silicon macOS host using the locked environment:
 .venv/bin/python tools/build_release.py --platform macos
 ```
 
-Current output: `dist/Scriptfall-macOS-0.1.0-rc3/Scriptfall.app`.
-Once the stable gate passes, the authoritative version will become `0.1.0`
-and the output will be `dist/Scriptfall-macOS-0.1.0/Scriptfall.app`.
+Output: `dist/Scriptfall-macOS-0.1.0/Scriptfall.app`.
 No Windows stable artifact is built or distributed for v0.1.0.
 
 The direct-download distribution strategy uses an ad-hoc signature and is not

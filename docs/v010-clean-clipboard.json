@@ -1,0 +1,2401 @@
+{
+  "native_keys": [
+    {
+      "type": 768,
+      "key": 1073742051,
+      "mod": 1024,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742055,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 97,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 97,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742051,
+      "mod": 2048,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742055,
+      "mod": 0,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 1024,
+      "key": null,
+      "mod": null,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742051,
+      "mod": 1024,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742055,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 122,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 122,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742051,
+      "mod": 2048,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742055,
+      "mod": 0,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742051,
+      "mod": 1024,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742055,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 122,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 122,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742051,
+      "mod": 2048,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742055,
+      "mod": 0,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742051,
+      "mod": 1024,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742055,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 122,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 122,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742051,
+      "mod": 2048,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742055,
+      "mod": 0,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742051,
+      "mod": 1024,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742055,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 122,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 122,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742051,
+      "mod": 2048,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742055,
+      "mod": 0,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742051,
+      "mod": 1024,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742055,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 122,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 122,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742051,
+      "mod": 2048,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742055,
+      "mod": 0,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742051,
+      "mod": 1024,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742055,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 122,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 122,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742051,
+      "mod": 2048,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742055,
+      "mod": 0,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742051,
+      "mod": 1024,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742055,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 122,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 122,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742051,
+      "mod": 2048,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742055,
+      "mod": 0,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742051,
+      "mod": 1024,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742055,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 122,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 122,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742051,
+      "mod": 2048,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742055,
+      "mod": 0,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742051,
+      "mod": 1024,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742055,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 122,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 122,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742051,
+      "mod": 2048,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742055,
+      "mod": 0,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742051,
+      "mod": 1024,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742055,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 122,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 122,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742051,
+      "mod": 2048,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742055,
+      "mod": 0,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742051,
+      "mod": 1024,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742055,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 122,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 122,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742051,
+      "mod": 2048,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742055,
+      "mod": 0,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742051,
+      "mod": 1024,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742055,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 122,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 122,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742051,
+      "mod": 2048,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742055,
+      "mod": 0,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742051,
+      "mod": 1024,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742055,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 122,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 122,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742051,
+      "mod": 2048,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742055,
+      "mod": 0,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742051,
+      "mod": 1024,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742055,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 122,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 122,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742051,
+      "mod": 2048,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742055,
+      "mod": 0,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742051,
+      "mod": 1024,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742055,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 122,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 122,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742051,
+      "mod": 2048,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742055,
+      "mod": 0,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742051,
+      "mod": 1024,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742055,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 122,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 122,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742051,
+      "mod": 2048,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742055,
+      "mod": 0,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742051,
+      "mod": 1024,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742055,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 122,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 122,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742051,
+      "mod": 2048,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742055,
+      "mod": 0,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742051,
+      "mod": 1024,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742055,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 122,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 122,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742051,
+      "mod": 2048,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742055,
+      "mod": 0,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742051,
+      "mod": 1024,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742055,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 122,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 122,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742051,
+      "mod": 2048,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742055,
+      "mod": 0,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742051,
+      "mod": 1024,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742055,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 122,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 122,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742051,
+      "mod": 2048,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742055,
+      "mod": 0,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742051,
+      "mod": 1024,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742055,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 122,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 122,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742051,
+      "mod": 2048,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742055,
+      "mod": 0,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742051,
+      "mod": 1024,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742055,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 122,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 122,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742051,
+      "mod": 2048,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742055,
+      "mod": 0,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742051,
+      "mod": 1024,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742055,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 122,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 122,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742051,
+      "mod": 2048,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742055,
+      "mod": 0,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742051,
+      "mod": 1024,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742055,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 122,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 122,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742051,
+      "mod": 2048,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742055,
+      "mod": 0,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742051,
+      "mod": 1024,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742055,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 122,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 122,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742051,
+      "mod": 2048,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742055,
+      "mod": 0,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742051,
+      "mod": 1024,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742055,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 122,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 122,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742051,
+      "mod": 2048,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742055,
+      "mod": 0,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742051,
+      "mod": 1024,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742055,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 122,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 122,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742051,
+      "mod": 2048,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742055,
+      "mod": 0,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742051,
+      "mod": 1024,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742055,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 122,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 122,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742051,
+      "mod": 2048,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742055,
+      "mod": 0,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742051,
+      "mod": 1024,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742055,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 122,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 122,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742051,
+      "mod": 2048,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742055,
+      "mod": 0,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742051,
+      "mod": 1024,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742055,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 97,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 97,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742051,
+      "mod": 2048,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742055,
+      "mod": 0,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742051,
+      "mod": 1024,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742055,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 118,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 118,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742051,
+      "mod": 2048,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742055,
+      "mod": 0,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742051,
+      "mod": 1024,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742055,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 122,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 122,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742051,
+      "mod": 2048,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742055,
+      "mod": 0,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742051,
+      "mod": 1024,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742055,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 97,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 97,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742051,
+      "mod": 2048,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742055,
+      "mod": 0,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742051,
+      "mod": 1024,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742055,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 118,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 118,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742051,
+      "mod": 2048,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742055,
+      "mod": 0,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742051,
+      "mod": 1024,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742055,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 97,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 97,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742051,
+      "mod": 2048,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742055,
+      "mod": 0,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742051,
+      "mod": 1024,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742055,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 118,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 118,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742051,
+      "mod": 2048,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742055,
+      "mod": 0,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742051,
+      "mod": 1024,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742055,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 97,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 97,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742051,
+      "mod": 2048,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742055,
+      "mod": 0,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742051,
+      "mod": 1024,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742055,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 118,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 118,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742051,
+      "mod": 2048,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742055,
+      "mod": 0,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742051,
+      "mod": 1024,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742055,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 97,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 97,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742051,
+      "mod": 2048,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742055,
+      "mod": 0,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742051,
+      "mod": 1024,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742055,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 118,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 118,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742051,
+      "mod": 2048,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742055,
+      "mod": 0,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742051,
+      "mod": 1024,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742055,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 97,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 97,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742051,
+      "mod": 2048,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742055,
+      "mod": 0,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742051,
+      "mod": 1024,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742055,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 118,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 118,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742051,
+      "mod": 2048,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742055,
+      "mod": 0,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742051,
+      "mod": 1024,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742055,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 97,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 97,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742051,
+      "mod": 2048,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742055,
+      "mod": 0,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742051,
+      "mod": 1024,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742055,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 99,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 99,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742051,
+      "mod": 2048,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742055,
+      "mod": 0,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742051,
+      "mod": 1024,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742055,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 120,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 120,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742051,
+      "mod": 2048,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742055,
+      "mod": 0,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742051,
+      "mod": 1024,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742055,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 122,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 122,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742051,
+      "mod": 2048,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742055,
+      "mod": 0,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742051,
+      "mod": 1024,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742055,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 97,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 97,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742051,
+      "mod": 2048,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742055,
+      "mod": 0,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742051,
+      "mod": 1024,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742055,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 118,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 118,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742051,
+      "mod": 2048,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742055,
+      "mod": 0,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742051,
+      "mod": 1024,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742055,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 115,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 115,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742051,
+      "mod": 2048,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742055,
+      "mod": 0,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742051,
+      "mod": 1024,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742055,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 97,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 97,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742051,
+      "mod": 2048,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742055,
+      "mod": 0,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 1024,
+      "key": null,
+      "mod": null,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742051,
+      "mod": 1024,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742055,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 118,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 118,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742051,
+      "mod": 2048,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742055,
+      "mod": 0,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742051,
+      "mod": 1024,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742055,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 115,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 115,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742051,
+      "mod": 2048,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742055,
+      "mod": 0,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742051,
+      "mod": 1024,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742055,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 97,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 97,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742051,
+      "mod": 2048,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742055,
+      "mod": 0,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 1024,
+      "key": null,
+      "mod": null,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742051,
+      "mod": 1024,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742055,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 118,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 118,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742051,
+      "mod": 2048,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742055,
+      "mod": 0,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742051,
+      "mod": 1024,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 1073742055,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 768,
+      "key": 115,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 115,
+      "mod": 3072,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742051,
+      "mod": 2048,
+      "focused": true,
+      "visible": true
+    },
+    {
+      "type": 769,
+      "key": 1073742055,
+      "mod": 0,
+      "focused": true,
+      "visible": true
+    }
+  ],
+  "native_python_typing": true,
+  "normal_typing": true,
+  "external_paste": true,
+  "undo": true,
+  "unicode_line_endings_focus": true,
+  "external_copy": true,
+  "cut_undo": true,
+  "save_run_syntax_repair": true,
+  "driver": "cocoa",
+  "frozen": true,
+  "version": "0.1.0",
+  "external_sources": [
+    "pbcopy/pbpaste"
+  ],
+  "textedit": "blocked: Accessibility keystroke permission",
+  "executions": 9,
+  "fresh_title": true,
+  "new_character": true,
+  "starter_script": true,
+  "fresh_process_continue": true,
+  "saved_script_byte_preserved": true,
+  "title_continue_native": true,
+  "continue_via_developer_shortcut": false,
+  "user_data_outside_bundle": true
+}

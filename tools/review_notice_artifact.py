@@ -66,8 +66,8 @@ def main():
         'cpython_static_inventory': json.loads((notices / 'python-native/inventory.json').read_text()),
         'codesign_deep_strict_passed': True, 'executable_sha256': hashlib.sha256(executable.read_bytes()).hexdigest(),
         'project_license_selected': (bundle / 'Contents/Resources/scriptfall/resources/LICENSE').is_file(), 'mapped_license_text_coverage_passed': True,
-        'public_distribution_cleared': False,
-        'public_followup': 'LGPL corresponding-source/replacement distribution review'}
+        'legal_clearance_claimed': False,
+        'source_delivery_record': 'LGPL_DISTRIBUTION.md (source kit and rebuild evidence are reviewed separately)'}
     args.output.write_text(json.dumps(output, indent=2) + '\n')
 
 

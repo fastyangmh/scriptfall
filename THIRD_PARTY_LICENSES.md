@@ -1,8 +1,8 @@
 # Third-party notices — macOS Apple Silicon
 
 Scriptfall project code is MIT licensed (see LICENSE). Dependencies retain the
-licenses below. This inventory covers the internal RC3 macOS application;
-source/replacement delivery remains pending in LGPL_DISTRIBUTION.md.
+licenses below. This inventory covers the macOS 0.1.0 application. Exact LGPL source is
+provided separately; see LGPL_DISTRIBUTION.md and RELINKING.md.
 
 ## Redistributed runtime
 
@@ -30,9 +30,9 @@ not necessarily upstream versions. Notice paths below are relative to
 | Family | License / notice file under `native/` |
 | --- | --- |
 | SDL2, SDL_image, SDL_mixer, SDL_ttf | zlib, `LICENSE.sdl2.txt`, `LICENSE.sdl2_image.txt`, `LICENSE.sdl2_mixer.txt`, `LICENSE.sdl2_ttf.txt` |
-| FluidSynth | LGPL 2.1, `LICENSE.fluidsynth.txt` |
+| FluidSynth | LGPL 2.1 or later, `LICENSE.fluidsynth.txt` |
 | mpg123 | LGPL 2.1 with source exceptions, `LICENSE.mpg123.txt` |
-| libsndfile | LGPL 2.1, `LICENSE.sndfile.txt` |
+| libsndfile | LGPL 2.1 or later, `LICENSE.sndfile.txt` |
 | FLAC | BSD notices, `LICENSE.FLAC.txt` |
 | FreeType | FreeType license, `LICENSE.freetype.txt` |
 | HarfBuzz | MIT-style notices, `LICENSE.harfbuzz.txt` |
@@ -67,5 +67,5 @@ Portions of this software are copyright © The FreeType Project
 The builder embeds LICENSE, these notices, CREDITS, API docs, release notes and
 LGPL_DISTRIBUTION.md in `Contents/Resources/scriptfall/resources/`, and copies
 player-facing license/notices beside the app. Complete dependency texts are
-inside the app. Text coverage does not establish exact source provenance or
-satisfy the remaining source/replacement gate by itself.
+inside the app. Exact source archives, tagged build recipes and hashes are supplied in the
+separate LGPL source kit.
