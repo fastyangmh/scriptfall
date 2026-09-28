@@ -86,12 +86,24 @@ renderer time if available, memory behavior and dungeon/theme before any change.
 ## Native Windows acceptance (pending)
 
 Windows configuration is not native validation. On a native Windows host, build
-`Scriptfall-Windows-0.1.0-rc1` with `tools/build_release.py --platform windows`,
+`Scriptfall-Windows-0.1.0-rc3` with `tools/build_release.py --platform windows`,
 then record actual results for executable launch, clean first launch, character
-creation, movement, Python editor, run/reload, dungeon entry, combat, loot/equip,
+creation, UI font readability, movement, Python editor typing/punctuation,
+Save/Reload, syntax error and repair, dungeon entry, combat, loot/equip,
 save, quit, relaunch, Continue, settings and character switching. Confirm the
 user-data path is `%LOCALAPPDATA%\Scriptfall\`. Leave status unverified until
 these checks pass.
+Run without a checkout, Python installation, uv or development environment
+variables. Inventory that Windows artifact's redistributed components/notices.
+
+## Second human playtest intake (pending)
+
+No second report has been supplied for the stable gate. Record each new finding
+with severity (Blocker, High, Medium or Low), reproduction steps, version/OS,
+expected/actual behavior and evidence. Prioritize editor usability, first-run
+understanding, readability, save/script preservation, controls and Python onboarding.
+Keep class/skill/build and detached-editor requests in the v0.2 backlog unless
+the report demonstrates a release-blocking failure of the current flow.
 
 ## RC typing/readability native acceptance
 

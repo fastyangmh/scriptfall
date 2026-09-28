@@ -1,4 +1,7 @@
-# Scriptfall 0.1.0 release candidate
+# Scriptfall 0.1.0 release notes (pending stable gate)
+
+Current application version: **0.1.0-rc3**. These player-facing notes are prepared
+for 0.1.0; a stable release has not been approved or built.
 
 Play an offline action RPG manually, or write Python that controls your character
 through the same movement, combat and item rules. Edit and run your strategy in
@@ -25,6 +28,19 @@ Windows packaging configuration exists, but native Windows execution remains
 unverified. That is a platform acceptance follow-up; a Windows release needs its
 own native validation. Project license decision remains required before public
 distribution, together with completion of bundled third-party notice review.
+
+UI text prefers Arial, then installed platform sans-serif alternatives. Code
+prefers Menlo, then Consolas and other installed monospace fonts, with fixed
+character widths checked. Other installed fonts are discovered if those named
+choices are absent; no system font files are bundled. Windows does not require
+Menlo. A machine with no readable system monospace font still needs one installed.
+Native Windows readability remains unverified.
+
+ASCII Python typing and committed Unicode events have passed automated and
+macOS native checks. Full CJK IME composition, preedit/candidate behavior and
+CJK glyph fallback remain unverified; the editor does not display preedit text.
+Default 2× and fullscreen were validated on macOS. True native 3× remains a
+follow-up because this host display clamps the requested larger window.
 
 ## Release stabilization candidate
 

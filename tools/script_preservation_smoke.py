@@ -32,7 +32,8 @@ def main():
             environment.pop(name, None)
         for identity in identities:
             app = Application.open(paths.database, character_id=identity, log=lambda _: None); app.close()
-            for options in (('--frames', '3'), ('--play', '--no-auto', '--frames', '3')):
+            for options in (('--frames', '3'), ('--play', '--no-auto', '--frames', '3'),
+                            ('--play', '--editor', '--no-auto', '--frames', '3')):
                 result = subprocess.run([str(executable), '--user-data', str(paths.root), '--no-audio', *options],
                     cwd=root, env=environment, timeout=60, capture_output=True, text=True)
                 assert result.returncode == 0, (result.stdout, result.stderr)

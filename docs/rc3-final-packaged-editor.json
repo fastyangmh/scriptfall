@@ -1,0 +1,37 @@
+{
+  "app_version": "0.1.0-rc3",
+  "driver": "cocoa",
+  "frozen": true,
+  "shift_caps_native_flags": true,
+  "tab_spaces": true,
+  "gameplay_reacted": true,
+  "editing_keys": true,
+  "typing_did_not_move_player": true,
+  "window": [
+    1280,
+    800
+  ],
+  "normal_typing": true,
+  "punctuation": true,
+  "unicode_committed": true,
+  "ime_composition": "untested",
+  "save_reload_error_repair": true,
+  "executions": 8,
+  "text_events": 467,
+  "events": [
+    "KeyDown",
+    "KeyUp",
+    "TextInput"
+  ],
+  "logs": [
+    "[Script] Loaded /private/tmp/scriptfall-rc3-final/editor.py",
+    "[Editor] Saved /private/tmp/scriptfall-rc3-final/editor.py",
+    "[Script] Loaded /private/tmp/scriptfall-rc3-final/editor.py",
+    "[Python] Your script is running.",
+    "[Editor] Saved /private/tmp/scriptfall-rc3-final/editor.py",
+    "[Script Error]\n/private/tmp/scriptfall-rc3-final/editor.py\nTraceback (most recent call last):\n  File \"scriptfall/scripting/runtime.py\", line 129, in reload\n    code = compile(self.path.read_text(encoding='utf-8'), str(self.path.resolve()), 'exec')\n  File \"/private/tmp/scriptfall-rc3-final/editor.py\", line 9\n    !\n    ^\nSyntaxError: invalid syntax\n",
+    "[Editor] Saved /private/tmp/scriptfall-rc3-final/editor.py",
+    "[Script] Loaded /private/tmp/scriptfall-rc3-final/editor.py",
+    "[Python] Your script is running."
+  ]
+}

@@ -16,9 +16,10 @@ def update():
 
 ## Play a release build
 
-The current candidate is **0.1.0-rc2**, validated for internal testing. Public
+The current candidate is **0.1.0-rc3**, validated for internal testing. Public
 distribution remains blocked by project licensing and LGPL source/relinking
-delivery review; see [RC2_REPORT.md](RC2_REPORT.md). Local builds are produced in `dist/` by the
+delivery review; see [the stable gate report](STABLE_GATE_REPORT.md) and
+[RC3_REPORT.md](RC3_REPORT.md). Local builds are produced in `dist/` by the
 commands below; no public download location is configured yet. Open
 `Scriptfall.app` on macOS, or `Scriptfall.exe` on Windows. Packaged players do not
 need Python, uv or a terminal. Start at the title, create a named character, and
@@ -56,8 +57,8 @@ build environment:
 uv run --locked --extra dev --extra build python tools/build_release.py --platform windows
 ```
 
-Outputs are `dist/Scriptfall-macOS-0.1.0-rc2/Scriptfall.app` and
-`dist/Scriptfall-Windows-0.1.0-rc2/Scriptfall/Scriptfall.exe`. macOS builds are
+Outputs are `dist/Scriptfall-macOS-0.1.0-rc3/Scriptfall.app` and
+`dist/Scriptfall-Windows-0.1.0-rc3/Scriptfall/Scriptfall.exe`. macOS builds are
 ad-hoc signed, not notarized; Gatekeeper may require approval in Privacy & Security.
 Architecture follows the build host. Windows configuration can be checked on
 macOS with `--platform windows --validate-only`; this does not build an executable.

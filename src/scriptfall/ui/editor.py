@@ -17,7 +17,6 @@ class CodeEditor:
         self.cursor = self.anchor = 0
         self.scroll = self.column_scroll = 0
         self.visible_rows = 14
-        self.clipboard = ''
         self._undo: list[tuple[str, int, int]] = []
 
     @property
@@ -105,11 +104,21 @@ class CodeEditor:
                 self.anchor, self.cursor = 0, len(self.text)
             elif event.key in (pygame.K_c, pygame.K_x):
                 start, end = self.selection
-                self.clipboard = self.text[start:end]
+                if start == end:
+                    return
+                try:
+                    pygame.scrap.put_text(self.text[start:end])
+                except pygame.error as error:
+                    raise OSError('System clipboard copy failed; selection retained.') from error
                 if event.key == pygame.K_x and start != end:
                     self.insert('')
             elif event.key == pygame.K_v:
-                self.insert(self.clipboard)
+                try:
+                    value = pygame.scrap.get_text()
+                except pygame.error as error:
+                    raise OSError('System clipboard paste failed; document unchanged.') from error
+                if value:
+                    self.insert(value.replace('\r\n', '\n').replace('\r', '\n'))
             elif event.key == pygame.K_z and self._undo:
                 self.text, self.cursor, self.anchor = self._undo.pop()
                 self.ensure_visible()

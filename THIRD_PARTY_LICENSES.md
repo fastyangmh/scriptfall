@@ -1,5 +1,9 @@
 # Third-party notices
 
+Current stable-gate artifact inventory and concrete unresolved source/relinking
+delivery actions are in [STABLE_GATE_REPORT.md](STABLE_GATE_REPORT.md).
+Project license decision still blocks public distribution.
+
 Versions are pinned by `uv.lock`. This document identifies dependencies; it is
 not a legal opinion or a substitute for their complete license texts.
 

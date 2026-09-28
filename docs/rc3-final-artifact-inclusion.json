@@ -1,0 +1,15 @@
+{
+  "fonts.py": {
+    "packaged_source_matches": true,
+    "sha256": "2ca45bdd70e56f5c0c98b158f7984527ae085072139454d18e98169b3b598c37"
+  },
+  "editor.py": {
+    "packaged_source_matches": true,
+    "sha256": "b791c6fe3c31fa361abc5b85f51b5063bb7c21feb17e111c7f29f4fbc219c182"
+  },
+  "version.py": {
+    "packaged_source_matches": true,
+    "sha256": "8bf25c77103a29c07a9f7b41f1a44907039583d0d9cbd7cbf0de5a2623a531d3"
+  },
+  "artifact": "dist/Scriptfall-macOS-0.1.0-rc3/Scriptfall.app"
+}

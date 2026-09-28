@@ -1,0 +1,12 @@
+Baseline (unchanged RC2; before font source edits)
+Command: .venv/bin/python -m pytest -q
+Exit code: 0
+626 passed in 938.10s (0:15:38)
+
+After font source fix
+Command: .venv/bin/python -m pytest -q tests/test_font_fallback.py tests/test_programming_ui.py tests/test_presentation.py tests/test_release.py tests/test_items.py
+Exit code: 0
+143 passed in 2.13s
+
+Summary transcribed from tool output; not a raw terminal transcript.
+The full suite was not rerun after the source font fix. The stable gate is blocked.

@@ -31,12 +31,14 @@ def editor(tmp_path):
     return CodeEditor(path)
 
 
-def test_editor_multiline_selection_clipboard_indent_and_undo(editor, display):
+def test_editor_multiline_selection_clipboard_indent_and_undo(editor, display, monkeypatch):
+    copied = []
+    monkeypatch.setattr(pygame.scrap, "put_text", copied.append)
     editor.move_cursor(5)
     editor.handle(key(pygame.K_RIGHT, pygame.KMOD_SHIFT))
     assert editor.selection == (5, 6)
     editor.handle(key(pygame.K_c, pygame.KMOD_CTRL))
-    assert editor.clipboard == '\n'
+    assert copied == ['\n']
     editor.handle(pygame.event.Event(pygame.TEXTINPUT, text='!\n'))
     assert editor.text == 'hello!\nworld\n'
     editor.handle(key(pygame.K_z, pygame.KMOD_CTRL))

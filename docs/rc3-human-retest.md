@@ -1,0 +1,14 @@
+# Human clipboard re-test: passed
+
+Reported by the human tester on 2026-09-28 in the actual packaged macOS application, before final RC3 versioning/rebuild.
+
+- TextEdit → Scriptfall paste: passed.
+- Second external editor → Scriptfall paste: passed (editor name not supplied).
+- Multiline Python, indentation and punctuation: passed.
+- Editing pasted code and Save / Run / Reload: passed.
+- Scriptfall → external copy and cut: passed.
+- Undo after cut/paste: passed.
+- Unicode clipboard text: passed.
+
+This records human evidence independently of the Cocoa/pbcopy automated harness.
+Final RC3 artifact acceptance is recorded in RC3_REPORT.md.

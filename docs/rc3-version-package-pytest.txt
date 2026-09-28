@@ -1,0 +1,10 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.13.2, pytest-9.1.1, pluggy-1.6.0
+rootdir: /Users/austin_yang/Desktop/scriptfall
+configfile: pyproject.toml
+plugins: platformdirs-4.12.0
+collected 24 items
+
+tests/test_release.py ........................                           [100%]
+
+============================== 24 passed in 0.64s ==============================
