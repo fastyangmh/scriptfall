@@ -750,12 +750,122 @@ for item in player.inventory():
 
 ### `player.skills()`
 
-Frozen skill views, including locked skills.
+Frozen equipped skill views in slot order, including locked starter skills.
 
 Returns: `tuple[scriptfall.game.skills.SkillView, ...]`.
 
 ```python
 for skill in player.skills(): print(skill.id, skill.unlocked)
+```
+
+### `player.skill_points`
+
+Unspent points: two per character level.
+
+Returns: `int`.
+
+```python
+print(player.skill_points)
+```
+
+### `player.learned_skills()`
+
+Learned rank-one-or-higher skills, including level-gated starter skills.
+
+Returns: `tuple[scriptfall.game.skills.SkillView, ...]`.
+
+```python
+print(player.learned_skills())
+```
+
+### `player.equipped_skills()`
+
+Nonempty equipped slots in slot order; active and passive.
+
+Returns: `tuple[scriptfall.game.skills.SkillView, ...]`.
+
+```python
+print(player.equipped_skills())
+```
+
+### `player.skill_slots()`
+
+Exactly four immutable slot IDs or None; indices 0 through 3.
+
+Returns: `tuple[str | None, ...]`.
+
+```python
+print(player.skill_slots())
+```
+
+### `player.available_skills()`
+
+Frozen class skill catalog with ranks, category, slot and next rank.
+
+Returns: `tuple[scriptfall.game.skills.SkillView, ...]`.
+
+```python
+for s in player.available_skills(): print(s.id, s.rank, s.next_rank)
+```
+
+### `player.skill_rank(skill_id: str)`
+
+Rank of a class skill; zero when unknown or unlearned.
+
+Returns: `int`.
+
+```python
+print(player.skill_rank("fireball"))
+```
+
+### `player.learn_skill(skill_id: str)`
+
+Queue learning for one point in town, respecting class and level.
+
+Returns: `None`.
+
+```python
+player.learn_skill("burning_soul")
+```
+
+### `player.upgrade_skill(skill_id: str)`
+
+Queue next rank for one point in town; maximum rank 5.
+
+Returns: `None`.
+
+```python
+player.upgrade_skill("fireball")
+```
+
+### `player.equip_skill(skill_id: str, slot: int)`
+
+Queue learned skill into slot 0-3 in town, replacing its occupant.
+
+Returns: `None`.
+
+```python
+player.equip_skill("burning_soul", 3)
+```
+
+### `player.unequip_skill(slot: int)`
+
+Queue clearing a slot in town; learned ranks remain.
+
+Returns: `None`.
+
+```python
+player.unequip_skill(3)
+```
+
+### `player.respec_skills()`
+
+Free town reset: starter ranks/loadout and all earned points restored.
+
+Returns: `None`.
+
+```python
+player.respec_skills()
 ```
 
 ### `player.unlocked_skills()`

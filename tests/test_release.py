@@ -21,7 +21,7 @@ from scriptfall.ui.release import Menu, title, recovery
 
 
 def test_version_separate_from_api():
-    assert scriptfall.__version__ == '0.1.0'
+    assert scriptfall.__version__ == '0.2.0.dev0'
     assert scriptfall.api_version == '1.0'
     import tomllib
     data = tomllib.loads(Path('pyproject.toml').read_text())
@@ -67,7 +67,7 @@ def test_character_switching_scopes_all_owned_state(tmp_path):
     warrior.simulation.crafting.balances['scrap'] = 17
     warrior.simulation.crafting.unlocked.add(item.legendary_power_id)
     stamp = now()
-    warrior.state = replace(warrior.state, level=20, experience=0, entered_runs=2, completed_runs=2,
+    warrior.state = replace(warrior.state, level=20, experience=0, skill_points=40, entered_runs=2, completed_runs=2,
         runs=(RunRecord(str(uuid4()),1,0,'warrior',stamp,stamp,True,True,tier=7,level_at_start=20,level_at_completion=20),
               RunRecord(str(uuid4()),2,1,'warrior',stamp,stamp,True,True,tier=7,level_at_start=20,level_at_completion=20,challenge=1)))
     warrior.database.close()
@@ -108,7 +108,7 @@ def test_historical_migration_matrix_and_single_backup(tmp_path, version):
     with sqlite3.connect(path) as connection: before = tuple(connection.iterdump())
     app = Application.open(path); assert app.state.character_id == character; app.close()
     backup = path.with_suffix('.db.bak')
-    assert backup.exists() == (version < 5)
+    assert backup.exists() == (version < migrations.CURRENT_VERSION)
     if backup.exists():
         with sqlite3.connect(backup) as connection: assert tuple(connection.iterdump()) == before
         retained = backup.read_bytes()

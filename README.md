@@ -688,3 +688,11 @@ The balance tool uses isolated declared level-20/generated-gear fixtures;
 `--salvage` explicitly destroys their carried loot through ordinary commands to
 measure material income. It never changes the user's save. See
 [MVP9_REPORT.md](MVP9_REPORT.md) for architecture, measurements and limitations.
+
+## v0.2 Phase 1 development
+
+Current source version is `0.2.0.dev0`; the stable `v0.1.0` tag is preserved.
+Press **F6** for skill points, ranks, active/passive loadouts, and free town respec.
+See [skill build documentation](docs/skill-builds.md) for progression, commands,
+save migration, and factual build measurements. Later content and economy phases
+remain deferred.

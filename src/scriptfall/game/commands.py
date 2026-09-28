@@ -78,6 +78,36 @@ class ApplyLegendaryPower:
     power_id: str
 
 
+@dataclass(frozen=True)
+class LearnSkill:
+    skill_id: str
+
+
+@dataclass(frozen=True)
+class UpgradeSkill:
+    skill_id: str
+
+
+@dataclass(frozen=True)
+class EquipSkill:
+    skill_id: str
+    slot: int
+
+
+@dataclass(frozen=True)
+class UnequipSkill:
+    slot: int
+
+
+@dataclass(frozen=True)
+class RespecSkills:
+    pass
+
+
+BUILD_COMMAND_TYPES = (LearnSkill, UpgradeSkill, EquipSkill, UnequipSkill, RespecSkills)
+BuildCommand = LearnSkill | UpgradeSkill | EquipSkill | UnequipSkill | RespecSkills
+
+
 CRAFT_COMMAND_TYPES = (SalvageItem, RerollAffix, ApplyLegendaryPower)
 
 
@@ -112,7 +142,7 @@ class StartTraining:
 
 
 WORLD_COMMAND_TYPES = (Interact, EnterDungeon, ExitDungeon, Explore, StartTraining)
-Command = MoveTo | Move | Stop | Attack | CastSkill | ItemCommand | SalvageItem | RerollAffix | ApplyLegendaryPower | StartTraining | Interact | EnterDungeon | ExitDungeon | Explore
+Command = BuildCommand | MoveTo | Move | Stop | Attack | CastSkill | ItemCommand | SalvageItem | RerollAffix | ApplyLegendaryPower | StartTraining | Interact | EnterDungeon | ExitDungeon | Explore
 
 
 def checked_command(command: Command) -> Command:
@@ -150,6 +180,11 @@ def checked_command(command: Command) -> Command:
             if type(command.target_self) is not bool:
                 raise TypeError('target_self must be a bool')
             command = replace(command, position=pair(command.position), direction=pair(command.direction))
+    elif isinstance(command, BUILD_COMMAND_TYPES):
+        if isinstance(command, (LearnSkill, UpgradeSkill, EquipSkill)):
+            text(command.skill_id, 'Skill ID')
+        if isinstance(command, (EquipSkill, UnequipSkill)) and type(command.slot) is not int:
+            raise TypeError('Skill slot must be an integer')
     elif isinstance(command, CRAFT_COMMAND_TYPES):
         text(command.item_id, 'Item ID')
         if isinstance(command, RerollAffix):
@@ -199,7 +234,7 @@ class CommandQueue:
         self.capacity = capacity
 
     def submit(self, command: Command) -> None:
-        if not isinstance(command, (MoveTo, Move, Stop, Attack, CastSkill, *ITEM_COMMAND_TYPES, *CRAFT_COMMAND_TYPES, *WORLD_COMMAND_TYPES)):
+        if not isinstance(command, (MoveTo, Move, Stop, Attack, CastSkill, *ITEM_COMMAND_TYPES, *CRAFT_COMMAND_TYPES, *WORLD_COMMAND_TYPES, *BUILD_COMMAND_TYPES)):
             raise TypeError('Unknown command')
         command = checked_command(command)
         batch = _script_batch.get()

@@ -36,6 +36,8 @@ class Application:
                                   timestamp, timestamp, seed or 0, 0, 0, (), (), preferences=repository.preferences())
                 # Validate and construct before writing a new active character.
                 app = cls(database, state)
+                state = app.capture()
+                app.state = state
                 repository.save(state)
                 app.simulation.logs.append(f'[Save] Created {state.class_id} character')
             else:
@@ -55,7 +57,8 @@ class Application:
         items = self.simulation.items
         return (items.inventory.slots(), tuple((view.slot, view.item.id if view.item else None)
                                                for view in items.equipment.views()), tuple(self.simulation.crafting.balances.items()),
-                tuple(sorted(self.simulation.crafting.unlocked)), self.simulation.crafting.sequence)
+                tuple(sorted(self.simulation.crafting.unlocked)), self.simulation.crafting.sequence, self.simulation.skills.skill_points,
+                tuple(sorted(self.simulation.skills.ranks.items())), tuple(self.simulation.skills.slots))
 
     def _observe(self) -> bool:
         game = self.simulation
@@ -88,7 +91,9 @@ class Application:
                        inventory=game.items.inventory.slots(), equipment=equipment,
                        preferences=self.preferences, waypoints=tuple(sorted(self.waypoints)), runs=tuple(self.runs),
                        level=game.progression.level, experience=game.progression.xp, materials=tuple(game.crafting.balances.items()),
-                       legendary_library=tuple(sorted(game.crafting.unlocked)), crafting_sequence=game.crafting.sequence)
+                       legendary_library=tuple(sorted(game.crafting.unlocked)), crafting_sequence=game.crafting.sequence,
+                       skill_points=game.skills.skill_points, skill_ranks=tuple(sorted(game.skills.ranks.items())),
+                       skill_slots=tuple(game.skills.slots))
 
     def save(self) -> bool:
         try:

@@ -79,6 +79,9 @@ class SaveState:
     materials: tuple[tuple[str, int], ...] = (('scrap', 0), ('arcane_dust', 0), ('legendary_essence', 0))
     legendary_library: tuple[str, ...] = ()
     crafting_sequence: int = 0
+    skill_points: int | None = None
+    skill_ranks: tuple[tuple[str, int], ...] = ()
+    skill_slots: tuple[str | None, ...] = ()
 
 
 def reconstruct_item(item_id: str, base_id: str, rarity: str, level: int,
@@ -146,6 +149,15 @@ def validate(state: SaveState) -> None:
                 or any(id not in LEGENDARY_POWERS for id in state.legendary_library)):
             raise PersistenceError('Invalid crafting resources/library/sequence')
         Progression(state.level, state.experience)
+        if state.class_id in CLASSES:
+            from scriptfall.game.combat.actions import SkillBook
+            if len(dict(state.skill_ranks)) != len(state.skill_ranks):
+                raise PersistenceError('Duplicate saved skill ranks')
+            legacy = state.skill_points is None and not state.skill_ranks and not state.skill_slots
+            if not legacy and (state.skill_points is None or not state.skill_ranks or len(state.skill_slots) != 4):
+                raise PersistenceError('Incomplete saved skill build')
+            SkillBook(CLASSES[state.class_id].skills, level=state.level, class_id=state.class_id,
+                      ranks=dict(state.skill_ranks), slots=list(state.skill_slots), skill_points=state.skill_points)
         if state.class_id not in CLASSES or not state.name:
             raise PersistenceError('Invalid character class/name')
         if _timestamp(state.last_played_at) < _timestamp(state.created_at):
@@ -212,6 +224,11 @@ def restore(state: SaveState, *, loot_profiles=None) -> Simulation:
     validate(state)
     game = Simulation(state.class_id, state.seed, start='town', loot_namespace=UUID(state.character_id).int,
                       progression=Progression(state.level, state.experience), loot_profiles=loot_profiles)
+    if state.skill_points is not None:
+        game.skills.ranks = dict(state.skill_ranks)
+        game.skills.slots = list(state.skill_slots)
+        game.skills.skill_points = state.skill_points
+    game.sync_effect_stats()
     for position, item in state.inventory:
         game.items.inventory.add(item, position=position)
     for slot, item in state.equipment:
@@ -236,4 +253,4 @@ def logical_snapshot(state: SaveState) -> tuple:
     """Stable test/debug comparison; last-played timestamps are intentionally excluded."""
     return (state.character_id, state.name, state.class_id, state.created_at, state.seed,
             state.entered_runs, state.completed_runs, state.inventory, state.equipment,
-            state.waypoints, state.runs, state.preferences, state.level, state.experience, state.materials, state.legendary_library, state.crafting_sequence)
+            state.waypoints, state.runs, state.preferences, state.level, state.experience, state.materials, state.legendary_library, state.crafting_sequence, state.skill_points, state.skill_ranks, state.skill_slots)

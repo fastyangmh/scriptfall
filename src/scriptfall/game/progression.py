@@ -4,6 +4,7 @@ from types import MappingProxyType
 from scriptfall.game.stats import StatModifier
 
 LEVEL_CAP = 20
+SKILL_POINTS_PER_LEVEL = 2
 XP_TABLE = tuple(100 + 40 * (level - 1) for level in range(1, LEVEL_CAP))
 CLASS_GROWTH = MappingProxyType({
     'warrior': (('max_health', 12), ('strength', 3), ('armor', 1)),

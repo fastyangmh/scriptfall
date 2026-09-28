@@ -1,8 +1,13 @@
 """The six MVP-1 actions and the targeting shapes they require."""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
 from types import MappingProxyType
 from scriptfall.game.stats import StatModifier
+
+
+class SkillCategory(StrEnum):
+    ACTIVE = 'active'
+    PASSIVE = 'passive'
 
 
 class Targeting(StrEnum):
@@ -42,20 +47,52 @@ class SkillDefinition:
     buff_modifiers: tuple[StatModifier, ...] = ()
     chain_jumps: int = 0
     chain_range: float = 0
+    category: SkillCategory = SkillCategory.ACTIVE
+    passive_modifiers: tuple[StatModifier, ...] = ()
+    factual_tags: tuple[str, ...] = ()
+    rank_damage: tuple[float, ...] = (1, 1.1, 1.2, 1.35, 1.5)
+    rank_duration: tuple[float, ...] = (1, 1.1, 1.2, 1.3, 1.5)
+    rank_cost: tuple[float, ...] = (1, 1, .95, .9, .85)
+    rank_cooldown: tuple[float, ...] = (1, 1, .95, .9, .85)
+
+    @property
+    def max_rank(self) -> int:
+        return len(self.rank_damage)
+
+    def at_rank(self, rank: int) -> 'SkillDefinition':
+        if type(rank) is not int or not 1 <= rank <= self.max_rank:
+            raise ValueError('Invalid skill rank')
+        i = rank - 1
+        return replace(self, damage=self.damage * self.rank_damage[i],
+            damage_multiplier=self.damage_multiplier * self.rank_damage[i],
+            buff_duration=self.buff_duration * self.rank_duration[i],
+            slow_duration=self.slow_duration * self.rank_duration[i],
+            resource_cost=self.resource_cost * self.rank_cost[i],
+            cooldown=self.cooldown * self.rank_cooldown[i],
+            passive_modifiers=tuple(StatModifier(m.stat, m.flat * rank, m.percent * rank)
+                                    for m in self.passive_modifiers))
 
     @property
     def tags(self) -> tuple[str, ...]:
-        tags = [str(self.damage_type)]
+        tags = [str(self.damage_type)] if self.category == SkillCategory.ACTIVE else []
         if self.damage or self.damage_multiplier:
             tags.append('melee' if self.id in ('slash', 'whirlwind', 'charge') else 'ranged')
         if self.area_of_effect or self.targeting == Targeting.DIRECTION:
             tags.append('aoe')
         if self.movement_distance:
             tags.append('movement')
-        return tuple(tags)
+        if 'aoe' in tags:
+            tags.append('area')
+        if 'movement' in tags:
+            tags.append('mobility')
+        if self.damage_type == DamageType.COLD:
+            tags.append('frost')
+        if self.buff_modifiers:
+            tags.append('defensive')
+        return tuple(dict.fromkeys(tags + list(self.factual_tags)))
 
 
-SKILLS = MappingProxyType({
+_ACTIVE_SKILLS = {
     'slash': SkillDefinition('slash', 'Slash', 0.6, 0, 0, 1, 18, 0, Targeting.SINGLE),
     'whirlwind': SkillDefinition('whirlwind', 'Whirlwind', 3, 20, 0, 1.5, 0, 45,
                                 Targeting.AROUND_PLAYER),
@@ -81,6 +118,30 @@ SKILLS = MappingProxyType({
     'chain_lightning': SkillDefinition('chain_lightning', 'Chain Lightning', 5, 20, 0, 1.5, 160, 0,
                                        Targeting.SINGLE, DamageType.LIGHTNING, unlock_level=10,
                                        chain_jumps=3, chain_range=50),
+}
+
+
+def _passive(id, name, modifiers, tags=()):
+    return SkillDefinition(id, name, 0, 0, 0, 0, 0, 0, Targeting.SELF,
+        category=SkillCategory.PASSIVE, passive_modifiers=modifiers, factual_tags=tags)
+
+
+CLASS_PASSIVES = MappingProxyType({
+    'warrior': ('battle_training', 'iron_skin', 'rage_flow', 'endurance'),
+    'ranger': ('keen_eye', 'volley_training', 'fleet_foot', 'endurance'),
+    'mage': ('burning_soul', 'frozen_heart', 'arcane_flow', 'endurance'),
+})
+SKILLS = MappingProxyType({**_ACTIVE_SKILLS,
+    'endurance': _passive('endurance', 'Endurance', (StatModifier('max_health', flat=5),), ('defensive',)),
+    'battle_training': _passive('battle_training', 'Battle Training', (StatModifier('physical_damage', flat=.05),), ('physical', 'melee')),
+    'iron_skin': _passive('iron_skin', 'Iron Skin', (StatModifier('armor', flat=3),), ('defensive',)),
+    'rage_flow': _passive('rage_flow', 'Rage Flow', (StatModifier('resource_regeneration', flat=1),)),
+    'keen_eye': _passive('keen_eye', 'Keen Eye', (StatModifier('critical_chance', flat=.025),), ('ranged',)),
+    'volley_training': _passive('volley_training', 'Volley Training', (StatModifier('physical_damage', flat=.05),), ('physical', 'ranged', 'area')),
+    'fleet_foot': _passive('fleet_foot', 'Fleet Foot', (StatModifier('movement_speed', percent=.03),), ('mobility',)),
+    'burning_soul': _passive('burning_soul', 'Burning Soul', (StatModifier('fire_damage', flat=.06),), ('fire',)),
+    'frozen_heart': _passive('frozen_heart', 'Frozen Heart', (StatModifier('cold_damage', flat=.06),), ('frost',)),
+    'arcane_flow': _passive('arcane_flow', 'Arcane Flow', (StatModifier('resource_regeneration', flat=1), StatModifier('cooldown_reduction', flat=.01))),
 })
 
 
@@ -89,6 +150,21 @@ class SkillView:
     definition: SkillDefinition
     remaining_cooldown: float
     unlocked: bool = True
+    rank: int = 1
+    slot: int | None = None
+    next_rank: SkillDefinition | None = None
+
+    @property
+    def category(self) -> SkillCategory:
+        return self.definition.category
+
+    @property
+    def learned(self) -> bool:
+        return self.rank > 0
+
+    @property
+    def equipped(self) -> bool:
+        return self.slot is not None
 
     @property
     def id(self) -> str:

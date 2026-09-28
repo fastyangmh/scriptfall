@@ -7,6 +7,17 @@ from scriptfall.scripting.api import EventsAPI, PlayerAPI, WorldAPI
 
 # Descriptions/examples belong here; signatures and return types come from Python.
 DETAILS = {
+    'player.skill_points': ('Unspent points: two per character level.', 'print(player.skill_points)'),
+    'player.available_skills': ('Frozen class skill catalog with ranks, category, slot and next rank.', 'for s in player.available_skills(): print(s.id, s.rank, s.next_rank)'),
+    'player.learned_skills': ('Learned rank-one-or-higher skills, including level-gated starter skills.', 'print(player.learned_skills())'),
+    'player.equipped_skills': ('Nonempty equipped slots in slot order; active and passive.', 'print(player.equipped_skills())'),
+    'player.skill_slots': ('Exactly four immutable slot IDs or None; indices 0 through 3.', 'print(player.skill_slots())'),
+    'player.skill_rank': ('Rank of a class skill; zero when unknown or unlearned.', 'print(player.skill_rank("fireball"))'),
+    'player.learn_skill': ('Queue learning for one point in town, respecting class and level.', 'player.learn_skill("burning_soul")'),
+    'player.upgrade_skill': ('Queue next rank for one point in town; maximum rank 5.', 'player.upgrade_skill("fireball")'),
+    'player.equip_skill': ('Queue learned skill into slot 0-3 in town, replacing its occupant.', 'player.equip_skill("burning_soul", 3)'),
+    'player.unequip_skill': ('Queue clearing a slot in town; learned ranks remain.', 'player.unequip_skill(3)'),
+    'player.respec_skills': ('Free town reset: starter ranks/loadout and all earned points restored.', 'player.respec_skills()'),
     'player.hp': ('Current health.', 'print(player.hp)'),
     'player.max_hp': ('Maximum health after all modifiers.', 'print(player.max_hp)'),
     'player.hp_percent': ('Health percentage from 0 to 100.', 'if player.hp_percent < 30: player.stop()'),
@@ -28,7 +39,7 @@ DETAILS = {
     'player.stop': ('Cancel movement and automatic attack pursuit.', 'player.stop()'),
     'player.attack': ('Pursue a visible enemy and repeat the basic skill.', 'player.attack(world.nearest_enemy()) # guard against None'),
     'player.cast': ('Queue a cast. Targeting, cooldown, resource and unlock rules apply.', 'player.cast("fireball", world.nearest_enemy())'),
-    'player.skills': ('Frozen skill views, including locked skills.', 'for skill in player.skills(): print(skill.id, skill.unlocked)'),
+    'player.skills': ('Frozen equipped skill views in slot order, including locked starter skills.', 'for skill in player.skills(): print(skill.id, skill.unlocked)'),
     'player.unlocked_skills': ('Currently unlocked skill views.', 'for skill in player.unlocked_skills(): print(skill.id)'),
     'player.skill_ready': ('Alive, unlocked, enough resource and off cooldown; does not check target range.', 'if player.skill_ready("fireball"): print("ready")'),
     'player.cooldown': ('Remaining simulation seconds; unknown skill raises ValueError.', 'print(player.cooldown(player.skills()[0].id))'),
@@ -116,7 +127,7 @@ DETAILS.update({'player.materials': ('Read-only material quantities.', 'print(pl
                             'print(world.training_results())')})
 
 ITEMS = {'inventory', 'equipment', 'pickup', 'drop', 'equip', 'unequip', 'compare', 'items', 'nearest_item', 'inventory_capacity', 'pickup_range'}
-SKILLS = {'skills', 'unlocked_skills', 'skill_ready', 'cooldown', 'cast'}
+SKILLS = {'skills', 'unlocked_skills', 'skill_ready', 'cooldown', 'cast', 'skill_points', 'available_skills', 'learned_skills', 'equipped_skills', 'skill_slots', 'skill_rank', 'learn_skill', 'upgrade_skill', 'equip_skill', 'unequip_skill', 'respec_skills'}
 NAVIGATION = {'move', 'move_to', 'stop', 'explore', 'path_to', 'distance', 'is_walkable', 'is_visible', 'exploration_complete'}
 CATEGORIES = ('player', 'world', 'events', 'items', 'skills', 'navigation')
 

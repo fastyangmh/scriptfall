@@ -134,3 +134,6 @@ class Snapshot:
     current_challenge: int = 0
     challenge_modifiers: tuple[str, ...] = ()
     training: TrainingView = TrainingView()
+    skill_points: int = 0
+    skill_catalog: tuple[SkillView, ...] = ()
+    skill_slots: tuple[str | None, ...] = (None, None, None, None)

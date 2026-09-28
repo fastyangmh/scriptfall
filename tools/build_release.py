@@ -25,7 +25,7 @@ def validate_assets(*, audio=False):
     from scriptfall.game.classes import CLASSES
     from scriptfall.game.skills import SKILLS
     from scriptfall.game.monsters.definitions import MONSTERS
-    for name in (*CLASSES, *MONSTERS, *(f'icon_{s}' for s in SKILLS)):
+    for name in (*CLASSES, *MONSTERS, *(f'icon_{s}' for s in SKILLS if SKILLS[s].category == 'active')):
         if name not in manifest['sprites']:
             raise ValueError(f'Missing content sprite: {name}')
     return sum(len(manifest[c]) for c in ('sprites', 'sounds'))

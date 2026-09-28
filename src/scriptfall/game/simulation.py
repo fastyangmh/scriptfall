@@ -5,7 +5,7 @@ from random import Random
 from scriptfall.game.crafting import Crafting
 from scriptfall.game.challenges import available_challenges, ChallengeView, modifier_labels
 from scriptfall.game.training import TrainingMeasurement
-from scriptfall.game.commands import CRAFT_COMMAND_TYPES
+from scriptfall.game.commands import CRAFT_COMMAND_TYPES, BUILD_COMMAND_TYPES
 from scriptfall.game.items.powers import LEGENDARY_POWERS
 from scriptfall.game.classes import CLASSES
 from scriptfall.game.commands import Attack, CastSkill, Command, CommandQueue, ITEM_COMMAND_TYPES, WORLD_COMMAND_TYPES, Move, MoveTo, PickupItem, Stop
@@ -23,7 +23,7 @@ from scriptfall.game.monsters.ai import MonsterAI
 from scriptfall.game.monsters.definitions import MONSTERS
 from scriptfall.game.items.loot import LOOT_PROFILES
 from scriptfall.game.stats import CharacterStats, Stats
-from scriptfall.game.progression import LEVEL_CAP, Progression
+from scriptfall.game.progression import LEVEL_CAP, Progression, SKILL_POINTS_PER_LEVEL
 from scriptfall.game.difficulty import available_tiers, progression_loot, xp_reward
 from scriptfall.game.events import EventBuffer
 from scriptfall.game.items.views import item_view
@@ -62,8 +62,8 @@ class Simulation:
                              CharacterStats(self.class_definition.base_stats,
                                             self.class_definition.primary_stat))
         self.player.level = self.progression.level
-        self.skills = SkillBook(self.class_definition.skills[:2] if start == 'training' else self.class_definition.skills,
-                                level=20 if start == 'training' else self.progression.level)
+        self.skills = SkillBook(self.class_definition.skills[:2] if start == 'training' and progression is None else self.class_definition.skills,
+                                level=self.progression.level, class_id=class_id)
         self.player.stats.set_level_modifiers(self.progression.growth(class_id))
         self.player.hp = self.player.max_hp
         self.player.stats.resource = self.player.stats.derived.max_resource
@@ -116,7 +116,7 @@ class Simulation:
         self.ai.brains.clear()
 
     def sync_effect_stats(self) -> None:
-        modifiers = tuple(m for e in self.player.effects for m in e.stat_modifiers)
+        modifiers = self.skills.passive_modifiers() + tuple(m for e in self.player.effects for m in e.stat_modifiers)
         if modifiers != self.player.stats.effect_modifiers:
             self.player.stats.set_effect_modifiers(modifiers)
 
@@ -158,7 +158,8 @@ class Simulation:
                         self.crafting.sequence, self.crafting.identity,
                         self._challenge_views(),
                         self.world.layout.challenge if self.world.layout else 0,
-                        modifier_labels(self.world.layout.challenge if self.world.layout else 0), self.training.view)
+                        modifier_labels(self.world.layout.challenge if self.world.layout else 0), self.training.view,
+                        self.skills.skill_points, self.skills.catalog_views(), tuple(self.skills.slots))
 
     def grant_xp(self, amount: int, source: str) -> None:
         old_level = self.progression.level
@@ -169,6 +170,7 @@ class Simulation:
         if not levels:
             return
         self.player.stats.set_level_modifiers(self.progression.growth(self.class_definition.id))
+        self.skills.skill_points += SKILL_POINTS_PER_LEVEL * len(levels)
         self.skills.level = self.progression.level
         self.player.level = self.progression.level
         unlocked = []
@@ -226,7 +228,7 @@ class Simulation:
         self.items.ground.clear()
         self.clear_navigation()
         self.player.effects.clear()
-        self.player.stats.set_effect_modifiers(())
+        self.sync_effect_stats()
         self.player.hp = self.player.max_hp
         self.player.stats.resource = self.player.stats.derived.max_resource
         self.commands.drain()
@@ -297,7 +299,7 @@ class Simulation:
                 else:
                     self.items.monster_died(target)
 
-    def _cast(self, command: CastSkill, report_failure: bool = True) -> None:
+    def _cast(self, command: CastSkill, report_failure: bool = True, basic_attack: bool = False) -> None:
         try:
             self.sync_powers()
             before_effects = {effect.id: effect.remaining for effect in self.player.effects}
@@ -305,8 +307,10 @@ class Simulation:
             visible_enemies = self._visible_enemies()
             target = next((e for e in visible_enemies if e.id == command.target_id), None)
             aim = command.position or ((target.x, target.y) if target else origin)
-            events = cast_skill(command, self.player, visible_enemies, self.skills, self.rng, self._prepare_skill_movement, self.powers)
+            before_resource = self.player.stats.resource
+            events = cast_skill(command, self.player, visible_enemies, self.skills, self.rng, self._prepare_skill_movement, self.powers, basic_attack=basic_attack)
             self.sync_effect_stats()
+            self.training.cast(max(0, before_resource - self.player.stats.resource), self.skills.passive_modifiers())
             self.logs.append(f'[Skill] Casting {SKILLS[command.skill_id].name}')
             enemy_by_id = {enemy.id: enemy for enemy in self.enemies}
             refreshed_effects = {effect.id for effect in self.player.effects
@@ -359,6 +363,16 @@ class Simulation:
         self.emit('training_started', 0)
 
     def _command(self, command: Command) -> None:
+        if isinstance(command, BUILD_COMMAND_TYPES):
+            try:
+                self.skills.execute(command, in_town=self.world.kind == 'town' and self.player.hp > 0)
+                self.sync_effect_stats()
+                self.emit('build_changed', 0, action=type(command).__name__)
+                self.logs.append('[Build] ' + type(command).__name__)
+            except ValueError as error:
+                self.logs.append(f'[Build] rejected: {error}')
+                self.emit('build_rejected', 0, message=str(error))
+            return
         if isinstance(command, CRAFT_COMMAND_TYPES):
             self.crafting.execute(self, command)
             return
@@ -442,7 +456,7 @@ class Simulation:
             if self.player.distance(target) > primary.range:
                 self.navigator.advance(self.player, (target.x, target.y), dt, self.world, self._move, player=True, chase=True)
             if self.player.distance(target) <= primary.range:
-                self._cast(CastSkill(primary.id, target_id=target.id), report_failure=False)
+                self._cast(CastSkill(primary.id, target_id=target.id), report_failure=False, basic_attack=True)
         elif self._destination:
             x, y = self._destination
             if not self.navigator.advance(self.player, (x, y), dt, self.world, self._move, player=True):
@@ -460,6 +474,7 @@ class Simulation:
             self.observe()
             return
         was_training = self.training.view.active
+        self.training.status(dt, any(e.effects for e in self.enemies if e.monster_id == "training_dummy"))
         self.training.advance(dt)
         if was_training and not self.training.view.active:
             self.emit('training_completed', 0, measurement=self.training.view)

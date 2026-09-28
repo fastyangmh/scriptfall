@@ -10,6 +10,7 @@ from scriptfall.scripting.runtime import ScriptRuntime
 from scriptfall.ui.input import click, movement, pickup_nearest, skill_slot, interact_nearest
 from scriptfall.ui.items import ItemPanel
 from scriptfall.ui.forge import ForgePanel
+from scriptfall.ui.builds import BuildPanel
 from scriptfall.game.commands import StartTraining
 from scriptfall.ui.world import VIEWPORT, camera, draw_minimap, draw_world
 from scriptfall.game.classes import CLASSES
@@ -60,13 +61,13 @@ def draw(surface: pygame.Surface, simulation: Simulation, font: pygame.font.Font
     pygame.draw.rect(surface, (33, 51, 72), (246, 225, 226, 4))
     pygame.draw.rect(surface, (86, 158, 196), (246, 225, round(226 * state.resource / max(1, state.max_resource)), 4))
     for index, skill in enumerate(state.skills):
-        x, y = 8 + index * 118, 233
+        x, y = 8 + (skill.slot if skill.slot is not None else index) * 118, 233
         pygame.draw.rect(surface, (38, 40, 51), (x, y, 112, 30))
         color = (206, 209, 194) if skill.unlocked else (115, 117, 130)
-        if presentation:
+        if presentation and skill.category == 'active':
             surface.blit(presentation.assets.sprite('icon_' + skill.id), (x + 2, y + 3))
-        text(f'{index + 1} {skill.name}', x + 21, y + 3, color)
-        label = f'Lv {skill.unlock_level}' if not skill.unlocked else f'{skill.remaining_cooldown:.1f}s' if skill.remaining_cooldown > 1e-9 else f'{skill.resource_cost:g} {state.resource_name}'
+        text(f'{(skill.slot if skill.slot is not None else index) + 1} {skill.name}', x + 21, y + 3, color)
+        label = f'Passive R{skill.rank}' if skill.category == 'passive' else f'Lv {skill.unlock_level}' if not skill.unlocked else f'{skill.remaining_cooldown:.1f}s' if skill.remaining_cooldown > 1e-9 else f'{skill.resource_cost:g} {state.resource_name}'
         text(label, x + 21, y + 16, color)
         if skill.remaining_cooldown > 1e-9:
             height = round(16 * min(1, skill.remaining_cooldown / skill.definition.cooldown))
@@ -218,6 +219,7 @@ def _launch(paths, logger, force_title=False) -> bool:
         selected_tier = 1
         selected_challenge = 0
         forge = ForgePanel()
+        builds = BuildPanel()
         selected_theme = args.theme
         show_python_hint = args.new
         while running:
@@ -226,7 +228,7 @@ def _launch(paths, logger, force_title=False) -> bool:
                 preferences = application.preferences
                 presentation.configure(preferences)
             transform = DisplayTransform(surface.get_size(), window.get_size())
-            programming.sync_text_input(suspended=pause is not None or settings.open or forge.open)
+            programming.sync_text_input(suspended=pause is not None or settings.open or forge.open or builds.open)
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
                     running = False
@@ -256,7 +258,7 @@ def _launch(paths, logger, force_title=False) -> bool:
                             running = False
                         else:
                             pause = Menu('Could not save. Previous save retained.', ('Back',))
-                elif event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE and not settings.open and not forge.open:
+                elif event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE and not settings.open and not forge.open and not builds.open:
                     pause = pause_home
                     simulation.commands.drain()
                     simulation.commands.submit(Stop())
@@ -282,6 +284,8 @@ def _launch(paths, logger, force_title=False) -> bool:
                         if not settings.open and menu_settings:
                             pause = pause_home
                             menu_settings = False
+                elif (builds.open or not programming.captures_keyboard) and builds.handle(event, simulation.snapshot(), simulation.commands.submit, transform):
+                    simulation.commands.submit(Stop())
                 elif (forge.open or not programming.captures_keyboard) and forge.handle(event, simulation.snapshot(), simulation.commands.submit, transform):
                     simulation.commands.submit(Stop())
                 elif programming.handle(event, runtime, simulation, application):
@@ -368,10 +372,12 @@ def _launch(paths, logger, force_title=False) -> bool:
                         selected_tier = tiers[max(0, min(len(tiers) - 1, index + (-1 if event.key == pygame.K_LEFTBRACKET else 1)))]
                     elif event.key in (pygame.K_1, pygame.K_2, pygame.K_3, pygame.K_4):
                         slot = event.key - pygame.K_1
-                        if slot >= len(simulation.snapshot().skills):
+                        equipped = simulation.snapshot().skills
+                        selected = next((s for s in equipped if s.slot == slot), None)
+                        if selected is None or selected.category == 'passive':
                             continue
                         aim = None
-                        if event.mod & pygame.KMOD_SHIFT or simulation.snapshot().skills[slot].definition.targeting == 'position':
+                        if event.mod & pygame.KMOD_SHIFT or selected.definition.targeting == 'position':
                             pointer = transform.point(pygame.mouse.get_pos())
                             if pointer is None or pointer[0] >= VIEWPORT[0] or pointer[1] >= VIEWPORT[1]:
                                 continue
@@ -411,7 +417,7 @@ def _launch(paths, logger, force_title=False) -> bool:
                                keys[pygame.K_d] or keys[pygame.K_RIGHT],
                                keys[pygame.K_w] or keys[pygame.K_UP],
                                keys[pygame.K_s] or keys[pygame.K_DOWN])
-            if panel.open or forge.open or programming.captures_keyboard or settings.open:
+            if panel.open or forge.open or builds.open or programming.captures_keyboard or settings.open:
                 command = movement(False, False, False, False)
             moving = bool(command.dx or command.dy)
             if keys[pygame.K_LCTRL] or keys[pygame.K_RCTRL]:
@@ -440,24 +446,26 @@ def _launch(paths, logger, force_title=False) -> bool:
                 if not args.fullscreen:
                     size = tuple(v * preferences.ui_scale for v in programming.size)
                     window = pygame.display.set_mode(size, flags)
-                    programming.sync_text_input(suspended=pause is not None or settings.open or forge.open, reset=True)
+                    programming.sync_text_input(suspended=pause is not None or settings.open or forge.open or builds.open, reset=True)
             automation = runtime.state.value == 'Running'
             presentation.update(simulation.snapshot(), programming.simulation_paused)
             draw(surface, simulation, font, automation, show_log, panel, selected_tier, selected_theme, presentation, selected_challenge)
-            if simulation.world.kind == 'town' and not panel.open and not forge.open:
+            if simulation.world.kind == 'town' and not panel.open and not forge.open and not builds.open:
                 pygame.draw.rect(surface, (20, 22, 30), (8, 179, 350, 30))
-                surface.blit(font.render('G Forge / Y Dummy / N Trials / F enter', False, (231, 202, 145)), (8, 196))
+                surface.blit(font.render('F6 Skills / G Forge / Y Dummy / F enter', False, (231, 202, 145)), (8, 196))
                 result = simulation.training.view
                 if result.duration:
                     surface.blit(font.render(f'Dummy {result.damage:.1f} dmg {result.hits} hits {result.criticals} crit {result.duration:.1f}s {result.dps:.1f} DPS', False, (231, 202, 145)), (8, 182))
             if forge.open:
                 forge.draw(surface, simulation.snapshot(), font)
-            programming.draw(surface, simulation, runtime, code_font, hud_font=font, gameplay_hud=not panel.open and not forge.open and not settings.open)
+            if builds.open:
+                builds.draw(surface, simulation.snapshot(), font)
+            programming.draw(surface, simulation, runtime, code_font, hud_font=font, gameplay_hud=not panel.open and not forge.open and not builds.open and not settings.open)
             if settings.open:
                 settings.draw(surface, font, preferences)
             if pause is not None:
                 pause.draw(surface, font)
-            elif show_python_hint and simulation.world.kind == 'town' and not programming.expanded and not panel.open and not forge.open:
+            elif show_python_hint and simulation.world.kind == 'town' and not programming.expanded and not panel.open and not forge.open and not builds.open:
                 surface.blit(font.render('F4: try Python | Esc: learn / controls (optional)', False, (245, 220, 160)), (8, 213))
             DisplayTransform(surface.get_size(), window.get_size()).draw(surface, window)
             pygame.display.flip()

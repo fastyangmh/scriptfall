@@ -1,0 +1,1021 @@
+# Public scripting API 1.0
+
+Generated from `scriptfall.scripting.reference` and live Python signatures.
+Regenerate: `.venv/bin/python -m scriptfall.scripting.reference --write API_REFERENCE.md`.
+
+## player
+
+### `player.hp`
+
+Current health.
+
+Returns: `float`.
+
+```python
+print(player.hp)
+```
+
+### `player.max_hp`
+
+Maximum health after all modifiers.
+
+Returns: `float`.
+
+```python
+print(player.max_hp)
+```
+
+### `player.hp_percent`
+
+Health percentage from 0 to 100.
+
+Returns: `float`.
+
+```python
+if player.hp_percent < 30: player.stop()
+```
+
+### `player.position`
+
+Current world coordinates.
+
+Returns: `tuple[float, float]`.
+
+```python
+x, y = player.position
+```
+
+### `player.attack(target: scriptfall.game.models.EntityView | int)`
+
+Pursue a visible enemy and repeat the basic skill.
+
+Returns: `None`.
+
+```python
+player.attack(world.nearest_enemy()) # guard against None
+```
+
+### `player.class_name`
+
+Character class display name.
+
+Returns: `str`.
+
+```python
+print(player.class_name)
+```
+
+### `player.resource_name`
+
+Class resource display name.
+
+Returns: `str`.
+
+```python
+print(player.resource_name)
+```
+
+### `player.resource`
+
+Current resource.
+
+Returns: `float`.
+
+```python
+print(player.resource)
+```
+
+### `player.max_resource`
+
+Maximum resource.
+
+Returns: `float`.
+
+```python
+print(player.max_resource)
+```
+
+### `player.level`
+
+Current level, capped at 20.
+
+Returns: `int`.
+
+```python
+print(player.level)
+```
+
+### `player.xp`
+
+XP accumulated toward the next level.
+
+Returns: `int`.
+
+```python
+print(player.xp)
+```
+
+### `player.xp_to_next_level`
+
+XP still needed; zero at cap.
+
+Returns: `int`.
+
+```python
+print(player.xp_to_next_level)
+```
+
+### `player.progress_to_next_level`
+
+Next-level progress as a fraction.
+
+Returns: `float`.
+
+```python
+print(player.progress_to_next_level)
+```
+
+### `player.stats`
+
+Frozen final character stats, without subjective scores.
+
+Returns: `scriptfall.game.stats.Stats`.
+
+```python
+print(player.stats.attack_power)
+```
+
+### `player.materials()`
+
+Read-only material quantities.
+
+Returns: `Mapping[str, int]`.
+
+```python
+print(player.materials())
+```
+
+### `player.legendary_powers()`
+
+Frozen unlocked power views.
+
+Returns: `tuple[scriptfall.game.items.powers.LegendaryPowerView, ...]`.
+
+```python
+print(player.legendary_powers())
+```
+
+### `player.salvage_yield(item: scriptfall.game.items.models.ItemView | str)`
+
+Deterministic material preview for a carried item.
+
+Returns: `Mapping[str, int]`.
+
+```python
+print(player.salvage_yield(player.inventory()[0]))
+```
+
+### `player.salvage(item: scriptfall.game.items.models.ItemView | str)`
+
+Destroy a carried item in town, grant materials and extract its power.
+
+Returns: `None`.
+
+```python
+if world.in_town(): player.salvage(player.inventory()[0])
+```
+
+### `player.reroll_cost(item: scriptfall.game.items.models.ItemView | str)`
+
+Next reroll material cost; increases with item reroll count.
+
+Returns: `Mapping[str, int]`.
+
+```python
+print(player.reroll_cost(player.inventory()[0]))
+```
+
+### `player.reroll_options(item: scriptfall.game.items.models.ItemView | str, affix_index: int)`
+
+Up to three deterministic, immutable choices, preserving affix kind and legal families.
+
+Returns: `tuple[scriptfall.game.crafting.RerollOption, ...]`.
+
+```python
+print(player.reroll_options(player.inventory()[0], 0))
+```
+
+### `player.reroll(item: scriptfall.game.items.models.ItemView | str, affix_index: int, choice: int, *, sequence: int | None = None)`
+
+Commit a zero-based choice in town; first reroll locks this slot. Optional sequence rejects stale previews.
+
+Returns: `None`.
+
+```python
+options = player.reroll_options(player.inventory()[0], 0)
+if options: player.reroll(player.inventory()[0], 0, 0, sequence=options[0].sequence)
+```
+
+### `player.apply_legendary_power(item: scriptfall.game.items.models.ItemView | str, power_id: str)`
+
+Replace a carried Legendary power with an unlocked eligible power; costs one essence.
+
+Returns: `None`.
+
+```python
+player.apply_legendary_power(player.inventory()[0], "twin_flame")
+```
+
+### `player.interaction_range`
+
+Maximum object interaction distance.
+
+Returns: `float`.
+
+```python
+print(player.interaction_range)
+```
+
+### `player.interact(entity: scriptfall.game.dungeon.world.ObjectView | str)`
+
+Queue normal door/chest/shrine/entrance/exit interaction.
+
+Returns: `None`.
+
+```python
+door = world.nearest_door()
+if door and world.can_interact(door): player.interact(door)
+```
+
+## world
+
+### `world.enemies()`
+
+Currently visible living enemies only.
+
+Returns: `tuple[scriptfall.game.models.EntityView, ...]`.
+
+```python
+for enemy in world.enemies(): print(enemy.name)
+```
+
+### `world.nearest_enemy()`
+
+Nearest visible living enemy or None.
+
+Returns: `scriptfall.game.models.EntityView | None`.
+
+```python
+enemy = world.nearest_enemy()
+```
+
+### `world.enemies_in_range(radius: float)`
+
+Visible living enemies within a Euclidean radius.
+
+Returns: `tuple[scriptfall.game.models.EntityView, ...]`.
+
+```python
+nearby = world.enemies_in_range(40)
+```
+
+### `world.nearest_chest()`
+
+Nearest discovered chest, including used ones.
+
+Returns: `scriptfall.game.dungeon.world.ObjectView | None`.
+
+```python
+chest = world.nearest_chest()
+```
+
+### `world.nearest_shrine()`
+
+Nearest discovered shrine, including used ones.
+
+Returns: `scriptfall.game.dungeon.world.ObjectView | None`.
+
+```python
+shrine = world.nearest_shrine()
+```
+
+### `world.nearest_door()`
+
+Nearest discovered door, including open ones.
+
+Returns: `scriptfall.game.dungeon.world.ObjectView | None`.
+
+```python
+door = world.nearest_door()
+```
+
+### `world.current_map()`
+
+Map display name.
+
+Returns: `str`.
+
+```python
+print(world.current_map())
+```
+
+### `world.in_town()`
+
+Whether the player is in town.
+
+Returns: `bool`.
+
+```python
+if world.in_town(): print("town")
+```
+
+### `world.in_dungeon()`
+
+Whether the player is in a dungeon.
+
+Returns: `bool`.
+
+```python
+if world.in_dungeon(): player.explore()
+```
+
+### `world.completed_runs`
+
+Number of completed dungeon runs.
+
+Returns: `int`.
+
+```python
+print(world.completed_runs)
+```
+
+### `world.doors()`
+
+Discovered immutable door views.
+
+Returns: `tuple[scriptfall.game.dungeon.world.ObjectView, ...]`.
+
+```python
+closed = [d for d in world.doors() if d.state == "closed"]
+```
+
+### `world.chests()`
+
+Discovered immutable chest views.
+
+Returns: `tuple[scriptfall.game.dungeon.world.ObjectView, ...]`.
+
+```python
+unused = [c for c in world.chests() if c.state == "unused"]
+```
+
+### `world.shrines()`
+
+Discovered immutable shrine views.
+
+Returns: `tuple[scriptfall.game.dungeon.world.ObjectView, ...]`.
+
+```python
+unused = [s for s in world.shrines() if s.state == "unused"]
+```
+
+### `world.entrance()`
+
+Discovered dungeon entrance or None.
+
+Returns: `scriptfall.game.dungeon.world.ObjectView | None`.
+
+```python
+entrance = world.entrance()
+```
+
+### `world.exit()`
+
+Discovered exit or None; never reveals a hidden exit.
+
+Returns: `scriptfall.game.dungeon.world.ObjectView | None`.
+
+```python
+portal = world.exit()
+```
+
+### `world.exit_available()`
+
+Whether a discovered exit is active.
+
+Returns: `bool`.
+
+```python
+if world.exit_available(): print("exit unlocked")
+```
+
+### `world.can_interact(entity: scriptfall.game.dungeon.world.ObjectView | str)`
+
+Whether a discovered object is in range and unobstructed; also inspect its state.
+
+Returns: `bool`.
+
+```python
+door = world.nearest_door()
+if door: print(world.can_interact(door))
+```
+
+### `world.available_dungeon_tiers()`
+
+Unlocked tier numbers.
+
+Returns: `tuple[int, ...]`.
+
+```python
+tiers = world.available_dungeon_tiers()
+```
+
+### `world.current_dungeon_tier()`
+
+Current tier or None in town.
+
+Returns: `int | None`.
+
+```python
+print(world.current_dungeon_tier())
+```
+
+### `world.available_dungeon_themes()`
+
+Unlocked theme IDs, derived from level. Infernal Crypt unlocks at level 10.
+
+Returns: `tuple[str, ...]`.
+
+```python
+print(world.available_dungeon_themes())
+```
+
+### `world.hazards()`
+
+Visible ground warnings: frozen position, radius, remaining seconds and damage type. No hidden boss state.
+
+Returns: `tuple[scriptfall.game.models.HazardView, ...]`.
+
+```python
+for hazard in world.hazards(): print(hazard.position, hazard.radius, hazard.remaining)
+```
+
+### `world.current_dungeon_theme()`
+
+Current theme ID or None outside a dungeon.
+
+Returns: `str | None`.
+
+```python
+print(world.current_dungeon_theme())
+```
+
+### `world.enter_dungeon(seed: int | None = None, *, tier: int = 1, theme: str = 'ashen_catacombs')`
+
+Queue tier-selected entry. Town, entrance range and level locks apply.
+
+Returns: `None`.
+
+```python
+world.enter_dungeon(tier=max(world.available_dungeon_tiers()))
+```
+
+### `world.available_challenges()`
+
+Unlocked levels 1–10; requires level 20 and completed normal Tier 7.
+
+Returns: `tuple[int, ...]`.
+
+```python
+print(world.available_challenges())
+```
+
+### `world.highest_completed_challenge()`
+
+Highest successfully returned challenge; zero if none.
+
+Returns: `int`.
+
+```python
+print(world.highest_completed_challenge())
+```
+
+### `world.challenge_progress()`
+
+Frozen completion/access facts for all ten challenges.
+
+Returns: `tuple`.
+
+```python
+print(world.challenge_progress())
+```
+
+### `world.current_challenge()`
+
+Current challenge level; zero outside challenge mode.
+
+Returns: `int`.
+
+```python
+print(world.current_challenge())
+```
+
+### `world.challenge_modifiers()`
+
+Factual current challenge modifier labels.
+
+Returns: `tuple[str, ...]`.
+
+```python
+print(world.challenge_modifiers())
+```
+
+### `world.enter_challenge(level: int, theme: str = 'ashen_catacombs', seed: int | None = None)`
+
+Queue shared Tier 7 entrance command with finite challenge/access validation.
+
+Returns: `None`.
+
+```python
+if 1 in world.available_challenges(): world.enter_challenge(1)
+```
+
+### `world.start_training()`
+
+Start/reset a fixed ten-simulation-second town dummy test.
+
+Returns: `None`.
+
+```python
+if world.in_town(): world.start_training()
+```
+
+### `world.training_dummy()`
+
+Visible active dummy view; attack with ordinary commands.
+
+Returns: `scriptfall.game.models.EntityView | None`.
+
+```python
+dummy = world.training_dummy()
+if dummy: player.attack(dummy)
+```
+
+### `world.training_results()`
+
+Frozen damage, hits, criticals, duration, active and measured DPS.
+
+Returns: `scriptfall.game.training.TrainingView`.
+
+```python
+print(world.training_results())
+```
+
+### `world.exit_dungeon()`
+
+Queue exit. Requires active discovered portal in interaction range.
+
+Returns: `None`.
+
+```python
+world.exit_dungeon()
+```
+
+## events
+
+### `events.tick`
+
+Current simulation tick.
+
+Returns: `int`.
+
+```python
+print(events.tick)
+```
+
+### `events.recent(limit: int = 50)`
+
+Newest retained events in chronological order; default 50, maximum history 512.
+
+Returns: `tuple[scriptfall.game.events.EventView, ...]`.
+
+```python
+for event in events.recent(): print(event.type)
+```
+
+### `events.since(tick: int)`
+
+Retained events with ticks strictly greater than the argument.
+
+Returns: `tuple[scriptfall.game.events.EventView, ...]`.
+
+```python
+for event in events.since(last_tick): print(event.type)
+```
+
+### `events.after(event_id: int)`
+
+Retained events with IDs strictly greater than the argument; no same-tick duplicates.
+
+Returns: `tuple[scriptfall.game.events.EventView, ...]`.
+
+```python
+for event in events.after(last_id): print(event.type)
+```
+
+## items
+
+### `player.pickup_range`
+
+Maximum pickup distance.
+
+Returns: `float`.
+
+```python
+print(player.pickup_range)
+```
+
+### `player.inventory_capacity`
+
+Maximum carried item count.
+
+Returns: `int`.
+
+```python
+print(player.inventory_capacity)
+```
+
+### `player.inventory()`
+
+Frozen carried item views.
+
+Returns: `tuple[scriptfall.game.items.models.ItemView, ...]`.
+
+```python
+rare = [i for i in player.inventory() if i.rarity in {"Rare", "Legendary"}]
+```
+
+### `player.equipment()`
+
+Read-only mapping from equipment slots to item views or None.
+
+Returns: `Mapping[scriptfall.game.items.slots.EquipmentSlot, scriptfall.game.items.models.ItemView | None]`.
+
+```python
+print(player.equipment()["weapon"])
+```
+
+### `player.pickup(item: scriptfall.game.items.models.ItemView | str)`
+
+Queue pickup; range, sight and capacity are validated.
+
+Returns: `None`.
+
+```python
+player.pickup(world.nearest_item()) # guard against None
+```
+
+### `player.drop(item: scriptfall.game.items.models.ItemView | str)`
+
+Queue dropping a carried item.
+
+Returns: `None`.
+
+```python
+player.drop(player.inventory()[0]) # require a carried item
+```
+
+### `player.equip(item: scriptfall.game.items.models.ItemView | str, slot: scriptfall.game.items.slots.EquipmentSlot | str | None = None)`
+
+Queue equipment change; specify ring_1/ring_2 when desired.
+
+Returns: `None`.
+
+```python
+player.equip(player.inventory()[0]) # require a carried item
+```
+
+### `player.unequip(slot: scriptfall.game.items.slots.EquipmentSlot | str)`
+
+Queue removal of an equipped item to inventory.
+
+Returns: `None`.
+
+```python
+player.unequip("weapon")
+```
+
+### `player.compare(item: scriptfall.game.items.models.ItemView | str, slot: scriptfall.game.items.slots.EquipmentSlot | str | None = None)`
+
+Read-only final stat deltas for a known candidate; strategy decides trade-offs.
+
+Returns: `Mapping[str, float]`.
+
+```python
+changes = player.compare(player.inventory()[0])
+```
+
+### `world.items()`
+
+Loot on discovered tiles; pickup still requires current sight/range.
+
+Returns: `tuple[scriptfall.game.items.models.ItemView, ...]`.
+
+```python
+for item in world.items(): print(item.rarity, item.item_level)
+```
+
+### `world.nearest_item()`
+
+Nearest discovered ground item or None.
+
+Returns: `scriptfall.game.items.models.ItemView | None`.
+
+```python
+item = world.nearest_item()
+```
+
+### `item.legendary_power`
+
+Frozen power ID, name, description and class_id. Old Legendaries may have no power. No item score.
+
+Returns: `LegendaryPowerView | None`.
+
+```python
+for item in player.inventory():
+    if item.legendary_power: print(item.legendary_power.id, item.legendary_power.description)
+```
+
+## skills
+
+### `player.skills()`
+
+Frozen equipped skill views in slot order, including locked starter skills.
+
+Returns: `tuple[scriptfall.game.skills.SkillView, ...]`.
+
+```python
+for skill in player.skills(): print(skill.id, skill.unlocked)
+```
+
+### `player.skill_points`
+
+Unspent points: two per character level.
+
+Returns: `int`.
+
+```python
+print(player.skill_points)
+```
+
+### `player.learned_skills()`
+
+Learned rank-one-or-higher skills, including level-gated starter skills.
+
+Returns: `tuple[scriptfall.game.skills.SkillView, ...]`.
+
+```python
+print(player.learned_skills())
+```
+
+### `player.equipped_skills()`
+
+Nonempty equipped slots in slot order; active and passive.
+
+Returns: `tuple[scriptfall.game.skills.SkillView, ...]`.
+
+```python
+print(player.equipped_skills())
+```
+
+### `player.skill_slots()`
+
+Exactly four immutable slot IDs or None; indices 0 through 3.
+
+Returns: `tuple[str | None, ...]`.
+
+```python
+print(player.skill_slots())
+```
+
+### `player.available_skills()`
+
+Frozen class skill catalog with ranks, category, slot and next rank.
+
+Returns: `tuple[scriptfall.game.skills.SkillView, ...]`.
+
+```python
+for s in player.available_skills(): print(s.id, s.rank, s.next_rank)
+```
+
+### `player.skill_rank(skill_id: str)`
+
+Rank of a class skill; zero when unknown or unlearned.
+
+Returns: `int`.
+
+```python
+print(player.skill_rank("fireball"))
+```
+
+### `player.learn_skill(skill_id: str)`
+
+Queue learning for one point in town, respecting class and level.
+
+Returns: `None`.
+
+```python
+player.learn_skill("burning_soul")
+```
+
+### `player.upgrade_skill(skill_id: str)`
+
+Queue next rank for one point in town; maximum rank 5.
+
+Returns: `None`.
+
+```python
+player.upgrade_skill("fireball")
+```
+
+### `player.equip_skill(skill_id: str, slot: int)`
+
+Queue learned skill into slot 0-3 in town, replacing its occupant.
+
+Returns: `None`.
+
+```python
+player.equip_skill("burning_soul", 3)
+```
+
+### `player.unequip_skill(slot: int)`
+
+Queue clearing a slot in town; learned ranks remain.
+
+Returns: `None`.
+
+```python
+player.unequip_skill(3)
+```
+
+### `player.respec_skills()`
+
+Free town reset: starter ranks/loadout and all earned points restored.
+
+Returns: `None`.
+
+```python
+player.respec_skills()
+```
+
+### `player.unlocked_skills()`
+
+Currently unlocked skill views.
+
+Returns: `tuple[scriptfall.game.skills.SkillView, ...]`.
+
+```python
+for skill in player.unlocked_skills(): print(skill.id)
+```
+
+### `player.cooldown(skill_id: str)`
+
+Remaining simulation seconds; unknown skill raises ValueError.
+
+Returns: `float`.
+
+```python
+print(player.cooldown(player.skills()[0].id))
+```
+
+### `player.skill_ready(skill_id: str)`
+
+Alive, unlocked, enough resource and off cooldown; does not check target range.
+
+Returns: `bool`.
+
+```python
+if player.skill_ready("fireball"): print("ready")
+```
+
+### `player.cast(skill_id: str, target: scriptfall.game.models.EntityView | int | None = None, *, position: tuple[float, float] | None = None, direction: tuple[float, float] | None = None, target_self: bool = False)`
+
+Queue a cast. Targeting, cooldown, resource and unlock rules apply.
+
+Returns: `None`.
+
+```python
+player.cast("fireball", world.nearest_enemy())
+```
+
+### `skill.damage_type`
+
+Actual physical/fire/cold/lightning damage metadata.
+
+Returns: `DamageType`.
+
+```python
+for skill in player.skills(): print(skill.id, skill.damage_type)
+```
+
+### `skill.tags`
+
+Immutable factual damage, melee/ranged, area and movement tags.
+
+Returns: `tuple[str, ...]`.
+
+```python
+for skill in player.skills(): print(skill.id, skill.tags)
+```
+
+## navigation
+
+### `player.move_to(x: float, y: float)`
+
+Queue navigation to known coordinates; no teleport.
+
+Returns: `None`.
+
+```python
+player.move_to(100, 105)
+```
+
+### `player.move(direction: str)`
+
+Queue movement in north/south/east/west direction.
+
+Returns: `None`.
+
+```python
+player.move("east")
+```
+
+### `player.stop()`
+
+Cancel movement and automatic attack pursuit.
+
+Returns: `None`.
+
+```python
+player.stop()
+```
+
+### `player.explore()`
+
+Queue exploration of discovered frontiers. Visible enemies interrupt it.
+
+Returns: `None`.
+
+```python
+player.explore()
+```
+
+### `world.distance(a: scriptfall.game.models.EntityView | scriptfall.game.items.models.ItemView | scriptfall.game.dungeon.world.ObjectView | tuple[float, float], b: scriptfall.game.models.EntityView | scriptfall.game.items.models.ItemView | scriptfall.game.dungeon.world.ObjectView | tuple[float, float])`
+
+Euclidean distance between coordinate pairs or known views.
+
+Returns: `float`.
+
+```python
+print(world.distance(player.position, (100, 105)))
+```
+
+### `world.exploration_complete()`
+
+Whether there is no reachable known exploration frontier.
+
+Returns: `bool`.
+
+```python
+print(world.exploration_complete())
+```
+
+### `world.is_walkable(x: float, y: float)`
+
+Whether coordinates are known and walkable.
+
+Returns: `bool`.
+
+```python
+print(world.is_walkable(100, 105))
+```
+
+### `world.is_visible(x: float, y: float)`
+
+Whether known geometry permits current sight.
+
+Returns: `bool`.
+
+```python
+print(world.is_visible(100, 105))
+```
+
+### `world.path_to(x: float, y: float)`
+
+Path through known terrain only; closed-door goal approaches a neighboring tile.
+
+Returns: `tuple[tuple[float, float], ...]`.
+
+```python
+path = world.path_to(100, 105)
+```

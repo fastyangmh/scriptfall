@@ -26,6 +26,7 @@ class Character(Base):
     completed_runs: Mapped[int]
     level: Mapped[int] = mapped_column(default=1, server_default='1')
     experience: Mapped[int] = mapped_column(default=0, server_default='0')
+    skill_build_json: Mapped[str | None]
     crafting_sequence: Mapped[int] = mapped_column(default=0, server_default='0')
     __table_args__ = (CheckConstraint('entered_runs >= 0'), CheckConstraint('completed_runs >= 0 AND completed_runs <= entered_runs'))
 

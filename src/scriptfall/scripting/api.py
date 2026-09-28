@@ -285,6 +285,45 @@ class PlayerAPI:
     def skills(self) -> tuple[SkillView, ...]:
         return self._read().skills
 
+    @property
+    def skill_points(self) -> int:
+        return self._read().skill_points
+
+    def learned_skills(self) -> tuple[SkillView, ...]:
+        return tuple(s for s in self._read().skill_catalog if s.learned)
+
+    def equipped_skills(self) -> tuple[SkillView, ...]:
+        return self.skills()
+
+    def skill_slots(self) -> tuple[str | None, ...]:
+        return self._read().skill_slots
+
+    def available_skills(self) -> tuple[SkillView, ...]:
+        return self._read().skill_catalog
+
+    def skill_rank(self, skill_id: str) -> int:
+        return next((s.rank for s in self._read().skill_catalog if s.id == skill_id), 0)
+
+    def learn_skill(self, skill_id: str) -> None:
+        from scriptfall.game.commands import LearnSkill
+        self._submit(LearnSkill(skill_id))
+
+    def upgrade_skill(self, skill_id: str) -> None:
+        from scriptfall.game.commands import UpgradeSkill
+        self._submit(UpgradeSkill(skill_id))
+
+    def equip_skill(self, skill_id: str, slot: int) -> None:
+        from scriptfall.game.commands import EquipSkill
+        self._submit(EquipSkill(skill_id, slot))
+
+    def unequip_skill(self, slot: int) -> None:
+        from scriptfall.game.commands import UnequipSkill
+        self._submit(UnequipSkill(slot))
+
+    def respec_skills(self) -> None:
+        from scriptfall.game.commands import RespecSkills
+        self._submit(RespecSkills())
+
     def unlocked_skills(self) -> tuple[SkillView, ...]:
         return tuple(skill for skill in self.skills() if skill.unlocked)
 
@@ -312,7 +351,7 @@ class PlayerAPI:
 
     def skill_ready(self, skill_id: str) -> bool:
         state = self._read()
-        return state.player.alive and any(s.id == skill_id and s.unlocked and s.remaining_cooldown <= 1e-9
+        return state.player.alive and any(s.id == skill_id and s.category == "active" and s.unlocked and s.remaining_cooldown <= 1e-9
                     and state.resource >= s.definition.resource_cost for s in state.skills)
 
     def cast(self, skill_id: str, target: EntityView | int | None = None, *,

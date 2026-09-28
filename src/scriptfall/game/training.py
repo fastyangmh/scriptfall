@@ -1,5 +1,5 @@
 """Fixed 10-second factual measurement, using simulation durations only."""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 TRAINING_DURATION = 10.0
 
@@ -11,6 +11,9 @@ class TrainingView:
     criticals: int = 0
     duration: float = 0
     active: bool = False
+    resource_used: float = 0
+    passive_casts: int = 0
+    status_seconds: float = 0
 
     @property
     def dps(self):
@@ -26,13 +29,21 @@ class TrainingMeasurement:
 
     def hit(self, event):
         if self.view.active:
-            self.view = TrainingView(self.view.damage + event.amount, self.view.hits + 1,
-                self.view.criticals + int(event.critical), self.view.duration, True)
+            self.view = replace(self.view, damage=self.view.damage + event.amount,
+                hits=self.view.hits + 1, criticals=self.view.criticals + int(event.critical))
+
+    def cast(self, resource_used, passives):
+        if self.view.active:
+            self.view = replace(self.view, resource_used=self.view.resource_used + resource_used,
+                                passive_casts=self.view.passive_casts + int(bool(passives)))
+
+    def status(self, dt, active):
+        if self.view.active and active:
+            self.view = replace(self.view, status_seconds=self.view.status_seconds + min(dt, TRAINING_DURATION - self.view.duration))
 
     def advance(self, dt):
         if self.view.active:
             elapsed = min(TRAINING_DURATION, self.view.duration + dt)
             if elapsed >= TRAINING_DURATION - 1e-9:
                 elapsed = TRAINING_DURATION
-            self.view = TrainingView(self.view.damage, self.view.hits, self.view.criticals,
-                elapsed, elapsed < TRAINING_DURATION)
+            self.view = replace(self.view, duration=elapsed, active=elapsed < TRAINING_DURATION)

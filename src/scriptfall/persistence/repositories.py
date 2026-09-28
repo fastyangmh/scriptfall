@@ -89,10 +89,17 @@ class SaveRepository:
                 from scriptfall.game.crafting import MATERIALS
                 quantities = {r.material_id: r.quantity for r in session.scalars(select(MaterialBalance).where(MaterialBalance.character_id == active))}
                 library = tuple(session.scalars(select(LegendaryUnlock.legendary_power_id).where(LegendaryUnlock.character_id == active).order_by(LegendaryUnlock.legendary_power_id)))
+                build = json.loads(character.skill_build_json) if character.skill_build_json is not None else None
+                if build is not None and (not isinstance(build, dict) or set(build) != {'points', 'ranks', 'slots'}
+                    or not isinstance(build['ranks'], dict) or not isinstance(build['slots'], list)):
+                    raise PersistenceError('Invalid saved skill build')
                 state = SaveState(character.id, character.name, character.class_id, character.created_at,
                                   character.last_played_at, character.seed, character.entered_runs, character.completed_runs,
                                   inventory, equipment, waypoints, runs, preferences, character.level, character.experience,
-                                  tuple((m, quantities.get(m, 0)) for m in MATERIALS), library, character.crafting_sequence)
+                                  tuple((m, quantities.get(m, 0)) for m in MATERIALS), library, character.crafting_sequence,
+                                  build['points'] if build is not None else None,
+                                  tuple(sorted(build['ranks'].items())) if build is not None else (),
+                                  tuple(build['slots']) if build is not None else ())
                 validate(state)
                 return state
         except (SQLAlchemyError, ValueError, KeyError, TypeError, OverflowError) as error:
@@ -107,7 +114,9 @@ class SaveRepository:
                     raise PersistenceError('Character identity cannot be overwritten')
                 session.merge(Character(id=state.character_id, name=state.name, class_id=state.class_id,
                     created_at=state.created_at, last_played_at=state.last_played_at, seed=state.seed,
-                    entered_runs=state.entered_runs, completed_runs=state.completed_runs, level=state.level, experience=state.experience, crafting_sequence=state.crafting_sequence))
+                    entered_runs=state.entered_runs, completed_runs=state.completed_runs, level=state.level, experience=state.experience, crafting_sequence=state.crafting_sequence,
+                    skill_build_json=json.dumps({'points': state.skill_points, 'ranks': dict(state.skill_ranks),
+                                                 'slots': state.skill_slots}, sort_keys=True) if state.skill_points is not None else None))
                 session.flush()
                 # Deleting instances cascades to their rolls and ownership rows.
                 session.execute(delete(Item).where(Item.character_id == state.character_id))

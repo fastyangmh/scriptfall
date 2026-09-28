@@ -33,7 +33,7 @@ def click(state: Snapshot, x: float, y: float, tier: int | None = None, theme: s
 def skill_slot(state: Snapshot, slot: int,
                aim: tuple[float, float] | None = None) -> CastSkill:
     """1/2 target the nearest enemy; explicit aim supports cone/position/self."""
-    skill = state.skills[slot].definition
+    skill = next(s.definition for s in state.skills if s.slot == slot)
     if skill.targeting in (Targeting.AROUND_PLAYER, Targeting.SELF):
         return CastSkill(skill.id, target_self=aim is not None and Targeting.SELF in skill.alternate_targeting)
     if aim is not None:

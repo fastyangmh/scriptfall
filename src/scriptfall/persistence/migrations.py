@@ -67,7 +67,21 @@ def version_five(connection: Connection) -> None:
     LegendaryUnlock.__table__.create(connection)
 
 
-MIGRATIONS = (version_one, version_two, version_three, version_four, version_five)
+def version_six(connection: Connection) -> None:
+    connection.exec_driver_sql('ALTER TABLE characters ADD COLUMN skill_build_json VARCHAR')
+    # NULL is the explicit schema-5 migration marker; initialize only build data.
+    from scriptfall.game.classes import CLASSES
+    from scriptfall.game.progression import SKILL_POINTS_PER_LEVEL
+    for row in connection.exec_driver_sql('SELECT id, class_id, level FROM characters').all():
+        if row.class_id not in CLASSES:
+            raise PersistenceError('Cannot migrate unknown character class')
+        skills = CLASSES[row.class_id].skills
+        build = {'points': SKILL_POINTS_PER_LEVEL * row.level, 'ranks': dict.fromkeys(skills, 1), 'slots': list(skills)}
+        connection.exec_driver_sql('UPDATE characters SET skill_build_json=? WHERE id=?',
+                                  (json.dumps(build, sort_keys=True), row.id))
+
+
+MIGRATIONS = (version_one, version_two, version_three, version_four, version_five, version_six)
 CURRENT_VERSION = len(MIGRATIONS)
 
 

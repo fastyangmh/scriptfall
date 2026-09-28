@@ -109,7 +109,7 @@ class WorldActions:
                 game.items.ground.clear()
                 game.clear_navigation()
                 game.player.effects.clear()
-                game.player.stats.set_effect_modifiers(())
+                game.sync_effect_stats()
                 healed = game.player.max_hp - game.player.hp
                 game.player.hp = game.player.max_hp
                 if healed:

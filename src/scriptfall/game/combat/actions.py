@@ -2,11 +2,12 @@
 from dataclasses import dataclass, field
 from random import Random
 from scriptfall.game.commands import CastSkill
+from scriptfall.game.progression import SKILL_POINTS_PER_LEVEL
 from scriptfall.game.combat.damage import DamageEvent, DamageRequest, calculate_damage
 from scriptfall.game.combat.effects import StatusEffect
 from scriptfall.game.combat.targeting import CastRejected, select_targets
 from scriptfall.game.models import Entity
-from scriptfall.game.skills import SKILLS, SkillView
+from scriptfall.game.skills import SKILLS, SkillView, SkillCategory, CLASS_PASSIVES
 from scriptfall.game.combat.legendary import LegendaryEffects
 
 
@@ -16,12 +17,105 @@ class SkillBook:
     cooldowns: dict[str, float] = field(default_factory=dict)
     level: int = 20
 
+    ranks: dict[str, int] = field(default_factory=dict)
+    slots: list[str | None] = field(default_factory=list)
+    skill_points: int | None = None
+    class_id: str = ''
+    _definitions: dict = field(default_factory=dict, init=False, repr=False)
+
+    def __post_init__(self):
+        if not self.ranks:
+            self.ranks = dict.fromkeys(self.skill_ids, 1)
+        if not self.slots:
+            self.slots = list(self.skill_ids[:4]) + [None] * (4 - len(self.skill_ids[:4]))
+        if self.skill_points is None:
+            self.skill_points = SKILL_POINTS_PER_LEVEL * self.level
+        self.validate_build()
+
+    @property
+    def catalog(self):
+        return self.skill_ids + CLASS_PASSIVES.get(self.class_id, ())
+
+    def validate_build(self):
+        if (type(self.skill_points) is not int or self.skill_points < 0
+            or len(self.slots) != 4
+            or any(type(r) is not int or s not in self.catalog or not 1 <= r <= SKILLS[s].max_rank for s, r in self.ranks.items())
+            or any(s not in self.ranks for s in self.slots if s is not None)
+            or len([s for s in self.slots if s is not None]) != len(set(s for s in self.slots if s is not None))
+            or any(self.ranks.get(s, 0) < 1 for s in self.skill_ids)):
+            raise ValueError('Invalid skill build')
+        spent = sum(r - (1 if s in self.skill_ids else 0) for s, r in self.ranks.items())
+        if spent + self.skill_points != SKILL_POINTS_PER_LEVEL * self.level:
+            raise ValueError('Invalid skill point budget')
+
+    def definition(self, skill_id):
+        return self._rank_definition(skill_id, self.ranks.get(skill_id, 1))
+
+    def _rank_definition(self, skill_id, rank):
+        key = (skill_id, rank)
+        if key not in self._definitions:
+            self._definitions[key] = SKILLS[skill_id].at_rank(rank)
+        return self._definitions[key]
+
+    def passive_modifiers(self):
+        return tuple(m for s in self.slots if s is not None and self.level >= SKILLS[s].unlock_level
+                     and SKILLS[s].category == SkillCategory.PASSIVE
+                     for m in self.definition(s).passive_modifiers)
+
+    def execute(self, command, *, in_town):
+        from scriptfall.game.commands import LearnSkill, UpgradeSkill, EquipSkill, UnequipSkill, RespecSkills
+        if not in_town:
+            raise ValueError('Build changes require town')
+        if isinstance(command, RespecSkills):
+            self.ranks = dict.fromkeys(self.skill_ids, 1)
+            self.slots = list(self.skill_ids[:4]) + [None] * (4 - len(self.skill_ids[:4]))
+            self.skill_points = SKILL_POINTS_PER_LEVEL * self.level
+            return
+        if isinstance(command, (EquipSkill, UnequipSkill)):
+            if type(command.slot) is not int or not 0 <= command.slot < 4:
+                raise ValueError('Skill slot must be 0 through 3')
+            if isinstance(command, UnequipSkill):
+                self.slots[command.slot] = None
+                return
+        s = command.skill_id
+        if s not in self.catalog:
+            raise ValueError('Skill belongs to another class or is unknown')
+        if self.level < SKILLS[s].unlock_level:
+            raise ValueError('Skill level requirement not met')
+        rank = self.ranks.get(s, 0)
+        if isinstance(command, EquipSkill):
+            if not rank:
+                raise ValueError('Skill must be learned')
+            if s in self.slots:
+                self.slots[self.slots.index(s)] = None
+            self.slots[command.slot] = s
+        elif isinstance(command, (LearnSkill, UpgradeSkill)):
+            if isinstance(command, LearnSkill) and rank:
+                raise ValueError('Skill already learned; use upgrade')
+            if isinstance(command, UpgradeSkill) and not rank:
+                raise ValueError('Skill must be learned')
+            if rank >= SKILLS[s].max_rank:
+                raise ValueError('Maximum skill rank')
+            if self.skill_points < 1:
+                raise ValueError('Insufficient skill points')
+            self.ranks[s] = rank + 1
+            self.skill_points -= 1
+
+    def catalog_views(self):
+        return tuple(self._view(s) for s in self.catalog)
+
+    def _view(self, s):
+        rank = self.ranks.get(s, 0)
+        return SkillView(self.definition(s), self.cooldowns.get(s, 0), self.level >= SKILLS[s].unlock_level,
+            rank, self.slots.index(s) if s in self.slots else None,
+            self._rank_definition(s, rank + 1) if rank < SKILLS[s].max_rank else None)
+
     def advance(self, dt: float) -> None:
         for skill_id in self.cooldowns:
             self.cooldowns[skill_id] = max(0, self.cooldowns[skill_id] - dt)
 
     def views(self) -> tuple[SkillView, ...]:
-        return tuple(SkillView(SKILLS[s], self.cooldowns.get(s, 0), self.level >= SKILLS[s].unlock_level) for s in self.skill_ids)
+        return tuple(self._view(s) for s in self.slots if s is not None)
 
 
 def apply_damage(request: DamageRequest, attacker: Entity, target: Entity,
@@ -33,12 +127,16 @@ def apply_damage(request: DamageRequest, attacker: Entity, target: Entity,
 
 def cast_skill(command: CastSkill, caster: Entity, enemies: list[Entity],
                book: SkillBook, rng: Random, prepare_movement=None,
-               powers: LegendaryEffects | None = None) -> tuple[DamageEvent, ...]:
+               powers: LegendaryEffects | None = None, basic_attack: bool = False) -> tuple[DamageEvent, ...]:
     if caster.hp <= 0:
         raise CastRejected('player is dead')
-    if command.skill_id not in book.skill_ids:
+    if command.skill_id not in book.ranks:
         raise CastRejected('unknown or unlearned skill')
-    skill = SKILLS[command.skill_id]
+    if command.skill_id not in book.slots and not (basic_attack and command.skill_id == book.skill_ids[0]):
+        raise CastRejected('skill is not equipped')
+    skill = SKILLS[command.skill_id] if basic_attack and command.skill_id not in book.slots else book.definition(command.skill_id)
+    if skill.category == SkillCategory.PASSIVE:
+        raise CastRejected('passive skills cannot be cast')
     if book.level < skill.unlock_level:
         raise CastRejected(f'{skill.name} requires level {skill.unlock_level}')
     if book.cooldowns.get(skill.id, 0) > 1e-9:

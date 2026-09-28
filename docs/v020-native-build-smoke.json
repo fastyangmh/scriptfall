@@ -1,0 +1,16 @@
+{
+  "driver": "cocoa",
+  "frames": 30,
+  "manual_learning": true,
+  "manual_equip": true,
+  "python_upgrade": true,
+  "persistence": true,
+  "rank": 2,
+  "slots": [
+    "fireball",
+    "frost_nova",
+    "teleport",
+    "burning_soul"
+  ],
+  "points": 0
+}
