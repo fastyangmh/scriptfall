@@ -35,7 +35,7 @@ the packaging hook, so there is no bundled font in this candidate.
 License-text coverage is distinct from legal distribution clearance. Before
 public release, review LGPL corresponding-source/relinking obligations for
 pygame-ce, FluidSynth, mpg123 and libsndfile, verify exact native-source
-provenance and applicable supplemental notices, and select a project license.
+provenance and applicable supplemental notices, before public distribution. Scriptfall project code is MIT licensed.
 No written source offer or unsupported legal clearance is made here.
 Windows redistribution requires its own actual component inventory and review.
 

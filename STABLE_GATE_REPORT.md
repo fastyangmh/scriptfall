@@ -1,3 +1,5 @@
+> Current macOS-only preparation: see [MACOS_RELEASE_REPORT.md](MACOS_RELEASE_REPORT.md). MIT licensing is now integrated. LGPL source/replacement delivery still blocks stable publication; Windows is outside the v0.1.0 gate. Everything below is historical RC evidence.
+
 > RC3 update (2026-09-28): Human packaged clipboard re-test passed. Current internal candidate is **0.1.0-rc3**, API **1.0**, schema **5**; see [RC3_REPORT.md](RC3_REPORT.md). Project licensing and LGPL source/relinking review still block public stable distribution. The RC2 audit below is historical.
 
 # Stable release gate — 2026-09-28

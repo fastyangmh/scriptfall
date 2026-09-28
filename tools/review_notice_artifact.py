@@ -65,9 +65,9 @@ def main():
         'bundled_fonts': fonts, 'notice_source_hashes_match': True, 'notice_sha256': copied,
         'cpython_static_inventory': json.loads((notices / 'python-native/inventory.json').read_text()),
         'codesign_deep_strict_passed': True, 'executable_sha256': hashlib.sha256(executable.read_bytes()).hexdigest(),
-        'project_license_selected': False, 'mapped_license_text_coverage_passed': True,
+        'project_license_selected': (bundle / 'Contents/Resources/scriptfall/resources/LICENSE').is_file(), 'mapped_license_text_coverage_passed': True,
         'public_distribution_cleared': False,
-        'public_followup': 'Project license selection and LGPL corresponding-source/relinking distribution review'}
+        'public_followup': 'LGPL corresponding-source/replacement distribution review'}
     args.output.write_text(json.dumps(output, indent=2) + '\n')
 
 

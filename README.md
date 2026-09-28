@@ -16,16 +16,20 @@ def update():
 
 ## Play a release build
 
-The current candidate is **0.1.0-rc3**, validated for internal testing. Public
-distribution remains blocked by project licensing and LGPL source/relinking
-delivery review; see [the stable gate report](STABLE_GATE_REPORT.md) and
-[RC3_REPORT.md](RC3_REPORT.md). Local builds are produced in `dist/` by the
-commands below; no public download location is configured yet. Open
-`Scriptfall.app` on macOS, or `Scriptfall.exe` on Windows. Packaged players do not
-need Python, uv or a terminal. Start at the title, create a named character, and
-find Learn to Play, Controls and Settings there or through the Escape pause menu.
-The tutorial is optional. F4 opens your character's starter strategy, Ctrl+S saves
-it, and F5 runs it. [SCRIPTING.md](SCRIPTING.md) explains the programming loop.
+The initial public v0.1.0 platform is **macOS on Apple Silicon only**.
+The current internal candidate remains **0.1.0-rc3**; stable public distribution
+is pending the LGPL source/replacement gate in [the LGPL delivery record](LGPL_DISTRIBUTION.md).
+Windows is not supported in v0.1.0. No public download is configured yet.
+
+Open `Scriptfall.app` from the release folder; packaged players do not need
+Python, uv or a terminal. Start at the title, create a named character, and find
+Learn to Play, Controls and Settings there or through the Escape pause menu.
+F4 opens the character strategy; Command/Ctrl+S saves it and F5 runs it.
+[SCRIPTING.md](SCRIPTING.md) explains the programming loop.
+
+Scriptfall's project code is licensed under the [MIT License](LICENSE),
+Copyright (c) 2026 Austin Yang. Bundled dependencies retain their own licenses;
+see [third-party notices](THIRD_PARTY_LICENSES.md).
 
 Placeholder visuals/audio and trusted local Python limits remain. There are no
 accounts, telemetry, uploads, internet requirements or automatic updates. See
@@ -49,27 +53,30 @@ Use `--user-data /path` or `SCRIPTFALL_USER_DATA` to isolate runtime data.
 
 ## Build a standalone release
 
-Run the matching command **on the target operating system**, using the locked
-build environment:
+Build on an Apple Silicon macOS host using the locked environment:
 
 ```sh
 .venv/bin/python tools/build_release.py --platform macos
-uv run --locked --extra dev --extra build python tools/build_release.py --platform windows
 ```
 
-Outputs are `dist/Scriptfall-macOS-0.1.0-rc3/Scriptfall.app` and
-`dist/Scriptfall-Windows-0.1.0-rc3/Scriptfall/Scriptfall.exe`. macOS builds are
-ad-hoc signed, not notarized; Gatekeeper may require approval in Privacy & Security.
-Architecture follows the build host. Windows configuration can be checked on
-macOS with `--platform windows --validate-only`; this does not build an executable.
-See [MVP10_REPORT.md](MVP10_REPORT.md) for factual validation and remaining blockers.
+Current output: `dist/Scriptfall-macOS-0.1.0-rc3/Scriptfall.app`.
+Once the stable gate passes, the authoritative version will become `0.1.0`
+and the output will be `dist/Scriptfall-macOS-0.1.0/Scriptfall.app`.
+No Windows stable artifact is built or distributed for v0.1.0.
+
+The direct-download distribution strategy uses an ad-hoc signature and is not
+Apple-notarized. No valid signing identities are available on the preparation
+host. A quarantined download may be blocked by Gatekeeper; after attempting
+launch, macOS may offer Open Anyway under System Settings → Privacy & Security
+if local policy permits. See [Apple's instructions](https://support.apple.com/en-us/102445).
+Local packaged tests do not establish acceptance of a quarantined download.
 
 ## Saves, scripts and updates
 
 Packaged runtime data lives outside the application, without version subfolders:
 
 - macOS: `~/Library/Application Support/Scriptfall/`
-- Windows: `%LOCALAPPDATA%\Scriptfall\`
+- Future Windows development paths: `%LOCALAPPDATA%\Scriptfall\` (unsupported in v0.1.0).
 - Linux development installs: platformdirs' XDG data location when explicitly used.
 
 The directory contains `scriptfall.db`, `scripts/<character UUID>/player.py` and

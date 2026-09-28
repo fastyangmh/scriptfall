@@ -1,11 +1,14 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "scriptfall"
 dynamic = ["version"]
 description = "Code your destiny: an offline programmable action RPG"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{name = "Austin Yang"}]
 requires-python = ">=3.12"
 dependencies = ["pygame-ce>=2.5,<3", "SQLAlchemy>=2.0,<3", "platformdirs>=4,<5"]
 

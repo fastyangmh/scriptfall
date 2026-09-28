@@ -4,10 +4,11 @@ import hashlib
 import json
 from pathlib import Path
 import platform
+import plistlib
 import shutil
 import subprocess
 import sys
-from importlib.metadata import distributions
+from importlib.metadata import distributions, version as installed_version
 from scriptfall.version import __version__
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -30,9 +31,9 @@ def validate_assets(*, audio=False):
     return sum(len(manifest[c]) for c in ('sprites', 'sounds'))
 
 
-def configuration(target):
+def configuration(target, output_override=None):
     label = 'macOS' if target == 'macos' else 'Windows'
-    output = ROOT / 'dist' / f'Scriptfall-{label}-{__version__}'
+    output = Path(output_override).resolve() if output_override else ROOT / 'dist' / f'Scriptfall-{label}-{__version__}'
     args = [sys.executable, '-m', 'PyInstaller', '--noconfirm', '--clean', '--onedir', '--windowed',
         '--name', 'Scriptfall', '--paths', str(ROOT / 'src'),
         '--distpath', str(output), '--workpath', str(ROOT / 'build' / target),
@@ -42,7 +43,7 @@ def configuration(target):
         '--add-data', f'{ROOT / "scripts" / "examples"}:scriptfall/resources/examples',
         '--add-data', f'{ROOT / "scripts" / "build_strategy.py"}:scriptfall/resources',
         '--add-data', f'{ROOT / "scripts" / "loot_filter.py"}:scriptfall/resources']
-    for name in ('API_REFERENCE.md', 'SCRIPTING.md', 'CREDITS.md', 'THIRD_PARTY_LICENSES.md', 'RELEASE_NOTES_0.1.0.md'):
+    for name in ('LICENSE', 'README.md', 'API_REFERENCE.md', 'SCRIPTING.md', 'CREDITS.md', 'THIRD_PARTY_LICENSES.md', 'RELEASE_NOTES_0.1.0.md', 'LGPL_DISTRIBUTION.md'):
         args += ['--add-data', f'{ROOT / name}:scriptfall/resources']
     args += ['--add-data', f'{ROOT / "build" / "licenses"}:scriptfall/resources/licenses']
     if target == 'macos':
@@ -86,10 +87,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--platform', choices=('macos', 'windows'), required=True)
     parser.add_argument('--validate-only', action='store_true')
+    parser.add_argument('--output-dir', type=Path, help='Isolated candidate output; default uses the authoritative version')
     args = parser.parse_args()
+    from packaging.version import Version
+    if Version(installed_version("scriptfall")) != Version(__version__):
+        raise ValueError("Installed Scriptfall metadata is stale; refresh the locked editable installation before building")
     assets = validate_assets()
     collect_notices()
-    output, command = configuration(args.platform)
+    output, command = configuration(args.platform, args.output_dir)
     if args.validate_only:
         print(json.dumps({'platform': args.platform, 'version': __version__, 'assets': assets, 'command': command}, indent=2))
         return
@@ -97,11 +102,24 @@ def main():
     if platform.system() != required:
         parser.error(f'{args.platform} builds require a native {required} host; use --validate-only here')
     subprocess.run(command, cwd=ROOT, check=True)
+    if args.platform == 'macos':
+        bundle = output / 'Scriptfall.app'
+        info_path = bundle / 'Contents' / 'Info.plist'
+        info = plistlib.loads(info_path.read_bytes())
+        # Apple bundle versions are numeric; retain the full RC label separately.
+        info['CFBundleShortVersionString'] = __version__.split('-')[0]
+        info['CFBundleVersion'] = __version__.split('-')[0]
+        info['ScriptfallVersion'] = __version__
+        info_path.write_bytes(plistlib.dumps(info))
+        subprocess.run(['codesign', '--force', '--sign', '-', str(bundle)], check=True)
+        subprocess.run(['codesign', '--verify', '--deep', '--strict', str(bundle)], check=True)
     metadata = {'version': __version__, 'platform': platform.platform(), 'python': sys.version,
         'architecture': platform.machine(), 'lock_sha256': hashlib.sha256((ROOT / 'uv.lock').read_bytes()).hexdigest(),
         'command': [str(a).replace(str(ROOT), '<checkout>').replace(sys.executable, '<locked-python>') for a in command]}
     (output / 'build-metadata.json').write_text(json.dumps(metadata, indent=2) + '\n')
     shutil.copy2(ROOT / 'uv.lock', output / 'uv.lock')
+    for name in ('LICENSE', 'README.md', 'CREDITS.md', 'THIRD_PARTY_LICENSES.md', 'RELEASE_NOTES_0.1.0.md', 'LGPL_DISTRIBUTION.md'):
+        shutil.copy2(ROOT / name, output / name)
     print(output)
 
 
