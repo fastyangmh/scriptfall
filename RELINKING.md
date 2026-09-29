@@ -1,8 +1,8 @@
 # Rebuilding Scriptfall with compatible LGPL changes
 
 Use an Apple Silicon macOS host, Xcode Command Line Tools, uv and Python 3.13.2
-(the tested runtime). Extract `Scriptfall-0.1.0-source.zip`, or check out the
-published `v0.1.0` tag after it is created. Work from the Scriptfall source root.
+(the tested runtime). Extract `Scriptfall-0.2.0-source.zip`, or check out the
+published `v0.2.0` tag after it is created. Work from the Scriptfall source root.
 The source archive includes `uv.lock`, release tooling, hooks and original assets.
 
 ## Baseline application build
@@ -10,8 +10,8 @@ The source archive includes `uv.lock`, release tooling, hooks and original asset
 ```sh
 uv sync --locked --extra dev --extra build
 PYINSTALLER_CONFIG_DIR="$PWD/build/pyinstaller-cache" .venv/bin/python tools/build_release.py --platform macos
-codesign --verify --deep --strict dist/Scriptfall-macOS-0.1.0/Scriptfall.app
-open dist/Scriptfall-macOS-0.1.0/Scriptfall.app
+codesign --verify --deep --strict dist/Scriptfall-macOS-0.2.0/Scriptfall.app
+open dist/Scriptfall-macOS-0.2.0/Scriptfall.app
 ```
 
 The builder ad-hoc signs the application. It does not notarize it. After the
@@ -21,13 +21,13 @@ of byte-identical signatures or archives across hosts.
 
 ## Tested libsndfile replacement
 
-Place the separate LGPL kit at `dist/Scriptfall-LGPL-Source-0.1.0`.
-The following commands were executed in this release session:
+Place the separate LGPL kit at `dist/Scriptfall-LGPL-Source-0.2.0`.
+The following commands were validated in the v0.1 release session; dependency versions remain unchanged:
 
 ```sh
 uv pip install cmake --python .venv/bin/python
 mkdir -p build/lgpl-smoke
-tar -xf dist/Scriptfall-LGPL-Source-0.1.0/sources/libsndfile-1.2.2.tar.xz -C build/lgpl-smoke
+tar -xf dist/Scriptfall-LGPL-Source-0.2.0/sources/libsndfile-1.2.2.tar.xz -C build/lgpl-smoke
 .venv/bin/python - <<'MODIFY'
 from pathlib import Path
 p = Path('build/lgpl-smoke/libsndfile-1.2.2/src/sndfile.c')

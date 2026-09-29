@@ -1,23 +1,28 @@
-# Scriptfall v0.2.0-rc1
+# Scriptfall v0.2.0
 
-Technical release candidate for macOS Apple Silicon; API 1.0, save schema 6.
-
+Stable release for macOS Apple Silicon; public scripting API 1.0, save schema 6.
 Changes since v0.1.0:
 
-- Rogue and Martial Artist bring the roster to five playable classes.
-- Skill points, ranks 1–5, active/passive skills and four shared build slots.
-- Expanded skills, passives, Legendary powers and affixes for build diversity.
-- Detached Programming Window with retained editor state and Save/Reload.
-- Public Python inspection of ranks, builds, passives, resources and class mechanics;
-  Rogue and Martial Artist automation examples.
-- Schema-5 migration to schema 6 preserves existing owned state and scripts.
+- Five classes: Warrior, Ranger, Mage, Rogue and Martial Artist.
+- Character builds: skill points, ranks 1–5, active and passive skills, exactly
+  four shared active/passive slots, and free town respec.
+- Rogue adds Combo generation/spending, poison and traps. Martial Artist adds
+  Flow, counters and spirit-oriented skills. Class resources and mechanics
+  are visible through the HUD and Python API.
+- Expanded skill rosters and passives, new Legendary synergies and additional
+  affixes support fifteen deterministic representative build archetypes.
+- Detached Programming Window: F4 opens/focuses it, the game continues while
+  editing, keyboard input is isolated, external clipboard is supported,
+  Save/Reload applies edits, and syntax/runtime error recovery retains editor state.
+- Python API exposes skill ranks, build slots, passives, resources and class
+  mechanics; class-specific automation examples accompany the canonical reference.
+- Schema-5 migration to schema 6 preserves existing owned state and custom scripts.
 
-Human playtesting for the complete v0.2 feature set has been deferred. RC1 validation
-is currently based on automated, headless, native Cocoa and packaged acceptance testing.
-Balance remains provisional. Native and packaged results are recorded in the
-[RC1 report](../../development/v0.2/RC1_REPORT.md).
+The complete v0.2 feature set was not subjected to a dedicated external human playtest cycle before release. Automated, deterministic, native Cocoa and packaged acceptance validation were completed. Balance may continue to evolve based on future player feedback.
 
-Platform scope remains macOS Apple Silicon. The app uses an ad-hoc signature and
-is not Apple-notarized. CJK IME and desktop scaling limitations remain as documented
-in the historical platform reports; sustained physical-keyboard and multi-monitor
-comfort has not been human validated. No v0.3 features are included.
+Platform scope is macOS Apple Silicon. The app is ad-hoc signed and not
+Apple-notarized. Full CJK IME preedit/candidate composition and native 3×
+display scaling remain unverified. Sustained multi-monitor performance and
+physical-keyboard comfort have not been human validated.
+
+Final readiness and evidence are recorded in the [release report](RELEASE_REPORT.md).

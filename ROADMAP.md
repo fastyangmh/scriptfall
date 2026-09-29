@@ -1,7 +1,7 @@
 # Scriptfall roadmap
 
-Stable baseline: **v0.1.0**, macOS Apple Silicon. Technical candidate:
-**0.2.0-rc1**, API 1.0, schema 6. Feature scope is frozen through RC1 validation.
+Stable baseline: macOS Apple Silicon. Version:
+**0.2.0**, API 1.0, schema 6. Feature scope remains frozen from RC1.
 
 ## v0.2 validation
 

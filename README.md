@@ -17,7 +17,7 @@ def update():
 
 ## Current state
 
-The stable release baseline is **v0.1.0**. This checkout is **0.2.0-rc1**,
+This release is **0.2.0**,
 with scripting API **1.0** and save schema **6**.
 
 Five classes are playable: **Warrior, Ranger, Mage, Rogue and Martial Artist**.
@@ -29,7 +29,8 @@ The detached Programming Window shares the game runtime and retains unsaved
 editor state when hidden and reopened.
 
 Automated validation complete; human playtesting deferred by release decision.
-RC1 is a technical candidate; balance remains provisional. See the
+Balance remains provisional. Stable acceptance is recorded in the
+[stable release report](docs/releases/v0.2.0/RELEASE_REPORT.md). See the
 [RC1 validation report](docs/development/v0.2/RC1_REPORT.md),
 [release notes](docs/releases/v0.2.0/RELEASE_NOTES.md) and
 [deferred human-session record](docs/development/v0.2/HUMAN_PLAYTEST_REPORT.md).
@@ -37,16 +38,15 @@ Future candidates are in the [roadmap](ROADMAP.md).
 
 ## Play the stable build
 
-The v0.1.0 release target is **macOS on Apple Silicon only**. Windows has no
-supported v0.1.0 release. No public download is configured in this repository.
+The v0.2.0 release target is **macOS on Apple Silicon only**. Windows has no
+supported v0.2.0 release. No public download is configured in this repository.
 Open `Scriptfall.app`, create or continue a named character, and use Learn to Play,
 Controls and Settings from the title or Escape menu. Packaged players need no
 Python installation or terminal. The build uses an ad-hoc signature and is not
 Apple-notarized; distribution limitations are recorded in the
-[v0.1 release notes](docs/releases/v0.1.0/RELEASE_NOTES.md) and
-[release report](docs/releases/v0.1.0/RELEASE_REPORT.md).
-The stable release has its original three classes; the five-class roster above
-belongs to the current development checkout.
+[v0.2 release notes](docs/releases/v0.2.0/RELEASE_NOTES.md) and
+[release report](docs/releases/v0.2.0/RELEASE_REPORT.md).
+The release includes all five classes listed above.
 
 In the development build, WASD/arrows move, Space attacks, 1–4 use equipped
 actives, E picks up nearby loot and F interacts. I opens inventory, G opens the
@@ -97,7 +97,7 @@ Build the current release candidate on an Apple Silicon macOS host:
 ```
 
 The version module determines the output directory, currently
-`dist/Scriptfall-macOS-0.2.0-rc1/`. RC1 readiness is recorded in the validation report.
+`dist/Scriptfall-macOS-0.2.0/`. Stable readiness is recorded in the release report.
 Reproduced validation output belongs in ignored `docs/generated/` or an isolated
 temporary directory; tools with historical default output paths are also ignored.
 

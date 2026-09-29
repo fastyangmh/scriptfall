@@ -12,10 +12,12 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def documentation_files():
-    tracked = subprocess.check_output(['git', 'ls-files', '-z'], cwd=ROOT).decode().split('\0')
+    tracked = (subprocess.check_output(['git', 'ls-files', '-z'], cwd=ROOT).decode().split('\0')
+               if (ROOT / '.git').exists() else [])
     files = {ROOT / name for name in tracked if name.endswith('.md') and (ROOT / name).is_file()}
     files.update(ROOT.glob('*.md'))
     files.update((ROOT / 'docs').rglob('*.md'))
+    files.update((ROOT / 'src').rglob('*.md'))
     return sorted(files)
 
 

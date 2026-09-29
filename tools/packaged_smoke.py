@@ -23,7 +23,7 @@ def main():
         bundle=executable.parents[2]
         example=bundle/'Contents/Resources/scriptfall/resources/examples/08_full_bot.py'
         source=example.read_text().replace('RUN_LIMIT = 3','RUN_LIMIT = 1')
-        source+='''\nimport pygame\n_release_update = update\ndef update():\n    if world.completed_runs >= 1:\n        pygame.event.post(pygame.event.Event(pygame.QUIT))\n        return\n    _release_update()\n'''
+        source+='''\nimport pygame\n_release_update = update\ndef update():\n    if world.completed_runs >= 1:\n        if not world.in_town():\n            world.exit_dungeon()\n            return\n        if player.skill_rank('arcane_flow') == 0:\n            player.learn_skill('arcane_flow')\n            return\n        if player.skill_rank('arcane_flow') == 1:\n            player.upgrade_skill('arcane_flow')\n            return\n        if player.skill_slots()[3] != 'arcane_flow':\n            player.equip_skill('arcane_flow', 3)\n            return\n        pygame.event.post(pygame.event.Event(pygame.QUIT))\n        return\n    _release_update()\n'''
         import os
         environment=dict(os.environ)
         for name in ('PYTHONPATH','VIRTUAL_ENV','SCRIPTFALL_USER_DATA'):
@@ -57,6 +57,10 @@ def main():
                     for table in ('item_instances','item_affixes','inventory_slots','equipment_slots',
                                   'dungeon_runs','material_balances','legendary_unlocks','settings')}
             before=snapshot()
+            build=database.execute('SELECT skill_build_json FROM characters WHERE id=?',(identity,)).fetchone()[0]
+            build_state=json.loads(build)
+            assert build_state['ranks']['arcane_flow']==2, build_state
+            assert len(build_state['slots'])==4 and build_state['slots'][3]=='arcane_flow', build_state
         launch('--frames','3')
         assert 'Title ready; 1 saved characters' in (root/'data/logs/scriptfall.log').read_text()
         # --play uses the same active-character load as Continue. Title selection
@@ -65,6 +69,7 @@ def main():
         with sqlite3.connect(root/'data/scriptfall.db') as database:
             assert database.execute('SELECT id FROM characters').fetchone()[0]==identity
             assert database.execute('SELECT name,class_id,level,completed_runs FROM characters').fetchone()==character
+            assert database.execute('SELECT skill_build_json FROM characters WHERE id=?',(identity,)).fetchone()[0]==build
             after=snapshot()
             for table in before:
                 assert after[table]==before[table],(table,before[table],after[table])
@@ -75,7 +80,7 @@ def main():
             character=character,owned_items=items,foreign_working_directory=True,checkout_environment_removed=True,
             normal_quit=True,character_script=True,title_before_and_after=True,
             fresh_process_continue=True,continue_via_developer_shortcut=True,
-            persistent_rows_unchanged=True,logs=log),indent=2)+'\n')
+            persistent_rows_unchanged=True,active_passive_build_fresh_process_preserved=True,skill_build=json.loads(build),logs=log),indent=2)+'\n')
     print(args.output)
 
 
