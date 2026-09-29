@@ -12,10 +12,14 @@ Balance remains provisional. See the [stable release report](docs/releases/v0.2.
 and [archived human playtest record](docs/history/v0.2/HUMAN_PLAYTEST_REPORT.md).
 Current rules are in [gameplay documentation](docs/gameplay/BUILDS.md).
 
-## v0.3 candidates — development has not started
+## v0.3 development
 
-Equipment sets, gold, upgrade materials and equipment enhancement are future
-candidates. None is implemented. Select scope after feedback and repository cleanup.
+Phase 1 town services, Gold and merchant transactions are complete. Phase 2 adds
+Health Potions and deterministic +5 Blacksmith enhancement using Scrap/Arcane Dust.
+See the [Phase 2 report](docs/development/v0.3/PHASE2_REPORT.md).
+
+Phase 3 Equipment Sets and Phase 4 full control redesign remain deferred.
+No level, monster, difficulty or dungeon cap increases are part of these phases.
 
 ## v0.4 candidates
 

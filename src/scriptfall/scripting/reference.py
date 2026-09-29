@@ -7,10 +7,15 @@ from scriptfall.scripting.api import EventsAPI, PlayerAPI, WorldAPI
 
 # Descriptions/examples belong here; signatures and return types come from Python.
 DETAILS = {
+    'world.material_drops': ('Known material drops, separate from equipment filters; ordinary pickup command.', 'for drop in world.material_drops(): player.pickup(drop)'),
+    'player.consumables': ('Frozen definitions, owned stack quantities and remaining cooldown seconds.', 'print(player.consumables())'),
+    'player.potion_count': ('Owned quantity for the explicit consumable ID.', 'print(player.potion_count())'),
+    'player.use_consumable': ('Queue potion use through shared rules: living, owned, injured, cooldown ready. Town/dungeon/combat allowed.', 'player.use_consumable("health_potion")'),
+    'player.enhancement_cost': ('Next Gold/material cost for owned equipment; +5 cap raises an error. Enhancement itself is manual Blacksmith service.', 'print(player.enhancement_cost(player.inventory()[0]))'),
     'player.gold': ('Owned integer Gold; read-only, persisted per character.', 'print(player.gold)'),
     'world.gold_drops': ('Known Gold drops; currency is separate from equipment filtering. Pickup uses the ordinary command.', 'for drop in world.gold_drops(): player.pickup(drop)'),
     'world.town_npcs': ('Frozen NPC definitions in town, including positions, ranges and services.', 'print(world.town_npcs())'),
-    'world.merchant_offers': ('Fixed merchant equipment offers and integer prices in town; purchases use the manual service panel.', 'print(world.merchant_offers())'),
+    'world.merchant_offers': ('Fixed merchant equipment and consumable offers and integer prices in town; purchases use the manual service panel.', 'print(world.merchant_offers())'),
     'player.skill_points': ('Unspent points: two per character level.', 'print(player.skill_points)'),
     'player.available_skills': ('Frozen class skill catalog with ranks, category, slot and next rank.', 'for s in player.available_skills(): print(s.id, s.rank, s.next_rank)'),
     'player.learned_skills': ('Learned rank-one-or-higher skills, including level-gated starter skills.', 'print(player.learned_skills())'),
@@ -173,6 +178,9 @@ def entries() -> tuple[APIEntry, ...]:
             result.append(APIEntry(category, key, key if isinstance(member, property) else key + str(signature).split(' -> ')[0],
                                    inspect.formatannotation(signature.return_annotation), description, example))
     result.extend((
+        APIEntry("items", "item.enhancement_level", "item.enhancement_level", "int",
+            "Enhancement +0 through +5. Item name includes +N; base_stats and modifiers expose enhanced factual values. Affixes and Legendary power are unchanged.",
+            "for item in player.inventory(): print(item.name, item.enhancement_level, item.base_stats)"),
         APIEntry('items', 'item.legendary_power', 'item.legendary_power', 'LegendaryPowerView | None',
             'Frozen power ID, name, description and class_id. Old Legendaries may have no power. No item score.',
             'for item in player.inventory():\n    if item.legendary_power: print(item.legendary_power.id, item.legendary_power.description)'),

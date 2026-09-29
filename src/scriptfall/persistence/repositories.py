@@ -70,7 +70,7 @@ class SaveRepository:
                     if [a.position for a in affixes] != list(range(len(affixes))):
                         raise PersistenceError(f'Invalid affix ordering for {row.id}')
                     items[row.id] = reconstruct_item(row.id, row.base_id, row.rarity, row.item_level,
-                                                    tuple(RolledAffix(a.definition_id, a.tier, a.value) for a in affixes), row.legendary_power_id, row.reroll_slot, row.reroll_count, row.power_changed)
+                                                    tuple(RolledAffix(a.definition_id, a.tier, a.value) for a in affixes), row.legendary_power_id, row.reroll_slot, row.reroll_count, row.power_changed, row.enhancement_level)
                 def owned_item(item_id):
                     if item_id not in items:
                         raise PersistenceError(f'Ownership references missing or foreign item: {item_id}')
@@ -93,13 +93,18 @@ class SaveRepository:
                 if build is not None and (not isinstance(build, dict) or set(build) != {'points', 'ranks', 'slots'}
                     or not isinstance(build['ranks'], dict) or not isinstance(build['slots'], list)):
                     raise PersistenceError('Invalid saved skill build')
+                from scriptfall.game.consumables import CONSUMABLES
+                consumables = json.loads(character.consumables_json)
+                if not isinstance(consumables, dict) or any(id not in CONSUMABLES for id in consumables):
+                    raise PersistenceError('Invalid saved consumables')
+                stacks = tuple((id, *consumables.get(id, [0, 0.])) for id in CONSUMABLES)
                 state = SaveState(character.id, character.name, character.class_id, character.created_at,
                                   character.last_played_at, character.seed, character.entered_runs, character.completed_runs,
                                   inventory, equipment, waypoints, runs, preferences, character.level, character.experience,
                                   tuple((m, quantities.get(m, 0)) for m in MATERIALS), library, character.crafting_sequence,
                                   build['points'] if build is not None else None,
                                   tuple(sorted(build['ranks'].items())) if build is not None else (),
-                                  tuple(build['slots']) if build is not None else (), character.gold, character.economy_sequence)
+                                  tuple(build['slots']) if build is not None else (), character.gold, character.economy_sequence, stacks)
                 validate(state)
                 return state
         except (SQLAlchemyError, ValueError, KeyError, TypeError, OverflowError) as error:
@@ -115,6 +120,7 @@ class SaveRepository:
                 session.merge(Character(id=state.character_id, name=state.name, class_id=state.class_id,
                     created_at=state.created_at, last_played_at=state.last_played_at, seed=state.seed,
                     entered_runs=state.entered_runs, completed_runs=state.completed_runs, level=state.level, experience=state.experience, crafting_sequence=state.crafting_sequence, gold=state.gold, economy_sequence=state.economy_sequence,
+                    consumables_json=json.dumps({id: [q, cd] for id, q, cd in state.consumables}),
                     skill_build_json=json.dumps({'points': state.skill_points, 'ranks': dict(state.skill_ranks),
                                                  'slots': state.skill_slots}, sort_keys=True) if state.skill_points is not None else None))
                 session.flush()
@@ -125,7 +131,7 @@ class SaveRepository:
                 for _, item in state.inventory + state.equipment:
                     session.add(Item(id=item.id, character_id=state.character_id, base_id=item.base_id,
                                      rarity=item.rarity.value, item_level=item.item_level, legendary_power_id=item.legendary_power_id,
-                                     reroll_slot=item.reroll_slot, reroll_count=item.reroll_count, power_changed=item.power_changed))
+                                     reroll_slot=item.reroll_slot, reroll_count=item.reroll_count, power_changed=item.power_changed, enhancement_level=item.enhancement_level))
                 session.flush()
                 for _, item in state.inventory + state.equipment:
                     for position, roll in enumerate(item.affixes):

@@ -56,7 +56,7 @@ def draw_ground_loot(surface: pygame.Surface, state: Snapshot, font: pygame.font
         x, y = round(item.position[0] - offset[0]), round(item.position[1] - offset[1])
         color = RARITY_COLORS[item.rarity]
         pygame.draw.line(surface, color, (x, y - 8), (x, y - 3))
-        if assets and not hasattr(item, "amount"):
+        if assets and isinstance(item, ItemView):
             surface.blit(assets.sprite('item_' + item.item_type), (x - 4, y - 4))
         else:
             pygame.draw.polygon(surface, color, ((x, y - 3), (x + 3, y), (x, y + 3), (x - 3, y)))

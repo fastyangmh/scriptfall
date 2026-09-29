@@ -26,7 +26,7 @@ def key(k):
 def update():
     global stage, wait_tick
     assert pygame.display.get_driver() == 'cocoa'
-    assert len(NPCS) == 3 and len(OFFERS) == 3
+    assert len(NPCS) == 3 and len(OFFERS) == 4
     merchant = next(n for n in world.town_npcs() if n.role == 'merchant')
     smith = next(n for n in world.town_npcs() if n.role == 'blacksmith')
     dummy = next(n for n in world.town_npcs() if n.role == 'training')
@@ -97,7 +97,7 @@ def main():
         assert loaded.state.gold == 50 and loaded.state.economy_sequence == 2
         assert loaded.state.inventory == () and dict(loaded.state.materials)['scrap'] == 1
         loaded.close()
-        evidence.update(save_reload=True, schema=7, foreign_cwd=True, executable=str(executable))
+        evidence.update(save_reload=True, schema=8, foreign_cwd=True, executable=str(executable))
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(evidence, indent=2)+'\n')
         print(json.dumps(evidence))

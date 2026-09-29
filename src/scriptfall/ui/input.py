@@ -7,6 +7,16 @@ from scriptfall.game.items.models import ItemView
 from scriptfall.game.items.slots import EquipmentSlot
 
 
+GAMEPLAY_ACTIONS = {'use_health_potion': 'h'}
+
+
+def gameplay_action(action: str):
+    if action == 'use_health_potion':
+        from scriptfall.game.commands import UseConsumable
+        return UseConsumable('health_potion')
+    raise ValueError('unknown gameplay action')
+
+
 def movement(left: bool, right: bool, up: bool, down: bool) -> Move:
     return Move(int(right) - int(left), int(down) - int(up))
 

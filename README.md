@@ -18,7 +18,7 @@ def update():
 ## Current state
 
 Development is **0.3.0.dev0**,
-with scripting API **1.0** and save schema **7**.
+with scripting API **1.0** and save schema **8**.
 
 Five classes are playable: **Warrior, Ranger, Mage, Rogue and Martial Artist**.
 Each has eight active skills; Warrior/Ranger/Mage have eight passives each,
@@ -59,8 +59,8 @@ for the full workflow.
 There are two dungeon themes, normal tiers 1–7, a level-20 character cap, Legendary
 powers, salvage/material crafting, affix rerolls, a power library, ten finite
 challenges and a permanent town training dummy. The Blacksmith owns existing
-salvage/reroll/Legendary crafting. The General Merchant offers fixed equipment
-and buys carried equipment for integer Gold. Merchant B/S selects Buy/Sell;
+salvage/reroll/Legendary crafting. The General Merchant offers fixed equipment and Health Potions
+and buys carried equipment for integer Gold. Merchant B/S selects Buy/Sell; E/C selects Equipment/Consumables;
 Enter previews then confirms; Escape closes. Equipped items must be unequipped
 before sale. Gold drops use normal pickup and take no inventory slots.
 
@@ -69,9 +69,10 @@ and press F (or Y) to reset metrics. It grants no XP, loot or Gold. The Python
 `world.start_training()` lesson retains its bounded ten-second measurement and
 now requires proximity to the dummy. `player.gold`, `world.gold_drops()`,
 `world.town_npcs()` and `world.merchant_offers()` expose read-only economy facts.
-Schema 5/6 saves migrate forward to schema 7 with zero Gold and unchanged items.
-Enhancement, equipment sets and potions remain future work. See the
-[Phase 1 report](docs/development/v0.3/PHASE1_REPORT.md). Visuals and audio remain placeholders.
+Schema 5/6/7 saves migrate forward to schema 8 with default +0 enhancement and empty potion stacks. Existing gear and Gold are preserved.
+Guaranteed +5 Blacksmith enhancement and Merchant Health Potions are implemented.
+Equipment Sets remain deferred. See the
+[Phase 2 report](docs/development/v0.3/PHASE2_REPORT.md). Visuals and audio remain placeholders.
 
 ## Saves and scripts
 
@@ -150,3 +151,6 @@ See [credits](CREDITS.md), [third-party notices](THIRD_PARTY_LICENSES.md),
 [LGPL source delivery](LGPL_DISTRIBUTION.md) and [rebuild instructions](RELINKING.md).
 Bundled dependencies retain their own licenses; required notices and LGPL
 provenance remain in the repository and release resources.
+
+Phase 2 adds guaranteed Blacksmith enhancement (+5 cap) and Merchant Health Potions.
+See [economy rules and controls](docs/development/v0.3/ECONOMY.md). H uses a potion in gameplay; Blacksmith H opens Enhance and V returns to Forge.

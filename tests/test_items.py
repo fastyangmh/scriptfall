@@ -292,14 +292,15 @@ def test_death_creates_one_equipment_and_gold_drop_without_perturbing_combat_rng
     game.commands.submit(Attack(enemy.id))
     game.tick()
     ground = game.snapshot().ground_items
-    assert len(ground) == 2
+    from scriptfall.game.items.models import ItemView
+    assert sum(isinstance(drop, ItemView) for drop in ground) == 1
     assert sum(hasattr(drop, "amount") for drop in ground) == 1
     assert ground[0].position == (75, 105)
     assert ground[0].ground_id == 1
     assert game.items.inventory.items() == ()
     rng_state = game.rng.getstate()
     game.items.monster_died(enemy)
-    assert len(game.items.ground) == 2
+    assert len(game.items.ground) == len(ground)
     assert game.rng.getstate() == rng_state
     assert any(entry.startswith('[Loot]') for entry in game.logs)
 

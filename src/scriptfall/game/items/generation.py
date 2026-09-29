@@ -28,8 +28,9 @@ def roll_affix(definition, item_level, rng):
     return RolledAffix(definition.id, tier_index, value)
 
 
-def item_modifiers(base_id, affixes):
-    return BASE_ITEMS[base_id].base_stats + tuple(
+def item_modifiers(base_id, affixes, enhancement_level=0):
+    from scriptfall.game.enhancement import enhanced_base_stats
+    return enhanced_base_stats(base_id, enhancement_level) + tuple(
         StatModifier(a.stat, percent=roll.value) if a.percent else StatModifier(a.stat, flat=roll.value)
         for roll in affixes for a in (AFFIXES[roll.definition_id],))
 

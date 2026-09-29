@@ -84,6 +84,9 @@ class Crafting:
             item = game.items.inventory.get(command.item_id)
             if isinstance(command, SalvageItem):
                 gains = salvage_yield(item)
+                from scriptfall.game.items.materials import MAX_MATERIAL
+                if any(self.balances[m] + q > MAX_MATERIAL for m, q in gains.items()):
+                    raise ItemError('material balance overflow')
                 game.items.inventory.remove(item.id)
                 for material, quantity in gains.items():
                     self.balances[material] += quantity
@@ -103,7 +106,7 @@ class Crafting:
                     from scriptfall.game.items.models import RolledAffix
                     affixes = list(item.affixes)
                     affixes[command.affix_index] = RolledAffix(selected.id, selected.tier, selected.value)
-                    modified = replace(item, affixes=tuple(affixes), modifiers=item_modifiers(item.base_id, affixes),
+                    modified = replace(item, affixes=tuple(affixes), modifiers=item_modifiers(item.base_id, affixes, item.enhancement_level),
                         reroll_slot=command.affix_index, reroll_count=item.reroll_count + 1)
                     cost, event = reroll_cost(item), 'affix_rerolled'
                 elif isinstance(command, ApplyLegendaryPower):

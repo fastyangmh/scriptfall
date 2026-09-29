@@ -56,10 +56,10 @@ class Application:
 
     def _ownership(self) -> tuple:
         items = self.simulation.items
-        return (items.inventory.slots(), tuple((view.slot, view.item.id if view.item else None)
+        return (items.inventory.slots(), tuple((view.slot, view.item if view.item else None)
                                                for view in items.equipment.views()), tuple(self.simulation.crafting.balances.items()),
                 tuple(sorted(self.simulation.crafting.unlocked)), self.simulation.crafting.sequence, self.simulation.skills.skill_points,
-                tuple(sorted(self.simulation.skills.ranks.items())), tuple(self.simulation.skills.slots), self.simulation.economy.wallet.gold, self.simulation.economy.sequence)
+                tuple(sorted(self.simulation.skills.ranks.items())), tuple(self.simulation.skills.slots), self.simulation.economy.wallet.gold, self.simulation.economy.sequence, tuple(self.simulation.consumables.quantities.items()))
 
     def _observe(self) -> bool:
         game = self.simulation
@@ -94,7 +94,8 @@ class Application:
                        level=game.progression.level, experience=game.progression.xp, materials=tuple(game.crafting.balances.items()),
                        legendary_library=tuple(sorted(game.crafting.unlocked)), crafting_sequence=game.crafting.sequence,
                        skill_points=game.skills.skill_points, skill_ranks=tuple(sorted(game.skills.ranks.items())),
-                       skill_slots=tuple(game.skills.slots), gold=game.economy.wallet.gold, economy_sequence=game.economy.sequence)
+                       skill_slots=tuple(game.skills.slots), gold=game.economy.wallet.gold, economy_sequence=game.economy.sequence,
+                       consumables=tuple((v.definition.id, v.quantity, v.remaining_cooldown) for v in game.consumables.views()))
 
     def save(self) -> bool:
         try:

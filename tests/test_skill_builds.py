@@ -216,11 +216,13 @@ def test_real_schema_five_rows_migrate_preserving_all_non_build_data(tmp_path, c
     with sqlite3.connect(path) as db:
         tables = [r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name!='schema_version'")]
         before = {t:list(db.execute(f'SELECT * FROM {t}')) for t in tables}
-        cols = [r[1] for r in db.execute('PRAGMA table_info(characters)')]
+        cols = {t: [r[1] for r in db.execute(f'PRAGMA table_info({t})')] for t in tables}
     app = Application.open(path, log=lambda _:None)
     with sqlite3.connect(path) as db:
-        after = {t:list(db.execute(f'SELECT {",".join(cols) if t == "characters" else "*"} FROM {t}')) for t in tables}
+        after = {t:list(db.execute(f'SELECT {",".join(cols[t])} FROM {t}')) for t in tables}
     assert after == before
+    assert all(item.enhancement_level == 0 for _, item in app.state.inventory + app.state.equipment)
+    assert app.state.consumables == (("health_potion", 0, 0.),)
     assert app.simulation.skills.skill_points == 2*level
     assert app.simulation.skills.slots == list(CLASSES[class_id].skills)
     assert app.state.equipment[0][1] == item

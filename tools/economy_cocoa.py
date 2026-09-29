@@ -130,7 +130,7 @@ def main():
         loaded = Application.open(data/'scriptfall.db', log=lambda _: None)
         assert loaded.state.gold == 50 and len(loaded.state.inventory) == 1
         loaded.close()
-        evidence = dict(driver='cocoa', frames=frame, acceptance=sorted(seen), persisted_gold=50, schema=7)
+        evidence = dict(driver='cocoa', frames=frame, acceptance=sorted(seen), persisted_gold=50, schema=8)
         (args.output/'result.json').write_text(json.dumps(evidence, indent=2)+'\n')
         print(json.dumps(evidence))
 

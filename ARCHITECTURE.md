@@ -158,3 +158,14 @@ Schema 7 adds zero-default Gold and economy sequence to characters; migrations
 package collection. Permanent and fixed-window dummy tests share combat and
 `TrainingMeasurement`; the permanent town target uses reserved ID -1 so dungeon
 entity allocation remains unchanged.
+
+Phase 2 extends `Economy.execute` with enhancement and consumable purchases.
+The same sequence and repository callback protect Gold, resources and ownership.
+`enhancement.py` centralizes bounded step costs and original-base stat scaling;
+rerolls reconstruct enhanced bases and preserve identity. `consumables.py` owns
+bounded quantities/cooldowns and `UseConsumable`, shared by named manual input
+and Python. Successful use rolls back HP and stack on save failure. Shared ground
+material loot feeds the existing crafting balances without equipment filters or
+new RNG engines. Schema 8 adds enhancement and consumable state; earlier
+migrations remain unchanged. Rules are in
+[the economy documentation](docs/development/v0.3/ECONOMY.md).

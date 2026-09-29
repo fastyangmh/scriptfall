@@ -18,7 +18,7 @@ class TownNPC:
         return (self.cell[0] * 16 + 8, self.cell[1] * 16 + 8)
 
 NPCS = MappingProxyType({npc.id: npc for npc in (
-    TownNPC('town:blacksmith', 'Blacksmith', 'blacksmith', (7, 6), ('forge',)),
+    TownNPC('town:blacksmith', 'Blacksmith', 'blacksmith', (7, 6), ('forge', 'enhance')),
     TownNPC('town:merchant', 'General Merchant', 'merchant', (16, 6), ('merchant',)),
     TownNPC('town:dummy', 'Training Dummy', 'training', (7, 10), ('training',)),
 )})

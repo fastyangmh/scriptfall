@@ -89,11 +89,12 @@ class SaveState:
     skill_slots: tuple[str | None, ...] = ()
     gold: int = 0
     economy_sequence: int = 0
+    consumables: tuple[tuple[str, int, float], ...] = (("health_potion", 0, 0.),)
 
 
 def reconstruct_item(item_id: str, base_id: str, rarity: str, level: int,
                      affixes: tuple[RolledAffix, ...], legendary_power_id: str | None = None,
-                     reroll_slot: int | None = None, reroll_count: int = 0, power_changed: bool = False) -> ItemInstance:
+                     reroll_slot: int | None = None, reroll_count: int = 0, power_changed: bool = False, enhancement_level: int = 0) -> ItemInstance:
     try:
         UUID(item_id)
         base = BASE_ITEMS.get(base_id)
@@ -106,7 +107,8 @@ def reconstruct_item(item_id: str, base_id: str, rarity: str, level: int,
         if not low <= len(affixes) <= high:
             raise PersistenceError(f'Invalid affix count for {item_id}')
         families = set()
-        modifiers = list(base.base_stats)
+        from scriptfall.game.enhancement import enhanced_base_stats
+        modifiers = list(enhanced_base_stats(base_id, enhancement_level))
         for affix in affixes:
             definition = AFFIXES.get(affix.definition_id)
             if definition is None:
@@ -131,7 +133,7 @@ def reconstruct_item(item_id: str, base_id: str, rarity: str, level: int,
                 or (power_changed and (rarity_enum != Rarity.LEGENDARY or legendary_power_id is None))):
             raise PersistenceError('Invalid item crafting provenance')
         return ItemInstance(item_id, base_id, rarity_enum, level, affixes, tuple(modifiers), legendary_power_id,
-                            reroll_slot, reroll_count, power_changed)
+                            reroll_slot, reroll_count, power_changed, enhancement_level)
     except (ValueError, TypeError, AttributeError) as error:
         if isinstance(error, PersistenceError):
             raise
@@ -151,9 +153,15 @@ def validate(state: SaveState) -> None:
         from scriptfall.game.economy import MAX_GOLD
         if type(state.gold) is not int or not 0 <= state.gold <= MAX_GOLD or type(state.economy_sequence) is not int or state.economy_sequence < 0:
             raise PersistenceError('Invalid economy balance/sequence')
+        from scriptfall.game.consumables import CONSUMABLES
+        if (len(state.consumables) != len(CONSUMABLES) or {c[0] for c in state.consumables} != set(CONSUMABLES)
+            or any(type(q) is not int or not 0 <= q <= CONSUMABLES[id].max_stack
+                   or type(cd) not in (int, float) or not isfinite(cd)
+                   or not 0 <= cd <= CONSUMABLES[id].cooldown_seconds for id, q, cd in state.consumables)):
+            raise PersistenceError('Invalid consumable quantities/cooldowns')
         from scriptfall.game.crafting import MATERIALS
         if (len(state.materials) != len(MATERIALS) or {m for m, _ in state.materials} != set(MATERIALS)
-                or any(type(q) is not int or q < 0 for _, q in state.materials)
+                or any(type(q) is not int or not 0 <= q <= 2**63 - 1 for _, q in state.materials)
                 or type(state.crafting_sequence) is not int or state.crafting_sequence < 0
                 or len(set(state.legendary_library)) != len(state.legendary_library)
                 or any(id not in LEGENDARY_POWERS for id in state.legendary_library)):
@@ -205,7 +213,7 @@ def validate(state: SaveState) -> None:
         if len({item.id for item in items}) != len(items):
             raise PersistenceError('Duplicate item ownership')
         for item in items:
-            restored = reconstruct_item(item.id, item.base_id, item.rarity, item.item_level, item.affixes, item.legendary_power_id, item.reroll_slot, item.reroll_count, item.power_changed)
+            restored = reconstruct_item(item.id, item.base_id, item.rarity, item.item_level, item.affixes, item.legendary_power_id, item.reroll_slot, item.reroll_count, item.power_changed, item.enhancement_level)
             if restored != item:
                 raise PersistenceError(f'Saved modifiers differ from definitions: {item.id}')
         for slot, item in state.equipment:
@@ -263,7 +271,10 @@ def restore(state: SaveState, *, loot_profiles=None) -> Simulation:
     game.player.stats.resource = game.player.stats.derived.max_resource
     game.world.run = state.entered_runs
     game.world.completed_runs = state.completed_runs
-    game.crafting.balances = dict(state.materials)
+    game.crafting.balances.update(state.materials)
+    for id, quantity, cooldown in state.consumables:
+        game.consumables.quantities[id] = quantity
+        game.consumables.cooldowns[id] = cooldown
     game.crafting.unlocked = set(state.legendary_library)
     game.crafting.sequence = state.crafting_sequence
     game.world.normal_completed = {r.tier for r in state.runs if r.returned_to_town and not r.failed and not r.challenge}
@@ -275,4 +286,4 @@ def logical_snapshot(state: SaveState) -> tuple:
     """Stable test/debug comparison; last-played timestamps are intentionally excluded."""
     return (state.character_id, state.name, state.class_id, state.created_at, state.seed,
             state.entered_runs, state.completed_runs, state.inventory, state.equipment,
-            state.waypoints, state.runs, state.preferences, state.level, state.experience, state.materials, state.legendary_library, state.crafting_sequence, state.skill_points, state.skill_ranks, state.skill_slots, state.gold, state.economy_sequence)
+            state.waypoints, state.runs, state.preferences, state.level, state.experience, state.materials, state.legendary_library, state.crafting_sequence, state.skill_points, state.skill_ranks, state.skill_slots, state.gold, state.economy_sequence, state.consumables)

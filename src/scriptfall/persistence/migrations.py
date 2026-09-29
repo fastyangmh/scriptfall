@@ -86,7 +86,12 @@ def version_seven(connection: Connection) -> None:
     connection.exec_driver_sql('ALTER TABLE characters ADD COLUMN economy_sequence INTEGER NOT NULL DEFAULT 0 CHECK(economy_sequence >= 0)')
 
 
-MIGRATIONS = (version_one, version_two, version_three, version_four, version_five, version_six, version_seven)
+def version_eight(connection: Connection) -> None:
+    connection.exec_driver_sql('ALTER TABLE item_instances ADD COLUMN enhancement_level INTEGER NOT NULL DEFAULT 0 CHECK(enhancement_level BETWEEN 0 AND 5)')
+    connection.exec_driver_sql("ALTER TABLE characters ADD COLUMN consumables_json VARCHAR NOT NULL DEFAULT '{}' ")
+
+
+MIGRATIONS = (version_one, version_two, version_three, version_four, version_five, version_six, version_seven, version_eight)
 CURRENT_VERSION = len(MIGRATIONS)
 
 

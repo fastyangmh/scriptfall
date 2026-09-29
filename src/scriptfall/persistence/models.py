@@ -29,6 +29,7 @@ class Character(Base):
     skill_build_json: Mapped[str | None]
     gold: Mapped[int] = mapped_column(default=0, server_default='0')
     economy_sequence: Mapped[int] = mapped_column(default=0, server_default='0')
+    consumables_json: Mapped[str] = mapped_column(default='{}', server_default='{}')
     crafting_sequence: Mapped[int] = mapped_column(default=0, server_default='0')
     __table_args__ = (CheckConstraint('entered_runs >= 0'), CheckConstraint('completed_runs >= 0 AND completed_runs <= entered_runs'))
 
@@ -44,6 +45,7 @@ class Item(Base):
     reroll_slot: Mapped[int | None]
     reroll_count: Mapped[int] = mapped_column(default=0, server_default='0')
     power_changed: Mapped[bool] = mapped_column(default=False, server_default='0')
+    enhancement_level: Mapped[int] = mapped_column(default=0, server_default='0')
     __table_args__ = (UniqueConstraint('character_id', 'id'), CheckConstraint('item_level >= 1'))
 
 

@@ -89,6 +89,9 @@ class Simulation:
         self._observed_items: set[str] = set()
         self.items.emit = self.emit
         self.items.wallet = self.economy.wallet
+        from scriptfall.game.consumables import Consumables
+        self.consumables = Consumables()
+        self.items.materials = self.crafting.balances
         self.items.gold_seed = seed ^ loot_namespace
         if start == 'town':
             self.enemies.clear()
@@ -117,7 +120,8 @@ class Simulation:
             if ground.item.id not in self._observed_items and self.world.known(ground.position):
                 self._observed_items.add(ground.item.id)
                 from scriptfall.game.items.currency import Gold
-                self.emit('gold_dropped' if isinstance(ground.item, Gold) else 'item_dropped', target_id=ground.item.id, item=item_view(ground.item, ground.position, ground.id))
+                from scriptfall.game.items.materials import MaterialDrop
+                self.emit('gold_dropped' if isinstance(ground.item, Gold) else 'material_dropped' if isinstance(ground.item, MaterialDrop) else 'item_dropped', target_id=ground.item.id, item=item_view(ground.item, ground.position, ground.id))
         self._observed_items.intersection_update(self.items.ground)
 
     def clear_navigation(self) -> None:
@@ -178,7 +182,7 @@ class Simulation:
                         self.skills.mechanics.flow, self.skills.mechanics.max_flow,
                         self.skills.mechanics.flow_remaining,
                         tuple(t.view() for t in self.skills.mechanics.traps if self.world.known(t.position)),
-                        self.economy.wallet.gold, self.economy.sequence)
+                        self.economy.wallet.gold, self.economy.sequence, self.consumables.views())
 
     def grant_xp(self, amount: int, source: str) -> None:
         old_level = self.progression.level
@@ -446,6 +450,10 @@ class Simulation:
 
     def _command(self, command: Command) -> None:
         from scriptfall.game.commands import ECONOMY_COMMAND_TYPES
+        from scriptfall.game.commands import UseConsumable
+        if isinstance(command, UseConsumable):
+            self.consumables.execute(self, command)
+            return
         if isinstance(command, ECONOMY_COMMAND_TYPES):
             self.economy.execute(self, command)
             return
@@ -520,6 +528,7 @@ class Simulation:
         if not self._notice_remaining:
             self.level_notice = ''
         self.skills.advance(dt)
+        self.consumables.advance(dt)
         for status, metric in (('poison', 'poison_seconds'), ('burn', 'burn_seconds'), ('frost_slow', 'slow_seconds')):
             remaining = max((effect.remaining for e in self.enemies if e.monster_id == 'training_dummy'
                 for effect in e.effects if effect.id == status), default=0)

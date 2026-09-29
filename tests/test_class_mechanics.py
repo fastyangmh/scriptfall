@@ -361,7 +361,7 @@ def test_create_build_equipment_script_save_quit_reload(tmp_path, class_id):
     assert loaded.simulation.skills.ranks[passive] == 2 and loaded.simulation.skills.slots[3] == passive
     assert personal.read_bytes() == b'# retained personal strategy\r\ndef update(): pass\r\n'
     with sqlite3.connect(tmp_path/'save.db') as db:
-        assert db.execute('SELECT version FROM schema_version').fetchone()[0] == CURRENT_VERSION == 7
+        assert db.execute('SELECT version FROM schema_version').fetchone()[0] == CURRENT_VERSION == 8
     loaded.close()
 
 

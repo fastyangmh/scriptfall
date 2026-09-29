@@ -230,6 +230,46 @@ Returns: `scriptfall.game.stats.Stats`.
 print(player.stats.attack_power)
 ```
 
+### `player.consumables()`
+
+Frozen definitions, owned stack quantities and remaining cooldown seconds.
+
+Returns: `tuple[scriptfall.game.consumables.ConsumableView, ...]`.
+
+```python
+print(player.consumables())
+```
+
+### `player.potion_count(consumable_id: str = 'health_potion')`
+
+Owned quantity for the explicit consumable ID.
+
+Returns: `int`.
+
+```python
+print(player.potion_count())
+```
+
+### `player.use_consumable(consumable_id: str = 'health_potion')`
+
+Queue potion use through shared rules: living, owned, injured, cooldown ready. Town/dungeon/combat allowed.
+
+Returns: `None`.
+
+```python
+player.use_consumable("health_potion")
+```
+
+### `player.enhancement_cost(item: scriptfall.game.items.models.ItemView | str)`
+
+Next Gold/material cost for owned equipment; +5 cap raises an error. Enhancement itself is manual Blacksmith service.
+
+Returns: `scriptfall.game.enhancement.EnhancementCost`.
+
+```python
+print(player.enhancement_cost(player.inventory()[0]))
+```
+
 ### `player.materials()`
 
 Read-only material quantities.
@@ -374,6 +414,16 @@ Returns: `tuple[scriptfall.game.items.currency.GoldView, ...]`.
 for drop in world.gold_drops(): player.pickup(drop)
 ```
 
+### `world.material_drops()`
+
+Known material drops, separate from equipment filters; ordinary pickup command.
+
+Returns: `tuple[scriptfall.game.items.materials.MaterialView, ...]`.
+
+```python
+for drop in world.material_drops(): player.pickup(drop)
+```
+
 ### `world.town_npcs()`
 
 Frozen NPC definitions in town, including positions, ranges and services.
@@ -386,7 +436,7 @@ print(world.town_npcs())
 
 ### `world.merchant_offers()`
 
-Fixed merchant equipment offers and integer prices in town; purchases use the manual service panel.
+Fixed merchant equipment and consumable offers and integer prices in town; purchases use the manual service panel.
 
 Returns: `tuple[scriptfall.game.economy.MerchantOffer, ...]`.
 
@@ -800,7 +850,7 @@ Returns: `Mapping[scriptfall.game.items.slots.EquipmentSlot, scriptfall.game.ite
 print(player.equipment()["weapon"])
 ```
 
-### `player.pickup(item: scriptfall.game.items.models.ItemView | scriptfall.game.items.currency.GoldView | str)`
+### `player.pickup(item: scriptfall.game.items.models.ItemView | scriptfall.game.items.currency.GoldView | scriptfall.game.items.materials.MaterialView | str)`
 
 Queue pickup; range, sight and capacity are validated.
 
@@ -868,6 +918,16 @@ Returns: `scriptfall.game.items.models.ItemView | None`.
 
 ```python
 item = world.nearest_item()
+```
+
+### `item.enhancement_level`
+
+Enhancement +0 through +5. Item name includes +N; base_stats and modifiers expose enhanced factual values. Affixes and Legendary power are unchanged.
+
+Returns: `int`.
+
+```python
+for item in player.inventory(): print(item.name, item.enhancement_level, item.base_stats)
 ```
 
 ### `item.legendary_power`

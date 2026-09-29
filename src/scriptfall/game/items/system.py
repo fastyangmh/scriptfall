@@ -11,6 +11,7 @@ from scriptfall.game.items.models import GroundItem, ItemInstance, ItemView
 from scriptfall.game.items.views import item_view
 from scriptfall.game.models import Entity
 from scriptfall.game.items.currency import Gold, GoldView
+from scriptfall.game.items.materials import MaterialDrop, MaterialView
 
 PICKUP_RANGE = 24
 
@@ -28,9 +29,10 @@ class ItemSystem:
         self._looted_monsters: set[int] = set()
         self.gold_seed = 0
         self.wallet = None
+        self.materials = None
         self.emit: Callable[..., None] = lambda *args, **kwargs: None
 
-    def ground_views(self) -> tuple[ItemView | GoldView, ...]:
+    def ground_views(self) -> tuple[ItemView | GoldView | MaterialView, ...]:
         from scriptfall.game.items.currency import Gold, GoldView
         return tuple(GoldView(g.item.id, g.item.amount, g.position, g.id) if isinstance(g.item, Gold)
                      else item_view(g.item, g.position, g.id) for g in self.ground.values())
@@ -38,7 +40,7 @@ class ItemSystem:
     def inventory_views(self) -> tuple[ItemView, ...]:
         return tuple(item_view(item) for item in self.inventory.items())
 
-    def place(self, item: ItemInstance, position: tuple[float, float]) -> None:
+    def place(self, item: ItemInstance | Gold | MaterialDrop, position: tuple[float, float]) -> None:
         if item.id in self.ground:
             raise ItemError('item is already on the ground')
         self.ground[item.id] = GroundItem(self._next_ground_id, item, position)
@@ -60,6 +62,19 @@ class ItemSystem:
             rng = Random(int.from_bytes(seed, 'big'))
             amount = rng.randint(1, 3) * monster.level * (3 if monster.is_boss else 2 if monster.elite else 1)
             self.place(Gold(str(UUID(int=rng.getrandbits(128), version=4)), amount), (monster.x, monster.y))
+            self.drop_materials(monster)
+
+    def drop_materials(self, monster):
+        from hashlib import sha256
+        from uuid import UUID
+        from scriptfall.game.items.materials import MaterialDrop
+        seed = sha256(f'{self.gold_seed}:{monster.id}:materials'.encode()).digest()
+        rng = Random(int.from_bytes(seed, 'big'))
+        scrap = 3 if monster.is_boss else 2 if monster.elite else int(rng.randrange(4) == 0)
+        dust = 1 if monster.is_boss or monster.elite else 0
+        for material, quantity in (('scrap', scrap), ('arcane_dust', dust)):
+            if quantity:
+                self.place(MaterialDrop(str(UUID(int=rng.getrandbits(128), version=4)), material, quantity), (monster.x, monster.y))
 
     def drop_from_table(self, table: LootTable, rolls: int, position: tuple[float, float], source: str) -> None:
         for _ in range(rolls):
@@ -84,6 +99,15 @@ class ItemSystem:
                     self.wallet.gain(ground.item.amount)
                     del self.ground[command.item_id]
                     self.emit('gold_gained', player.id, ground.item.id, amount=ground.item.amount, source='loot')
+                    return
+                from scriptfall.game.items.materials import MaterialDrop, MAX_MATERIAL
+                if isinstance(ground.item, MaterialDrop):
+                    material, quantity = ground.item.material_id, ground.item.quantity
+                    if self.materials[material] + quantity > MAX_MATERIAL:
+                        raise ItemError('material balance overflow')
+                    self.materials[material] += quantity
+                    del self.ground[command.item_id]
+                    self.emit('materials_gained', player.id, ground.item.id, materials={material: quantity}, source='loot')
                     return
                 self.inventory.add(ground.item)
                 del self.ground[command.item_id]

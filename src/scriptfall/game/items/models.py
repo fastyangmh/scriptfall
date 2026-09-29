@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from scriptfall.game.items.currency import Gold
+    from scriptfall.game.items.materials import MaterialDrop
 from dataclasses import dataclass
 from enum import StrEnum
 from types import MappingProxyType
@@ -58,6 +59,7 @@ class ItemInstance:
     reroll_slot: int | None = None
     reroll_count: int = 0
     power_changed: bool = False
+    enhancement_level: int = 0
 
 
 @dataclass(frozen=True)
@@ -91,6 +93,7 @@ class ItemView:
     reroll_slot: int | None = None
     reroll_count: int = 0
     power_changed: bool = False
+    enhancement_level: int = 0
 
     @property
     def stats(self) -> Mapping[str, float]:
@@ -108,7 +111,7 @@ class ItemView:
 @dataclass(frozen=True)
 class GroundItem:
     id: int
-    item: ItemInstance | Gold
+    item: ItemInstance | Gold | MaterialDrop
     position: tuple[float, float]
 
 

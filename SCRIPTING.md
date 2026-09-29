@@ -677,3 +677,12 @@ transaction sequence persist through schema 7; schema 5/6 migrate forward withou
 changing equipment or inventory. Gold gain/spend and buy/sell facts use bounded
 structured events (`gold_gained`, `gold_spent`, `item_bought`, `item_sold`);
 `gold_dropped` records newly observed currency. No economy events run per frame.
+
+## Phase 2 economy facts
+
+`world.material_drops()` and ordinary `player.pickup()` acquire Scrap/Arcane Dust
+without equipment filters. `player.consumables()`, `player.potion_count()` and
+`player.use_consumable("health_potion")` expose facts and queue the shared healing
+command. `item.enhancement_level`, enhanced `item.base_stats` and
+`player.enhancement_cost(item)` are factual; upgrades use the nearby manual
+Blacksmith service. See [rules](docs/development/v0.3/ECONOMY.md).

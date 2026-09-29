@@ -396,7 +396,7 @@ def test_boss_defeat_unlocks_exit_and_returns_with_equipment():
     game.tick()
     assert boss.hp == 0
     assert game.world.objects['exit'].state == 'active'
-    assert sum(not hasattr(g.item, "amount") for g in game.items.ground.values()) == 3
+    assert sum(isinstance(g.item, type(sword)) for g in game.items.ground.values()) == 3
     assert sum(hasattr(g.item, "amount") for g in game.items.ground.values()) == 1
     assert any('exit unlocked' in e for e in game.logs)
     game.commands.submit(ExitDungeon())

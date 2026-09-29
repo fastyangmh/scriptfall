@@ -14,6 +14,9 @@ from scriptfall.game.equipment import compare_item
 from scriptfall.game.town import TownNPC
 from scriptfall.game.economy import MerchantOffer
 from scriptfall.game.items.currency import GoldView
+from scriptfall.game.items.materials import MaterialView
+from scriptfall.game.consumables import ConsumableView
+from scriptfall.game.enhancement import EnhancementCost, enhancement_cost
 from scriptfall.game.items.models import ItemView
 from scriptfall.game.items.slots import EquipmentSlot
 from scriptfall.game.stats import Stats
@@ -65,11 +68,14 @@ class WorldAPI:
         return tuple(e for e in state.enemies if hypot(e.position[0] - x, e.position[1] - y) <= radius)
 
     def items(self) -> tuple[ItemView, ...]:
-        return tuple(i for i in self._read().ground_items if not isinstance(i, GoldView))
+        return tuple(i for i in self._read().ground_items if isinstance(i, ItemView))
 
     def gold_drops(self) -> tuple[GoldView, ...]:
         """Known currency facts, independent of equipment loot filters."""
         return tuple(i for i in self._read().ground_items if isinstance(i, GoldView))
+
+    def material_drops(self) -> tuple[MaterialView, ...]:
+        return tuple(i for i in self._read().ground_items if isinstance(i, MaterialView))
 
     def town_npcs(self) -> tuple[TownNPC, ...]:
         from scriptfall.game.town import NPCS
@@ -421,6 +427,28 @@ class PlayerAPI:
     def inventory_capacity(self) -> int:
         return self._read().inventory_capacity
 
+    def consumables(self) -> tuple[ConsumableView, ...]:
+        return self._read().consumables
+
+    def potion_count(self, consumable_id: str = 'health_potion') -> int:
+        view = next((v for v in self.consumables() if v.definition.id == consumable_id), None)
+        if view is None:
+            raise ValueError('unknown consumable')
+        return view.quantity
+
+    def use_consumable(self, consumable_id: str = 'health_potion') -> None:
+        from scriptfall.game.commands import UseConsumable
+        self._submit(UseConsumable(consumable_id))
+
+    def enhancement_cost(self, item: ItemView | str) -> EnhancementCost:
+        state = self._read()
+        id = item if isinstance(item, str) else item.id
+        owned = (*state.inventory, *(e.item for e in state.equipment if e.item))
+        view = next((i for i in owned if i.id == id), None)
+        if view is None:
+            raise ValueError('item is not owned')
+        return enhancement_cost(view)
+
     def materials(self) -> Mapping[str, int]:
         return MappingProxyType(dict(self._read().materials))
 
@@ -460,8 +488,8 @@ class PlayerAPI:
     def equipment(self) -> Mapping[EquipmentSlot, ItemView | None]:
         return MappingProxyType({view.slot: view.item for view in self._read().equipment})
 
-    def pickup(self, item: ItemView | GoldView | str) -> None:
-        self._submit(PickupItem(item.id if isinstance(item, (ItemView, GoldView)) else item))
+    def pickup(self, item: ItemView | GoldView | MaterialView | str) -> None:
+        self._submit(PickupItem(item.id if isinstance(item, (ItemView, GoldView, MaterialView)) else item))
 
     def drop(self, item: ItemView | str) -> None:
         self._submit(DropItem(item.id if isinstance(item, ItemView) else item))

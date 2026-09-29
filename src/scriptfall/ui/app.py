@@ -7,7 +7,7 @@ import scriptfall
 from scriptfall.game.commands import Interact, Attack, Stop
 from scriptfall.game.simulation import STEP, Simulation
 from scriptfall.scripting.runtime import ScriptRuntime
-from scriptfall.ui.input import click, movement, pickup_nearest, skill_slot, interact_nearest
+from scriptfall.ui.input import click, movement, pickup_nearest, skill_slot, interact_nearest, gameplay_action, GAMEPLAY_ACTIONS
 from scriptfall.ui.items import ItemPanel
 from scriptfall.ui.services import TownServicePanel
 from scriptfall.ui.builds import BuildPanel
@@ -353,6 +353,8 @@ def _launch(paths, logger, force_title=False) -> bool:
                         command = interact_nearest(simulation.snapshot(), selected_tier, selected_theme, selected_challenge)
                         if command:
                             simulation.commands.submit(command)
+                    elif event.key == pygame.key.key_code(GAMEPLAY_ACTIONS['use_health_potion']):
+                        simulation.commands.submit(gameplay_action('use_health_potion'))
                     elif event.key == pygame.K_e:
                         command = pickup_nearest(simulation.snapshot())
                         if command:
@@ -481,7 +483,7 @@ def _launch(paths, logger, force_title=False) -> bool:
             draw(surface, simulation, font, automation, show_log, panel, selected_tier, selected_theme, presentation, selected_challenge)
             if simulation.world.kind == 'town' and not panel.open and not forge.open and not builds.open:
                 pygame.draw.rect(surface, (20, 22, 30), (8, 179, 350, 30))
-                surface.blit(font.render(f'F interact / G Blacksmith / F6 Skills / {simulation.economy.wallet.gold} Gold', False, (231, 202, 145)), (8, 196))
+                surface.blit(font.render(f'F interact / G Smith / H Potion {simulation.consumables.quantities['health_potion']} / {simulation.economy.wallet.gold} Gold', False, (231, 202, 145)), (8, 196))
                 result = simulation.training.view
                 if result.duration:
                     surface.blit(font.render(f'Dummy {result.damage:.1f} dmg {result.hits} hits {result.criticals} crit {result.duration:.1f}s {result.dps:.1f} DPS', False, (231, 202, 145)), (8, 182))
