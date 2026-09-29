@@ -287,9 +287,9 @@ than gameplay API actions.
 | Panels, templates, run/pause/stop, simulation step | Manual only | Programming controls above | Host UI/runtime operations, not gameplay commands |
 | Potions/consumables | Not currently supported | None | No use/potion API; healing shrines exist |
 | Teleport, award XP, change HP, instant boss death | Not currently supported | None | No direct mutation/cheat gameplay API |
-| Town salvage/reroll/power replacement | Both | G Forge, confirm action | player.salvage/reroll/apply_legendary_power |
+| Town salvage/reroll/power replacement | Both | Approach Blacksmith; F/G, confirm action | player.salvage/reroll/apply_legendary_power |
 | Finite challenge selection | Both | N, [ ], T, F/click | world.enter_challenge |
-| Dummy measurement | Both | Y, ordinary attack/cast | world.start_training/training_dummy/training_results |
+| Dummy measurement | Both | Approach dummy; F/Y reset, ordinary attack/cast | world.start_training/training_dummy/training_results |
 | Learn/upgrade/equip/respec skills | Both | F6 Skills/Build with game focus | player.learn_skill/upgrade_skill/equip_skill/unequip_skill/respec_skills |
 | Trade/vendors | Not currently supported | None | Outside current gameplay scope |
 | Change tier in an active dungeon | Not currently supported | None | Tier is fixed on validated entry |
@@ -474,7 +474,7 @@ use snapshots for current state. No animation/audio control API is exposed.
 ## Crafting and endgame lessons
 
 All writes submit legitimate commands and take effect on a later tick. Craft in
-town using **carried** equipment: unequip first. `salvage()` is explicit destruction;
+town within the Blacksmith’s interaction range using **carried** equipment: unequip first. `salvage()` is explicit destruction;
 the manual Forge confirms before execution, while scripts express their own policy.
 Material maps, affix choices, power views and challenge/training facts are immutable.
 There is no engine item score or best-reroll recommendation. API 1.0 remains compatible.
@@ -553,7 +553,7 @@ CHALLENGE/THEME choices yourself. Maximum monster/item levels are 56/57; all int
 affix tiers are reachable, with the existing character cap 20 and normal tiers 1–7.
 
 ```python
-world.start_training()  # Town only; take effect next tick.
+world.start_training()  # Approach the town dummy first; takes effect next tick.
 # On later updates:
 dummy = world.training_dummy()
 if dummy and world.training_results().active:
@@ -562,10 +562,15 @@ result = world.training_results()
 print(result.damage, result.hits, result.criticals, result.duration, result.dps)
 ```
 
-The dummy does not attack/drop loot/grant XP. Starting resets test vitals,
+The permanent town dummy does not attack/drop loot/grant XP/Gold. F/Y near it
+resets metrics and starts an unlimited measurement; ordinary attacks also start
+measurement on the idle town target. `world.start_training()` preserves the
+existing fixed ten-second test for repeatable lessons. Starting resets test vitals,
 cooldowns/effects and combat RNG; the fixed ten-second window uses simulation
 time, freezes with F7 and advances with F8. Results are transient across reload.
-DPS is measured damage per simulation second for this window, never a build grade.
+DPS is measured damage per simulation second, never a build grade.
+`world.training_dummy()` returns the visible target even while it is idle;
+check `world.training_results().active` before choosing a training combat policy.
 Example `18_training.py` starts and reports one test. The offline balance command
 in README uses explicit equipment fixtures and measures six build policies;
 single-target measurements do not establish AoE effectiveness or survivability.
@@ -636,3 +641,39 @@ After changing the catalog/API, regenerate both from the repository root:
 The game uses the packaged reference and the same catalog in its browser. Do not
 edit either generated Markdown copy manually. Existing scripting/build tests and
 the documentation check reject divergence.
+
+
+## Town economy facts (v0.3 Phase 1)
+
+`player.gold` is a read-only integer per-character balance. New and migrated
+characters start at zero. Nearby monster currency drops can be picked up with the
+same command as equipment, including when inventory is full:
+
+```python
+for drop in world.gold_drops():
+    if (world.distance(player.position, drop.position) <= player.pickup_range
+            and world.is_visible(*drop.position)):
+        player.pickup(drop)
+        break
+```
+
+Gold uses the authoritative ground-loot collection. `world.items()` and
+`world.nearest_item()` retain their equipment contract, so existing affix/rarity
+loot filters do not evaluate or reject currency. `world.gold_drops()` returns
+frozen ID, amount, position and ground-ID facts. Hidden or blocked drops cannot
+be picked up, and duplicate pickup grants nothing. Gold uses no inventory slots.
+
+`world.town_npcs()` exposes frozen identity, display name, role, position,
+interaction range and services in town. `world.merchant_offers()` exposes fixed
+base-item IDs and integer prices in town. Neither chooses purchases or sales.
+Merchant mutations are manual service actions in this phase; no new Python
+buy/sell API was added. Both manual and Python interaction/pickup/crafting use the
+same domain commands, including all location and ownership checks.
+
+Approach the Blacksmith before `player.salvage`, `player.reroll` or
+`player.apply_legendary_power`. Updated examples 14–16 navigate using NPC facts.
+Existing signatures and API version 1.0 remain intact. Character Gold and merchant
+transaction sequence persist through schema 7; schema 5/6 migrate forward without
+changing equipment or inventory. Gold gain/spend and buy/sell facts use bounded
+structured events (`gold_gained`, `gold_spent`, `item_bought`, `item_sold`);
+`gold_dropped` records newly observed currency. No economy events run per frame.

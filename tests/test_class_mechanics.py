@@ -294,6 +294,7 @@ def test_new_powers_extraction_application_and_exact_database_roundtrip(tmp_path
     game = app.simulation
     item = generate_item('copper_ring', Rarity.LEGENDARY, 20, Random(5), class_id=power.class_id, power_weights=((id, 1),))
     game.items.inventory.add(item)
+    app.simulation.player.x, app.simulation.player.y = (120, 104)
     game.commands.submit(SalvageItem(item.id)); app.tick()
     assert id in game.crafting.unlocked
     target = generate_item('iron_sword', Rarity.LEGENDARY, 20, Random(6), class_id=power.class_id)
@@ -360,7 +361,7 @@ def test_create_build_equipment_script_save_quit_reload(tmp_path, class_id):
     assert loaded.simulation.skills.ranks[passive] == 2 and loaded.simulation.skills.slots[3] == passive
     assert personal.read_bytes() == b'# retained personal strategy\r\ndef update(): pass\r\n'
     with sqlite3.connect(tmp_path/'save.db') as db:
-        assert db.execute('SELECT version FROM schema_version').fetchone()[0] == CURRENT_VERSION == 6
+        assert db.execute('SELECT version FROM schema_version').fetchone()[0] == CURRENT_VERSION == 7
     loaded.close()
 
 

@@ -45,7 +45,11 @@ def draw_world(surface: pygame.Surface, state: Snapshot, font: pygame.font.Font,
             'chest_open' if obj.state in ('open', 'used') else 'chest_closed') if obj.kind == 'chest' else (
             'shrine_used' if obj.state == 'used' else 'shrine_' + obj.effect) if obj.kind == 'shrine' else (
             'portal_active' if obj.state == 'active' else 'portal_locked')
-        surface.blit(assets.sprite(key), (x - 8, y - 18))
+        if obj.kind == 'npc':
+            pygame.draw.rect(surface, (208, 175, 99), (x - 5, y - 13, 10, 14))
+            surface.blit(font.render(obj.name, False, (231, 202, 145)), (x - 25, y + 4))
+        else:
+            surface.blit(assets.sprite(key), (x - 8, y - 18))
         if obj.kind in ('entrance', 'exit') and obj.state == 'active':
             radius = 4 + (state.tick // 8) % 3
             pygame.draw.ellipse(surface, (121, 225, 216), (x - radius, y - 14, radius * 2, 10), 1)

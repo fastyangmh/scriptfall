@@ -42,8 +42,10 @@ class TrainingView:
 class TrainingMeasurement:
     def __init__(self):
         self.view = TrainingView()
+        self.permanent = False
 
-    def start(self):
+    def start(self, *, permanent=False):
+        self.permanent = permanent
         self.view = TrainingView(active=True)
 
     def hit(self, event):
@@ -58,7 +60,7 @@ class TrainingMeasurement:
 
     def status(self, dt, active):
         if self.view.active and active:
-            self.view = replace(self.view, status_seconds=self.view.status_seconds + min(dt, TRAINING_DURATION - self.view.duration))
+            self.view = replace(self.view, status_seconds=self.view.status_seconds + (dt if self.permanent else min(dt, TRAINING_DURATION - self.view.duration)))
 
     def mechanic(self, name, count=1):
         if self.view.active:
@@ -66,6 +68,9 @@ class TrainingMeasurement:
 
     def advance(self, dt):
         if self.view.active:
+            if self.permanent:
+                self.view = replace(self.view, duration=self.view.duration + dt)
+                return
             elapsed = min(TRAINING_DURATION, self.view.duration + dt)
             if elapsed >= TRAINING_DURATION - 1e-9:
                 elapsed = TRAINING_DURATION

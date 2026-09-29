@@ -6,6 +6,10 @@ attempted = set()
 def update():
     if not world.in_town():
         return
+    smith = next(n for n in world.town_npcs() if n.role == 'blacksmith')
+    if world.distance(player.position, smith.position) > smith.interaction_range:
+        player.move_to(*smith.position)
+        return
     for item in player.inventory():
         if item.id in attempted or not item.affixes:
             continue

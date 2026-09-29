@@ -107,8 +107,8 @@ def main():
         info_path = bundle / 'Contents' / 'Info.plist'
         info = plistlib.loads(info_path.read_bytes())
         # Apple bundle versions are numeric; retain the full RC label separately.
-        info['CFBundleShortVersionString'] = __version__.split('-')[0]
-        info['CFBundleVersion'] = __version__.split('-')[0]
+        info['CFBundleShortVersionString'] = '.'.join(str(part) for part in Version(__version__).release)
+        info['CFBundleVersion'] = '.'.join(str(part) for part in Version(__version__).release)
         info['ScriptfallVersion'] = __version__
         info_path.write_bytes(plistlib.dumps(info))
         subprocess.run(['codesign', '--force', '--sign', '-', str(bundle)], check=True)

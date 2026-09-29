@@ -7,6 +7,9 @@ from scriptfall.game.items.powers import LEGENDARY_POWERS
 
 def item_view(item: ItemInstance, position: tuple[float, float] | None = None,
               ground_id: int | None = None) -> ItemView:
+    from scriptfall.game.items.currency import Gold, GoldView
+    if isinstance(item, Gold):
+        return GoldView(item.id, item.amount, position, ground_id)
     base = BASE_ITEMS[item.base_id]
     affixes = tuple(AffixView(a.id, a.name, a.kind, a.family, roll.tier,
                              a.stat, roll.value, a.percent)

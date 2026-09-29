@@ -21,7 +21,7 @@ from scriptfall.ui.release import Menu, title, recovery
 
 
 def test_version_separate_from_api():
-    assert scriptfall.__version__ == '0.2.0'
+    assert scriptfall.__version__ == '0.3.0.dev0'
     assert scriptfall.api_version == '1.0'
     import tomllib
     data = tomllib.loads(Path('pyproject.toml').read_text())

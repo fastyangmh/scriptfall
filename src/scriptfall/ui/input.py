@@ -23,6 +23,8 @@ def click(state: Snapshot, x: float, y: float, tier: int | None = None, theme: s
         return MoveTo(*loot.position)
     obj = min(state.objects, key=lambda o: hypot(o.position[0] - x, o.position[1] - y), default=None)
     if obj and hypot(obj.position[0] - x, obj.position[1] - y) <= 9:
+        if obj.kind == 'npc' and hypot(obj.position[0] - state.player.position[0], obj.position[1] - state.player.position[1]) > state.interaction_range:
+            return MoveTo(*obj.position)
         if obj.kind == 'entrance' and tier is not None:
             return EnterDungeon(tier=7 if challenge else tier, theme=theme, challenge=challenge)
         return Interact(obj.id)

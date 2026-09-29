@@ -257,6 +257,7 @@ def test_new_legendary_drop_extract_apply_equip_and_persist(tmp_path,id):
     game=app.simulation
     source=generate_item('copper_ring',Rarity.LEGENDARY,20,Random(5),class_id=power.class_id,power_weights=((id,1),))
     game.items.inventory.add(source)
+    app.simulation.player.x, app.simulation.player.y = (120, 104)
     game.commands.submit(SalvageItem(source.id));app.tick()
     assert id in game.crafting.unlocked
     other=next(p.id for p in LEGENDARY_POWERS.values() if p.class_id==power.class_id and p.id!=id)

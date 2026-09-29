@@ -1,7 +1,7 @@
 """Small factual town forge. Confirmed actions submit ordinary domain commands."""
 from dataclasses import dataclass
 import pygame
-from scriptfall.game.commands import SalvageItem, RerollAffix, ApplyLegendaryPower, StartTraining
+from scriptfall.game.commands import SalvageItem, RerollAffix, ApplyLegendaryPower, Interact
 from scriptfall.game.crafting import reroll_options, salvage_yield, POWER_COST
 from scriptfall.game.items.definitions import BASE_ITEMS
 from scriptfall.game.items.powers import LEGENDARY_POWERS
@@ -61,10 +61,6 @@ class ForgePanel:
         return ', '.join(f'{q} {m.replace("_", " ")}' for m, q in values.items() if q) or 'none'
 
     def handle(self, event, state, submit, transform=None):
-        if event.type == pygame.KEYDOWN and event.key == pygame.K_g and state.map_kind == 'town':
-            self.open = not self.open
-            self.confirmation = None
-            return True
         if not self.open:
             return False
         if state.map_kind != 'town':
@@ -98,6 +94,9 @@ class ForgePanel:
         if event.type != pygame.KEYDOWN:
             return True
         key = event.key
+        if key == pygame.K_g:
+            self.open = False
+            return True
         if key in (pygame.K_ESCAPE, pygame.K_g):
             if self.confirmation:
                 self.confirmation = None
@@ -120,7 +119,7 @@ class ForgePanel:
                 self.slot = (self.slot + 1) % len(item.affixes)
             self.confirmation = None
         elif key == pygame.K_y:
-            submit(StartTraining())
+            submit(Interact('town:dummy'))
             self.open = False
         elif key == pygame.K_RETURN:
             try:

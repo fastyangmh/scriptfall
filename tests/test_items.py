@@ -284,7 +284,7 @@ def test_loot_configuration_validation(kwargs):
         replace(BASIC_LOOT, **kwargs)
 
 
-def test_death_creates_one_ground_drop_without_perturbing_combat_rng():
+def test_death_creates_one_equipment_and_gold_drop_without_perturbing_combat_rng():
     game = Simulation(seed=12)
     game.enemies = game.enemies[:1]
     enemy = game.enemies[0]
@@ -292,13 +292,14 @@ def test_death_creates_one_ground_drop_without_perturbing_combat_rng():
     game.commands.submit(Attack(enemy.id))
     game.tick()
     ground = game.snapshot().ground_items
-    assert len(ground) == 1
+    assert len(ground) == 2
+    assert sum(hasattr(drop, "amount") for drop in ground) == 1
     assert ground[0].position == (75, 105)
     assert ground[0].ground_id == 1
     assert game.items.inventory.items() == ()
     rng_state = game.rng.getstate()
     game.items.monster_died(enemy)
-    assert len(game.items.ground) == 1
+    assert len(game.items.ground) == 2
     assert game.rng.getstate() == rng_state
     assert any(entry.startswith('[Loot]') for entry in game.logs)
 
@@ -450,7 +451,8 @@ def test_example_kills_collects_and_equips_all_classes(class_id):
         game.tick()
     assert game.player.hp > 0
     assert not game.snapshot().enemies
-    assert not game.snapshot().ground_items
+    assert not WorldAPI(game.snapshot).items()
+    assert WorldAPI(game.snapshot).gold_drops()
     assert game.player.damage == 23
     assert len(game.snapshot().inventory) == 2
     assert next(view.item for view in game.snapshot().equipment if view.slot == Slot.WEAPON).base_id == 'iron_sword'
@@ -492,7 +494,8 @@ def test_loot_rng_does_not_change_critical_sequence():
     assert enabled.damage_events == disabled.damage_events
     assert enabled.rng.getstate() == disabled.rng.getstate()
     assert enabled.snapshot().ground_items
-    assert not disabled.snapshot().ground_items
+    assert not WorldAPI(disabled.snapshot).items()
+    assert WorldAPI(disabled.snapshot).gold_drops()
 
 
 def test_comparison_and_equip_resolve_ids_instead_of_trusting_supplied_view():

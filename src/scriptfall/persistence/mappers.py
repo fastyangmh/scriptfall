@@ -87,6 +87,8 @@ class SaveState:
     skill_points: int | None = None
     skill_ranks: tuple[tuple[str, int], ...] = ()
     skill_slots: tuple[str | None, ...] = ()
+    gold: int = 0
+    economy_sequence: int = 0
 
 
 def reconstruct_item(item_id: str, base_id: str, rarity: str, level: int,
@@ -146,6 +148,9 @@ def _timestamp(value: str) -> datetime:
 def validate(state: SaveState) -> None:
     try:
         UUID(state.character_id)
+        from scriptfall.game.economy import MAX_GOLD
+        if type(state.gold) is not int or not 0 <= state.gold <= MAX_GOLD or type(state.economy_sequence) is not int or state.economy_sequence < 0:
+            raise PersistenceError('Invalid economy balance/sequence')
         from scriptfall.game.crafting import MATERIALS
         if (len(state.materials) != len(MATERIALS) or {m for m, _ in state.materials} != set(MATERIALS)
                 or any(type(q) is not int or q < 0 for _, q in state.materials)
@@ -243,6 +248,8 @@ def restore(state: SaveState, *, loot_profiles=None) -> Simulation:
         game.skills.ranks = dict(state.skill_ranks)
         game.skills.slots = list(state.skill_slots)
         game.skills.skill_points = state.skill_points
+    game.economy.wallet.gain(state.gold)
+    game.economy.sequence = state.economy_sequence
     game.sync_effect_stats()
     for position, item in state.inventory:
         game.items.inventory.add(item, position=position)
@@ -268,4 +275,4 @@ def logical_snapshot(state: SaveState) -> tuple:
     """Stable test/debug comparison; last-played timestamps are intentionally excluded."""
     return (state.character_id, state.name, state.class_id, state.created_at, state.seed,
             state.entered_runs, state.completed_runs, state.inventory, state.equipment,
-            state.waypoints, state.runs, state.preferences, state.level, state.experience, state.materials, state.legendary_library, state.crafting_sequence, state.skill_points, state.skill_ranks, state.skill_slots)
+            state.waypoints, state.runs, state.preferences, state.level, state.experience, state.materials, state.legendary_library, state.crafting_sequence, state.skill_points, state.skill_ranks, state.skill_slots, state.gold, state.economy_sequence)

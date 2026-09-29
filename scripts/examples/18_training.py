@@ -8,6 +8,10 @@ def update():
     global started, reported
     if not world.in_town():
         return
+    dummy_npc = next(n for n in world.town_npcs() if n.role == 'training')
+    if world.distance(player.position, dummy_npc.position) > dummy_npc.interaction_range:
+        player.move_to(*dummy_npc.position)
+        return
     if not started:
         world.start_training()
         started = True

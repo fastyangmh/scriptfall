@@ -29,6 +29,7 @@ def item(rarity=Rarity.RARE, seed=1, base='iron_sword', level=30, power=None):
 
 def town():
     game = Simulation(start='town', loot_namespace=123)
+    game.player.x, game.player.y = (120, 104)
     scriptfall.bind(game)
     return game
 
@@ -65,6 +66,7 @@ def test_equipped_foreign_outside_town_and_material_views():
     assert game.items.equipment.items()[0][1] == original
     command(game, SalvageItem('foreign'))
     assert 'not in inventory' in game.logs[-1]
+    game.player.x, game.player.y = (184, 136)
     command(game, EnterDungeon())
     command(game, SalvageItem(original.id))
     assert 'requires town' in game.logs[-1]
@@ -160,6 +162,7 @@ def test_library_duplicate_extraction_and_eligible_application():
 
 def test_crafting_save_reload_preview_and_atomic_failed_save(tmp_path):
     app = Application.open(tmp_path / 'save.db', new=True, log=lambda _: None)
+    app.simulation.player.x, app.simulation.player.y = (120, 104)
     original, retained = item(Rarity.LEGENDARY), item(seed=2)
     app.simulation.items.inventory.add(original)
     app.simulation.items.inventory.add(retained)
@@ -182,6 +185,7 @@ def test_crafting_save_reload_preview_and_atomic_failed_save(tmp_path):
     choices = scriptfall.player.reroll_options(retained.id, 0)
     app.close()
     app = Application.open(tmp_path / 'save.db', log=lambda _: None)
+    app.simulation.player.x, app.simulation.player.y = (120, 104)
     scriptfall.bind(app.simulation)
     assert scriptfall.player.reroll_options(retained.id, 0) == choices
     scriptfall.player.reroll(retained.id, 0, 0)
@@ -190,6 +194,7 @@ def test_crafting_save_reload_preview_and_atomic_failed_save(tmp_path):
     choices_after = scriptfall.player.reroll_options(retained.id, 0)
     app.close()
     app = Application.open(tmp_path / 'save.db', log=lambda _: None)
+    app.simulation.player.x, app.simulation.player.y = (120, 104)
     scriptfall.bind(app.simulation)
     assert logical_snapshot(app.capture()) == logical_snapshot(saved)
     assert scriptfall.player.reroll_options(retained.id, 0) == choices_after

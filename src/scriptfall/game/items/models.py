@@ -1,4 +1,8 @@
 """Immutable static content, generated instances and detached presentation views."""
+from __future__ import annotations
+from typing import TYPE_CHECKING
+if TYPE_CHECKING:
+    from scriptfall.game.items.currency import Gold
 from dataclasses import dataclass
 from enum import StrEnum
 from types import MappingProxyType
@@ -104,7 +108,7 @@ class ItemView:
 @dataclass(frozen=True)
 class GroundItem:
     id: int
-    item: ItemInstance
+    item: ItemInstance | Gold
     position: tuple[float, float]
 
 

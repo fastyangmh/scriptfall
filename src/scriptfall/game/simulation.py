@@ -46,6 +46,9 @@ class Simulation:
         self.loot_namespace = loot_namespace
         self.crafting = Crafting(loot_namespace)
         self.training = TrainingMeasurement()
+        from scriptfall.game.economy import Economy
+        self.economy = Economy()
+        self.active_service = None
         self.loot_profiles = LOOT_PROFILES if loot_profiles is None else loot_profiles
         self.world = WorldState(start)
         self.navigator, self.ai = Navigator(), MonsterAI()
@@ -85,10 +88,13 @@ class Simulation:
         self._spotted: set[int] = set()
         self._observed_items: set[str] = set()
         self.items.emit = self.emit
+        self.items.wallet = self.economy.wallet
+        self.items.gold_seed = seed ^ loot_namespace
         if start == 'town':
             self.enemies.clear()
             self.width, self.height = 384, 256
             self.player.x, self.player.y = self.world.terrain.center((11, 8))
+            self.ensure_town_dummy()
 
     def next_enemy_id(self) -> int:
         self._enemy_id += 1
@@ -110,7 +116,8 @@ class Simulation:
         for ground in self.items.ground.values():
             if ground.item.id not in self._observed_items and self.world.known(ground.position):
                 self._observed_items.add(ground.item.id)
-                self.emit('item_dropped', target_id=ground.item.id, item=item_view(ground.item, ground.position, ground.id))
+                from scriptfall.game.items.currency import Gold
+                self.emit('gold_dropped' if isinstance(ground.item, Gold) else 'item_dropped', target_id=ground.item.id, item=item_view(ground.item, ground.position, ground.id))
         self._observed_items.intersection_update(self.items.ground)
 
     def clear_navigation(self) -> None:
@@ -170,7 +177,8 @@ class Simulation:
                         self.skills.mechanics.combo_points, self.skills.mechanics.max_combo_points,
                         self.skills.mechanics.flow, self.skills.mechanics.max_flow,
                         self.skills.mechanics.flow_remaining,
-                        tuple(t.view() for t in self.skills.mechanics.traps if self.world.known(t.position)))
+                        tuple(t.view() for t in self.skills.mechanics.traps if self.world.known(t.position)),
+                        self.economy.wallet.gold, self.economy.sequence)
 
     def grant_xp(self, amount: int, source: str) -> None:
         old_level = self.progression.level
@@ -284,6 +292,8 @@ class Simulation:
         self.damage_events.append(event)
         dummy = next((e for e in self.enemies if e.id == event.target_id and e.monster_id == 'training_dummy'), None)
         if dummy is not None:
+            if not self.training.view.active and (dummy.id == -1 or not self.training.view.duration):
+                self.training.start(permanent=True)
             self.training.hit(event)
             self.emit('training_hit', event.source_id, dummy.id, amount=event.amount, critical=event.critical,
                       damage_type=str(event.damage_type), position=(dummy.x, dummy.y), legendary_power_id=event.legendary_power_id)
@@ -408,7 +418,14 @@ class Simulation:
             enemy.cooldown = 1 / enemy.stats.derived.attack_speed
             on_hit(self, enemy, event)
 
-    def start_training(self):
+    def ensure_town_dummy(self):
+        if self.world.kind == 'town' and not any(e.monster_id == 'training_dummy' for e in self.enemies):
+            from scriptfall.game.town import NPCS
+            x, y = self.world.terrain.center(NPCS['town:dummy'].cell)
+            self.enemies.append(Entity(-1, 'Training Dummy', x, y,
+                CharacterStats(Stats(max_health=1e9, attack_power=0, movement_speed=0, armor=0)), monster_id='training_dummy'))
+
+    def start_training(self, *, permanent=False):
         if self.world.kind != 'town':
             raise ValueError('training requires town')
         self.clear_navigation()
@@ -419,12 +436,19 @@ class Simulation:
         self.player.hp = self.player.max_hp
         self.player.stats.resource = self.player.stats.derived.max_resource
         self.rng = Random(self.seed ^ 0xD00D)
-        self.training.start()
-        self.enemies = [Entity(self.next_enemy_id(), 'Training Dummy', self.player.x + 16, self.player.y,
+        self.training.start(permanent=permanent)
+        self.enemies = [Entity(-1 if permanent else self.next_enemy_id(), 'Training Dummy', self.player.x + 16, self.player.y,
             CharacterStats(Stats(max_health=1e9, attack_power=0, movement_speed=0, armor=0)), monster_id='training_dummy')]
+        if permanent:
+            from scriptfall.game.town import NPCS
+            self.enemies[0].x, self.enemies[0].y = self.world.terrain.center(NPCS['town:dummy'].cell)
         self.emit('training_started', 0)
 
     def _command(self, command: Command) -> None:
+        from scriptfall.game.commands import ECONOMY_COMMAND_TYPES
+        if isinstance(command, ECONOMY_COMMAND_TYPES):
+            self.economy.execute(self, command)
+            return
         if isinstance(command, BUILD_COMMAND_TYPES):
             try:
                 self.skills.execute(command, in_town=self.world.kind == 'town' and self.player.hp > 0)
@@ -487,9 +511,10 @@ class Simulation:
         if not isfinite(dt) or dt <= 0 or dt > 0.1:
             raise ValueError('Tick duration must be in (0, 0.1]')
         self.ticks += 1
-        if self.world.kind == 'town' and self.training.view.duration and not self.training.view.active:
+        if self.world.kind == 'town' and self.training.view.duration and not self.training.view.active and any(e.id != -1 for e in self.enemies):
             self.enemies.clear()
             self.clear_navigation()
+        self.ensure_town_dummy()
         self.observe()
         self._notice_remaining = max(0, self._notice_remaining - dt)
         if not self._notice_remaining:
@@ -499,7 +524,7 @@ class Simulation:
             remaining = max((effect.remaining for e in self.enemies if e.monster_id == 'training_dummy'
                 for effect in e.effects if effect.id == status), default=0)
             if self.training.view.active and remaining:
-                self.training.mechanic(metric, min(dt, remaining, 10 - self.training.view.duration))
+                self.training.mechanic(metric, (min(dt, remaining) if self.training.permanent else min(dt, remaining, 10 - self.training.view.duration)))
         for entity in [self.player, *self.enemies]:
             entity.cooldown = max(0, entity.cooldown - dt)
             for request in advance_effects(entity, dt):

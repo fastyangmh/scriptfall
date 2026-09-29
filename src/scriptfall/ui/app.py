@@ -4,14 +4,13 @@ from pathlib import Path
 import sys
 import pygame
 import scriptfall
-from scriptfall.game.commands import Attack, Stop
+from scriptfall.game.commands import Interact, Attack, Stop
 from scriptfall.game.simulation import STEP, Simulation
 from scriptfall.scripting.runtime import ScriptRuntime
 from scriptfall.ui.input import click, movement, pickup_nearest, skill_slot, interact_nearest
 from scriptfall.ui.items import ItemPanel
-from scriptfall.ui.forge import ForgePanel
+from scriptfall.ui.services import TownServicePanel
 from scriptfall.ui.builds import BuildPanel
-from scriptfall.game.commands import StartTraining
 from scriptfall.ui.world import VIEWPORT, draw_minimap, draw_world
 from scriptfall.game.classes import CLASSES
 from scriptfall.application import Application
@@ -229,11 +228,12 @@ def _launch(paths, logger, force_title=False) -> bool:
         panel = ItemPanel(open=args.inventory)
         selected_tier = 1
         selected_challenge = 0
-        forge = ForgePanel()
+        forge = TownServicePanel()
         builds = BuildPanel()
         selected_theme = args.theme
         show_python_hint = args.new
         while running:
+            forge.sync(simulation.snapshot())
             accumulator += min(clock.tick(60) / 1000, 0.25)
             if application and preferences != application.preferences:
                 preferences = application.preferences
@@ -343,7 +343,7 @@ def _launch(paths, logger, force_title=False) -> bool:
                         selected_challenge = 0 if selected_challenge else (available[-1] if available else 0)
                         simulation.logs.append(f'[Trials] Selected {selected_challenge}' if available else '[Trials] Requires level 20 and completed Tier 7')
                     elif event.key == pygame.K_y and simulation.world.kind == 'town':
-                        simulation.commands.submit(StartTraining())
+                        simulation.commands.submit(Interact('town:dummy'))
                     elif event.key == pygame.K_t and simulation.world.kind == 'town':
                         themes = simulation.snapshot().available_themes
                         if len(themes) == 1:
@@ -385,6 +385,7 @@ def _launch(paths, logger, force_title=False) -> bool:
                         presentation = Presentation(preferences, audio=not args.no_audio)
                         accumulator = 0.0
                         panel = ItemPanel(open=panel.open)
+                        forge = TownServicePanel()
                     elif event.key in (pygame.K_LEFTBRACKET, pygame.K_RIGHTBRACKET) and simulation.world.kind == 'town':
                         if selected_challenge:
                             levels = scriptfall.world.available_challenges()
@@ -480,7 +481,7 @@ def _launch(paths, logger, force_title=False) -> bool:
             draw(surface, simulation, font, automation, show_log, panel, selected_tier, selected_theme, presentation, selected_challenge)
             if simulation.world.kind == 'town' and not panel.open and not forge.open and not builds.open:
                 pygame.draw.rect(surface, (20, 22, 30), (8, 179, 350, 30))
-                surface.blit(font.render('F6 Skills / G Forge / Y Dummy / F enter', False, (231, 202, 145)), (8, 196))
+                surface.blit(font.render(f'F interact / G Blacksmith / F6 Skills / {simulation.economy.wallet.gold} Gold', False, (231, 202, 145)), (8, 196))
                 result = simulation.training.view
                 if result.duration:
                     surface.blit(font.render(f'Dummy {result.damage:.1f} dmg {result.hits} hits {result.criticals} crit {result.duration:.1f}s {result.dps:.1f} DPS', False, (231, 202, 145)), (8, 182))

@@ -212,7 +212,7 @@ def test_town_entry_commands_and_hidden_content():
     player, world = apis(game)
     assert world.in_town()
     assert world.current_map() == 'Town'
-    assert world.enemies() == ()
+    assert all(e.monster_id == "training_dummy" for e in world.enemies())
     world.enter_dungeon()
     assert game.world.kind == 'town'
     assert game.commands.drain() == (EnterDungeon(),)
@@ -396,7 +396,8 @@ def test_boss_defeat_unlocks_exit_and_returns_with_equipment():
     game.tick()
     assert boss.hp == 0
     assert game.world.objects['exit'].state == 'active'
-    assert len(game.items.ground) == 3
+    assert sum(not hasattr(g.item, "amount") for g in game.items.ground.values()) == 3
+    assert sum(hasattr(g.item, "amount") for g in game.items.ground.values()) == 1
     assert any('exit unlocked' in e for e in game.logs)
     game.commands.submit(ExitDungeon())
     game.tick()

@@ -81,7 +81,12 @@ def version_six(connection: Connection) -> None:
                                   (json.dumps(build, sort_keys=True), row.id))
 
 
-MIGRATIONS = (version_one, version_two, version_three, version_four, version_five, version_six)
+def version_seven(connection: Connection) -> None:
+    connection.exec_driver_sql('ALTER TABLE characters ADD COLUMN gold INTEGER NOT NULL DEFAULT 0 CHECK(gold >= 0)')
+    connection.exec_driver_sql('ALTER TABLE characters ADD COLUMN economy_sequence INTEGER NOT NULL DEFAULT 0 CHECK(economy_sequence >= 0)')
+
+
+MIGRATIONS = (version_one, version_two, version_three, version_four, version_five, version_six, version_seven)
 CURRENT_VERSION = len(MIGRATIONS)
 
 

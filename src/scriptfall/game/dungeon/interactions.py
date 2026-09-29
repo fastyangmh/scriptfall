@@ -25,6 +25,8 @@ class WorldActions:
             if game.player.hp <= 0:
                 raise ValueError('player is dead')
             if isinstance(command, StartTraining):
+                from scriptfall.game.town import require_service
+                require_service(game, "training")
                 game.start_training()
                 return
             if isinstance(command, Explore):
@@ -74,7 +76,15 @@ class WorldActions:
             closed = world.closed_doors - {obj.cell} if obj.kind == 'door' else world.closed_doors
             if not terrain.line_clear(terrain.cell(game.player.x, game.player.y), obj.cell, frozenset(closed)):
                 raise ValueError('interaction blocked by geometry')
-            if obj.kind == 'entrance':
+            if obj.kind == 'npc':
+                from scriptfall.game.town import NPCS, require_service
+                npc = NPCS[obj.id]
+                require_service(game, npc.services[0])
+                game.active_service = npc.services[0]
+                if npc.role == 'training':
+                    game.start_training(permanent=True)
+                game.emit('service_opened', 0, npc.id, service=npc.services[0])
+            elif obj.kind == 'entrance':
                 tier = command.tier if isinstance(command, EnterDungeon) else 1
                 theme = command.theme if isinstance(command, EnterDungeon) else DEFAULT_THEME
                 position = world.enter(seed, game.dungeon_config, tier, theme=theme,
@@ -84,6 +94,8 @@ class WorldActions:
                 game.width, game.height = world.terrain.width * world.terrain.tile_size, world.terrain.height * world.terrain.tile_size
                 game.enemies = [spawn_monster(game.next_enemy_id(), placement, world.terrain) for placement in world.layout.monsters]
                 game.items.ground.clear()
+                game.active_service = None
+                game.items.gold_seed = seed ^ (world.run << 32) ^ game.loot_namespace
                 game.items.rng = Random(seed ^ 0x5C71FA11 ^ (world.run << 32) ^ game.loot_namespace)
                 game.rng = Random(seed ^ 0xC0B47)
                 game.clear_navigation()

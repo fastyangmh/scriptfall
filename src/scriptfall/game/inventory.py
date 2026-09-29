@@ -44,6 +44,13 @@ class Inventory:
         self._items[item.id] = item
         self._positions[item.id] = position
 
+    def restore_slots(self, slots):
+        """Restore a validated transaction snapshot, retaining gaps and order."""
+        restored = Inventory(self.capacity)
+        for position, item in slots:
+            restored.add(item, position=position)
+        self._items, self._positions = restored._items, restored._positions
+
     def replace(self, item: ItemInstance) -> None:
         """Replace an owned instance while retaining its occupied position."""
         self.get(item.id)

@@ -64,7 +64,7 @@ See the [build roster](docs/gameplay/BUILDS.md) and
 
 `application.py` owns simulation startup, durable capture/restore and autosave.
 `persistence/` owns SQLAlchemy/SQLite models, mapping, validation and transactional
-migrations; domain objects contain no ORM state. Current save schema is **6**,
+migrations; domain objects contain no ORM state. Current save schema is **7**,
 computed by the migration registry. It stores explicit points, ranks and four-slot
 loadouts along with characters, exact gear, materials, unlocks, progression,
 settings and run history. Final stats are recomputed after restore.
@@ -132,3 +132,29 @@ See [art direction](ART_DIRECTION.md) for scaling and asset conventions.
 paths remain under `src/scriptfall/resources/`, including required license texts.
 See [LGPL distribution](LGPL_DISTRIBUTION.md) and [relinking](RELINKING.md).
 Historical release records describe their original baseline, not current behavior.
+
+
+## Town services and economy foundation (v0.3)
+
+`game/town.py` defines frozen NPC identity, role, position, range and services.
+Town objects reuse `WorldState` discovery, `Interact`, range and geometry checks.
+`require_service` guards crafting and merchant operations independently of UI
+visibility. `ui/services.py` hosts the existing Forge and the Merchant panel.
+There is one input/command queue for manual and Python intentions.
+
+`game/economy.py` owns the integer Wallet, fixed merchant offers, deterministic
+prices and validated buy/sell transitions. The persisted sequence rejects stale
+or replayed transactions. All preconditions are checked before mutation; save
+failure restores inventory positions, Gold and sequence. `Application` supplies
+the existing transactional repository save callback. Currency pickup remains
+an ordinary item command, independent of inventory capacity.
+
+`Gold`/`GoldView` share `ItemSystem.ground`, discovery and geometry with equipment.
+An independent hashed seed produces per-monster amounts/IDs without consuming
+the equipment or combat random streams. Equipment APIs keep returning equipment;
+`world.gold_drops()` exposes currency facts independently of equipment filters.
+Schema 7 adds zero-default Gold and economy sequence to characters; migrations
+1–6 remain unchanged. NPC/shop definitions are Python data bundled by the existing
+package collection. Permanent and fixed-window dummy tests share combat and
+`TrainingMeasurement`; the permanent town target uses reserved ID -1 so dungeon
+entity allocation remains unchanged.

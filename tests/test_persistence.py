@@ -297,7 +297,7 @@ def test_active_dungeon_reload_discards_transients_and_preserves_build(tmp_path)
     app = Application.open(path)
     game = app.simulation
     assert game.world.kind == 'town' and game.world.layout is None
-    assert not game.enemies and not game.player.effects and not game.items.ground
+    assert all(e.monster_id == "training_dummy" for e in game.enemies) and not game.player.effects and not game.items.ground
     assert not game.navigator.routes and not game.ai.brains and game.commands.drain() == ()
     assert game.player.stats.effect_modifiers == ()
     assert game.player.stats.equipment_modifiers == permanent

@@ -131,7 +131,7 @@ def test_preferences_round_trip_with_schema6(host,tmp_path):
     assert (app.preferences.programming_width,app.preferences.programming_height)==(800,500)
     from sqlalchemy import text
     with app.database.engine.connect() as connection:
-        assert connection.execute(text('SELECT max(version) FROM schema_version')).scalar()==6
+        assert connection.execute(text('SELECT max(version) FROM schema_version')).scalar()==7
     app.close()
 
 

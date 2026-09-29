@@ -84,7 +84,7 @@ def update() -> None:
     if not player.hp:
         return
     dummy = world.training_dummy()
-    if dummy:
+    if dummy and world.training_results().active:
         combat(dummy)
         return
     if world.in_town():

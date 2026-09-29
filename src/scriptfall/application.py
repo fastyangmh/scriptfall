@@ -14,6 +14,7 @@ class Application:
         self.repository = SaveRepository(database)
         self.state = state
         self.simulation = restore(state)
+        self.simulation.economy.persist = self.save
         self.preferences = state.preferences
         self.runs = list(state.runs)
         self.waypoints = state.waypoints
@@ -58,7 +59,7 @@ class Application:
         return (items.inventory.slots(), tuple((view.slot, view.item.id if view.item else None)
                                                for view in items.equipment.views()), tuple(self.simulation.crafting.balances.items()),
                 tuple(sorted(self.simulation.crafting.unlocked)), self.simulation.crafting.sequence, self.simulation.skills.skill_points,
-                tuple(sorted(self.simulation.skills.ranks.items())), tuple(self.simulation.skills.slots))
+                tuple(sorted(self.simulation.skills.ranks.items())), tuple(self.simulation.skills.slots), self.simulation.economy.wallet.gold, self.simulation.economy.sequence)
 
     def _observe(self) -> bool:
         game = self.simulation
@@ -93,7 +94,7 @@ class Application:
                        level=game.progression.level, experience=game.progression.xp, materials=tuple(game.crafting.balances.items()),
                        legendary_library=tuple(sorted(game.crafting.unlocked)), crafting_sequence=game.crafting.sequence,
                        skill_points=game.skills.skill_points, skill_ranks=tuple(sorted(game.skills.ranks.items())),
-                       skill_slots=tuple(game.skills.slots))
+                       skill_slots=tuple(game.skills.slots), gold=game.economy.wallet.gold, economy_sequence=game.economy.sequence)
 
     def save(self) -> bool:
         try:
@@ -129,6 +130,7 @@ class Application:
         if not self.save():
             raise PersistenceError('Cannot restart: save failed')
         self.simulation = restore(self.state)
+        self.simulation.economy.persist = self.save
         self._fingerprint = self._ownership()
         self.simulation.logs.append('[Load] Restarted in town with saved equipment')
 

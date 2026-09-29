@@ -52,6 +52,8 @@ def training_measurement(style):
     class_id, power, skill = BUILDS[style]
     game = restore(benchmark_state(class_id, power))
     scriptfall.bind(game)
+    from scriptfall.game.town import NPCS
+    game.player.x, game.player.y = NPCS['town:dummy'].position
     scriptfall.world.start_training()
     game.tick()
     for tick in range(599):
@@ -117,6 +119,8 @@ def campaign(class_id, theme='ashen_catacombs', challenge=1, max_ticks=40000, *,
     clear_ticks = game.ticks
     material_before = dict(game.crafting.balances)
     if salvage and game.world.kind == 'town':
+        from scriptfall.game.town import NPCS
+        game.player.x, game.player.y = NPCS['town:blacksmith'].position
         # Explicit offline controller action, never an implicit engine rule.
         for item in scriptfall.player.inventory():
             scriptfall.player.salvage(item)

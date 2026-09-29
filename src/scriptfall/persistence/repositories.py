@@ -99,7 +99,7 @@ class SaveRepository:
                                   tuple((m, quantities.get(m, 0)) for m in MATERIALS), library, character.crafting_sequence,
                                   build['points'] if build is not None else None,
                                   tuple(sorted(build['ranks'].items())) if build is not None else (),
-                                  tuple(build['slots']) if build is not None else ())
+                                  tuple(build['slots']) if build is not None else (), character.gold, character.economy_sequence)
                 validate(state)
                 return state
         except (SQLAlchemyError, ValueError, KeyError, TypeError, OverflowError) as error:
@@ -114,7 +114,7 @@ class SaveRepository:
                     raise PersistenceError('Character identity cannot be overwritten')
                 session.merge(Character(id=state.character_id, name=state.name, class_id=state.class_id,
                     created_at=state.created_at, last_played_at=state.last_played_at, seed=state.seed,
-                    entered_runs=state.entered_runs, completed_runs=state.completed_runs, level=state.level, experience=state.experience, crafting_sequence=state.crafting_sequence,
+                    entered_runs=state.entered_runs, completed_runs=state.completed_runs, level=state.level, experience=state.experience, crafting_sequence=state.crafting_sequence, gold=state.gold, economy_sequence=state.economy_sequence,
                     skill_build_json=json.dumps({'points': state.skill_points, 'ranks': dict(state.skill_ranks),
                                                  'slots': state.skill_slots}, sort_keys=True) if state.skill_points is not None else None))
                 session.flush()

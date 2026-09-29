@@ -10,6 +10,16 @@ Regenerate each copy from the repository root:
 
 ## player
 
+### `player.gold`
+
+Owned integer Gold; read-only, persisted per character.
+
+Returns: `int`.
+
+```python
+print(player.gold)
+```
+
 ### `player.hp`
 
 Current health.
@@ -354,6 +364,36 @@ Returns: `tuple[scriptfall.game.models.EntityView, ...]`.
 nearby = world.enemies_in_range(40)
 ```
 
+### `world.gold_drops()`
+
+Known Gold drops; currency is separate from equipment filtering. Pickup uses the ordinary command.
+
+Returns: `tuple[scriptfall.game.items.currency.GoldView, ...]`.
+
+```python
+for drop in world.gold_drops(): player.pickup(drop)
+```
+
+### `world.town_npcs()`
+
+Frozen NPC definitions in town, including positions, ranges and services.
+
+Returns: `tuple[scriptfall.game.town.TownNPC, ...]`.
+
+```python
+print(world.town_npcs())
+```
+
+### `world.merchant_offers()`
+
+Fixed merchant equipment offers and integer prices in town; purchases use the manual service panel.
+
+Returns: `tuple[scriptfall.game.economy.MerchantOffer, ...]`.
+
+```python
+print(world.merchant_offers())
+```
+
 ### `world.nearest_chest()`
 
 Nearest discovered chest, including used ones.
@@ -617,7 +657,7 @@ if 1 in world.available_challenges(): world.enter_challenge(1)
 
 ### `world.start_training()`
 
-Start/reset a fixed ten-simulation-second town dummy test.
+Start/reset a fixed ten-simulation-second test near the town dummy.
 
 Returns: `None`.
 
@@ -627,13 +667,13 @@ if world.in_town(): world.start_training()
 
 ### `world.training_dummy()`
 
-Visible active dummy view; attack with ordinary commands.
+Visible permanent town dummy or test target; inspect training_results().active before selecting a training policy.
 
 Returns: `scriptfall.game.models.EntityView | None`.
 
 ```python
 dummy = world.training_dummy()
-if dummy: player.attack(dummy)
+if dummy and world.training_results().active: player.attack(dummy)
 ```
 
 ### `world.training_results()`
@@ -760,7 +800,7 @@ Returns: `Mapping[scriptfall.game.items.slots.EquipmentSlot, scriptfall.game.ite
 print(player.equipment()["weapon"])
 ```
 
-### `player.pickup(item: scriptfall.game.items.models.ItemView | str)`
+### `player.pickup(item: scriptfall.game.items.models.ItemView | scriptfall.game.items.currency.GoldView | str)`
 
 Queue pickup; range, sight and capacity are validated.
 

@@ -93,6 +93,7 @@ def test_training_normal_combat_window_is_deterministic_and_immutable(class_id):
     for _ in range(2):
         game = restore(benchmark_state(class_id))
         scriptfall.bind(game)
+        game.player.x, game.player.y = (120, 184)
         scriptfall.world.start_training(); game.tick()
         dummy = scriptfall.world.training_dummy()
         scriptfall.player.attack(dummy)
@@ -104,7 +105,7 @@ def test_training_normal_combat_window_is_deterministic_and_immutable(class_id):
         assert game.world.run == 1 and not game.items.ground
         with pytest.raises(FrozenInstanceError):t.hits=1
         game.tick()
-        assert scriptfall.world.training_dummy() is None
+        assert scriptfall.world.training_dummy() is not None
         values.append(t)
     assert values[0] == values[1]
 

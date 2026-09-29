@@ -63,6 +63,8 @@ class WorldState:
         self.terrain = TileMap(24, 16, 16, tuple(tuple(Tile.FLOOR if 0 < x < 23 and 0 < y < 15 else Tile.WALL
                                                    for x in range(24)) for y in range(16)))
         self.objects = {'town:entrance': WorldObject('town:entrance', 'entrance', 'Catacombs entrance', (12, 8), 'active')}
+        from scriptfall.game.town import NPCS
+        self.objects.update({n.id: WorldObject(n.id, 'npc', n.display_name, n.cell, 'active', n.role) for n in NPCS.values()})
         self.discovered = {(x, y) for y in range(16) for x in range(24)}
         self.changed()
         return self.terrain.center((11, 8))  # Within normal interaction distance.

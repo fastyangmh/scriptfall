@@ -73,6 +73,8 @@ class Crafting:
 
     def execute(self, game, command):
         try:
+            from scriptfall.game.town import require_service
+            require_service(game, 'forge')
             if game.world.kind != 'town':
                 raise ItemError('crafting requires town')
             if game.player.hp <= 0:

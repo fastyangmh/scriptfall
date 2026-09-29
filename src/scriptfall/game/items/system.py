@@ -1,4 +1,5 @@
 """World/inventory/equipment item transitions on the simulation thread."""
+from __future__ import annotations
 from math import dist
 from random import Random
 from typing import Callable
@@ -9,6 +10,7 @@ from scriptfall.game.items.loot import BASIC_LOOT, LootTable, roll_loot
 from scriptfall.game.items.models import GroundItem, ItemInstance, ItemView
 from scriptfall.game.items.views import item_view
 from scriptfall.game.models import Entity
+from scriptfall.game.items.currency import Gold, GoldView
 
 PICKUP_RANGE = 24
 
@@ -24,10 +26,14 @@ class ItemSystem:
         self.ground: dict[str, GroundItem] = {}
         self._next_ground_id = 1
         self._looted_monsters: set[int] = set()
+        self.gold_seed = 0
+        self.wallet = None
         self.emit: Callable[..., None] = lambda *args, **kwargs: None
 
-    def ground_views(self) -> tuple[ItemView, ...]:
-        return tuple(item_view(g.item, g.position, g.id) for g in self.ground.values())
+    def ground_views(self) -> tuple[ItemView | GoldView, ...]:
+        from scriptfall.game.items.currency import Gold, GoldView
+        return tuple(GoldView(g.item.id, g.item.amount, g.position, g.id) if isinstance(g.item, Gold)
+                     else item_view(g.item, g.position, g.id) for g in self.ground.values())
 
     def inventory_views(self) -> tuple[ItemView, ...]:
         return tuple(item_view(item) for item in self.inventory.items())
@@ -41,8 +47,19 @@ class ItemSystem:
     def monster_died(self, monster: Entity, table: LootTable | None = None, rolls: int = 1) -> None:
         if monster.id in self._looted_monsters:
             return
+        if monster.monster_id == 'training_dummy':
+            return
         self._looted_monsters.add(monster.id)
         self.drop_from_table(table or self.loot_table, rolls, (monster.x, monster.y), monster.name)
+        if monster.monster_id != 'training_dummy':
+            from hashlib import sha256
+            from scriptfall.game.items.currency import Gold
+            from uuid import UUID
+            # Independent deterministic stream preserves equipment RNG and IDs.
+            seed = sha256(f'{self.gold_seed}:{monster.id}:gold'.encode()).digest()
+            rng = Random(int.from_bytes(seed, 'big'))
+            amount = rng.randint(1, 3) * monster.level * (3 if monster.is_boss else 2 if monster.elite else 1)
+            self.place(Gold(str(UUID(int=rng.getrandbits(128), version=4)), amount), (monster.x, monster.y))
 
     def drop_from_table(self, table: LootTable, rolls: int, position: tuple[float, float], source: str) -> None:
         for _ in range(rolls):
@@ -62,6 +79,12 @@ class ItemSystem:
                     raise ItemError('item is not on the ground')
                 if dist((player.x, player.y), ground.position) > PICKUP_RANGE:
                     raise ItemError('item is out of pickup range')
+                from scriptfall.game.items.currency import Gold
+                if isinstance(ground.item, Gold):
+                    self.wallet.gain(ground.item.amount)
+                    del self.ground[command.item_id]
+                    self.emit('gold_gained', player.id, ground.item.id, amount=ground.item.amount, source='loot')
+                    return
                 self.inventory.add(ground.item)
                 del self.ground[command.item_id]
                 self.log(f'[Item] Picked up {item_view(ground.item).name}')

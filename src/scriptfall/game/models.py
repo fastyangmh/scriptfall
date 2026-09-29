@@ -4,6 +4,7 @@ from math import hypot
 from scriptfall.game.combat.effects import StatusEffect, StatusView
 from scriptfall.game.skills import SkillView
 from scriptfall.game.stats import CharacterStats, PrimaryStat, StatModifier, Stats
+from scriptfall.game.items.currency import GoldView
 from scriptfall.game.items.models import EquipmentView, ItemView
 from scriptfall.game.dungeon.maps import MapView
 from scriptfall.game.dungeon.world import ObjectView
@@ -104,7 +105,7 @@ class Snapshot:
     max_resource: float
     stats: Stats
     skills: tuple[SkillView, ...]
-    ground_items: tuple[ItemView, ...]
+    ground_items: tuple[ItemView | GoldView, ...]
     inventory: tuple[ItemView, ...]
     equipment: tuple[EquipmentView, ...]
     inventory_capacity: int
@@ -145,3 +146,5 @@ class Snapshot:
     max_flow: int = 0
     flow_remaining: float = 0
     traps: tuple = ()
+    gold: int = 0
+    economy_sequence: int = 0

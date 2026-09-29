@@ -17,8 +17,8 @@ def update():
 
 ## Current state
 
-This release is **0.2.0**,
-with scripting API **1.0** and save schema **6**.
+Development is **0.3.0.dev0**,
+with scripting API **1.0** and save schema **7**.
 
 Five classes are playable: **Warrior, Ranger, Mage, Rogue and Martial Artist**.
 Each has eight active skills; Warrior/Ranger/Mage have eight passives each,
@@ -49,8 +49,8 @@ Apple-notarized; distribution limitations are recorded in the
 The release includes all five classes listed above.
 
 In the development build, WASD/arrows move, Space attacks, 1–4 use equipped
-actives, E picks up nearby loot and F interacts. I opens inventory, G opens the
-Forge, and F6 with game focus opens Skills/Build. F4 opens/focuses programming;
+actives, E picks up nearby loot and F interacts. Approach town NPCs before using
+services. I opens inventory, G requests the nearby Blacksmith Forge, and F6 with game focus opens Skills/Build. F4 opens/focuses programming;
 Command/Ctrl+S saves code in the editor and F5 runs the saved file. With programming
 focus, F6 pauses/resumes automation; F9 stops it. F7 pauses simulation and F8 steps
 one tick. See [Python workflow and controls](SCRIPTING.md) and the in-game Controls
@@ -58,7 +58,20 @@ for the full workflow.
 
 There are two dungeon themes, normal tiers 1–7, a level-20 character cap, Legendary
 powers, salvage/material crafting, affix rerolls, a power library, ten finite
-challenges and a training dummy. Visuals and audio remain placeholders.
+challenges and a permanent town training dummy. The Blacksmith owns existing
+salvage/reroll/Legendary crafting. The General Merchant offers fixed equipment
+and buys carried equipment for integer Gold. Merchant B/S selects Buy/Sell;
+Enter previews then confirms; Escape closes. Equipped items must be unequipped
+before sale. Gold drops use normal pickup and take no inventory slots.
+
+Town dummy attacks use existing DPS instrumentation indefinitely. Approach it
+and press F (or Y) to reset metrics. It grants no XP, loot or Gold. The Python
+`world.start_training()` lesson retains its bounded ten-second measurement and
+now requires proximity to the dummy. `player.gold`, `world.gold_drops()`,
+`world.town_npcs()` and `world.merchant_offers()` expose read-only economy facts.
+Schema 5/6 saves migrate forward to schema 7 with zero Gold and unchanged items.
+Enhancement, equipment sets and potions remain future work. See the
+[Phase 1 report](docs/development/v0.3/PHASE1_REPORT.md). Visuals and audio remain placeholders.
 
 ## Saves and scripts
 

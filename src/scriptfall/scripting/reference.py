@@ -7,6 +7,10 @@ from scriptfall.scripting.api import EventsAPI, PlayerAPI, WorldAPI
 
 # Descriptions/examples belong here; signatures and return types come from Python.
 DETAILS = {
+    'player.gold': ('Owned integer Gold; read-only, persisted per character.', 'print(player.gold)'),
+    'world.gold_drops': ('Known Gold drops; currency is separate from equipment filtering. Pickup uses the ordinary command.', 'for drop in world.gold_drops(): player.pickup(drop)'),
+    'world.town_npcs': ('Frozen NPC definitions in town, including positions, ranges and services.', 'print(world.town_npcs())'),
+    'world.merchant_offers': ('Fixed merchant equipment offers and integer prices in town; purchases use the manual service panel.', 'print(world.merchant_offers())'),
     'player.skill_points': ('Unspent points: two per character level.', 'print(player.skill_points)'),
     'player.available_skills': ('Frozen class skill catalog with ranks, category, slot and next rank.', 'for s in player.available_skills(): print(s.id, s.rank, s.next_rank)'),
     'player.learned_skills': ('Learned rank-one-or-higher skills, including level-gated starter skills.', 'print(player.learned_skills())'),
@@ -119,10 +123,10 @@ DETAILS.update({'player.materials': ('Read-only material quantities.', 'print(pl
                                'print(world.challenge_modifiers())'),
  'world.enter_challenge': ('Queue shared Tier 7 entrance command with finite challenge/access validation.',
                            'if 1 in world.available_challenges(): world.enter_challenge(1)'),
- 'world.start_training': ('Start/reset a fixed ten-simulation-second town dummy test.',
+ 'world.start_training': ('Start/reset a fixed ten-simulation-second test near the town dummy.',
                           'if world.in_town(): world.start_training()'),
- 'world.training_dummy': ('Visible active dummy view; attack with ordinary commands.',
-                          'dummy = world.training_dummy()\nif dummy: player.attack(dummy)'),
+ 'world.training_dummy': ('Visible permanent town dummy or test target; inspect training_results().active before selecting a training policy.',
+                          'dummy = world.training_dummy()\nif dummy and world.training_results().active: player.attack(dummy)'),
  'world.training_results': ('Frozen damage, hits, criticals, duration, active and measured DPS.',
                             'print(world.training_results())')})
 

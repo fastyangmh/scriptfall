@@ -104,6 +104,18 @@ class RespecSkills:
     pass
 
 
+@dataclass(frozen=True)
+class BuyItem:
+    offer_id: str
+    sequence: int
+
+@dataclass(frozen=True)
+class SellItem:
+    item_id: str
+    sequence: int
+
+ECONOMY_COMMAND_TYPES = (BuyItem, SellItem)
+
 BUILD_COMMAND_TYPES = (LearnSkill, UpgradeSkill, EquipSkill, UnequipSkill, RespecSkills)
 BuildCommand = LearnSkill | UpgradeSkill | EquipSkill | UnequipSkill | RespecSkills
 
@@ -142,7 +154,7 @@ class StartTraining:
 
 
 WORLD_COMMAND_TYPES = (Interact, EnterDungeon, ExitDungeon, Explore, StartTraining)
-Command = BuildCommand | MoveTo | Move | Stop | Attack | CastSkill | ItemCommand | SalvageItem | RerollAffix | ApplyLegendaryPower | StartTraining | Interact | EnterDungeon | ExitDungeon | Explore
+Command = BuyItem | SellItem | BuildCommand | MoveTo | Move | Stop | Attack | CastSkill | ItemCommand | SalvageItem | RerollAffix | ApplyLegendaryPower | StartTraining | Interact | EnterDungeon | ExitDungeon | Explore
 
 
 def checked_command(command: Command) -> Command:
@@ -180,6 +192,10 @@ def checked_command(command: Command) -> Command:
             if type(command.target_self) is not bool:
                 raise TypeError('target_self must be a bool')
             command = replace(command, position=pair(command.position), direction=pair(command.direction))
+    elif isinstance(command, ECONOMY_COMMAND_TYPES):
+        text(command.offer_id if isinstance(command, BuyItem) else command.item_id, 'Transaction ID')
+        if type(command.sequence) is not int or command.sequence < 0:
+            raise TypeError('Transaction sequence must be a nonnegative integer')
     elif isinstance(command, BUILD_COMMAND_TYPES):
         if isinstance(command, (LearnSkill, UpgradeSkill, EquipSkill)):
             text(command.skill_id, 'Skill ID')
@@ -234,7 +250,7 @@ class CommandQueue:
         self.capacity = capacity
 
     def submit(self, command: Command) -> None:
-        if not isinstance(command, (MoveTo, Move, Stop, Attack, CastSkill, *ITEM_COMMAND_TYPES, *CRAFT_COMMAND_TYPES, *WORLD_COMMAND_TYPES, *BUILD_COMMAND_TYPES)):
+        if not isinstance(command, (MoveTo, Move, Stop, Attack, CastSkill, *ECONOMY_COMMAND_TYPES, *ITEM_COMMAND_TYPES, *CRAFT_COMMAND_TYPES, *WORLD_COMMAND_TYPES, *BUILD_COMMAND_TYPES)):
             raise TypeError('Unknown command')
         command = checked_command(command)
         batch = _script_batch.get()

@@ -53,6 +53,7 @@ def test_full_loot_chase_dungeon_salvage_reroll_equip_challenge_reload(tmp_path)
     assert len(rare)>=2
     discarded,retained=rare[:2]
     before=dict(scriptfall.player.materials())
+    app.simulation.player.x, app.simulation.player.y = (120, 104)
     scriptfall.player.salvage(discarded);app.tick()
     assert discarded.id not in {i.id for i in scriptfall.player.inventory()}
     assert scriptfall.player.materials()['scrap']==before['scrap']+2
@@ -87,6 +88,7 @@ def test_natural_legendary_drop_extract_replace_activate_reload(tmp_path):
     source=next(i for i in inventory if i.legendary_power and i.legendary_power.id=='twin_flame')
     target=next(i for i in inventory if i.legendary_power and i.legendary_power.id=='frozen_heart')
     assert source.id in {i.id for i in drops} and target.id in {i.id for i in drops}
+    app.simulation.player.x, app.simulation.player.y = (120, 104)
     scriptfall.player.salvage(source);app.tick()
     assert 'twin_flame' in {p.id for p in scriptfall.player.legendary_powers()}
     for slot, equipped in scriptfall.player.equipment().items():
@@ -100,6 +102,7 @@ def test_natural_legendary_drop_extract_replace_activate_reload(tmp_path):
     assert len(twin_items)==1 and twin_items[0].id==target.id
     assert app.save()
     def measure():
+        app.simulation.player.x, app.simulation.player.y = (120, 168)
         scriptfall.world.start_training();app.tick()
         scriptfall.player.cast('fireball',scriptfall.world.training_dummy());app.tick()
         return scriptfall.world.training_results(),[e for e in scriptfall.events.recent() if e.type=='training_hit' and e.data.get('legendary_power_id')=='twin_flame']

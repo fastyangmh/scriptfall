@@ -11,6 +11,9 @@ from scriptfall.game.training import TrainingView
 from scriptfall.game.models import EntityView, HazardView, Snapshot
 from scriptfall.game.skills import SkillView
 from scriptfall.game.equipment import compare_item
+from scriptfall.game.town import TownNPC
+from scriptfall.game.economy import MerchantOffer
+from scriptfall.game.items.currency import GoldView
 from scriptfall.game.items.models import ItemView
 from scriptfall.game.items.slots import EquipmentSlot
 from scriptfall.game.stats import Stats
@@ -62,12 +65,24 @@ class WorldAPI:
         return tuple(e for e in state.enemies if hypot(e.position[0] - x, e.position[1] - y) <= radius)
 
     def items(self) -> tuple[ItemView, ...]:
-        return self._read().ground_items
+        return tuple(i for i in self._read().ground_items if not isinstance(i, GoldView))
+
+    def gold_drops(self) -> tuple[GoldView, ...]:
+        """Known currency facts, independent of equipment loot filters."""
+        return tuple(i for i in self._read().ground_items if isinstance(i, GoldView))
+
+    def town_npcs(self) -> tuple[TownNPC, ...]:
+        from scriptfall.game.town import NPCS
+        return tuple(NPCS.values()) if self.in_town() else ()
+
+    def merchant_offers(self) -> tuple[MerchantOffer, ...]:
+        from scriptfall.game.economy import OFFERS
+        return OFFERS if self.in_town() else ()
 
     def nearest_item(self) -> ItemView | None:
         state = self._read()
         x, y = state.player.position
-        return min(state.ground_items, key=lambda item: hypot(item.position[0] - x,
+        return min(self.items(), key=lambda item: hypot(item.position[0] - x,
                    item.position[1] - y) if item.position else float('inf'), default=None)
 
     def distance(self, a: EntityView | ItemView | ObjectView | tuple[float, float],
@@ -234,6 +249,10 @@ class WorldAPI:
 
 
 class PlayerAPI:
+    @property
+    def gold(self) -> int:
+        return self._read().gold
+
     def __init__(self, read: Callable[[], Snapshot], submit: Callable[[Command], None]) -> None:
         self._read, self._submit = read, submit
 
@@ -441,8 +460,8 @@ class PlayerAPI:
     def equipment(self) -> Mapping[EquipmentSlot, ItemView | None]:
         return MappingProxyType({view.slot: view.item for view in self._read().equipment})
 
-    def pickup(self, item: ItemView | str) -> None:
-        self._submit(PickupItem(item.id if isinstance(item, ItemView) else item))
+    def pickup(self, item: ItemView | GoldView | str) -> None:
+        self._submit(PickupItem(item.id if isinstance(item, (ItemView, GoldView)) else item))
 
     def drop(self, item: ItemView | str) -> None:
         self._submit(DropItem(item.id if isinstance(item, ItemView) else item))
@@ -460,8 +479,8 @@ class PlayerAPI:
         known = (*state.ground_items, *state.inventory,
                  *(view.item for view in state.equipment if view.item is not None))
         candidate = next((view for view in known if view.id == item_id), None)
-        if candidate is None:
-            raise ValueError('Unknown or stale item')
+        if not isinstance(candidate, ItemView):
+            raise ValueError('Unknown, stale or non-equipment item')
         return compare_item(state.base_stats, state.primary_stat, state.intrinsic_modifiers,
                             state.equipment, candidate, slot)
 
