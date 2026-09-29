@@ -1,10 +1,10 @@
 # v0.2 Phase 5 balance baseline
 
-Feature scope is frozen at `0.2.0.dev0`, API 1.0, schema 6. Only the three empty movement Rank 2 cooldown steps have been corrected. Human-tested builds: **0**; human balance conclusions remain pending.
+Historical Phase 5 measurements below were taken at `0.2.0.dev0`, API 1.0, schema 6. Current scope remains frozen for `0.2.0-rc1`; see [RC1 validation](RC1_REPORT.md). Automated validation complete; human playtesting deferred by release decision. Only the three empty movement Rank 2 cooldown steps have been corrected. Human-tested builds: **0**; human balance conclusions remain pending.
 
 ## Reproduction and measurement boundaries
 
-Run `.venv/bin/python -m tools.phase5_balance --campaigns` from the repository root. JSON: full measurements (generated evidence removed; see reproduction commands). This table preserves fixture declaration order, with no tiers or rankings.
+Current independent reproduction: `.venv/bin/python -m tools.rc1_audit` and `.venv/bin/python -m tools.rc1_campaigns` from the repository root. Results go to ignored `docs/generated/rc1/`. Historical Phase 4 JSON is not shipped; retained equality statements below describe the original measurement session. This table preserves fixture declaration order, with no tiers or rankings.
 
 Campaign source: `docs/v020-phase5-campaigns.json` (removed reproducible output). Training measurements were rerun twice; exact Phase 4 equality: **True**. Character level is **20**, equipment item level **37**; the old fixture description calls the equipment level 37, not the character level.
 

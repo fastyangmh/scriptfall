@@ -1,8 +1,10 @@
 # v0.2 human playtest checklist
 
-Candidate: **0.2.0.dev0**, five classes, four shared active/passive slots, save schema 6. Current features are frozen. Allow roughly 45–60 minutes for a first session and 20–30 minutes for each follow-up build; progression can take longer. Stop and report a crash, lost save or unusable editor. No personal details are needed: use T01, T02, etc.
+Human playtesting is deferred by release decision. This checklist is retained for future sessions.
 
-Use the prepared Phase 5 macOS candidate at `dist/Scriptfall-macOS-phase5/Scriptfall.app`, or launch source with `.venv/bin/python -m scriptfall`. Record which you used and the version shown in Diagnostics. An organizer can provide a separate test save; retain your normal save. Use the Controls view if a key is unclear. Laptop function keys may require Fn.
+Candidate: **0.2.0-rc1**, five classes, four shared active/passive slots, save schema 6. Current features are frozen. Allow roughly 45–60 minutes for a first session and 20–30 minutes for each follow-up build; progression can take longer. Stop and report a crash, lost save or unusable editor. No personal details are needed: use T01, T02, etc.
+
+Use the technical RC1 macOS candidate at `dist/Scriptfall-macOS-0.2.0-rc1/Scriptfall.app`, or launch source with `.venv/bin/python -m scriptfall`. Record which you used and the version shown in Diagnostics. An organizer can provide a separate test save; retain your normal save. Use the Controls view if a key is unclear. Laptop function keys may require Fn.
 
 ## First session
 

@@ -17,7 +17,7 @@ def update():
 
 ## Current state
 
-The stable release baseline is **v0.1.0**. This checkout is **0.2.0.dev0**,
+The stable release baseline is **v0.1.0**. This checkout is **0.2.0-rc1**,
 with scripting API **1.0** and save schema **6**.
 
 Five classes are playable: **Warrior, Ranger, Mage, Rogue and Martial Artist**.
@@ -28,12 +28,11 @@ free respec take place in town. Ordinary attack remains available outside the sl
 The detached Programming Window shares the game runtime and retains unsaved
 editor state when hidden and reopened.
 
-Phase 5 automated preparation is complete. **Human playtesting pending.** The latest
-recorded validation baseline is **1,206 tests passed**; this is a preparation result,
-not human feedback. **v0.2 RC has not started.** See the
-[active playtest checklist](docs/development/v0.2/PLAYTEST_CHECKLIST.md),
-[human-session record](docs/development/v0.2/HUMAN_PLAYTEST_REPORT.md) and
-[preparation status](docs/development/v0.2/PHASE5_REPORT.md).
+Automated validation complete; human playtesting deferred by release decision.
+RC1 is a technical candidate; balance remains provisional. See the
+[RC1 validation report](docs/development/v0.2/RC1_REPORT.md),
+[release notes](docs/releases/v0.2.0/RELEASE_NOTES.md) and
+[deferred human-session record](docs/development/v0.2/HUMAN_PLAYTEST_REPORT.md).
 Future candidates are in the [roadmap](ROADMAP.md).
 
 ## Play the stable build
@@ -91,14 +90,14 @@ uv sync --locked --extra dev --extra build
 is nonpersistent. Run an example with
 `--new --class mage --script scripts/examples/mage_fire.py --auto` after
 reviewing its policy; choose the matching character class for class-specific scripts.
-Build the current development version on an Apple Silicon macOS host:
+Build the current release candidate on an Apple Silicon macOS host:
 
 ```sh
 .venv/bin/python tools/build_release.py --platform macos
 ```
 
 The version module determines the output directory, currently
-`dist/Scriptfall-macOS-0.2.0.dev0/`. This command does not start an RC process.
+`dist/Scriptfall-macOS-0.2.0-rc1/`. RC1 readiness is recorded in the validation report.
 Reproduced validation output belongs in ignored `docs/generated/` or an isolated
 temporary directory; tools with historical default output paths are also ignored.
 

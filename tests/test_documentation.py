@@ -32,7 +32,7 @@ def test_release_configuration_uses_existing_document_sources():
     markdown_sources = [Path(source) for source in sources if source.endswith('.md')]
     assert markdown_sources
     assert all(path.is_file() for path in markdown_sources)
-    assert Path('docs/releases/v0.1.0/RELEASE_NOTES.md').resolve() in markdown_sources
+    assert Path('docs/releases/v0.2.0/RELEASE_NOTES.md').resolve() in markdown_sources
 
 
 def test_readme_tracks_authoritative_version_and_schema():

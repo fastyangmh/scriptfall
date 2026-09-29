@@ -1,6 +1,11 @@
 # v0.2 Phase 5 — human playtest preparation and balance validation
 
-**Automated preparation complete. Human playtesting pending. Phase 5 is not complete. v0.2 RC has not started.** Development version `0.2.0.dev0`, API 1.0, save schema 6. Feature scope is frozen. The user confirmed no human feedback is available. No human session is invented and no v0.2 RC is started.
+**Automated validation complete; human playtesting deferred by release decision.**
+The technical RC1 decision supersedes the earlier human-testing prerequisite.
+API 1.0 and save schema 6 remain unchanged. Historical preparation measurements
+below retain their original versions and attribution. Current candidate validation
+is recorded in [RC1_REPORT.md](RC1_REPORT.md). No human or final balance validation
+is claimed.
 
 ## 1–3. Testers, classes and builds
 
@@ -122,17 +127,9 @@ Early fresh three-run, equipped high-normal and representative Trial 1 automated
 
 ## 18–19. Remaining work and RC recommendation
 
-Phase 5 completion checklist:
+Automated Phase 5 validation is complete. Human sessions, subjective class/build
+feedback, four-slot findings and detached-editor comfort findings are deferred.
+The empty/template records remain pending in [HUMAN_PLAYTEST_REPORT.md](HUMAN_PLAYTEST_REPORT.md).
 
-- [ ] Human sessions conducted; all five classes receive feedback.
-- [ ] Multiple human archetypes tested, with recorded build/gear/tier facts.
-- [ ] Four-slot, points/ranks and passive value feedback collected.
-- [ ] Detached editor and factual API/event feedback collected.
-- [ ] Reported Blockers resolved and major combat/resource exploits investigated.
-- [ ] Outliers investigated in matched human contexts; accepted fixes have before/after/regression evidence.
-- [x] Current full pytest passes (1,206 tests).
-- [x] Prior 25/25 headless campaigns retained; current focused movement scenarios pass 3/3 with replay/manual parity.
-- [x] Prior five-class source Cocoa retained; current affected-class Rank 2 source Cocoa passes 3/3.
-- [x] Corrected packaged candidate rebuilt and passes affected-class Rank 2 Cocoa 3/3 and signature verification; earlier five-class packaged evidence retained.
-
-**Recommendation: continue human playtesting; do not declare Phase 5 complete or recommend a v0.2 RC yet.** Use the prepared checklist and record findings in the human report. Once feedback arrives, prioritize Blocker/High evidence and conservative corrections. RC work requires a separate decision and does not begin automatically.
+RC1 may proceed through the technical gate without human sessions, by explicit
+release decision. See [RC1_REPORT.md](RC1_REPORT.md) for fresh evidence and readiness.

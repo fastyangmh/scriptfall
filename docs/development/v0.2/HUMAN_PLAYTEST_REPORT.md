@@ -1,6 +1,6 @@
 # v0.2 human playtest report
 
-**Pending human sessions. Actual testers: 0.** The user confirmed no feedback is available yet. Automated simulations/native event controllers are not human testers. No class, build, slot, rank, passive or editor feedback is claimed.
+**Human playtesting deferred by release decision. Records pending; no human validation claimed.** The user confirmed no feedback is available yet. Automated simulations/native event controllers are not human testers. No class, build, slot, rank, passive or editor feedback is claimed.
 
 Use [the checklist](PLAYTEST_CHECKLIST.md) for sessions. Add one anonymous tester record and one build record per attempt; do not include names, contact details or unrelated player code.
 

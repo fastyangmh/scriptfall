@@ -1,20 +1,18 @@
 # Scriptfall roadmap
 
-Stable baseline: **v0.1.0**, macOS Apple Silicon. Current development:
-**0.2.0.dev0**, schema 6. The feature set is frozen for playtesting.
+Stable baseline: **v0.1.0**, macOS Apple Silicon. Technical candidate:
+**0.2.0-rc1**, API 1.0, schema 6. Feature scope is frozen through RC1 validation.
 
-## v0.2 remaining
+## v0.2 validation
 
-- Human playtest across all five classes, build archetypes, ranks, four-slot
-  trade-offs and the detached Programming Window.
-- Balance/usability fixes supported by playtest or reproducible validation evidence.
-- Evaluate readiness for v0.2 RC after feedback and regressions are addressed.
-
-Phase 5 automated preparation is complete; **Human playtesting pending.**
-**v0.2 RC has not started.** Use the
-[active checklist](docs/development/v0.2/PLAYTEST_CHECKLIST.md) and record actual
-sessions in the [human playtest report](docs/development/v0.2/HUMAN_PLAYTEST_REPORT.md).
-The [preparation report](docs/development/v0.2/PHASE5_REPORT.md) records current limits.
+Automated validation complete; human playtesting deferred by release decision.
+Human feedback and final balance validation remain outstanding and are not RC1
+prerequisites. Only regressions, crashes, persistence/packaging problems, broken
+skills/passives, deterministic failures, automated severe balance defects,
+detached Programming Window regressions and documentation/release inconsistencies
+are in scope. See the [RC1 report](docs/development/v0.2/RC1_REPORT.md).
+The [human playtest record](docs/development/v0.2/HUMAN_PLAYTEST_REPORT.md) remains
+available for future sessions.
 
 ## v0.3 candidates
 

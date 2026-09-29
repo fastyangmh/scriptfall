@@ -1,4 +1,4 @@
-"""Frozen upgrade/Continue byte preservation for three independent scripts."""
+"""Frozen upgrade/Continue byte preservation for five independent character scripts and a legacy script."""
 import argparse
 import hashlib
 import json
@@ -19,7 +19,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix='rc2-scripts-') as directory:
         root = Path(directory); paths = UserPaths(root / 'data')
         originals = {}; identities = []
-        for index, class_id in enumerate(('warrior', 'ranger', 'mage')):
+        for index, class_id in enumerate(('warrior', 'ranger', 'mage', 'rogue', 'martial_artist')):
             app = Application.open(paths.database, class_id=class_id, new=True, name=class_id, log=lambda _: None)
             identity = app.state.character_id; identities.append(identity); app.close()
             path = paths.prepare_script(identity)
@@ -38,7 +38,7 @@ def main():
                     cwd=root, env=environment, timeout=60, capture_output=True, text=True)
                 assert result.returncode == 0, (result.stdout, result.stderr)
                 assert all(path.read_bytes() == value for path, value in originals.items())
-        output = {'executable': str(executable), 'character_scripts': 3, 'legacy_scripts': 1,
+        output = {'executable': str(executable), 'character_scripts': 5, 'legacy_scripts': 1,
             'byte_for_byte_preserved': True, 'foreign_working_directory': True,
             'sha256': {str(path.relative_to(paths.root)): hashlib.sha256(value).hexdigest() for path, value in originals.items()}}
         args.output.write_text(json.dumps(output, indent=2) + '\n')

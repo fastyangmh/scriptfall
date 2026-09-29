@@ -4,13 +4,14 @@ from dataclasses import replace
 import hashlib
 import json
 import os
+import sqlite3
 from pathlib import Path
 from random import Random
 import subprocess
 import tempfile
 from uuid import uuid4
 
-from balance_report import benchmark_state
+from tools.balance_report import benchmark_state
 from scriptfall.game.items.generation import generate_item
 from scriptfall.game.items.models import Rarity
 from scriptfall.persistence.database import Database
@@ -42,6 +43,10 @@ def main():
         # Compare persisted canonical ordering, not fixture construction order.
         fixture = SaveRepository(database).load()
         database.close()
+        # Reproduce the pre-v0.2 persisted layout before launching the frozen host.
+        with sqlite3.connect(legacy) as connection:
+            connection.execute('ALTER TABLE characters DROP COLUMN skill_build_json')
+            connection.execute('UPDATE schema_version SET version=5')
         custom = old / 'scripts/player.py'
         custom.parent.mkdir(parents=True)
         source = b'# personal MVP-9 strategy\r\ndef update():\r\n    pass\r\n'
@@ -58,13 +63,17 @@ def main():
         restored = SaveRepository(database).load()
         database.close()
         before, after = logical_snapshot(fixture), logical_snapshot(restored)
-        assert after == before, [(i, a, b) for i, (a, b) in enumerate(zip(before, after)) if a != b]
+        assert after[:17] == before[:17], [(i, a, b) for i, (a, b) in enumerate(zip(before, after)) if a != b]
+        from scriptfall.game.classes import CLASSES
+        assert restored.skill_points == 2 * restored.level
+        assert restored.skill_slots == CLASSES[restored.class_id].skills
+        assert restored.skill_ranks == tuple(sorted(dict.fromkeys(CLASSES[restored.class_id].skills, 1).items()))
         assert legacy.read_bytes() == original
         assert custom.read_bytes() == source
         character_script = data / 'scripts' / fixture.character_id / 'player.py'
         assert character_script.read_bytes() == source
         args.output.write_text(json.dumps(dict(version=__version__, executable=str(executable),
-            schema=5, class_id=restored.class_id, level=restored.level,
+            source_schema=5, result_schema=6, class_id=restored.class_id, level=restored.level,
             equipped_items=len(restored.equipment), inventory_items=len(restored.inventory),
             materials=dict(restored.materials), legendary_library=list(restored.legendary_library),
             history_rows=len(restored.runs), completed_trial=1, settings_preserved=True,
