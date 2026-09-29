@@ -4,7 +4,7 @@
 Rare salvage (2 Scrap + 1 Dust), and normal carried-item sale (8 × level Gold).
 Regular Merchant stock has no Sets. Set pieces cannot receive Legendary powers.
 
-Blacksmith: approach and press F (or G). V selects the existing Forge; H selects
+Blacksmith: approach and press E. V selects the existing Forge; H selects
 Enhance. Up/Down selects owned carried or equipped equipment; Enter previews,
 then Enter confirms. The mouse title button switches Forge/Enhance; the enhancement
 navigation and confirmation controls also accept clicks. Preview shows current
@@ -40,7 +40,7 @@ consume no equipment capacity, grant no XP and never enter equipment rarity or
 affix filters. The dummy drops nothing. `world.material_drops()` exposes factual
 views; `player.materials()` reports the existing persistent balances.
 
-Merchant: F nearby, B Buy/S Sell, E Equipment/C Consumables, Up/Down, Enter twice
+Merchant: E nearby, Left Buy/Right Sell, E Equipment/C Consumables, Up/Down, Enter twice
 to preview/confirm. Stable unlimited offers include Health Potion at 15 Gold.
 Potion facts live in `game/consumables.py`: ID `health_potion`, heals 30% maximum
 HP (capped at maximum), carries at most five, cooldown 30 simulation seconds.
@@ -49,7 +49,7 @@ are not sold back, and have no monster drops. Full stacks reject purchases befor
 Gold is spent. A living injured owner may use them in town, dungeon or combat.
 Full health, empty stack and cooldown reject use without consumption.
 
-H in gameplay submits `UseConsumable`; Python `player.use_consumable()` submits
+Q in gameplay submits `UseConsumable`; Python `player.use_consumable()` submits
 the identical command. `player.consumables()` exposes frozen definition, quantity
 and remaining cooldown; `player.potion_count()` reports quantity. Successful use
 saves quantity and cooldown atomically; save failure also restores HP. Cooldowns
@@ -64,9 +64,7 @@ API remains 1.0 with additive factual views. Merchant and enhancement mutations
 remain manual service actions; Python cannot upgrade remotely. Python crafting
 retains its existing Blacksmith eligibility checks.
 
-Equipment Sets and full control redesign remain deferred. Future set membership
-should be a separate identity/classification field, independent of rarity;
-enhancement operates on base stats and can apply to future set equipment without
-changing set bonuses. Phase 4 should resolve H's contextual Enhance/use meanings,
-V's Forge switch and the existing service letter/focus conflicts with an explicit
-contextual binding map. This phase adds only the named potion action.
+Phase 3 adds Equipment Sets without changing these economy rules. Phase 4 uses
+named controls: Q potion, E interaction, I Inventory and B Build. Local service
+keys remain in the Blacksmith modal; Merchant Left/Right chooses Buy/Sell.
+See the [authoritative controls reference](../../controls/CONTROLS.md).

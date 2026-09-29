@@ -1,6 +1,7 @@
 """Factual skill inspection; input submits the same commands as Python."""
 from dataclasses import dataclass
 from textwrap import wrap
+from scriptfall.ui.bindings import KEYMAP
 import pygame
 from scriptfall.game.commands import LearnSkill, UpgradeSkill, EquipSkill, UnequipSkill, RespecSkills
 from scriptfall.ui.items import modifier_label
@@ -14,29 +15,29 @@ class BuildPanel:
     scroll: int = 0
 
     def handle(self, event, state, submit, transform=None):
-        if event.type == pygame.KEYDOWN and event.key == pygame.K_F6:
+        if KEYMAP.matches(event, 'build_panel'):
             self.open = not self.open
             return True
         if not self.open:
             return False
         if event.type == pygame.KEYDOWN:
             key = event.key
-            if key == pygame.K_ESCAPE:
+            if key == KEYMAP.key('back'):
                 self.open = False
-            elif key in (pygame.K_UP, pygame.K_DOWN):
-                self.selected = (self.selected + (-1 if key == pygame.K_UP else 1)) % len(state.skill_catalog)
-            elif key in (pygame.K_LEFT, pygame.K_RIGHT):
-                self.slot = (self.slot + (-1 if key == pygame.K_LEFT else 1)) % 4
-            elif key in (pygame.K_1, pygame.K_2, pygame.K_3, pygame.K_4):
-                self.slot = key - pygame.K_1
-            elif key == pygame.K_RETURN:
+            elif key in (KEYMAP.key('previous', 'build'), KEYMAP.key('next', 'build')):
+                self.selected = (self.selected + (-1 if key == KEYMAP.key('previous', 'build') else 1)) % len(state.skill_catalog)
+            elif key in (KEYMAP.key('previous_slot', 'build'), KEYMAP.key('next_slot', 'build')):
+                self.slot = (self.slot + (-1 if key == KEYMAP.key('previous_slot', 'build') else 1)) % 4
+            elif key in (KEYMAP.key('select_slot_1', 'build'), KEYMAP.key('select_slot_2', 'build'), KEYMAP.key('select_slot_3', 'build'), KEYMAP.key('select_slot_4', 'build')):
+                self.slot = key - KEYMAP.key('select_slot_1', 'build')
+            elif key == KEYMAP.key('learn_upgrade', 'build'):
                 skill = state.skill_catalog[self.selected]
                 submit(UpgradeSkill(skill.id) if skill.learned else LearnSkill(skill.id))
-            elif key == pygame.K_e:
+            elif key == KEYMAP.key('equip', 'build'):
                 submit(EquipSkill(state.skill_catalog[self.selected].id, self.slot))
-            elif key == pygame.K_u:
+            elif key == KEYMAP.key('unequip', 'build'):
                 submit(UnequipSkill(self.slot))
-            elif key == pygame.K_r:
+            elif key == KEYMAP.key('respec', 'build'):
                 submit(RespecSkills())
         elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             pos = transform.point(event.pos) if transform else event.pos
@@ -63,7 +64,7 @@ class BuildPanel:
         surface.fill((21, 22, 30))
         def text(message, x, y, color=(216, 208, 187)):
             surface.blit(font.render(message, False, color), (x, y))
-        text(f'SKILLS / {state.skill_points} points / F6 close', 10, 10)
+        text(f'SKILLS / {state.skill_points} points / {KEYMAP.label("build_panel")} close / {KEYMAP.label("back")} back', 10, 10)
         text('Build changes and free respec require town', 10, 25)
         self.selected = min(self.selected, len(state.skill_catalog) - 1)
         self.scroll = max(0, min(self.scroll, self.selected))
@@ -87,8 +88,8 @@ class BuildPanel:
             text(fact, 238, 170 + i * 12)
         for i, s in enumerate(state.skill_slots):
             text(f'{">" if i == self.slot else " "} Slot {i+1}: {s or "empty"}', 10, 174 + i * 12)
-        text('Up/Down skill / Left/Right or 1-4 slot', 10, 226)
-        text('Enter learn/upgrade / E equip / U unequip / R respec', 10, 240)
+        text(KEYMAP.hint('{previous}/{next} skill | {previous_slot}/{next_slot} slot', 'build'), 10, 226)
+        text(KEYMAP.hint('{learn_upgrade} learn/upgrade | {equip} equip | {unequip} off | {respec} respec', 'build'), 10, 240)
         labels = {'LearnSkill': 'Skill learned', 'UpgradeSkill': 'Rank upgraded',
                   'EquipSkill': 'Skill equipped', 'UnequipSkill': 'Slot cleared',
                   'RespecSkills': 'Skills reset'}

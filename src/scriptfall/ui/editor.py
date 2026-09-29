@@ -3,6 +3,7 @@ from pathlib import Path
 import os
 import tempfile
 import pygame
+from scriptfall.ui.bindings import KEYMAP
 from scriptfall.scripting.templates import TEMPLATES
 
 
@@ -103,9 +104,9 @@ class CodeEditor:
             return
         control, shift = bool(event.mod & (pygame.KMOD_CTRL | pygame.KMOD_GUI)), bool(event.mod & pygame.KMOD_SHIFT)
         if control and not event.mod & pygame.KMOD_ALT:
-            if event.key == pygame.K_a:
+            if event.key == KEYMAP.key('select_all', 'editor'):
                 self.anchor, self.cursor = 0, len(self.text)
-            elif event.key in (pygame.K_c, pygame.K_x):
+            elif event.key in (KEYMAP.key('copy', 'editor'), KEYMAP.key('cut', 'editor')):
                 start, end = self.selection
                 if start == end:
                     return
@@ -113,17 +114,17 @@ class CodeEditor:
                     pygame.scrap.put_text(self.text[start:end])
                 except pygame.error as error:
                     raise OSError('System clipboard copy failed; selection retained.') from error
-                if event.key == pygame.K_x and start != end:
+                if event.key == KEYMAP.key('cut', 'editor') and start != end:
                     self.insert('')
-            elif event.key == pygame.K_v:
+            elif event.key == KEYMAP.key('paste', 'editor'):
                 try:
                     value = pygame.scrap.get_text()
                 except pygame.error as error:
                     raise OSError('System clipboard paste failed; document unchanged.') from error
                 if value:
                     self.insert(value.replace('\r\n', '\n').replace('\r', '\n'))
-            elif event.key in (pygame.K_z, pygame.K_y):
-                redo = event.key == pygame.K_y or shift
+            elif event.key in (KEYMAP.key('undo', 'editor'), KEYMAP.key('redo', 'editor')):
+                redo = event.key == KEYMAP.key('redo', 'editor') or shift
                 source, destination = (self._redo, self._undo) if redo else (self._undo, self._redo)
                 if source:
                     destination.append((self.text, self.cursor, self.anchor))
@@ -132,25 +133,25 @@ class CodeEditor:
             return
         row, column = self.row_column()
         lines = self.text.split('\n')
-        if event.key in (pygame.K_LEFT, pygame.K_RIGHT):
-            self.move_cursor(self.cursor + (-1 if event.key == pygame.K_LEFT else 1), shift)
-        elif event.key in (pygame.K_UP, pygame.K_DOWN, pygame.K_PAGEUP, pygame.K_PAGEDOWN):
-            delta = {pygame.K_UP: -1, pygame.K_DOWN: 1, pygame.K_PAGEUP: -self.visible_rows, pygame.K_PAGEDOWN: self.visible_rows}[event.key]
+        if event.key in (KEYMAP.key('left', 'editor'), KEYMAP.key('right', 'editor')):
+            self.move_cursor(self.cursor + (-1 if event.key == KEYMAP.key('left', 'editor') else 1), shift)
+        elif event.key in (KEYMAP.key('up', 'editor'), KEYMAP.key('down', 'editor'), KEYMAP.key('page_up', 'editor'), KEYMAP.key('page_down', 'editor')):
+            delta = {KEYMAP.key('up', 'editor'): -1, KEYMAP.key('down', 'editor'): 1, KEYMAP.key('page_up', 'editor'): -self.visible_rows, KEYMAP.key('page_down', 'editor'): self.visible_rows}[event.key]
             target = max(0, min(len(lines) - 1, row + delta))
             self.move_cursor(sum(len(line) + 1 for line in lines[:target]) + min(column, len(lines[target])), shift)
-        elif event.key in (pygame.K_HOME, pygame.K_END):
+        elif event.key in (KEYMAP.key('home', 'editor'), KEYMAP.key('end', 'editor')):
             start = self.cursor - column
-            self.move_cursor(start if event.key == pygame.K_HOME else start + len(lines[row]), shift)
-        elif event.key == pygame.K_RETURN:
+            self.move_cursor(start if event.key == KEYMAP.key('home', 'editor') else start + len(lines[row]), shift)
+        elif event.key == KEYMAP.key('newline', 'editor'):
             indent = lines[row][:len(lines[row]) - len(lines[row].lstrip(' '))]
             if lines[row][:column].rstrip().endswith(':'):
                 indent += '    '
             self.insert('\n' + indent)
-        elif event.key == pygame.K_TAB:
+        elif event.key == KEYMAP.key('indent', 'editor'):
             self.insert('    ')
-        elif event.key in (pygame.K_BACKSPACE, pygame.K_DELETE):
+        elif event.key in (KEYMAP.key('backspace', 'editor'), KEYMAP.key('delete', 'editor')):
             if self.cursor == self.anchor:
-                self.anchor = max(0, self.cursor - 1) if event.key == pygame.K_BACKSPACE else min(len(self.text), self.cursor + 1)
+                self.anchor = max(0, self.cursor - 1) if event.key == KEYMAP.key('backspace', 'editor') else min(len(self.text), self.cursor + 1)
             self.insert('')
 
     def click(self, x: float, y: float, rect: pygame.Rect, font: pygame.font.Font, select: bool = False) -> None:
@@ -168,7 +169,7 @@ class CodeEditor:
         def text(value, x, y, color=(215, 225, 238)):
             surface.blit(font.render(value, False, color), (x, y))
         text(f'{self.path.name}{" *" if self.dirty else ""} | Ctrl/Cmd+S Save | F5 Run', rect.x + 5, rect.y + 3)
-        text('F11 template | Ctrl/Cmd+A/C/X/V/Z | wheel scroll', rect.x + 5, rect.y + 17, (145, 165, 185))
+        text(KEYMAP.hint('{template} template | Ctrl/Cmd+A/C/X/V/Z | wheel scroll'), rect.x + 5, rect.y + 17, (145, 165, 185))
         rows = max(1, (rect.height - 34) // line_height)
         if rows != self.visible_rows:
             self.visible_rows = rows

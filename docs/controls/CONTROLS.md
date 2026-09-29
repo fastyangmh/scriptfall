@@ -1,0 +1,207 @@
+# Scriptfall controls
+
+The in-game title and pause menus include **Controls**. Keyboard shortcuts
+belong to the focused window. Gameplay uses held movement and one action per
+press; editing and menu arrow navigation may repeat.
+
+This reference is generated from `ui/bindings.py` with `python -m tools.controls_docs`.
+Defaults are fixed for v0.3. Internal action bindings are validated and reusable;
+a player remapping page and global preference persistence are future work.
+
+## Movement
+
+| Action | Binding |
+| --- | --- |
+| Move Up | W / UP |
+| Move Left | A / LEFT |
+| Move Down | S / DOWN |
+| Move Right | D / RIGHT |
+
+## Combat
+
+| Action | Binding |
+| --- | --- |
+| Basic Attack | SPACE |
+| Skill Slot 1 | 1 |
+| Skill Slot 2 | 2 |
+| Skill Slot 3 | 3 |
+| Skill Slot 4 | 4 |
+| Use Health Potion | Q |
+
+## Town and world
+
+| Action | Binding |
+| --- | --- |
+| Interact | E |
+| Pickup | F |
+| Previous Tier | [ |
+| Next Tier | ] |
+| Theme | T |
+| Trials | N |
+
+## UI
+
+| Action | Binding |
+| --- | --- |
+| Inventory | I |
+| Build Panel | B |
+| Settings | F3 |
+| Back | Esc |
+| Loot Labels | TAB |
+| Toggle Log | L |
+| Restart | R |
+
+## Programming
+
+| Action | Binding |
+| --- | --- |
+| Programming Window | F4 |
+| Run Script | F5 |
+| Pause Script | F6 |
+| Stop Script | F9 |
+| Pause Simulation | F7 |
+| Step Simulation | F8 |
+| Api Reference | F10 |
+| Template | F11 |
+| Events | F12 |
+| Console | ` |
+
+Active skills use their slot key. Passive and empty slots never cast.
+Shift + a slot aims at the pointer where the skill supports it.
+Q submits the authoritative Health Potion command: 30% HP, 30-second cooldown,
+maximum stack five. It does not edit HP in the UI.
+
+E uses the nearest object, including every NPC, the portal, doors and chests.
+Approach until the contextual prompt appears. Its label comes from the current
+binding. F collects nearby equipment, Gold and materials. Left click moves,
+attacks a target, collects nearby loot or approaches/interacts with an NPC.
+
+The town Training Dummy is immortal and grants no XP, loot or Gold. Attack it
+to measure DPS; E nearby resets the existing metrics. Results remain on the town HUD.
+
+I and B switch directly between Inventory and Build, closing any town service.
+The same key toggles its panel. Esc cancels a pending service preview first,
+then closes the panel; from gameplay it opens Pause, where Esc resumes.
+Esc in Programming hides that window without pausing simulation.
+
+Cmd/Ctrl+S saves the character with game focus, or the script with editor focus.
+Cmd/Ctrl+Shift+S explicitly overwrites an external script edit conflict.
+F5 runs the saved file; F6 consistently pauses/resumes Python, and B opens Build.
+Opening Programming clears held movement; returning requires a fresh game press.
+Editor typing never moves/casts/consumes/interacts. Game typing never edits code.
+On macOS, system function-key settings may require Fn for F4.
+
+## Panel shortcuts
+
+Every panel displays its local actions. Merchant Left/Right explicitly selects
+BUY/SELL; Enter previews the selected price, then a second press confirms.
+Esc cancels the preview before closing. Gold and mode are always visible.
+Blacksmith V/H selects Forge/Enhance. Salvage, Reroll and Powers have distinct
+tabs with selected item, cost, effect and confirmation. Equipment Set details
+show names, worn contribution, piece counts and ACTIVE/LOCKED thresholds.
+
+### Inventory
+
+| Action | Binding |
+| --- | --- |
+| Previous | UP |
+| Next | DOWN |
+| Equip | Enter |
+| Unequip | U |
+| Drop | D |
+| Ring 1 | F1 |
+| Ring 2 | F2 |
+| Compare Ring 1 | J |
+| Compare Ring 2 | K |
+| Stats | V |
+| Compare | C |
+
+### Build
+
+| Action | Binding |
+| --- | --- |
+| Previous | UP |
+| Next | DOWN |
+| Previous Slot | LEFT |
+| Next Slot | RIGHT |
+| Select Slot 1 | 1 |
+| Select Slot 2 | 2 |
+| Select Slot 3 | 3 |
+| Select Slot 4 | 4 |
+| Learn Upgrade | Enter |
+| Equip | E |
+| Unequip | U |
+| Respec | R |
+
+### Merchant
+
+| Action | Binding |
+| --- | --- |
+| Buy | LEFT |
+| Sell | RIGHT |
+| Equipment | E |
+| Consumables | C |
+| Previous | UP |
+| Next | DOWN |
+| Confirm | Enter |
+
+### Blacksmith
+
+| Action | Binding |
+| --- | --- |
+| Forge | V |
+| Enhance | H |
+
+### Forge
+
+| Action | Binding |
+| --- | --- |
+| Salvage | S |
+| Reroll | R |
+| Powers | P |
+| Next Service | TAB |
+| Previous | UP |
+| Next | DOWN |
+| Previous Choice | LEFT |
+| Next Choice | RIGHT |
+| Affix | A |
+| Confirm | Enter |
+
+### Enhance
+
+| Action | Binding |
+| --- | --- |
+| Previous | UP |
+| Next | DOWN |
+| Confirm | Enter |
+
+### Settings
+
+| Action | Binding |
+| --- | --- |
+| Previous | UP |
+| Next | DOWN |
+| Decrease | LEFT |
+| Increase | RIGHT / Enter |
+
+### Menu
+
+| Action | Binding |
+| --- | --- |
+| Previous | UP |
+| Next | DOWN |
+| Confirm | Enter |
+| Back | ESCAPE |
+
+## Editor conventions
+
+Cmd/Ctrl+A/C/X/V selects all/copies/cuts/pastes. Cmd/Ctrl+Z undoes;
+Cmd/Ctrl+Shift+Z or Ctrl+Y redoes. Arrows, Home/End and Page Up/Down navigate;
+Shift extends selection. Enter inserts an indented newline, Tab indents,
+Backspace/Delete removes text, click places the cursor and wheel scrolls.
+API uses Tab/Left/Right for categories and Up/Down/Page Up/Page Down to scroll.
+Console uses Page Up/Page Down to scroll. Native clipboard behavior is preserved.
+
+Developer-only launch flags and acceptance controllers are documented separately;
+there are no cheat/spawn keys or keyboard simulation APIs. Controller support
+and a player remapping page are outside Phase 4.

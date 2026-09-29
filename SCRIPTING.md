@@ -57,10 +57,10 @@ target and repeats the class's basic skill. Explicit casts do not pursue targets
 | Control | Effect |
 | --- | --- |
 | F4 | Open the Programming Window, or focus it if already open |
-| Ctrl+S inside editor | Save script atomically; does not run it |
-| Ctrl+Shift+S inside editor | Explicitly overwrite an external edit after a conflict warning |
+| Cmd/Ctrl+S inside editor | Save script atomically; does not run it |
+| Cmd/Ctrl+Shift+S inside editor | Explicitly overwrite an external edit after a conflict warning |
 | F5 | Run/reload saved script; resets module globals on successful load |
-| F6 | Programming focus: pause/resume automation; Error can resume the retained healthy module. Game focus: Skills/Build |
+| F6 | Programming focus: pause/resume automation; Error can resume the retained healthy module. Game focus: pause/resume automation (B opens Build) |
 | F7 | Pause/resume simulation independently of Python state |
 | F8 | Pause simulation and advance exactly one tick, including one Python update if Running |
 | F9 | Stop automation and cancel pending commands/movement |
@@ -204,8 +204,8 @@ for warning in world.hazards():
     print(warning.position, warning.radius, warning.remaining, warning.damage_type)
 ```
 
-Manual T selects an unlocked theme in town; [ ] chooses tier, F/click enters.
-I opens equipment; B shows final stats/equipped powers. Selection is transient.
+Manual T selects an unlocked theme in town; [ ] chooses tier, E/click enters.
+I opens equipment; V in Inventory shows final stats/equipped powers. Selection is transient.
 Ground warnings are frozen, currently visible facts. The build examples dodge
 them through known paths and ordinary movement; hidden boss state is never read.
 
@@ -271,12 +271,12 @@ than gameplay API actions.
 | Basic attack/pursuit | Both | Click enemy / Space | player.attack(target) |
 | Cast unlocked skills | Both | 1–4 | player.cast(skill_id, target, ...) |
 | Position/direction/self targeting | Both | Cursor / Shift+skill | cast position/direction/target_self keywords |
-| Interact / open door/chest / use shrine | Both | F / click object | player.interact(object) |
-| Enter dungeon | Both | F / click entrance | world.enter_dungeon() or interact entrance |
-| Choose unlocked entry tier | Both | [ ] then F/click portal | world.enter_dungeon(tier=...) |
-| Choose unlocked theme | Both | T then F/click portal | world.enter_dungeon(theme=...) |
-| Exit completed dungeon | Both | F / click active exit | world.exit_dungeon() or interact exit |
-| Pick up item | Both | E / click nearby loot | player.pickup(item) |
+| Interact / open door/chest / use shrine | Both | E / click object | player.interact(object) |
+| Enter dungeon | Both | E / click entrance | world.enter_dungeon() or interact entrance |
+| Choose unlocked entry tier | Both | [ ] then E/click portal | world.enter_dungeon(tier=...) |
+| Choose unlocked theme | Both | T then E/click portal | world.enter_dungeon(theme=...) |
+| Exit completed dungeon | Both | E / click active exit | world.exit_dungeon() or interact exit |
+| Pick up item | Both | F / click nearby loot | player.pickup(item) |
 | Drop carried item | Both | Inventory D | player.drop(item) |
 | Equip item / select either ring | Both | Enter / F1/F2 | player.equip(item, slot) |
 | Unequip item | Both | Equipment selection U | player.unequip(slot) |
@@ -289,13 +289,13 @@ than gameplay API actions.
 | Exact distance/radius/path queries | Python only | Manual player estimates visible geometry | world.distance/enemies_in_range/path_to; read-only factual helpers |
 | Class/new character, save/load/restart | Manual only | Launch flags / Ctrl+S / R | Intentional application lifecycle boundary, no gameplay SQL API |
 | Panels, templates, run/pause/stop, simulation step | Manual only | Programming controls above | Host UI/runtime operations, not gameplay commands |
-| Potions/consumables | Not currently supported | None | No use/potion API; healing shrines exist |
+| Potions/consumables | Both | Q Health Potion | player.use_consumable("health_potion") |
 | Teleport, award XP, change HP, instant boss death | Not currently supported | None | No direct mutation/cheat gameplay API |
-| Town salvage/reroll/power replacement | Both | Approach Blacksmith; F/G, confirm action | player.salvage/reroll/apply_legendary_power |
-| Finite challenge selection | Both | N, [ ], T, F/click | world.enter_challenge |
-| Dummy measurement | Both | Approach dummy; F/Y reset, ordinary attack/cast | world.start_training/training_dummy/training_results |
-| Learn/upgrade/equip/respec skills | Both | F6 Skills/Build with game focus | player.learn_skill/upgrade_skill/equip_skill/unequip_skill/respec_skills |
-| Trade/vendors | Not currently supported | None | Outside current gameplay scope |
+| Town salvage/reroll/power replacement | Both | Approach Blacksmith; E, confirm action | player.salvage/reroll/apply_legendary_power |
+| Finite challenge selection | Both | N, [ ], T, E/click | world.enter_challenge |
+| Dummy measurement | Both | Approach dummy; E resets, ordinary attack/cast | world.start_training/training_dummy/training_results |
+| Learn/upgrade/equip/respec skills | Both | B Skills/Build with game focus | player.learn_skill/upgrade_skill/equip_skill/unequip_skill/respec_skills |
+| Merchant buy/sell | Manual only | E near Merchant; Left/Right Buy/Sell; Enter preview/confirm | Read-only world.merchant_offers(); no buy/sell API |
 | Change tier in an active dungeon | Not currently supported | None | Tier is fixed on validated entry |
 
 ## Six short lessons
@@ -552,7 +552,7 @@ N unlocks N+1, capped at 10. Failure retains XP/items and returns to town; neith
 failure nor interrupted entry counts as completion. Challenge modifiers reuse
 normal monster/elite/boss/loot systems. `world.current_challenge()` is zero outside
 challenge mode; `world.challenge_modifiers()` returns factual current labels.
-Manual N/[ ]/T/F and example `17_challenge_runner.py` share entry rules. Edit its
+Manual N/[ ]/T/E and example `17_challenge_runner.py` share entry rules. Edit its
 CHALLENGE/THEME choices yourself. Maximum monster/item levels are 56/57; all intended
 affix tiers are reachable, with the existing character cap 20 and normal tiers 1–7.
 
@@ -566,7 +566,7 @@ result = world.training_results()
 print(result.damage, result.hits, result.criticals, result.duration, result.dps)
 ```
 
-The permanent town dummy does not attack/drop loot/grant XP/Gold. F/Y near it
+The permanent town dummy does not attack/drop loot/grant XP/Gold. E near it
 resets metrics and starts an unlimited measurement; ordinary attacks also start
 measurement on the idle town target. `world.start_training()` preserves the
 existing fixed ten-second test for repeatable lessons. Starting resets test vitals,
@@ -690,3 +690,7 @@ without equipment filters. `player.consumables()`, `player.potion_count()` and
 command. `item.enhancement_level`, enhanced `item.base_stats` and
 `player.enhancement_cost(item)` are factual; upgrades use the nearby manual
 Blacksmith service. See [rules](docs/development/v0.3/ECONOMY.md).
+
+Keyboard defaults and modal navigation are generated in the
+[controls reference](docs/controls/CONTROLS.md). Scripts continue to use domain
+commands; the control redesign adds no keypress simulation API.

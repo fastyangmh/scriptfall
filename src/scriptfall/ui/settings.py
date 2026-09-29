@@ -1,6 +1,7 @@
 """Small keyboard-driven comfort panel, persisted by the application host."""
 from dataclasses import replace
 import pygame
+from scriptfall.ui.bindings import KEYMAP
 
 OPTIONS = (('master_volume', 'Master volume'), ('music_volume', 'Music volume'),
            ('effects_volume', 'Effects volume'), ('ui_volume', 'UI volume'),
@@ -15,20 +16,20 @@ class SettingsPanel:
         self.selected = 0
 
     def handle(self, event, preferences):
-        if event.type == pygame.KEYDOWN and event.key == pygame.K_F3:
+        if event.type == pygame.KEYDOWN and event.key == KEYMAP.key('settings'):
             self.open = not self.open
             return True, preferences
         if not self.open:
             return False, preferences
         if event.type == pygame.KEYDOWN:
-            if event.key == pygame.K_ESCAPE:
+            if event.key == KEYMAP.key('back'):
                 self.open = False
-            elif event.key in (pygame.K_UP, pygame.K_DOWN):
-                self.selected = (self.selected + (-1 if event.key == pygame.K_UP else 1)) % len(OPTIONS)
-            elif event.key in (pygame.K_LEFT, pygame.K_RIGHT, pygame.K_RETURN):
+            elif event.key in (KEYMAP.key('previous', 'settings'), KEYMAP.key('next', 'settings')):
+                self.selected = (self.selected + (-1 if event.key == KEYMAP.key('previous', 'settings') else 1)) % len(OPTIONS)
+            elif event.key in (*KEYMAP.keys('decrease', 'settings'), *KEYMAP.keys('increase', 'settings')):
                 name = OPTIONS[self.selected][0]
                 value = getattr(preferences, name)
-                delta = -1 if event.key == pygame.K_LEFT else 1
+                delta = -1 if event.key == KEYMAP.key('decrease', 'settings') else 1
                 if type(value) is bool:
                     value = not value
                 elif name == 'ui_scale':
@@ -41,10 +42,10 @@ class SettingsPanel:
     def draw(self, surface, font, preferences):
         pygame.draw.rect(surface, (20, 23, 33), (65, 25, 350, 210))
         pygame.draw.rect(surface, (127, 112, 87), (65, 25, 350, 210), 1)
-        surface.blit(font.render('COMFORT / AUDIO   F3 close', False, (237, 215, 169)), (80, 36))
+        surface.blit(font.render(KEYMAP.hint('COMFORT / AUDIO   {settings} close', 'settings'), False, (237, 215, 169)), (80, 36))
         for row, (name, label) in enumerate(OPTIONS):
             value = getattr(preferences, name)
             value = ('On' if value else 'Off') if type(value) is bool else f'{value:g}x' if name == 'ui_scale' else f'{value:.0%}'
             color = (242, 220, 147) if row == self.selected else (177, 183, 193)
             surface.blit(font.render(f'{">" if row == self.selected else " "} {label}: {value}', False, color), (80, 60 + row * 16))
-        surface.blit(font.render('Up/Down select | Left/Right change', False, (177, 183, 193)), (80, 226))
+        surface.blit(font.render(KEYMAP.hint('{previous}/{next} select | {decrease}/{increase} change', 'settings'), False, (177, 183, 193)), (80, 226))

@@ -21,7 +21,11 @@ See the [Phase 2 report](docs/development/v0.3/PHASE2_REPORT.md).
 Phase 3 adds five [Equipment Sets](docs/gameplay/SETS.md), deterministic loot and
 cumulative equipped thresholds; implementation and validation are complete in
 the [Phase 3 report](docs/development/v0.3/PHASE3_REPORT.md).
-Phase 4 full control redesign remains deferred.
+Phase 4 introduces named keyboard actions, coherent combat/panel defaults and
+clearer town interaction UX; implementation and validation are complete.
+Save schema remains 9; see the
+[Phase 4 report](docs/development/v0.3/PHASE4_REPORT.md) and
+[controls reference](docs/controls/CONTROLS.md). Phase 5 has not started.
 No level, monster, difficulty or dungeon cap increases are part of these phases.
 
 ## v0.4 candidates

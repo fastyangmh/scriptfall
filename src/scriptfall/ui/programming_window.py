@@ -9,6 +9,7 @@ import ctypes
 from time import perf_counter
 import warnings
 import pygame
+from scriptfall.ui.bindings import KEYMAP
 from scriptfall.persistence.mappers import Preferences
 
 PANELS = ('Editor', 'Console', 'API', 'Events')
@@ -76,6 +77,7 @@ class ProgrammingWindow:
         self.last_draw = 0.0
         self.render_ms = 0.0
         self.redraw = True
+        self.command_keys = set()
         self.ui.detached = True
         self.ui.focused = False
         try:
@@ -171,6 +173,17 @@ class ProgrammingWindow:
         """Return game/programming/consumed/quit; no domain tick occurs here."""
         target = getattr(event, 'window', None)
         identity = getattr(target, 'id', target)
+        if event.type in (pygame.WINDOWFOCUSGAINED, pygame.WINDOWFOCUSLOST):
+            self.command_keys.clear()
+        token = (identity, getattr(event, 'key', None))
+        if event.type == pygame.KEYUP:
+            self.command_keys.discard(token)
+        elif event.type == pygame.KEYDOWN and event.key in tuple(KEYMAP.key(a) for a in (
+                'programming_window', 'run_script', 'pause_script', 'pause_simulation',
+                'step_simulation', 'stop_script', 'api_reference', 'template', 'events', 'console')):
+            if token in self.command_keys or getattr(event, 'repeat', False):
+                return 'consumed'
+            self.command_keys.add(token)
         if event.type == pygame.QUIT:
             return 'quit'
         if event.type == pygame.WINDOWCLOSE:
@@ -210,12 +223,12 @@ class ProgrammingWindow:
             if event.type in INPUT_EVENTS:
                 if not self.visible or self.focused_id != self.window.id:
                     return 'consumed'
-                if event.type == pygame.KEYDOWN and event.key == pygame.K_F4:
+                if event.type == pygame.KEYDOWN and event.key == KEYMAP.key('programming_window'):
                     self.open(game, application)
-                elif event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+                elif event.type == pygame.KEYDOWN and event.key == KEYMAP.key('back'):
                     self.close(application)
-                elif event.type == pygame.KEYDOWN and event.key in (pygame.K_F10, pygame.K_F12, pygame.K_BACKQUOTE):
-                    self.select({pygame.K_F10: 'API', pygame.K_F12: 'Events', pygame.K_BACKQUOTE: 'Console'}[event.key])
+                elif event.type == pygame.KEYDOWN and event.key in (KEYMAP.key('api_reference'), KEYMAP.key('events'), KEYMAP.key('console')):
+                    self.select({KEYMAP.key('api_reference'): 'API', KEYMAP.key('events'): 'Events', KEYMAP.key('console'): 'Console'}[event.key])
                     self.remember(application)
                 elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                     x, y = event.pos
@@ -228,7 +241,7 @@ class ProgrammingWindow:
                                              bool(pygame.key.get_mods() & pygame.KMOD_SHIFT))
                 else:
                     self.ui.handle(event, runtime, game)
-                    if application and event.type == pygame.KEYDOWN and event.key in (pygame.K_F5, pygame.K_F6, pygame.K_F9):
+                    if application and event.type == pygame.KEYDOWN and event.key in (KEYMAP.key('run_script'), KEYMAP.key('pause_script'), KEYMAP.key('stop_script')):
                         application.set_preferences(automation=runtime.state.value == 'Running')
                 self.redraw = True
                 self.ui.sync_text_input()
@@ -240,8 +253,8 @@ class ProgrammingWindow:
         # always carries a window; do not guess its destination from last focus.
         if event.type in INPUT_EVENTS and not self.game_focused:
             return 'consumed'
-        if event.type == pygame.KEYDOWN and event.key in (pygame.K_F4, pygame.K_F10, pygame.K_F12, pygame.K_BACKQUOTE):
-            panel = {pygame.K_F4: None, pygame.K_F10: 'API', pygame.K_F12: 'Events', pygame.K_BACKQUOTE: 'Console'}[event.key]
+        if event.type == pygame.KEYDOWN and event.key in (KEYMAP.key('programming_window'), KEYMAP.key('api_reference'), KEYMAP.key('events'), KEYMAP.key('console')):
+            panel = {KEYMAP.key('programming_window'): None, KEYMAP.key('api_reference'): 'API', KEYMAP.key('events'): 'Events', KEYMAP.key('console'): 'Console'}[event.key]
             self.open(game, application, panel)
             return 'consumed'
         return 'game'
@@ -261,9 +274,9 @@ class ProgrammingWindow:
             rect = pygame.Rect(index * 100, 0, 98, 28)
             pygame.draw.rect(surface, (48, 64, 89) if panel == self.panel else (26, 32, 46), rect)
             surface.blit(font.render(panel, False, (220, 228, 240)), (rect.x + 8, 6))
-        for index, line in enumerate(('Cmd/Ctrl+S Save | F5 Run | F6 Pause',
-                                      'F7 Game pause | F8 Step | F9 Stop',
-                                      'F11 Templates | Esc Hide | Game runs')):
+        for index, line in enumerate((KEYMAP.hint('Cmd/Ctrl+S Save | {run_script} Run | {pause_script} Pause', None),
+                                      KEYMAP.hint('{pause_simulation} Game pause | {step_simulation} Step | {stop_script} Stop', None),
+                                      KEYMAP.hint('{template} Templates | {back} Hide | Game runs', None))):
             surface.blit(font.render(line, False, (195, 205, 220)), (5, 34 + index * 18))
         self.window.flip()
         self.last_draw = now

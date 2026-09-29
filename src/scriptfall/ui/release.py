@@ -9,30 +9,16 @@ from scriptfall.ui.settings import SettingsPanel
 from scriptfall.ui.display import DisplayTransform
 from scriptfall.diagnostics import diagnostics
 
-CONTROLS = (
-    'GAMEPLAY', 'WASD / arrows: move | click: move / attack',
-    'Space: attack | 1-4: skills | E: collect loot',
-    'F: interact / enter | I: inventory / equipment',
-    'Enter: equip | U: unequip | D: drop',
-    'Town: approach NPC, F interact | G smith | Y dummy',
-    'Merchant: B/S buy/sell | E/C gear/potions',
-    'Blacksmith: V Forge / H Enhance | Enter twice',
-    'H: Health Potion | 30% HP, 30s cooldown, carry 5',
-    'Town: [ ] tier | T theme | N Trials | F6 Skills',
-    'PROGRAMMING', 'F4 Programming Window | Cmd/Ctrl+S save | F5 run',
-    'F6 pause / resume script | F9 stop | F10 API reference',
-    'F7 pause game | F8 one tick | ` console | F12 events',
-    'Programming Esc/close hides; game keeps running',
-    'UI', 'Esc: pause menu | F3 settings | Tab: loot labels',
-    'Ctrl/Cmd+S outside editor: save character',
-)
+from scriptfall.ui.bindings import KEYMAP, controls_lines
+
+CONTROLS = controls_lines()
 LEARN = (
     'Play manually, or control your character with Python.',
     'You can edit your strategy while the game is running.',
-    '', 'Open Programming (F4). Your starter already contains:',
+    '', KEYMAP.hint('Open Programming ({programming_window}). Your starter contains:'),
     'def update():', '    enemy = world.nearest_enemy()',
     '    if enemy:', '        player.attack(enemy)',
-    '', 'Run (F5), then enter the portal (F).',
+    '', f'Run ({KEYMAP.label("run_script")}), enter portal ({KEYMAP.label("interact")}).',
     'Your character pursues and attacks visible enemies.',
     'The editor shows Running. Try changing your strategy!',
     'Tutorial is optional. Manual play is always available.',
@@ -51,11 +37,11 @@ class Menu:
 
     def handle(self, event, transform=None):
         if event.type == pygame.KEYDOWN:
-            if event.key in (pygame.K_UP, pygame.K_DOWN):
-                self.selected = (self.selected + (-1 if event.key == pygame.K_UP else 1)) % max(1, len(self.options))
-            elif event.key == pygame.K_RETURN and self.options:
+            if event.key in (KEYMAP.key('previous', "menu"), KEYMAP.key('next', "menu")):
+                self.selected = (self.selected + (-1 if event.key == KEYMAP.key('previous', "menu") else 1)) % max(1, len(self.options))
+            elif event.key == KEYMAP.key('confirm', "menu") and self.options:
                 return self.options[self.selected]
-            elif event.key == pygame.K_ESCAPE:
+            elif event.key == KEYMAP.key('back'):
                 return 'Back'
         elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 and transform:
             point = transform.point(event.pos)
@@ -148,7 +134,7 @@ def title(paths, database_path, logger, *, frames=None):
                     continue
                 if page == 'new' and event.type == pygame.TEXTINPUT:
                     name = (name + ''.join(c for c in event.text if c.isprintable()))[:24]
-                if page == 'new' and event.type == pygame.KEYDOWN and event.key == pygame.K_BACKSPACE:
+                if page == 'new' and event.type == pygame.KEYDOWN and event.key == KEYMAP.key('backspace', 'editor'):
                     name = name[:-1]
                 if page == 'new':
                     menu.lines = (f'Name: {name or "(type your name)"}', f'Class: {CLASSES[class_id].name}', *wrap(CLASS_INFO[class_id], 58))

@@ -177,6 +177,7 @@ def test_host_continues_ticks_suppresses_held_keys_and_closes_both(tmp_path,monk
         if frames==1:return [key(pygame.K_F4,shell.main)]
         if frames==2:return [key(pygame.K_1,shell.window)]
         if frames==3:return [pygame.event.Event(pygame.WINDOWCLOSE,window=shell.window),pygame.event.Event(pygame.WINDOWFOCUSGAINED,window=shell.main)]
+        if frames==4:return [pygame.event.Event(pygame.KEYUP,key=pygame.K_w,window=shell.main),key(pygame.K_w,shell.main)]
         return [pygame.event.Event(pygame.WINDOWCLOSE,window=shell.main)]
     monkeypatch.setattr(pygame.event,'get',events)
     monkeypatch.setattr(pygame.display,'flip',lambda:(positions.append(game.snapshot().player.position),ticks.append(game.ticks)))
@@ -184,7 +185,8 @@ def test_host_continues_ticks_suppresses_held_keys_and_closes_both(tmp_path,monk
     app.main()
     assert ticks[0]>0 and ticks[1]>ticks[0]
     assert positions[0]==positions[1]
-    assert positions[2][1]<positions[1][1]
+    assert positions[2]==positions[1]  # no phantom movement on refocus
+    assert positions[3][1]<positions[2][1]
     assert shells[0].window is None and not pygame.display.get_init()
 
 

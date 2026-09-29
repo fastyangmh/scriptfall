@@ -25,7 +25,7 @@ not auto-equipped into old saves. Rank effects come from each definition's resol
 tables, including mechanical milestones; use current/next-rank views rather than
 assuming every skill scales identically.
 
-F6 with game focus opens Skills/Build. Up/Down selects a skill, Left/Right or 1–4
+B with game focus opens Skills/Build. Up/Down selects a skill, Left/Right or 1–4
 selects a slot, Enter learns/upgrades, E equips, U clears and R respecs. F6 with
 programming focus pauses/resumes automation instead.
 

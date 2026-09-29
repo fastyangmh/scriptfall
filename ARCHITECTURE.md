@@ -169,3 +169,17 @@ material loot feeds the existing crafting balances without equipment filters or
 new RNG engines. Schema 8 adds enhancement and consumable state; earlier
 migrations remain unchanged. Rules are in
 [the economy documentation](docs/development/v0.3/ECONOMY.md).
+
+## Named input actions (v0.3 Phase 4)
+
+`ui/bindings.py` owns the fixed default keymap, validated internal overrides and
+explicit modal/editor contexts. SDL events resolve to named UI/game intentions,
+then existing input translators submit authoritative commands. `GameKeys` keeps
+held movement separate from edge-triggered commands and clears/suppresses held
+keys across window transitions. Programming routing still verifies actual SDL
+window identity and focus; editor typing cannot enter the game command path.
+
+Major panels switch directly and NPC confirmations are canceled on close or
+switch. Binding labels drive contextual prompts and the generated
+[controls reference](docs/controls/CONTROLS.md). This phase adds no domain/save
+fields, persisted binding preferences, keypress scripting or gameplay systems.

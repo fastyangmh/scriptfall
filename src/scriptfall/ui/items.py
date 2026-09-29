@@ -11,6 +11,7 @@ from scriptfall.game.inventory import ItemError
 from scriptfall.game.items.definitions import BASE_ITEMS
 from scriptfall.ui.input import drop_selected, equip_selected, unequip_selected
 from textwrap import wrap
+from scriptfall.ui.bindings import KEYMAP
 
 RARITY_COLORS = {
     Rarity.COMMON: (200, 200, 190), Rarity.MAGIC: (100, 160, 255),
@@ -87,7 +88,9 @@ def set_tooltip_lines(state, item):
     count = facts.equipped_pieces if facts else 0
     contributes = bool(facts and item.set_piece_id in facts.piece_ids
                        and any(v.item and v.item.id == item.id for v in state.equipment))
-    title = f'{definition.name}: {count}/4 | {"Equipped piece" if contributes else "Carried piece: not counted"}'
+    worn = any(v.item and v.item.id == item.id for v in state.equipment)
+    contribution = 'Equipped piece' if contributes else 'Equipped piece: not counted' if worn else 'Carried piece: not counted'
+    title = f'{definition.name}: {count}/4 | {contribution}'
     if state.class_id != definition.class_id:
         title += ' | Requires ' + definition.class_id
     return (title, *(f'[{"ACTIVE" if facts and facts.bonuses[i].active else "LOCKED"}] {b.pieces}: {b.description}'
@@ -155,6 +158,32 @@ class ItemPanel:
                 return equip_selected(item, slot)
         return None
 
+    def handle(self, event, state, submit, transform=None):
+        """Modal inventory owns input; gameplay cannot leak through its rows."""
+        if not self.open:
+            return False
+        if KEYMAP.matches(event, 'back'):
+            self.open = False
+        elif event.type == pygame.KEYDOWN:
+            action = KEYMAP.action(event, 'inventory')
+            if action in ('previous', 'next'):
+                self.navigate(state, -1 if action == 'previous' else 1)
+            elif action == 'compare':
+                self.comparison_page = not self.comparison_page
+            elif action == 'stats':
+                self.stats_page = not self.stats_page
+            elif action in ('compare_ring_1', 'compare_ring_2'):
+                self.comparison_slot = EquipmentSlot.RING_1 if action == 'compare_ring_1' else EquipmentSlot.RING_2
+            elif action in ('equip', 'unequip', 'drop', 'ring_1', 'ring_2'):
+                command = self.action(state, action)
+                if command:
+                    submit(command)
+        elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            point = transform.point(event.pos) if transform else event.pos
+            if point:
+                self.click(state, *point)
+        return True
+
     def draw(self, surface: pygame.Surface, state: Snapshot, font: pygame.font.Font) -> None:
         surface.fill((18, 18, 28))
         from scriptfall.ui.fonts import ui_font
@@ -180,14 +209,14 @@ class ItemPanel:
                 text(f'{view.slot}: {view.item.legendary_power.name}',
                      12 + (index // 5) * 232, 197 + (index % 5) * 10, RARITY_COLORS[Rarity.LEGENDARY])
             text('Percentages include final modifiers. Resistances are ratings.', 12, 246)
-            text('B item inspection | I close', 12, 258)
+            text(KEYMAP.hint('{stats} item inspection | {inventory} close | {back} back', 'inventory'), 12, 258)
             return
 
         item = self.selected(state)
         self.scroll = max(0, min(self.scroll, max(0, len(state.inventory) - VISIBLE_ROWS)))
         text(f'INVENTORY {len(state.inventory)}/{state.inventory_capacity}', 12, 10)
         text('EQUIPMENT (click slot)', 252, 10)
-        text('Up/Down select | Enter equip | U off | C compare', 12, 22)
+        text(KEYMAP.hint('{previous}/{next} select | {equip} equip | {unequip} off | {compare} compare', 'inventory'), 12, 22)
         for row, entry in enumerate(state.inventory[self.scroll:self.scroll + VISIBLE_ROWS]):
             y = LIST_Y + row * ROW_HEIGHT
             if entry.id == self.selected_id and self.selected_slot is None:
@@ -214,9 +243,9 @@ class ItemPanel:
                          12 + (index // 6) * 155, 181 + (index % 6) * 11, color)
                 if not deltas: text('No ordinary stat changes.', 12, 181)
             except ItemError as error:
-                text(str(error) + ' | J/K choose ring slot', 12, 180)
+                text(str(error) + KEYMAP.hint(' | {compare_ring_1}/{compare_ring_2} choose ring slot', 'inventory'), 12, 180)
             text('Factual final-stat deltas; powers are not scored or forecast.', 12, 247)
-            text('C details | J/K compare rings | Enter equip | I close', 12, 258)
+            text(KEYMAP.hint('{compare} details | {compare_ring_1}/{compare_ring_2} rings | {equip} equip | {inventory} close', 'inventory'), 12, 258)
             return
         if item:
             text(f'{item.name} | {item.rarity} | Item level {item.item_level}'[:90], 12, 152, RARITY_COLORS[item.rarity])
@@ -243,4 +272,4 @@ class ItemPanel:
             for index, line in enumerate(set_tooltip_lines(state, item)):
                 text(line, 12, 224 + index * 10, (140, 215, 168))
         else:
-            text('Enter equip | D drop | U off | G Forge in town | B stats | C compare', 12, 258)
+            text(KEYMAP.hint('{equip} equip | {drop} drop | {unequip} off | {stats} stats | {compare} compare | {back} back', 'inventory'), 12, 258)

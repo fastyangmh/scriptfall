@@ -87,12 +87,12 @@ and rank milestones. The tables above describe the six foundational actives.
 
 The six foundational actives are free rank-1 grants; level-gated
 mobility/trap skills become usable at level 6. First four actives are the default
-slots; the other two can replace them through F6 or the generic build commands.
+slots; the other two can replace them through B or the generic build commands.
 All passives cost a skill point to learn. Active damage, cost, cooldown and effect
 duration use the existing rank tables; Jab generation grows 5% per rank step.
 Conditional passive magnitudes scale with rank. No rank is an unranked exception.
 
-With game focus, the F6 panel scrolls seven rows, retains all four slots, shows category/rank,
+With game focus, the B panel scrolls seven rows, retains all four slots, shows category/rank,
 current/next-rank facts, skill points and class mechanic state. HUD slots display
 ranks; resource row displays Combo Points or Flow. Character creation and
 selection use factual class names and descriptions from the class catalog.

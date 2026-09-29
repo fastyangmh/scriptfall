@@ -1,6 +1,7 @@
 """Small factual town forge. Confirmed actions submit ordinary domain commands."""
 from dataclasses import dataclass
 import pygame
+from scriptfall.ui.bindings import KEYMAP
 from scriptfall.game.commands import SalvageItem, RerollAffix, ApplyLegendaryPower, Interact
 from scriptfall.game.crafting import reroll_options, salvage_yield, POWER_COST
 from scriptfall.game.items.definitions import BASE_ITEMS
@@ -74,16 +75,16 @@ class ForgePanel:
                 return True
             x, y = pointer
             if 40 <= y < 60:
-                key = (pygame.K_s, pygame.K_r, pygame.K_p)[max(0, min(2, int(x // 160)))]
+                key = (KEYMAP.key('salvage', 'forge'), KEYMAP.key('reroll', 'forge'), KEYMAP.key('powers', 'forge'))[max(0, min(2, int(x // 160)))]
             elif 68 <= y < 140 and x < 200:
                 self.item_index = max(0, self.item_index - self.item_index % 6) + int((y - 68) // 12)
                 self.slot = self.choice = 0
                 self.confirmation = None
                 return True
             elif y >= 240:
-                key = pygame.K_RETURN if x < 300 else pygame.K_ESCAPE
+                key = KEYMAP.key('confirm', 'forge') if x < 300 else KEYMAP.key('back')
             elif x >= 200 and 68 <= y < 80 and self.tab == 1:
-                key = pygame.K_a
+                key = KEYMAP.key('affix', 'forge')
             elif x >= 200 and 80 <= y < 116 and self.tab == 1:
                 self.choice = int((y - 80) // 12)
                 self.confirmation = None
@@ -91,39 +92,33 @@ class ForgePanel:
             elif y < 40:
                 return True
             else:
-                key = pygame.K_RIGHT
+                key = KEYMAP.key('next_choice', 'forge')
             event = pygame.event.Event(pygame.KEYDOWN, key=key)
         if event.type != pygame.KEYDOWN:
             return True
         key = event.key
-        if key == pygame.K_g:
-            self.open = False
-            return True
-        if key in (pygame.K_ESCAPE, pygame.K_g):
+        if KEYMAP.matches(event, 'back'):
             if self.confirmation:
                 self.confirmation = None
             else:
                 self.open = False
-        elif key in (pygame.K_s, pygame.K_r, pygame.K_p, pygame.K_TAB):
-            self.tab = {pygame.K_s: 0, pygame.K_r: 1, pygame.K_p: 2}.get(key, (self.tab + 1) % 3)
+        elif key in (KEYMAP.key('salvage', 'forge'), KEYMAP.key('reroll', 'forge'), KEYMAP.key('powers', 'forge'), KEYMAP.key('next_service', 'forge')):
+            self.tab = {KEYMAP.key('salvage', 'forge'): 0, KEYMAP.key('reroll', 'forge'): 1, KEYMAP.key('powers', 'forge'): 2}.get(key, (self.tab + 1) % 3)
             self.choice = 0
             self.confirmation = None
-        elif key in (pygame.K_UP, pygame.K_DOWN):
-            self.item_index += -1 if key == pygame.K_UP else 1
+        elif key in (KEYMAP.key('previous', 'forge'), KEYMAP.key('next', 'forge')):
+            self.item_index += -1 if key == KEYMAP.key('previous', 'forge') else 1
             self.slot = self.choice = 0
             self.confirmation = None
-        elif key in (pygame.K_LEFT, pygame.K_RIGHT):
-            self.choice += -1 if key == pygame.K_LEFT else 1
+        elif key in (KEYMAP.key('previous_choice', 'forge'), KEYMAP.key('next_choice', 'forge')):
+            self.choice += -1 if key == KEYMAP.key('previous_choice', 'forge') else 1
             self.confirmation = None
-        elif key == pygame.K_a:
+        elif key == KEYMAP.key('affix', 'forge'):
             item = self.selected(state)
             if item and item.affixes:
                 self.slot = (self.slot + 1) % len(item.affixes)
             self.confirmation = None
-        elif key == pygame.K_y:
-            submit(Interact('town:dummy'))
-            self.open = False
-        elif key == pygame.K_RETURN:
+        elif key == KEYMAP.key('confirm', 'forge'):
             try:
                 command, _ = self.preview(state)
                 if self.confirmation == command:
@@ -140,12 +135,12 @@ class ForgePanel:
         surface.fill((21, 22, 30))
         def text(message, x, y, color=(216, 208, 187)):
             surface.blit(font.render(message[:98], False, color), (x, y))
-        text('FORGE | G close | Y dummy', 10, 10)
+        text(f'Blacksmith / Forge / {state.gold} Gold / {KEYMAP.label("back")} back', 10, 10)
         text(self.amounts(dict(state.materials)), 10, 25)
-        for tab, label in enumerate(('S Salvage', 'R Reroll', 'P Powers')):
+        for tab, label in enumerate((KEYMAP.hint('{salvage} Salvage', 'forge'), KEYMAP.hint('{reroll} Reroll', 'forge'), KEYMAP.hint('{powers} Legendary', 'forge'))):
             pygame.draw.rect(surface, (68, 57, 41) if tab == self.tab else (37, 37, 48), (10 + tab * 160, 40, 148, 16))
             text(label, 16 + tab * 160, 43)
-        text('Up/Down item | A affix slot | Left/Right choice', 10, 173)
+        text(KEYMAP.hint('{previous}/{next} item | {affix} affix | {previous_choice}/{next_choice} choice', 'forge'), 10, 173)
         item = self.selected(state)
         start = self.item_index - self.item_index % 6
         for index, carried in enumerate(state.inventory[start:start + 6]):
@@ -168,5 +163,5 @@ class ForgePanel:
         text(self.error, 10, 225, (236, 152, 132))
         pygame.draw.rect(surface, (74, 53, 41) if self.confirmation else (39, 45, 54), (10, 240, 280, 20))
         pygame.draw.rect(surface, (39, 45, 54), (310, 240, 155, 20))
-        text('Enter CONFIRM irreversible action' if self.confirmation else 'Enter preview/confirm', 16, 245)
-        text('Esc cancel', 316, 245)
+        text(KEYMAP.hint('{confirm} CONFIRM irreversible action', 'forge') if self.confirmation else KEYMAP.hint('{confirm} preview/confirm', 'forge'), 16, 245)
+        text(KEYMAP.hint('{back} cancel', 'forge'), 316, 245)

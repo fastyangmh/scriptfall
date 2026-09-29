@@ -49,11 +49,12 @@ Apple-notarized; distribution limitations are recorded in the
 The release includes all five classes listed above.
 
 In the development build, WASD/arrows move, Space attacks, 1–4 use equipped
-actives, E picks up nearby loot and F interacts. Approach town NPCs before using
-services. I opens inventory, G requests the nearby Blacksmith Forge, and F6 with game focus opens Skills/Build. F4 opens/focuses programming;
+actives, F collects nearby loot and E interacts. Approach town NPCs before using
+services. I opens Inventory, B opens Build/Skills, and Q uses a Health Potion. F4 opens/focuses programming;
 Command/Ctrl+S saves code in the editor and F5 runs the saved file. With programming
 focus, F6 pauses/resumes automation; F9 stops it. F7 pauses simulation and F8 steps
-one tick. See [Python workflow and controls](SCRIPTING.md) and the in-game Controls
+one tick. The [authoritative controls reference](docs/controls/CONTROLS.md) covers the
+full keymap and panel navigation. See [Python workflow and controls](SCRIPTING.md) and the in-game Controls
 for the full workflow.
 
 There are two dungeon themes, normal tiers 1–7, a level-20 character cap, Legendary
@@ -65,7 +66,7 @@ Enter previews then confirms; Escape closes. Equipped items must be unequipped
 before sale. Gold drops use normal pickup and take no inventory slots.
 
 Town dummy attacks use existing DPS instrumentation indefinitely. Approach it
-and press F (or Y) to reset metrics. It grants no XP, loot or Gold. The Python
+and press E to reset metrics. It grants no XP, loot or Gold. The Python
 `world.start_training()` lesson retains its bounded ten-second measurement and
 now requires proximity to the dummy. `player.gold`, `world.gold_drops()`,
 `world.town_npcs()` and `world.merchant_offers()` expose read-only economy facts.
@@ -155,4 +156,7 @@ Bundled dependencies retain their own licenses; required notices and LGPL
 provenance remain in the repository and release resources.
 
 Phase 2 adds guaranteed Blacksmith enhancement (+5 cap) and Merchant Health Potions.
-See [economy rules and controls](docs/development/v0.3/ECONOMY.md). H uses a potion in gameplay; Blacksmith H opens Enhance and V returns to Forge.
+See [economy rules and controls](docs/development/v0.3/ECONOMY.md). Q uses a potion; Blacksmith H opens Enhance and V returns to Forge.
+
+Phase 4 redesigns keyboard actions and town interaction UX; schema 9 and gameplay
+remain unchanged. See the [Phase 4 report](docs/development/v0.3/PHASE4_REPORT.md).

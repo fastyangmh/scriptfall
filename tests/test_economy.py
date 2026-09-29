@@ -231,7 +231,7 @@ def test_merchant_panel_confirmation_routes_authoritative_commands():
     assert panel.error == 'insufficient Gold'
     game.economy.wallet.gain(100)
     execute(game, BuyItem(OFFERS[0].id, 0))
-    panel.handle(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_s), game.snapshot(), game.commands.submit)
+    panel.handle(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RIGHT), game.snapshot(), game.commands.submit)
     for _ in range(2): panel.handle(enter, game.snapshot(), game.commands.submit)
     assert game.commands.drain() == (SellItem(game.items.inventory.items()[0].id, 1),)
     panel.handle(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE), game.snapshot(), game.commands.submit)

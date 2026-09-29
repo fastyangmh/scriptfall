@@ -3,6 +3,7 @@ from pathlib import Path
 import textwrap
 import re
 import pygame
+from scriptfall.ui.bindings import KEYMAP
 from scriptfall.scripting.reference import CATEGORIES, entries
 from scriptfall.scripting.runtime import ScriptRuntime, ScriptState
 from scriptfall.scripting.templates import TEMPLATES, ensure_starter
@@ -67,7 +68,9 @@ class ProgrammingUI:
     def _handle(self, event, runtime: ScriptRuntime, game, application=None) -> bool:
         if event.type == pygame.KEYDOWN:
             key = event.key
-            if key == pygame.K_F4:
+            if key == KEYMAP.key('back') and self.captures_keyboard:
+                self.editor_visible = self.reference_visible = self.console_visible = self.focused = False
+            elif key == KEYMAP.key('programming_window'):
                 self.editor_visible = not self.editor_visible
                 self.focused = self.editor_visible
                 if self.editor_visible:
@@ -76,64 +79,65 @@ class ProgrammingUI:
                     self.console_visible = True
                     game.commands.drain()
                     game.commands.submit(Stop())
-            elif key == pygame.K_F5:
+            elif key == KEYMAP.key('run_script'):
                 # Run reads disk. Unsaved buffers never override external files.
                 if self.editor.dirty:
-                    game.logs.append('[Editor] Unsaved buffer: Ctrl/Cmd+S before F5. Running the saved file.')
+                    game.logs.append(KEYMAP.hint('[Editor] Unsaved buffer: Ctrl/Cmd+S before {run_script}. Running the saved file.'))
                 if runtime.run():
                     game.logs.append('[Python] Your script is running.')
-            elif key == pygame.K_F6:
+            elif key == KEYMAP.key('pause_script'):
                 if runtime.state == ScriptState.RUNNING:
                     runtime.pause()
                 else:
                     runtime.resume()
                 game.commands.drain()
                 game.commands.submit(Stop())
-            elif key == pygame.K_F7:
+            elif key == KEYMAP.key('pause_simulation'):
                 self.simulation_paused = not self.simulation_paused
-            elif key == pygame.K_F8:
+            elif key == KEYMAP.key('step_simulation'):
                 self.simulation_paused = True
                 self.step_requested = True
-            elif key == pygame.K_F9:
+            elif key == KEYMAP.key('stop_script'):
                 runtime.stop()
                 game.commands.drain()
                 game.commands.submit(Stop())
-            elif key == pygame.K_F10:
+            elif key == KEYMAP.key('api_reference'):
                 self.reference_visible = not self.reference_visible
                 self.focused = self.reference_visible
                 if self.reference_visible:
                     self.editor_visible = False
                     self.console_visible = True
-            elif key == pygame.K_F11 and self.editor_visible:
+            elif key == KEYMAP.key('template') and self.editor_visible:
                 name = tuple(TEMPLATES)[self.template_index]
                 self.template_index = (self.template_index + 1) % len(TEMPLATES)
                 self.editor.template(name)
                 game.logs.append(f'[Editor] {name} template in buffer; Ctrl+Z undo, Ctrl/Cmd+S explicitly replaces saved code.')
-            elif key == pygame.K_F12:
+            elif key == KEYMAP.key('events'):
                 self.event_mode = not self.event_mode
                 self.console_visible = True
                 self.console_scroll = 0
-            elif key == pygame.K_BACKQUOTE and not self.captures_keyboard:
+            elif key == KEYMAP.key('console') and not self.captures_keyboard:
                 self.console_visible = not self.console_visible
-            elif self.editor_visible and self.focused and key == pygame.K_s and event.mod & (pygame.KMOD_CTRL | pygame.KMOD_GUI) and not event.mod & pygame.KMOD_ALT:
+            elif self.editor_visible and self.focused and KEYMAP.save_shortcut(event):
                 try:
                     self.editor.save(overwrite_external=bool(event.mod & pygame.KMOD_SHIFT))
                     game.logs.append('[Editor] Saved ' + str(self.editor.path))
                 except (OSError, ValueError) as error:
                     game.logs.append('[Editor] ' + str(error))
             elif self.reference_visible and self.focused:
-                if key in (pygame.K_TAB, pygame.K_LEFT, pygame.K_RIGHT):
-                    self.category = (self.category + (-1 if key == pygame.K_LEFT else 1)) % len(CATEGORIES)
+                action = KEYMAP.action(event, 'reference')
+                if action in ('previous_category', 'next_category'):
+                    self.category = (self.category + (-1 if action == 'previous_category' else 1)) % len(CATEGORIES)
                     self.reference_scroll = 0
-                elif key in (pygame.K_UP, pygame.K_DOWN, pygame.K_PAGEUP, pygame.K_PAGEDOWN):
-                    delta = {pygame.K_UP: -1, pygame.K_DOWN: 1, pygame.K_PAGEUP: -12, pygame.K_PAGEDOWN: 12}[key]
+                elif action in ('scroll_up', 'scroll_down', 'page_up', 'page_down'):
+                    delta = {'scroll_up': -1, 'scroll_down': 1, 'page_up': -12, 'page_down': 12}[action]
                     self.reference_scroll = max(0, self.reference_scroll + delta)
                 return True
             elif self.editor_visible and self.focused:
                 self.editor.handle(event)
                 return True
-            elif self.console_visible and key in (pygame.K_PAGEUP, pygame.K_PAGEDOWN):
-                self.console_scroll = max(0, self.console_scroll + (10 if key == pygame.K_PAGEUP else -10))
+            elif self.console_visible and KEYMAP.action(event, 'reference') in ('page_up', 'page_down'):
+                self.console_scroll = max(0, self.console_scroll + (10 if KEYMAP.matches(event, 'page_up', 'reference') else -10))
                 return True
             else:
                 return False
@@ -170,8 +174,8 @@ class ProgrammingUI:
         if gameplay_hud:
             pygame.draw.rect(surface, (15, 14, 23), (367, 117, 112, 47))
             text(f'{runtime.state}', 370, 120, (245, 205, 110))
-            text('F4 code F5 run', 370, 133)
-            text('F3 opts I pack', 370, 146)
+            text(KEYMAP.hint('{programming_window} code {run_script} run', None), 370, 133)
+            text(KEYMAP.hint('{settings} opts {inventory} pack {build_panel} build', None), 370, 146)
         if not self.expanded or (self.detached and not detached_layout):
             return
         pygame.draw.rect(surface, (19, 22, 32), (surface.get_width() - 160, 28, 160, surface.get_height() - 28) if detached_layout else (480, 0, 160, 270))
@@ -180,7 +184,7 @@ class ProgrammingUI:
                  f'Last tick: {runtime.last_execution_tick}', f'Last: {runtime.last_execution_ms:.2f}ms',
                  f'Executions: {runtime.executions}', 'Simulation: ' + ('Paused' if self.simulation_paused else 'Running'),
                  'Queue: ' + (', '.join(type(c).__name__ for c in game.commands.pending()) or 'empty'),
-                 'F7 sim pause / F8 step', 'F9 stop / ` console', 'F12 log / event view']
+                 KEYMAP.hint('{pause_simulation} sim pause / {step_simulation} step'), KEYMAP.hint('{stop_script} stop / {console} console'), KEYMAP.hint('{events} log / event view')]
         debug_spacing = line_height if detached_layout else 13
         for index, line in enumerate(debug):
             text(line[:max(12, 148 // max(1, font.size('M')[0]))], 486, 25 + index * debug_spacing)
@@ -207,7 +211,7 @@ class ProgrammingUI:
             surface.set_clip(old_clip)
         else:
             pygame.draw.rect(surface, (20, 24, 35), left)
-            for index, line in enumerate(('Observe -> write Python -> run -> observe', 'F4 editor | F10 API reference', 'Ctrl/Cmd+S save script inside editor; F5 Run/Reload', 'F6 pause/resume automation; F9 stop', 'F7 pause/resume simulation; F8 one tick', 'F11 cycles templates in editor buffer', 'F12 logs/events; PgUp/PgDn scroll console', 'Tutorial: SCRIPTING.md | scripts/examples/', 'Player scripts are trusted local Python.')):
+            for index, line in enumerate(('Observe -> write Python -> run -> observe', KEYMAP.hint('{programming_window} editor | {api_reference} API reference', None), KEYMAP.hint('Ctrl/Cmd+S save script; {run_script} Run/Reload', None), KEYMAP.hint('{pause_script} pause/resume automation; {stop_script} stop', None), KEYMAP.hint('{pause_simulation} pause/resume simulation; {step_simulation} one tick', None), KEYMAP.hint('{template} cycles templates in editor buffer', None), KEYMAP.hint('{events} logs/events; PgUp/PgDn scroll console', None), 'Tutorial: SCRIPTING.md | scripts/examples/', 'Player scripts are trusted local Python.')):
                 text(line, 8, 280 + index * 17)
         if self.console_visible:
             rect = left if detached_layout else pygame.Rect(420, 270, 220, surface.get_height() - 270)

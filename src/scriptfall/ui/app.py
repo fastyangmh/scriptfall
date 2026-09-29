@@ -4,10 +4,11 @@ from pathlib import Path
 import sys
 import pygame
 import scriptfall
-from scriptfall.game.commands import Interact, Attack, Stop
+from scriptfall.game.commands import Attack, Stop
 from scriptfall.game.simulation import STEP, Simulation
 from scriptfall.scripting.runtime import ScriptRuntime
-from scriptfall.ui.input import click, movement, pickup_nearest, skill_slot, interact_nearest, gameplay_action, GAMEPLAY_ACTIONS
+from scriptfall.ui.input import click, movement, pickup_nearest, skill_slot, interact_nearest, gameplay_action, nearby_object, interaction_prompt
+from scriptfall.ui.bindings import KEYMAP, GameKeys, controls_lines
 from scriptfall.ui.items import ItemPanel
 from scriptfall.ui.services import TownServicePanel
 from scriptfall.ui.builds import BuildPanel
@@ -21,13 +22,11 @@ from scriptfall.ui.presentation import Presentation
 from scriptfall.ui.display import DisplayTransform
 from scriptfall.ui.settings import SettingsPanel
 from scriptfall.persistence.mappers import Preferences
-from scriptfall.game.items.slots import EquipmentSlot
 from scriptfall.game.difficulty import DUNGEON_TIERS
 from scriptfall.game.dungeon.themes import DEFAULT_THEME, DUNGEON_THEMES
-from math import dist
 from scriptfall.paths import UserPaths
 from scriptfall.diagnostics import configure_logging, log_crash, diagnostics
-from scriptfall.ui.release import title, recovery, Menu, CONTROLS, LEARN
+from scriptfall.ui.release import title, recovery, Menu, LEARN
 
 
 def draw(surface: pygame.Surface, simulation: Simulation, font: pygame.font.Font,
@@ -43,15 +42,15 @@ def draw(surface: pygame.Surface, simulation: Simulation, font: pygame.font.Font
     text('SCRIPTFALL', 370, 8, (230, 207, 161))
     text(state.map_name[:19], 370, 25)
     draw_minimap(surface, state)
-    text('F4 code / F5 run', 370, 120)
-    text('F3 comfort/audio', 370, 136)
-    text('E loot / I pack', 370, 152)
-    text((f'Trial {selected_challenge} / F use' if selected_challenge else f'Tier {selected_tier} / F use') if state.map_kind == 'town' else (f'Trial {state.current_challenge}' if state.current_challenge else f'Tier {state.dungeon_tier}'), 370, 168)
+    text(f'{KEYMAP.label("programming_window")} code / {KEYMAP.label("run_script")} run', 370, 120)
+    text(f'{KEYMAP.label("settings")} comfort/audio', 370, 136)
+    text(f'{KEYMAP.label("pickup")} loot / {KEYMAP.label("inventory")} pack / {KEYMAP.label("build_panel")} build', 370, 152)
+    text((f'Trial {selected_challenge} / {KEYMAP.label("interact")} use' if selected_challenge else f'Tier {selected_tier} / {KEYMAP.label("interact")} use') if state.map_kind == 'town' else (f'Trial {state.current_challenge}' if state.current_challenge else f'Tier {state.dungeon_tier}'), 370, 168)
     text(f'Level {state.progression.level}', 370, 184)
     if state.map_kind == 'town':
-        text('T: ' + DUNGEON_THEMES[selected_theme].name[:17], 370, 200)
+        text(KEYMAP.label('theme') + ': ' + DUNGEON_THEMES[selected_theme].name[:17], 370, 200)
     else:
-        text('Tab loot labels', 370, 200)
+        text(KEYMAP.label('loot_labels') + ' loot labels', 370, 200)
     pygame.draw.rect(surface, (23, 26, 36), (0, 210, 480, 60))
     text(f'{state.class_name}  {state.player.hp:.0f}/{state.player.max_hp:.0f} HP', 8, 214)
     text(f'{state.resource_name} {state.resource:.0f}/{state.max_resource:.0f}' + (f' CP {state.combo_points}/{state.max_combo_points}' if state.max_combo_points else f' Flow {state.flow}/{state.max_flow}' if state.max_flow else ''), 246, 214, (151, 196, 227))
@@ -65,7 +64,7 @@ def draw(surface: pygame.Surface, simulation: Simulation, font: pygame.font.Font
         color = (206, 209, 194) if skill.unlocked else (115, 117, 130)
         if presentation and skill.category == 'active':
             surface.blit(presentation.assets.sprite('icon_' + skill.id), (x + 2, y + 3))
-        slot_number = (skill.slot if skill.slot is not None else index) + 1
+        slot_number = KEYMAP.label(f'skill_slot_{(skill.slot if skill.slot is not None else index) + 1}')
         name = skill.name
         while len(name) > 3 and font.size(f'{slot_number} {name} R{skill.rank}')[0] > 88:
             name = name[:-1]
@@ -84,17 +83,18 @@ def draw(surface: pygame.Surface, simulation: Simulation, font: pygame.font.Font
              8, 164 + index * 10, (153, 217, 198))
     if state.level_notice:
         text(state.level_notice[:64], 12, 10, (255, 220, 90))
-    nearby = min((obj for obj in state.objects if obj.state not in ('open', 'used')),
-                 key=lambda obj: dist(state.player.position, obj.position), default=None)
-    if nearby and dist(state.player.position, nearby.position) <= state.interaction_range:
-        prompt = 'Boss defeat unlocks exit' if nearby.kind == 'exit' and nearby.state == 'locked' else f'F: {nearby.name}'
-        text(prompt[:50], 12, 195, (200, 225, 150))
+    prompt = interaction_prompt(state)
+    if prompt:
+        text(prompt[:58], 12, 195, (200, 225, 150))
+    nearby = nearby_object(state)
+    if nearby and nearby.id == 'town:dummy':
+        text('Immortal / no XP, loot or Gold / attack to measure', 8, 150, (200, 225, 150))
     if show_log:
         pygame.draw.rect(surface, (15, 14, 23), (8, 130, 343, 72))
         for index, message in enumerate(list(simulation.logs)[-5:]):
             text(message[:58], 12, 134 + index * 13)
     if state.player.hp <= 0:
-        text('YOU DIED - R to restart', 95, 90, (240, 100, 95))
+        text(KEYMAP.hint('YOU DIED - {restart} to restart'), 95, 90, (240, 100, 95))
     elif not state.enemies and state.map_kind == 'training':
         text('ROOM CLEARED - collect loot!', 90, 90, (140, 220, 140))
     if panel and panel.open:
@@ -225,6 +225,7 @@ def _launch(paths, logger, force_title=False) -> bool:
             ('Resume', 'Programming', 'API Reference', 'Settings', 'Controls', 'Learn to Play', 'Save', 'Return to Title', 'Quit'))
         accumulator, frames = 0.0, 0
         was_moving = False
+        game_keys = GameKeys()
         panel = ItemPanel(open=args.inventory)
         selected_tier = 1
         selected_challenge = 0
@@ -234,6 +235,8 @@ def _launch(paths, logger, force_title=False) -> bool:
         show_python_hint = args.new
         while running:
             forge.sync(simulation.snapshot())
+            if forge.open:
+                panel.open = builds.open = False
             accumulator += min(clock.tick(60) / 1000, 0.25)
             if application and preferences != application.preferences:
                 preferences = application.preferences
@@ -241,16 +244,55 @@ def _launch(paths, logger, force_title=False) -> bool:
             transform = DisplayTransform(surface.get_size(), window.get_size())
             programming.sync_text_input(suspended=(pause is not None or settings.open or forge.open or builds.open or not programming_window.game_focused) if programming_window.fallback else not programming.focused)
             for event in pygame.event.get():
+                game_keys.observe(event)
+                if event.type in (pygame.WINDOWFOCUSLOST, pygame.WINDOWFOCUSGAINED):
+                    manual_active = was_moving or bool(game_keys.held)
+                    game_keys.clear()
+                    if manual_active:
+                        simulation.commands.submit(Stop())
+                    was_moving = False
+                game_keys.release(event)
+                previously_game_focused = programming_window.game_focused
                 destination = programming_window.route(event, runtime, simulation, application)
                 if destination == 'quit':
                     running = False
                     continue
                 if destination != 'game':
-                    if event.type == pygame.KEYDOWN and event.key == pygame.K_F4:
+                    if previously_game_focused and not programming_window.game_focused:
+                        manual_active = was_moving or bool(game_keys.held)
+                        game_keys.clear()
+                        if manual_active:
+                            simulation.commands.submit(Stop())
+                        was_moving = False
+                    if event.type == pygame.KEYDOWN and event.key == KEYMAP.key('programming_window'):
                         show_python_hint = False
                     continue
+                modal = bool(panel.open or forge.open or builds.open or settings.open or pause or programming.captures_keyboard)
+                if not programming.captures_keyboard and not game_keys.press(event, movement_enabled=not modal):
+                    continue
+                action_name = KEYMAP.action(event)
                 if event.type == pygame.QUIT:
                     running = False
+                elif programming_window.fallback and (programming.captures_keyboard or action_name == 'programming_window') and programming.handle(event, runtime, simulation, application):
+                    panel.open = builds.open = settings.open = False
+                    forge.close()
+                    game_keys.clear()
+                    show_python_hint = False
+                elif KEYMAP.save_shortcut(event):
+                    if application:
+                        application.save()
+                    else:
+                        simulation.logs.append('[Save] Training room is not persistent')
+                elif pause is None and not settings.open and not programming.captures_keyboard and action_name in ('inventory', 'build_panel'):
+                    # Major panels switch directly; services never remain underneath.
+                    target = panel if action_name == 'inventory' else builds
+                    opened = not target.open
+                    panel.open = builds.open = False
+                    forge.close()
+                    target.open = opened
+                    game_keys.held.clear()
+                    simulation.commands.submit(Stop())
+                    presentation.audio.play('menu', 'ui')
                 elif pause is not None:
                     action = pause.handle(event, transform)
                     if action in ('Resume', 'Back', 'Skip Tutorial'):
@@ -263,14 +305,14 @@ def _launch(paths, logger, force_title=False) -> bool:
                             programming_window.open(simulation, application, 'Editor' if action == 'Programming' else 'API')
                         else:
                             programming.handle(pygame.event.Event(pygame.KEYDOWN,
-                                key=pygame.K_F4 if action == 'Programming' else pygame.K_F10, mod=0), runtime, simulation, application)
+                                key=KEYMAP.key('programming_window') if action == 'Programming' else KEYMAP.key('api_reference'), mod=0), runtime, simulation, application)
                         pause = None
                     elif action == 'Settings':
                         settings.open = True
                         menu_settings = True
                         pause = None
                     elif action in ('Controls', 'Learn to Play'):
-                        pause = Menu(action, ('Skip Tutorial',) if action == 'Learn to Play' else ('Back',), CONTROLS if action == 'Controls' else LEARN)
+                        pause = Menu(action, ('Skip Tutorial',) if action == 'Learn to Play' else ('Back',), controls_lines() if action == 'Controls' else LEARN)
                     elif action == 'Save' and application:
                         application.save()
                     elif action in ('Return to Title', 'Quit'):
@@ -280,11 +322,11 @@ def _launch(paths, logger, force_title=False) -> bool:
                             running = False
                         else:
                             pause = Menu('Could not save. Previous save retained.', ('Back',))
-                elif event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE and not settings.open and not forge.open and not builds.open:
+                elif action_name == 'back' and not settings.open and not forge.open and not builds.open and not panel.open and not programming.captures_keyboard:
                     pause = pause_home
                     simulation.commands.drain()
                     simulation.commands.submit(Stop())
-                elif settings.open or (event.type == pygame.KEYDOWN and event.key == pygame.K_F3):
+                elif settings.open or (KEYMAP.matches(event, 'settings')):
                     was_open = settings.open
                     if application:
                         preferences = application.preferences
@@ -312,67 +354,41 @@ def _launch(paths, logger, force_title=False) -> bool:
                     simulation.commands.submit(Stop())
                 elif (forge.open or not programming.captures_keyboard) and forge.handle(event, simulation.snapshot(), simulation.commands.submit, transform):
                     simulation.commands.submit(Stop())
+                elif panel.open:
+                    panel.handle(event, simulation.snapshot(), simulation.commands.submit, transform)
                 elif programming.handle(event, runtime, simulation, application):
                     automation = runtime.state.value == 'Running'
-                    if programming.detached and application and event.type == pygame.KEYDOWN and event.key in (pygame.K_F5, pygame.K_F6, pygame.K_F9):
+                    if programming.detached and application and event.type == pygame.KEYDOWN and event.key in (KEYMAP.key('run_script'), KEYMAP.key('pause_script'), KEYMAP.key('stop_script')):
                         application.set_preferences(automation=automation)
-                    if event.type == pygame.KEYDOWN and event.key == pygame.K_F4:
+                    if event.type == pygame.KEYDOWN and event.key == KEYMAP.key('programming_window'):
                         show_python_hint = False
                 elif event.type == pygame.KEYDOWN:
-                    if event.key == pygame.K_ESCAPE:
-                        running = False
-                    elif event.key == pygame.K_s and event.mod & pygame.KMOD_CTRL:
-                        if application:
-                            application.save()
-                        else:
-                            simulation.logs.append('[Save] Training room is not persistent')
-                    elif event.key == pygame.K_i:
-                        panel.open = not panel.open
-                        presentation.audio.play('menu', 'ui')
-                        simulation.commands.submit(Stop())
-                    elif panel.open and event.key == pygame.K_c:
-                        panel.comparison_page = not panel.comparison_page
-                    elif panel.open and event.key in (pygame.K_j, pygame.K_k):
-                        panel.comparison_slot = EquipmentSlot.RING_1 if event.key == pygame.K_j else EquipmentSlot.RING_2
-                    elif event.key == pygame.K_TAB:
+                    if action_name == 'loot_labels':
                         presentation.show_loot = not presentation.show_loot
-                    elif panel.open and event.key == pygame.K_b:
-                        panel.stats_page = not panel.stats_page
-                    elif event.key == pygame.K_n and simulation.world.kind == 'town':
+                    elif action_name == 'trials' and simulation.world.kind == 'town':
                         available = scriptfall.world.available_challenges()
                         selected_challenge = 0 if selected_challenge else (available[-1] if available else 0)
                         simulation.logs.append(f'[Trials] Selected {selected_challenge}' if available else '[Trials] Requires level 20 and completed Tier 7')
-                    elif event.key == pygame.K_y and simulation.world.kind == 'town':
-                        simulation.commands.submit(Interact('town:dummy'))
-                    elif event.key == pygame.K_t and simulation.world.kind == 'town':
+                    elif action_name == 'theme' and simulation.world.kind == 'town':
                         themes = simulation.snapshot().available_themes
                         if len(themes) == 1:
                             simulation.logs.append('[Dungeon] Infernal Crypt unlocks at level 10')
                         selected_theme = themes[(themes.index(selected_theme) + 1) % len(themes)] if selected_theme in themes else themes[0]
-                    elif event.key == pygame.K_f:
+                    elif action_name == 'interact':
                         command = interact_nearest(simulation.snapshot(), selected_tier, selected_theme, selected_challenge)
                         if command:
                             simulation.commands.submit(command)
-                    elif event.key == pygame.key.key_code(GAMEPLAY_ACTIONS['use_health_potion']):
+                    elif action_name == 'use_health_potion':
                         simulation.commands.submit(gameplay_action('use_health_potion'))
-                    elif event.key == pygame.K_e:
+                    elif action_name == 'pickup':
                         command = pickup_nearest(simulation.snapshot())
                         if command:
                             simulation.commands.submit(command)
-                    elif panel.open and event.key in (pygame.K_UP, pygame.K_DOWN):
-                        panel.navigate(simulation.snapshot(), -1 if event.key == pygame.K_UP else 1)
-                        presentation.audio.play('select', 'ui')
-                    elif panel.open and event.key in (pygame.K_RETURN, pygame.K_d, pygame.K_u, pygame.K_F1, pygame.K_F2):
-                        action = {pygame.K_RETURN: 'equip', pygame.K_d: 'drop', pygame.K_u: 'unequip',
-                                  pygame.K_F1: 'ring_1', pygame.K_F2: 'ring_2'}[event.key]
-                        command = panel.action(simulation.snapshot(), action)
-                        if command:
-                            simulation.commands.submit(command)
-                    elif event.key == pygame.K_l:
+                    elif action_name == 'toggle_log':
                         show_log = not show_log
                         if application:
                             application.set_preferences(show_log=show_log)
-                    elif event.key == pygame.K_r:
+                    elif action_name == 'restart':
                         if application:
                             try:
                                 application.restart()
@@ -388,19 +404,19 @@ def _launch(paths, logger, force_title=False) -> bool:
                         accumulator = 0.0
                         panel = ItemPanel(open=panel.open)
                         forge = TownServicePanel()
-                    elif event.key in (pygame.K_LEFTBRACKET, pygame.K_RIGHTBRACKET) and simulation.world.kind == 'town':
+                    elif action_name in ('previous_tier', 'next_tier') and simulation.world.kind == 'town':
                         if selected_challenge:
                             levels = scriptfall.world.available_challenges()
-                            selected_challenge = levels[max(0, min(len(levels) - 1, levels.index(selected_challenge) + (-1 if event.key == pygame.K_LEFTBRACKET else 1)))]
+                            selected_challenge = levels[max(0, min(len(levels) - 1, levels.index(selected_challenge) + (-1 if action_name == 'previous_tier' else 1)))]
                             continue
                         tiers = simulation.snapshot().available_tiers
                         index = tiers.index(selected_tier)
-                        if event.key == pygame.K_RIGHTBRACKET and index == len(tiers) - 1 and selected_tier < max(DUNGEON_TIERS):
+                        if action_name == 'next_tier' and index == len(tiers) - 1 and selected_tier < max(DUNGEON_TIERS):
                             locked = selected_tier + 1
                             simulation.logs.append(f'[Dungeon] Tier {locked} locked until level {DUNGEON_TIERS[locked].unlock_level}')
-                        selected_tier = tiers[max(0, min(len(tiers) - 1, index + (-1 if event.key == pygame.K_LEFTBRACKET else 1)))]
-                    elif event.key in (pygame.K_1, pygame.K_2, pygame.K_3, pygame.K_4):
-                        slot = event.key - pygame.K_1
+                        selected_tier = tiers[max(0, min(len(tiers) - 1, index + (-1 if action_name == 'previous_tier' else 1)))]
+                    elif action_name and action_name.startswith('skill_slot_'):
+                        slot = int(action_name.rsplit('_', 1)[1]) - 1
                         equipped = simulation.snapshot().skills
                         selected = next((s for s in equipped if s.slot == slot), None)
                         if selected is None or selected.category == 'passive':
@@ -414,7 +430,7 @@ def _launch(paths, logger, force_title=False) -> bool:
                             aim = (pointer[0] + ox, pointer[1] + oy)
                         simulation.commands.submit(skill_slot(simulation.snapshot(),
                             slot, aim))
-                    elif event.key == pygame.K_SPACE:
+                    elif action_name == 'basic_attack':
                         enemy = scriptfall.world.nearest_enemy()
                         if enemy:
                             simulation.commands.submit(Attack(enemy.id))
@@ -442,15 +458,12 @@ def _launch(paths, logger, force_title=False) -> bool:
                     elif x < VIEWPORT[0] and y < VIEWPORT[1]:
                         ox, oy = presentation.offset
                         simulation.commands.submit(click(simulation.snapshot(), x + ox, y + oy, selected_tier, selected_theme, selected_challenge))
-            keys = pygame.key.get_pressed()
-            command = movement(keys[pygame.K_a] or keys[pygame.K_LEFT],
-                               keys[pygame.K_d] or keys[pygame.K_RIGHT],
-                               keys[pygame.K_w] or keys[pygame.K_UP],
-                               keys[pygame.K_s] or keys[pygame.K_DOWN])
-            if panel.open or forge.open or builds.open or programming.captures_keyboard or settings.open or not programming_window.game_focused:
+            command = game_keys.movement()
+            if pause is not None or panel.open or forge.open or builds.open or programming.captures_keyboard or settings.open or not programming_window.game_focused:
+                game_keys.held.clear()
                 command = movement(False, False, False, False)
             moving = bool(command.dx or command.dy)
-            if keys[pygame.K_LCTRL] or keys[pygame.K_RCTRL]:
+            if pygame.key.get_mods() & (pygame.KMOD_CTRL | pygame.KMOD_GUI | pygame.KMOD_ALT):
                 moving = False
             if pause is not None or menu_settings or not running:
                 accumulator = 0.0
@@ -482,11 +495,11 @@ def _launch(paths, logger, force_title=False) -> bool:
             presentation.update(simulation.snapshot(), programming.simulation_paused)
             draw(surface, simulation, font, automation, show_log, panel, selected_tier, selected_theme, presentation, selected_challenge)
             if simulation.world.kind == 'town' and not panel.open and not forge.open and not builds.open:
-                pygame.draw.rect(surface, (20, 22, 30), (8, 179, 350, 30))
-                surface.blit(font.render(f'F interact / G Smith / H Potion {simulation.consumables.quantities['health_potion']} / {simulation.economy.wallet.gold} Gold', False, (231, 202, 145)), (8, 196))
+                pygame.draw.rect(surface, (20, 22, 30), (8, 176, 350, 18))
+                surface.blit(font.render(f'{KEYMAP.label("use_health_potion")} Potion {simulation.consumables.quantities["health_potion"]} / {simulation.economy.wallet.gold} Gold', False, (231, 202, 145)), (8, 180))
                 result = simulation.training.view
                 if result.duration:
-                    surface.blit(font.render(f'Dummy {result.damage:.1f} dmg {result.hits} hits {result.criticals} crit {result.duration:.1f}s {result.dps:.1f} DPS', False, (231, 202, 145)), (8, 182))
+                    surface.blit(font.render(f'Dummy {result.damage:.1f} dmg {result.hits} hits {result.criticals} crit {result.duration:.1f}s {result.dps:.1f} DPS', False, (231, 202, 145)), (8, 164))
             if forge.open:
                 forge.draw(surface, simulation.snapshot(), font)
             if builds.open:
@@ -496,8 +509,8 @@ def _launch(paths, logger, force_title=False) -> bool:
                 settings.draw(surface, font, preferences)
             if pause is not None:
                 pause.draw(surface, font)
-            elif show_python_hint and simulation.world.kind == 'town' and not programming.expanded and not panel.open and not forge.open and not builds.open:
-                surface.blit(font.render('F4: try Python | Esc: learn / controls (optional)', False, (245, 220, 160)), (8, 150))
+            elif show_python_hint and not (nearby_object(simulation.snapshot()) and nearby_object(simulation.snapshot()).id == 'town:dummy') and simulation.world.kind == 'town' and not programming.expanded and not panel.open and not forge.open and not builds.open:
+                surface.blit(font.render(f'{KEYMAP.label("programming_window")}: Python | {KEYMAP.label("inventory")}: Pack | {KEYMAP.label("build_panel")}: Build | {KEYMAP.label("back")}: Controls', False, (245, 220, 160)), (8, 150))
             DisplayTransform(surface.get_size(), window.get_size()).draw(surface, window)
             pygame.display.flip()
             programming_window.draw(simulation, runtime, detached_font)

@@ -336,7 +336,10 @@ def test_text_input_lifecycle_and_shortcut_routing(tmp_path, display, monkeypatc
             event = key(pygame.K_w)
             event.window = shells[0].window
             return [event]
-        return [pygame.event.Event(pygame.WINDOWFOCUSGAINED, window=shells[0].main)]
+        if frame == 3:
+            return [pygame.event.Event(pygame.WINDOWFOCUSGAINED, window=shells[0].main)]
+        event = key(pygame.K_w); event.window = shells[0].main
+        return [pygame.event.Event(pygame.KEYUP, key=pygame.K_w), event]
     monkeypatch.setattr(pygame.event, 'get', events)
     class HeldKeys:
         def __getitem__(self, value):
@@ -349,10 +352,11 @@ def test_text_input_lifecycle_and_shortcut_routing(tmp_path, display, monkeypatc
     positions = []
     initial = game.snapshot().player.position
     monkeypatch.setattr(pygame.display, 'flip', lambda: positions.append(game.snapshot().player.position))
-    monkeypatch.setattr('sys.argv', ['scriptfall', '--training', '--script', str(path), '--frames', '3', '--no-audio'])
+    monkeypatch.setattr('sys.argv', ['scriptfall', '--training', '--script', str(path), '--frames', '4', '--no-audio'])
     app.main()
     assert positions[:2] == [initial, initial]
-    assert positions[2][1] < initial[1]
+    assert positions[2] == initial  # stale global W never resumes movement
+    assert positions[3][1] < initial[1]
 
 
 def test_font_roles_monospace_glyphs_and_line_spacing(editor, display):

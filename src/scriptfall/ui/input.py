@@ -7,7 +7,9 @@ from scriptfall.game.items.models import ItemView
 from scriptfall.game.items.slots import EquipmentSlot
 
 
-GAMEPLAY_ACTIONS = {'use_health_potion': 'h'}
+from scriptfall.ui.bindings import KEYMAP
+
+GAMEPLAY_ACTIONS = {'use_health_potion': KEYMAP.bindings['use_health_potion'][0]}
 
 
 def gameplay_action(action: str):
@@ -42,9 +44,12 @@ def click(state: Snapshot, x: float, y: float, tier: int | None = None, theme: s
 
 
 def skill_slot(state: Snapshot, slot: int,
-               aim: tuple[float, float] | None = None) -> CastSkill:
-    """1/2 target the nearest enemy; explicit aim supports cone/position/self."""
-    skill = next(s.definition for s in state.skills if s.slot == slot)
+               aim: tuple[float, float] | None = None) -> CastSkill | None:
+    """Four active slots cast; empty/passive slots have no command."""
+    selected = next((s for s in state.skills if s.slot == slot), None)
+    if selected is None or selected.category == 'passive':
+        return None
+    skill = selected.definition
     if skill.targeting in (Targeting.AROUND_PLAYER, Targeting.SELF):
         return CastSkill(skill.id, target_self=aim is not None and Targeting.SELF in skill.alternate_targeting)
     if aim is not None:
@@ -81,3 +86,33 @@ def interact_nearest(state: Snapshot, tier: int | None = None, theme: str = 'ash
     obj = min(objects, key=lambda o: hypot(o.position[0] - state.player.position[0],
               o.position[1] - state.player.position[1]), default=None)
     return EnterDungeon(tier=7 if challenge else tier, theme=theme, challenge=challenge) if obj and obj.kind == 'entrance' and tier is not None else Interact(obj.id) if obj else None
+
+
+def nearby_object(state):
+    """Mirror factual proximity/geometry for hints; domain still authorizes use."""
+    from math import dist
+    from scriptfall.game.dungeon.maps import TileMap
+    if state.player.hp <= 0:
+        return None
+    obj = min((o for o in state.objects if o.state not in ('open', 'used')),
+              key=lambda o: dist(o.position, state.player.position), default=None)
+    if obj is None or dist(obj.position, state.player.position) > state.interaction_range:
+        return None
+    view = state.map_view
+    if view:
+        terrain = TileMap(view.width, view.height, view.tile_size, view.tiles)
+        cell = terrain.cell(*obj.position)
+        closed = view.closed_doors - {cell} if obj.kind == 'door' else view.closed_doors
+        if not terrain.line_clear(terrain.cell(*state.player.position), cell, closed):
+            return None
+    return obj
+
+
+def interaction_prompt(state, keymap=KEYMAP):
+    obj = nearby_object(state)
+    if obj is None:
+        return ''
+    if obj.kind == 'exit' and obj.state == 'locked':
+        return 'Boss defeat unlocks exit'
+    suffix = ': reset DPS' if obj.id == 'town:dummy' else ''
+    return f'[{keymap.label("interact")}] {obj.name}{suffix}'

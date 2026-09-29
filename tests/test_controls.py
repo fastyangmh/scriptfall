@@ -1,0 +1,312 @@
+"""Phase 4 action, modal, edge and real-host input regressions."""
+import pygame
+import pytest
+from scriptfall.game.simulation import Simulation
+from scriptfall.game.town import NPCS
+from scriptfall.game.commands import UseConsumable, Interact, CastSkill
+from scriptfall.ui.bindings import KEYMAP, Keymap, GameKeys, controls_lines
+from scriptfall.ui.input import interaction_prompt, skill_slot
+from scriptfall.ui.services import TownServicePanel
+from scriptfall.ui.items import ItemPanel
+from scriptfall.ui.builds import BuildPanel
+
+
+def key(value, mod=0, repeat=False):
+    return pygame.event.Event(pygame.KEYDOWN, key=value, mod=mod, repeat=repeat)
+
+
+def tap(value):
+    return [key(value), pygame.event.Event(pygame.KEYUP, key=value)]
+
+
+@pytest.mark.parametrize('action,binding', [
+    ('move_up', 'w'), ('move_left', 'a'), ('move_down', 's'), ('move_right', 'd'),
+    ('skill_slot_1', '1'), ('skill_slot_2', '2'), ('skill_slot_3', '3'), ('skill_slot_4', '4'),
+    ('use_health_potion', 'q'), ('interact', 'e'), ('pickup', 'f'), ('inventory', 'i'),
+    ('build_panel', 'b'), ('programming_window', 'f4'), ('back', 'escape')])
+def test_defaults_and_named_resolution(action, binding):
+    assert KEYMAP.bindings[action][0] == binding
+    assert KEYMAP.action(key(KEYMAP.key(action))) == action
+
+
+@pytest.mark.parametrize('overrides', [
+    {'interact': ('q',)}, {'unknown': ('x',)}, {'interact': ()},
+    {'interact': ('invalid key',)}, {'interact': ('unknown key',)},
+    {'interact': ('x', 'x')}])
+def test_invalid_internal_bindings_rejected(overrides):
+    with pytest.raises(ValueError):
+        Keymap(overrides)
+
+
+def test_help_and_context_prompt_follow_internal_binding():
+    game = Simulation(start='town')
+    game.player.x, game.player.y = NPCS['town:merchant'].position
+    changed = Keymap({'interact': ('x',), 'use_health_potion': ('v',)})
+    assert interaction_prompt(game.snapshot(), changed).startswith('[X]')
+    assert any('V Potion' in line for line in controls_lines(changed))
+    assert Keymap().label('interact') == 'E'  # fresh defaults, no global mutation
+    game.player.x += 100
+    assert not interaction_prompt(game.snapshot(), changed)
+    game.player.hp = 0
+    assert not interaction_prompt(game.snapshot(), changed)
+
+
+def test_one_press_one_action_held_movement_and_navigation_repeat():
+    state = GameKeys()
+    for value in (pygame.K_q, pygame.K_e, pygame.K_1, pygame.K_i, pygame.K_RETURN, pygame.K_d):
+        assert state.press(key(value), movement_enabled=False)
+        assert not state.press(key(value), movement_enabled=False)
+        assert not state.press(key(value, repeat=True), movement_enabled=False)
+        state.release(pygame.event.Event(pygame.KEYUP, key=value))
+        assert state.press(key(value), movement_enabled=False)
+        state.clear()
+    assert state.press(key(pygame.K_w))
+    assert not state.press(key(pygame.K_w, repeat=True))
+    assert state.movement().dy == -1
+    state.clear()  # focus/modal transition
+    assert state.movement().dy == 0
+    assert not state.press(key(pygame.K_w, repeat=True))
+    assert state.movement().dy == 0
+    assert state.press(key(pygame.K_DOWN), movement_enabled=False)
+    assert state.press(key(pygame.K_DOWN, repeat=True), movement_enabled=False)
+
+
+@pytest.mark.parametrize('modifier', [pygame.KMOD_CTRL, pygame.KMOD_GUI, pygame.KMOD_ALT])
+def test_system_shortcuts_do_not_become_game_actions(modifier):
+    assert KEYMAP.action(key(pygame.K_s, modifier)) is None
+    assert KEYMAP.action(key(pygame.K_q, modifier)) is None
+    state = GameKeys(); state.press(key(pygame.K_w, modifier))
+    assert state.movement().dy == 0
+
+
+def test_four_slots_and_passive_command_guard():
+    from scriptfall.game.progression import Progression
+    from scriptfall.game.commands import LearnSkill, EquipSkill
+    game = Simulation(start='town', progression=Progression(20, 0))
+    for slot, skill in enumerate(('slash', 'whirlwind', 'charge', 'war_cry')):
+        if skill not in game.skills.ranks:
+            game.commands.submit(LearnSkill(skill)); game.tick()
+        game.commands.submit(EquipSkill(skill, slot)); game.tick()
+        assert isinstance(skill_slot(game.snapshot(), slot), CastSkill)
+    game.commands.submit(LearnSkill('iron_skin')); game.tick()
+    game.commands.submit(EquipSkill('iron_skin', 2)); game.tick()
+    assert skill_slot(game.snapshot(), 2) is None
+    assert skill_slot(game.snapshot(), 4) is None
+
+
+def test_inventory_modal_blocks_combat_and_escape_closes():
+    game = Simulation(start='town'); panel = ItemPanel(open=True)
+    for value in (pygame.K_q, pygame.K_e, pygame.K_1, pygame.K_SPACE):
+        assert panel.handle(key(value), game.snapshot(), game.commands.submit)
+    assert not game.commands.pending()
+    panel.handle(key(pygame.K_ESCAPE), game.snapshot(), game.commands.submit)
+    assert not panel.open
+
+
+@pytest.mark.parametrize('service', ['merchant', 'forge'])
+def test_service_escape_cancels_confirmation_before_closing(service):
+    game = Simulation(start='town'); panel = TownServicePanel(service=service)
+    if service == 'merchant':
+        panel.confirmation = object()
+    else:
+        panel.forge.confirmation = object()
+    panel.handle(key(pygame.K_ESCAPE), game.snapshot(), game.commands.submit)
+    assert panel.open
+    panel.handle(key(pygame.K_ESCAPE), game.snapshot(), game.commands.submit)
+    assert not panel.open
+
+
+def host(monkeypatch, tmp_path, game, schedule):
+    """Actual event loop and domain ticks, with a deterministic SDL event source."""
+    from scriptfall.ui import app
+    monkeypatch.setenv('SDL_VIDEODRIVER', 'dummy')
+    monkeypatch.setattr(app, 'Simulation', lambda *a, **kw: game)
+    shells = []; frames = []; batch = iter(schedule)
+    original = app.ProgrammingWindow
+    def shell(*a, **kw):
+        result = original(*a, **kw); result.focused_id = result.main.id
+        shells.append(result); return result
+    monkeypatch.setattr(app, 'ProgrammingWindow', shell)
+    def events():
+        entry = next(batch, [])
+        return entry(shells[0]) if callable(entry) else entry
+    monkeypatch.setattr(pygame.event, 'get', events)
+    class Clock:
+        def tick(self, fps): return 100
+    monkeypatch.setattr(pygame.time, 'Clock', Clock)
+    monkeypatch.setattr(pygame.display, 'flip', lambda: frames.append(game.snapshot()))
+    monkeypatch.setattr('sys.argv', ['scriptfall', '--training', '--no-audio', '--script', str(tmp_path/'test.py'), '--frames', str(len(schedule))])
+    app.main()
+    return frames
+
+
+def test_host_potion_and_interact_single_activation(monkeypatch, tmp_path):
+    game = Simulation(start='town'); game.player.x, game.player.y = NPCS['town:merchant'].position
+    game.player.hp = 1; game.consumables.quantities['health_potion'] = 3
+    frames = host(monkeypatch, tmp_path, game, [
+        [key(pygame.K_q), key(pygame.K_q), key(pygame.K_q, repeat=True)],
+        [key(pygame.K_e), key(pygame.K_e), key(pygame.K_e, repeat=True)], []])
+    assert game.consumables.quantities['health_potion'] == 2
+    assert sum(e.type == 'consumable_used' for e in frames[-1].events) == 1
+    assert sum(e.type == 'service_opened' for e in frames[-1].events) == 1
+
+
+def test_host_panel_switching_and_escape_hierarchy(monkeypatch, tmp_path):
+    game = Simulation(start='town')
+    captured = []; build_panels = []
+    from scriptfall.ui import app
+    item = app.ItemPanel; build = app.BuildPanel
+    def items(*a, **kw):
+        panel = item(*a, **kw); captured.append(panel); return panel
+    def builds(*a, **kw):
+        panel = build(*a, **kw); build_panels.append(panel); return panel
+    monkeypatch.setattr(app, 'ItemPanel', items); monkeypatch.setattr(app, 'BuildPanel', builds)
+    status = []
+    def observe(shell):
+        status.append((captured[0].open, build_panels[0].open)); return []
+    frames = host(monkeypatch, tmp_path, game, [
+        tap(pygame.K_i), observe, tap(pygame.K_b), observe, tap(pygame.K_i), observe,
+        tap(pygame.K_ESCAPE), observe, tap(pygame.K_ESCAPE), [], tap(pygame.K_ESCAPE), []])
+    assert status == [(True, False), (False, True), (True, False), (False, False)]
+    assert frames[8].tick == frames[9].tick  # normal gameplay Escape pauses
+    assert frames[11].tick > frames[9].tick  # next Escape resumes
+
+
+def test_host_editor_consumes_combat_and_typing_with_no_stale_movement(monkeypatch, tmp_path):
+    game = Simulation(start='town'); game.player.hp = 1; game.consumables.quantities['health_potion'] = 2
+    initial = game.player.view().position
+    def editor_events(shell):
+        return [pygame.event.Event(pygame.KEYDOWN, key=v, mod=0, window=shell.window)
+                for v in (pygame.K_w, pygame.K_1, pygame.K_q, pygame.K_e)] + [
+                pygame.event.Event(pygame.TEXTINPUT, text='wasd1234qe', window=shell.window)]
+    def focus_game(shell):
+        assert shell.ui.editor.text.endswith('wasd1234qe')
+        return [pygame.event.Event(pygame.WINDOWFOCUSGAINED, window=shell.main)]
+    frames = host(monkeypatch, tmp_path, game, [tap(pygame.K_F4), editor_events, focus_game, tap(pygame.K_w), []])
+    assert all(f.player.position == initial for f in frames[:3])
+    # A tap released within the same event batch has no held movement.
+    assert game.consumables.quantities['health_potion'] == 2
+    assert not any(e.type in ('skill_cast', 'service_opened', 'consumable_used') for e in game.events.views())
+
+
+def test_reopening_service_requires_a_fresh_preview():
+    game = Simulation(start='town'); panel = TownServicePanel(service='merchant')
+    panel.confirmation = object(); panel.forge.confirmation = object()
+    from scriptfall.ui.enhance import EnhancementPanel
+    panel.enhancement = EnhancementPanel(confirmation=object())
+    panel.close()
+    assert panel.confirmation is panel.forge.confirmation is panel.enhancement.confirmation is None
+    panel.service = 'merchant'
+    panel.handle(key(pygame.K_RETURN), game.snapshot(), game.commands.submit)
+    assert panel.confirmation and not game.commands.pending()
+
+
+def test_host_four_active_slots_use_authoritative_casts(monkeypatch, tmp_path):
+    from scriptfall.game.progression import Progression
+    from scriptfall.game.commands import LearnSkill, EquipSkill
+    game = Simulation(start='town', progression=Progression(20, 0))
+    game.player.x, game.player.y = NPCS['town:dummy'].position
+    expected = ('slash', 'whirlwind', 'war_cry', 'bulwark')
+    for slot, skill in enumerate(expected):
+        if skill not in game.skills.ranks:
+            game.commands.submit(LearnSkill(skill)); game.tick()
+        game.commands.submit(EquipSkill(skill, slot)); game.tick()
+    frames = host(monkeypatch, tmp_path, game, [tap(v) for v in (pygame.K_1, pygame.K_2, pygame.K_3, pygame.K_4)] + [[]])
+    casts = [e.data['skill_id'] for e in frames[-1].events if e.type == 'skill_cast']
+    assert casts == list(expected)
+
+
+def test_host_held_movement_clears_on_focus_loss(monkeypatch, tmp_path):
+    game = Simulation(start='town'); initial = game.player.view().position
+    def lose(shell):
+        return [pygame.event.Event(pygame.WINDOWFOCUSLOST, window=shell.main)]
+    def regain(shell):
+        return [pygame.event.Event(pygame.WINDOWFOCUSGAINED, window=shell.main)]
+    frames = host(monkeypatch, tmp_path, game, [[key(pygame.K_w)], [], lose, regain,
+        [key(pygame.K_w, repeat=True)], [pygame.event.Event(pygame.KEYUP, key=pygame.K_w)],
+        [key(pygame.K_d)], []])
+    assert frames[0].player.position[1] < initial[1]
+    assert frames[1].player.position[1] < frames[0].player.position[1]
+    assert all(f.player.position == frames[1].player.position for f in frames[2:6])
+    assert frames[-1].player.position[0] > frames[5].player.position[0]
+
+
+def test_embedded_fallback_typing_and_back_are_isolated(monkeypatch, tmp_path):
+    from scriptfall.ui import app
+    original = app.ProgrammingWindow
+    def fallback(*a, **kw):
+        shell = original(*a, **kw)
+        shell.fallback = True; shell.ui.detached = False
+        return shell
+    monkeypatch.setattr(app, 'ProgrammingWindow', fallback)
+    game = Simulation(start='town'); game.player.hp = 1; game.consumables.quantities['health_potion'] = 2
+    frames = host(monkeypatch, tmp_path, game, [tap(pygame.K_F4),
+        [key(pygame.K_q), key(pygame.K_1), key(pygame.K_e), pygame.event.Event(pygame.TEXTINPUT, text='qe1234wasd')],
+        tap(pygame.K_ESCAPE), []])
+    assert game.consumables.quantities['health_potion'] == 2
+    assert not any(e.type in ('consumable_used', 'service_opened', 'skill_cast') for e in frames[-1].events)
+    assert frames[-1].tick > frames[2].tick  # editor Esc hides, does not pause
+
+
+def test_controls_reference_matches_defaults_and_fits_menu():
+    from tools.controls_docs import markdown
+    from pathlib import Path
+    from scriptfall.ui.release import Menu
+    assert Path('docs/controls/CONTROLS.md').read_text() == markdown()
+    assert Path('src/scriptfall/resources/CONTROLS.md').read_text() == markdown()
+    assert Menu('Controls', ('Back',), controls_lines()).option_y + 20 <= 270
+
+
+def test_backend_repeat_without_flag_is_blocked_until_release():
+    state = GameKeys()
+    state.observe(key(pygame.K_q))  # held in the other window
+    state.clear()
+    assert not state.press(key(pygame.K_q))  # backend repeat without a repeat flag
+    state.release(pygame.event.Event(pygame.KEYUP, key=pygame.K_q))
+    assert state.press(key(pygame.K_q))
+
+
+def test_focus_transition_preserves_script_navigation(monkeypatch, tmp_path):
+    from scriptfall.game.commands import MoveTo
+    game = Simulation(start='town'); game.commands.submit(MoveTo(game.player.x + 50, game.player.y))
+    def lose(shell):
+        return [pygame.event.Event(pygame.WINDOWFOCUSLOST, window=shell.main)]
+    frames = host(monkeypatch, tmp_path, game, [[], lose, [], []])
+    assert frames[-1].player.position[0] > frames[0].player.position[0]
+
+
+def test_save_shortcut_works_with_game_inventory_open(monkeypatch, tmp_path):
+    game = Simulation(start='town')
+    host(monkeypatch, tmp_path, game, [tap(pygame.K_i), [key(pygame.K_s, pygame.KMOD_GUI)], []])
+    assert '[Save] Training room is not persistent' in game.logs
+
+
+def test_enhance_back_click_cannot_confirm_transaction():
+    from random import Random
+    from scriptfall.game.items.generation import generate_item
+    from scriptfall.game.items.models import Rarity
+    game = Simulation(start='town'); game.player.x, game.player.y = NPCS['town:blacksmith'].position
+    game.economy.wallet.gain(1000); game.crafting.balances['scrap'] = 30
+    game.items.inventory.add(generate_item('iron_helmet', Rarity.COMMON, 1, Random(1)))
+    panel = TownServicePanel(service='forge', enhancing=True)
+    panel.handle(key(pygame.K_RETURN), game.snapshot(), game.commands.submit)
+    assert panel.enhancement.confirmation
+    back_click = pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(350, 246))
+    panel.handle(back_click, game.snapshot(), game.commands.submit)
+    assert panel.open and panel.enhancement.confirmation is None
+    assert not game.commands.pending()
+    panel.handle(back_click, game.snapshot(), game.commands.submit)
+    assert not panel.open
+
+
+
+def test_fresh_movement_press_in_focus_gain_batch_is_not_lost(monkeypatch, tmp_path):
+    game = Simulation(start='town'); initial = game.player.view().position
+    class QueuedKeys:
+        def __getitem__(self, value): return value == pygame.K_w
+    # SDL state already includes later events returned in the same batch.
+    monkeypatch.setattr(pygame.key, 'get_pressed', QueuedKeys)
+    def focus_and_press(shell):
+        return [pygame.event.Event(pygame.WINDOWFOCUSGAINED, window=shell.main), key(pygame.K_w)]
+    frames = host(monkeypatch, tmp_path, game, [[], focus_and_press, []])
+    assert frames[-1].player.position[1] < initial[1]
