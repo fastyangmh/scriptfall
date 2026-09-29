@@ -43,7 +43,7 @@ def configuration(target, output_override=None):
         '--add-data', f'{ROOT / "scripts" / "examples"}:scriptfall/resources/examples',
         '--add-data', f'{ROOT / "scripts" / "build_strategy.py"}:scriptfall/resources',
         '--add-data', f'{ROOT / "scripts" / "loot_filter.py"}:scriptfall/resources']
-    for name in ('LICENSE', 'README.md', 'API_REFERENCE.md', 'SCRIPTING.md', 'CREDITS.md', 'THIRD_PARTY_LICENSES.md', 'RELEASE_NOTES_0.1.0.md', 'LGPL_DISTRIBUTION.md', 'RELINKING.md'):
+    for name in ('LICENSE', 'README.md', 'API_REFERENCE.md', 'SCRIPTING.md', 'CREDITS.md', 'THIRD_PARTY_LICENSES.md', 'docs/releases/v0.1.0/RELEASE_NOTES.md', 'LGPL_DISTRIBUTION.md', 'RELINKING.md'):
         args += ['--add-data', f'{ROOT / name}:scriptfall/resources']
     args += ['--add-data', f'{ROOT / "build" / "licenses"}:scriptfall/resources/licenses']
     if target == 'macos':
@@ -118,8 +118,8 @@ def main():
         'command': [str(a).replace(str(ROOT), '<checkout>').replace(sys.executable, '<locked-python>') for a in command]}
     (output / 'build-metadata.json').write_text(json.dumps(metadata, indent=2) + '\n')
     shutil.copy2(ROOT / 'uv.lock', output / 'uv.lock')
-    for name in ('LICENSE', 'README.md', 'CREDITS.md', 'THIRD_PARTY_LICENSES.md', 'RELEASE_NOTES_0.1.0.md', 'LGPL_DISTRIBUTION.md', 'RELINKING.md'):
-        shutil.copy2(ROOT / name, output / name)
+    for name in ('LICENSE', 'README.md', 'CREDITS.md', 'THIRD_PARTY_LICENSES.md', 'docs/releases/v0.1.0/RELEASE_NOTES.md', 'LGPL_DISTRIBUTION.md', 'RELINKING.md'):
+        shutil.copy2(ROOT / name, output / Path(name).name)
     print(output)
 
 

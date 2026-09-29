@@ -1,4 +1,4 @@
-# Martial Flurry — public API strategy, four shared slots.
+# martial_flurry: Alternate generators, sustain Flow, spend multihits. Four shared slots.
 """Public combat, build and loot strategy. Enable with F5 or --auto."""
 from math import dist
 from scriptfall import EquipmentSlot, ObjectView, player, world
@@ -55,7 +55,7 @@ def dungeon_activity(item, has_space: bool) -> None:
     player.explore()
 
 
-BUILD = ('jab', 'flurry', 'roundhouse', 'swift_hands')
+BUILD = ('jab', 'palm_strike', 'flurry', 'thousand_hands')
 
 
 def configure_build():
@@ -132,9 +132,9 @@ def update() -> None:
 
 def combat(enemy):
     distance = dist(player.position, enemy.position)
-    if distance <= 22 and player.skill_ready('flurry') and player.flow >= 1:
+    if player.flow >= 2 and distance <= 22 and player.skill_ready('flurry'):
         player.cast('flurry', enemy)
-    elif len(world.enemies_in_range(32)) >= 2 and player.skill_ready('roundhouse'):
-        player.cast('roundhouse')
+    elif distance <= 22 and player.skill_ready('palm_strike'):
+        player.cast('palm_strike', enemy)
     else:
         player.attack(enemy)

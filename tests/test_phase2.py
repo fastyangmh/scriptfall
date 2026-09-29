@@ -368,7 +368,7 @@ def test_create_build_equipment_script_save_quit_reload(tmp_path, class_id):
 def test_each_strategy_clears_normal_dungeon_from_valid_build(name):
     class_id, power = BUILDS[name]
     result = run_dungeon(class_id, 123, starting_state=benchmark_state(class_id,power),
-        script=Path('scripts/examples')/(name+'.py'))
+        script=Path('scripts/examples')/(name+'_starter.py'))
     assert result.completed, result.events[-15:]
     assert not any('Traceback' in e for e in result.events)
 

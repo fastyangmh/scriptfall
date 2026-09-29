@@ -1,4 +1,4 @@
-# Martial Counter — public API strategy, four shared slots.
+# martial_counter: Watch nearby threats, arm Counter, restore Spirit on success. Four shared slots.
 """Public combat, build and loot strategy. Enable with F5 or --auto."""
 from math import dist
 from scriptfall import EquipmentSlot, ObjectView, player, world
@@ -55,7 +55,7 @@ def dungeon_activity(item, has_space: bool) -> None:
     player.explore()
 
 
-BUILD = ('jab', 'counter', 'roundhouse', 'iron_counter')
+BUILD = ('jab', 'counter', 'palm_strike', 'patient_guard')
 
 
 def configure_build():
@@ -132,10 +132,10 @@ def update() -> None:
 
 def combat(enemy):
     distance = dist(player.position, enemy.position)
-    ready = any(effect.id == 'counter_ready' for effect in player.effects())
-    if distance <= 24 and not ready and player.skill_ready('counter'):
+    threats = [e for e in world.enemies() if dist(player.position,e.position) <= e.reach+6 and e.attack_cooldown <= .25]
+    if threats and player.skill_ready('counter') and not any(s.id == 'counter_ready' for s in player.effects()):
         player.cast('counter')
-    elif distance <= 32 and player.flow < 3 and player.skill_ready('roundhouse'):
-        player.cast('roundhouse')
+    elif distance <= 22 and player.skill_ready('palm_strike'):
+        player.cast('palm_strike', enemy)
     else:
         player.attack(enemy)

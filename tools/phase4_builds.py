@@ -18,7 +18,7 @@ class BuildFixture:
     equipment: str = 'benchmark_state: level 37, per-slot seeds 100..108'
 
     def script(self, name):
-        return Path('scripts/examples') / ('phase4_' + name + '.py')
+        return Path('scripts/examples') / (name + '.py')
 
 BUILDS = {
     'warrior_whirlwind': BuildFixture('warrior', ('cleave', 'whirlwind', 'battle_reserves', 'sweeping_discipline'), (3, 5, 3, 3), 'whirlwind_echo', 'Rage generation and area spending', 'group'),

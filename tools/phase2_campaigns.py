@@ -22,7 +22,7 @@ def main():
     results = []
     for name, (class_id, power) in BUILDS.items():
         state = benchmark_state(class_id,power)
-        script = Path('scripts/examples')/(name+'.py')
+        script = Path('scripts/examples')/(name+'_starter.py')
         result = run_dungeon(class_id,123,script=script,starting_state=state)
         assert result.completed, result.events[-15:]
         record = facts(result,'ranked four-slot strategy',name)

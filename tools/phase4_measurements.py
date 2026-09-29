@@ -7,7 +7,7 @@ from scriptfall.game.stats import CharacterStats, Stats
 from tools.phase4_builds import BUILDS, prepare
 
 
-def measure(name):
+def measure(name, observe=None):
     fixture = BUILDS[name]
     game, runtime, state = prepare(name)
     game.start_training()
@@ -23,6 +23,8 @@ def measure(name):
         if tick % 6 == 0:
             runtime.update()
         game.tick()
+        if observe is not None:
+            observe(game, tick)
     assert not any('Traceback' in line for line in game.logs), tuple(game.logs)
     assert game.player.hp > 0
     return dict(build=name, **asdict(fixture), learned_ranks=dict(state.skill_ranks),

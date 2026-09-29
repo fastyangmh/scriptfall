@@ -190,8 +190,11 @@ def entries() -> tuple[APIEntry, ...]:
 
 
 def markdown() -> str:
-    output = ['# Public scripting API 1.0', '', 'Generated from `scriptfall.scripting.reference` and live Python signatures.',
-              'Regenerate: `.venv/bin/python -m scriptfall.scripting.reference --write API_REFERENCE.md`.', '']
+    output = ['# Public scripting API 1.0', '', 'Canonical source: `src/scriptfall/scripting/reference.py` and live Python signatures. Both Markdown copies are generated.',
+              'Regenerate each copy from the repository root:', '', '```sh',
+              '.venv/bin/python -m scriptfall.scripting.reference --write API_REFERENCE.md',
+              '.venv/bin/python -m scriptfall.scripting.reference --write src/scriptfall/resources/API_REFERENCE.md',
+              '```', '']
     catalog = entries()
     for category in CATEGORIES:
         output += [f'## {category}', '']

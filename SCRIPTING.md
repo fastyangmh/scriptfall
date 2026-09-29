@@ -20,7 +20,7 @@ Correct the code, Save, then Run again. The first example below demonstrates
 
 
 Launch `.venv/bin/python -m scriptfall --editor --console`. F4 opens/focuses the separate Programming Window and its
-file-backed editor, F5 runs/reloads the **saved** file, and F6 pauses/resumes Python.
+file-backed editor, F5 runs/reloads the **saved** file, and F6 with programming focus pauses/resumes Python.
 The default file is `<user-data>/scripts/<character UUID>/player.py`;
 Diagnostics shows the user-data directory. `--script path.py` selects another normal
 UTF-8 Python file. VS Code, vim and other external editors remain supported.
@@ -56,7 +56,7 @@ target and repeats the class's basic skill. Explicit casts do not pursue targets
 | Ctrl+S inside editor | Save script atomically; does not run it |
 | Ctrl+Shift+S inside editor | Explicitly overwrite an external edit after a conflict warning |
 | F5 | Run/reload saved script; resets module globals on successful load |
-| F6 | Pause/resume automation; Error can resume the retained healthy module |
+| F6 | Programming focus: pause/resume automation; Error can resume the retained healthy module. Game focus: Skills/Build |
 | F7 | Pause/resume simulation independently of Python state |
 | F8 | Pause simulation and advance exactly one tick, including one Python update if Running |
 | F9 | Stop automation and cancel pending commands/movement |
@@ -151,7 +151,7 @@ Use `except Exception` for ordinary recovery: bare `except` or `BaseException`
 handlers can swallow a budget exception. These guards are not tamper-proof.
 Imported modules follow Python's normal import caching; hot reload replaces only
 the player module. Simulation time remains fixed-step; arbitrary speed controls
-are deliberately omitted from MVP-6.
+are not available in the current runtime.
 
 ## API discovery and immutable views
 
@@ -252,7 +252,7 @@ def update():
             print('Reached level', event.data['level'])
 ```
 
-## API parity inventory (MVP-6 audit)
+## Manual and Python parity
 
 The pre-change audit found core gameplay actions already shared commands. The
 intentional differences below remain; no supported manual gameplay action needs a
@@ -290,7 +290,8 @@ than gameplay API actions.
 | Town salvage/reroll/power replacement | Both | G Forge, confirm action | player.salvage/reroll/apply_legendary_power |
 | Finite challenge selection | Both | N, [ ], T, F/click | world.enter_challenge |
 | Dummy measurement | Both | Y, ordinary attack/cast | world.start_training/training_dummy/training_results |
-| Trade/vendors/skill trees/respec | Not currently supported | None | Outside current gameplay scope |
+| Learn/upgrade/equip/respec skills | Both | F6 Skills/Build with game focus | player.learn_skill/upgrade_skill/equip_skill/unequip_skill/respec_skills |
+| Trade/vendors | Not currently supported | None | Outside current gameplay scope |
 | Change tier in an active dungeon | Not currently supported | None | Tier is fixed on validated entry |
 
 ## Six short lessons
@@ -321,7 +322,10 @@ than gameplay API actions.
 
 `scripts/examples/` contains 01_basic_combat, 02_health_and_survival,
 03_class_skills, 04_loot_pickup, 05_auto_equip, 06_dungeon_explorer, 07_events,
-08_full_bot, plus warrior_build, ranger_build and mage_build. Small examples teach
+08_full_bot, plus warrior_build, ranger_build and mage_build. The latter teach
+equipment policies; named class archetypes (for example mage_fire, ranger_crit
+and rogue_poison) add full build/dungeon loops. Files ending in `_starter` retain
+simpler skill policies for comparison with expanded archetypes. Small examples teach
 one concern and are intentionally incomplete strategies. The full bot combines
 those concerns without defining engine-side subjective scoring. Launch examples
 with `--script scripts/examples/<name>.py --auto`, or copy into your editor buffer.
@@ -387,14 +391,14 @@ perfect-build, hidden-map or best-target API is assumed.
 
 ## Affix reachability audit
 
-MVP-7 progression produces item levels 1–37. The third tiers (minimum 30) of
+Normal dungeon progression produces item levels 1–37. The third tiers (minimum 30) of
 `mighty`, `nimble`, `learned`, `reinforced`, `of_endurance`, `of_discipline`,
 `of_celerity`, `of_guarding` are reachable in tiers 6–7. Their definitions remain
 10/20/30; the other 40 definitions use 1/10/20. Tiers 6/7 unlock at character levels
 18/20 and yield item ranges 28–32 / 33–37. The character cap stays 20. Generation
 only chooses eligible tiers; the audit tests now prove every tier has a loot source.
 
-## Build lessons (MVP-7)
+## Equipment build lessons
 
 Examples 09–12 run the full public dungeon loop with four different equipment and
 skill policies. Their shared `scripts/build_strategy.py` loads example 08's normal
@@ -430,15 +434,12 @@ routing, simulation step, fresh/schema-3 preferences and starter-to-edited-bot
 combat → event → loot → compare → equip → exploration → boss → completion.
 Existing deterministic campaigns and persistence/progression regressions remain.
 
-No autocomplete, external OS clipboard, syntax highlighting, breakpoint debugger,
-worker process, speed multiplier, runtime-object saves or content expansion is
-included. Trace timing and the UI are host diagnostics, not deterministic gameplay
-inputs. Native/background-code isolation, more editor ergonomics, human playtesting
-and balance remain possible follow-up work. The release host now adds title,
-character selection and separate strategies. See [MVP10_REPORT.md](MVP10_REPORT.md)
-for current validation and [MVP7_REPORT.md](MVP7_REPORT.md) for historical content work.
+The editor supports system clipboard copy/paste, undo/redo and conflict-safe saving.
+It has no autocomplete, breakpoint debugger or isolated worker process. Sustained
+human usability and balance playtesting remain pending; see the
+[active checklist](docs/development/v0.2/PLAYTEST_CHECKLIST.md).
 
-## MVP-8 presentation workflow
+## Presentation workflow
 
 Gameplay APIs and command semantics remain unchanged. Instant ranged damage now
 has visual projectiles, trails, bursts and floating text; scripts should still
@@ -469,7 +470,7 @@ bosses do not publish ability facts. Actual power damage remains identified by
 `legendary_power_id` on damage events. Event history remains bounded/evictable;
 use snapshots for current state. No animation/audio control API is exposed.
 
-## MVP-9 crafting and endgame lessons
+## Crafting and endgame lessons
 
 All writes submit legitimate commands and take effect on a later tick. Craft in
 town using **carried** equipment: unequip first. `salvage()` is explicit destruction;
@@ -576,16 +577,16 @@ expose current mechanic values; they are zero for other class mechanics.
 own-trap position/radius/lifetime/arming views; `player.effects()` exposes active
 status views including Counter's reaction window. No direct mutations are allowed.
 `skill_ready()` includes Combo Point/Flow requirements. Existing cast/build commands
-remain shared with manual controls. See [Phase 2](docs/phase2-classes.md) for the
-six standalone public strategies, timing rules and stacking policies.
+remain shared with manual controls. See [class mechanics](docs/development/v0.2/CLASS_MECHANICS.md) for the
+foundational public strategies, timing rules and stacking policies.
 
-## Phase 4 build facts
+## Ranked skills and builds
 
-The five classes each have eight active skills. New Phase 4 actives are unlearned
+The five classes each have eight active skills. Additional actives are unlearned
 until purchased for one skill point in town; original starter grants and the
 four equipped active/passive slots remain unchanged. Upgrades cost one point,
 and free town respec restores the original starter build. New skills are never
-auto-equipped into an existing save. See [roster and rank milestones](docs/phase4-builds.md).
+auto-equipped into an existing save. See [roster and rank milestones](docs/development/v0.2/BUILDS.md).
 
 `skill.definition` and `skill.next_rank` are immutable, rank-resolved content.
 Inspect `hits`, `area_of_effect`, `chain_jumps`, `combo_gain`, `burn_duration`,
@@ -613,8 +614,24 @@ count resolved cast modifications once per distinct power per cast; proximity
 armor is a continuous effect. `passive_triggers` counts explicit conditional
 hooks; continuous stat modifiers retain `passive_casts` semantics.
 
-Fifteen `scripts/examples/phase4_*.py` strategies demonstrate area generation,
+Fifteen named class archetype strategies in `scripts/examples/` demonstrate area generation,
 buff windows, isolation, control payoff, chaining, poison maintenance, trap
 preparation, Flow sequencing and threat-timed Counter. They share navigation and
 loot policies while making different combat decisions. They are representative
 fixtures, not ranked recommendations.
+
+## API reference source and regeneration
+
+`src/scriptfall/scripting/reference.py` is the canonical catalog; method signatures
+come from the live scripting API. Both Markdown references are generated outputs.
+After changing the catalog/API, regenerate both from the repository root:
+
+```sh
+.venv/bin/python -m scriptfall.scripting.reference --write API_REFERENCE.md
+.venv/bin/python -m scriptfall.scripting.reference --write src/scriptfall/resources/API_REFERENCE.md
+.venv/bin/python tools/check_docs.py
+```
+
+The game uses the packaged reference and the same catalog in its browser. Do not
+edit either generated Markdown copy manually. Existing scripting/build tests and
+the documentation check reject divergence.

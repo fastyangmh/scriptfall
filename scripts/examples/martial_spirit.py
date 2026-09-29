@@ -1,4 +1,4 @@
-# Martial Spirit — public API strategy, four shared slots.
+# martial_spirit: Build Flow, center for Spirit, consume Flow burst. Four shared slots.
 """Public combat, build and loot strategy. Enable with F5 or --auto."""
 from math import dist
 from scriptfall import EquipmentSlot, ObjectView, player, world
@@ -55,7 +55,7 @@ def dungeon_activity(item, has_space: bool) -> None:
     player.explore()
 
 
-BUILD = ('jab', 'roundhouse', 'spirit_burst', 'spirit_discipline')
+BUILD = ('jab', 'palm_strike', 'spirit_burst', 'centering')
 
 
 def configure_build():
@@ -132,9 +132,12 @@ def update() -> None:
 
 def combat(enemy):
     distance = dist(player.position, enemy.position)
-    if player.flow >= 3 and distance <= 44 and player.skill_ready('spirit_burst'):
+    if player.flow >= 3 and player.skill_ready('centering') and distance <= 44:
+        player.stop()  # Preserve the primed cast for Spirit Burst.
+        player.cast('centering')
+    elif player.flow >= 3 and distance <= 44 and player.skill_ready('spirit_burst'):
         player.cast('spirit_burst')
-    elif distance <= 32 and player.skill_ready('roundhouse'):
-        player.cast('roundhouse')
+    elif distance <= 22 and player.skill_ready('palm_strike'):
+        player.cast('palm_strike', enemy)
     else:
         player.attack(enemy)

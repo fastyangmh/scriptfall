@@ -26,7 +26,7 @@ def measure(name, *, group=False, reactive=False):
     class_id, power = BUILDS[name]
     game = restore(benchmark_state(class_id, power))
     scriptfall.bind(game)
-    runtime = ScriptRuntime(Path('scripts/examples') / (name + '.py'), game.logs.append)
+    runtime = ScriptRuntime(Path('scripts/examples') / (name + '_starter.py'), game.logs.append)
     runtime.update()
     game.tick()
     # Authoritative rank commands after the public script selects its build.

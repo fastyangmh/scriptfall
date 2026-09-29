@@ -1,4 +1,4 @@
-# Rogue Crit — public API strategy, four shared slots.
+# rogue_crit: Generate Combo, approach priority victim, spend. Four shared slots.
 """Public combat, build and loot strategy. Enable with F5 or --auto."""
 from math import dist
 from scriptfall import EquipmentSlot, ObjectView, player, world
@@ -55,7 +55,7 @@ def dungeon_activity(item, has_space: bool) -> None:
     player.explore()
 
 
-BUILD = ('quick_strike', 'finisher', 'shadowstep', 'deadly_precision')
+BUILD = ('crippling_cut', 'finisher', 'shadowstep', 'deadly_precision')
 
 
 def configure_build():
@@ -132,9 +132,13 @@ def update() -> None:
 
 def combat(enemy):
     distance = dist(player.position, enemy.position)
-    if player.combo_points >= 3 and player.skill_ready('finisher') and distance <= 22:
-        player.cast('finisher', enemy)
-    elif distance > 20 and player.skill_ready('shadowstep') and distance <= 70:
-        player.cast('shadowstep', enemy)
+    priority = min(world.enemies() or (enemy,), key=lambda e: e.hp)
+    distance = dist(player.position, priority.position)
+    if distance > 22 and distance <= 70 and player.skill_ready('shadowstep'):
+        player.cast('shadowstep', priority)
+    elif player.combo_points >= 3 and distance <= 22 and player.skill_ready('finisher'):
+        player.cast('finisher', priority)
+    elif distance <= 22 and player.skill_ready('crippling_cut'):
+        player.cast('crippling_cut', priority)
     else:
-        player.attack(enemy)
+        player.attack(priority)

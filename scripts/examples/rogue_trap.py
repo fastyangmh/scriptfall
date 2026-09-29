@@ -1,4 +1,4 @@
-# Rogue Trap — public API strategy, four shared slots.
+# rogue_trap: Prepare a trap, control approach, spread poison. Four shared slots.
 """Public combat, build and loot strategy. Enable with F5 or --auto."""
 from math import dist
 from scriptfall import EquipmentSlot, ObjectView, player, world
@@ -55,7 +55,7 @@ def dungeon_activity(item, has_space: bool) -> None:
     player.explore()
 
 
-BUILD = ('poison_trap', 'fan_of_knives', 'poison_blade', 'prepared_traps')
+BUILD = ('poison_trap', 'crippling_cut', 'venom_burst', 'prepared_traps')
 
 
 def configure_build():
@@ -132,11 +132,11 @@ def update() -> None:
 
 def combat(enemy):
     distance = dist(player.position, enemy.position)
-    if distance <= 65 and not player.traps() and player.skill_ready('poison_trap') and world.is_walkable(*enemy.position):
+    if distance <= 65 and len(player.traps()) < 2 and player.skill_ready('poison_trap'):
         player.cast('poison_trap', position=enemy.position)
-    elif len(world.enemies_in_range(42)) >= 2 and player.skill_ready('fan_of_knives'):
-        player.cast('fan_of_knives')
-    elif distance <= 22 and player.skill_ready('poison_blade'):
-        player.cast('poison_blade', enemy)
+    elif distance <= 22 and player.skill_ready('crippling_cut'):
+        player.cast('crippling_cut', enemy)
+    elif player.combo_points and distance <= 35 and player.skill_ready('venom_burst'):
+        player.cast('venom_burst')
     else:
         player.attack(enemy)

@@ -1,4 +1,4 @@
-# Rogue Poison — public API strategy, four shared slots.
+# rogue_poison: Maintain poison and spend Combo to spread it. Four shared slots.
 """Public combat, build and loot strategy. Enable with F5 or --auto."""
 from math import dist
 from scriptfall import EquipmentSlot, ObjectView, player, world
@@ -55,7 +55,7 @@ def dungeon_activity(item, has_space: bool) -> None:
     player.explore()
 
 
-BUILD = ('poison_blade', 'fan_of_knives', 'venom_mastery', 'toxic_momentum')
+BUILD = ('poison_blade', 'venom_burst', 'venom_mastery', 'toxic_momentum')
 
 
 def configure_build():
@@ -132,10 +132,10 @@ def update() -> None:
 
 def combat(enemy):
     distance = dist(player.position, enemy.position)
-    poisoned = any(effect.id == 'poison' and effect.remaining > 1 for effect in enemy.effects)
-    if not poisoned and distance <= 22 and player.skill_ready('poison_blade'):
+    unpoisoned = [e for e in world.enemies() if not any(s.id == 'poison' and s.remaining > 1 for s in e.effects)]
+    if player.combo_points and distance <= 35 and player.skill_ready('venom_burst') and len(unpoisoned) >= 2:
+        player.cast('venom_burst')
+    elif distance <= 22 and player.skill_ready('poison_blade') and (unpoisoned or player.combo_points < 3):
         player.cast('poison_blade', enemy)
-    elif len(world.enemies_in_range(42)) >= 2 and player.skill_ready('fan_of_knives'):
-        player.cast('fan_of_knives')
     else:
         player.attack(enemy)

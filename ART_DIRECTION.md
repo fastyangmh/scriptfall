@@ -1,4 +1,4 @@
-# Scriptfall pixel-art direction (MVP-8)
+# Scriptfall pixel-art direction
 
 Readability first, then consistency, animation and asset quantity. Scriptfall uses
 its own modest top-down dark-fantasy artwork, generated offline from original
@@ -8,18 +8,21 @@ The assets are CC0; see `src/scriptfall/assets/LICENSE.md`.
 ## Resolution and scaling
 
 Gameplay renders at **480×270**, with a **360×210** world viewport, a 120-pixel
-sidebar and 60-pixel HUD. Programming panels expand the canvas to **640×400**.
-The default windows are 960×540 and 1280×800. `--scale 1|2|3` and F3's window/UI
-scale choose integer factors. Windows are resizable; fullscreen uses desktop size and the largest fitting
-integer scale, independently of the windowed scale preference.
-The largest whole-number scale that fits is used, centered with letterboxing.
-Below logical size, scale stays 1 and the canvas is cropped: keep at least
-480×270 for gameplay or 640×400 for coding. A small desktop can use scale 1.
+sidebar and 60-pixel HUD. Its default window is 960×540. `--scale 1|2|3` and F3
+select integer gameplay scaling; fullscreen uses the largest fitting integer
+scale, centered with letterboxing. Below logical size the canvas is cropped.
 
-`pygame.transform.scale`, never smoothscale, performs final scaling. World and
+The detached Programming Window defaults to **960×640** and has a **480×320**
+minimum. It draws editor, console and tabs directly into its independently
+resizable native surface; it does not expand or rescale the game canvas. Keep
+text readable at native window size. The embedded fallback alone uses a 640×400
+combined logical canvas when programming is expanded.
+
+`pygame.transform.scale`, never smoothscale, performs gameplay scaling. World and
 camera positions are rounded only in presentation; simulation coordinates remain
-floating point. Pointer input uses the inverse of the exact letterbox transform,
-including the current camera offset. HUD text remains outside camera shake.
+floating point. Gameplay pointer input uses the inverse of the exact letterbox
+transform, including the camera offset; detached coding uses its own window
+coordinates. HUD text remains outside camera shake.
 
 ## Palette and silhouettes
 
@@ -30,8 +33,8 @@ charcoal, rust stone and ember accents. Decorations are nonblocking artwork.
 Unknown tiles stay near-black. Wall seams and a strong door silhouette identify
 collision; wall artwork never defines collision.
 
-Three class colors identify Warrior (steel blue), Ranger (muted green), Mage
-(violet). Skeletons use pale skulls, robe casters use hoods/staves, demons use
+Five distinct class palettes identify Warrior, Ranger, Mage, Rogue and Martial
+Artist; silhouettes and motion should remain readable at native pixel size. Skeletons use pale skulls, robe casters use hoods/staves, demons use
 horns, Hellhounds use a horizontal silhouette, and bosses use larger crowned
 sprites. These are small original placeholders, not final production artwork.
 
@@ -39,13 +42,13 @@ sprites. These are small original placeholders, not final production artwork.
 
 Assets live inside the installable package at `src/scriptfall/assets/`:
 
-- `characters/`: warrior, ranger, mage atlases.
+- `characters/`: warrior, ranger, mage, rogue and martial_artist atlases.
 - `monsters/`: ten monster atlases.
 - `bosses/`: grave_warden, ash_tyrant atlases.
 - `tiles/`: theme_floor_N / theme_wall_N, doors, chests, shrines, portals.
 - `items/`: item_TYPE icons.
 - `effects/`: arrow, fireball, cold and enemy_fire sprites.
-- `ui/`: icon_SKILL sprites for all twelve skills.
+- `ui/`: icon_SKILL sprites and shared/fallback icons for the skill roster.
 - `audio/`: short synthesized SFX and four placeholder ambient loops.
 - `manifest.json`: paths, dimensions, states, directions, clip timing and sounds.
 
@@ -92,7 +95,7 @@ There is no item score or forecast of Legendary procs. Stats are grouped into
 Core, Offense, Defense and Utility; percentages are formatted as percentages.
 Ground labels use three vertical lanes; Tab hides labels but retains markers.
 
-F4/F10 toggle editor/reference; backtick toggles console. Clicking the game or a
+F4 opens/focuses the Programming Window; F10 selects API and backtick selects Console. Clicking the game or a
 coding panel chooses keyboard ownership. Ctrl+S saves code only in editor focus;
 outside coding focus it saves the character. The editor has adaptive visible rows,
 scrolling and a fixed monospace font. Stdout, errors, combat and system output have

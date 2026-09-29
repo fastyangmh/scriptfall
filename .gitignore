@@ -221,3 +221,25 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Reproducible documentation validation output (compliance evidence is retained)
+docs/generated/
+docs/mvp*.json
+docs/mvp*.png
+docs/rc*.json
+docs/rc*.png
+docs/rc*.txt
+docs/stable-gate-*.json
+docs/stable-gate-*.png
+docs/stable-gate-*.txt
+docs/v010-*.json
+docs/v010-*.txt
+docs/v020-*.json
+docs/v020-*.png
+docs/v020-*.txt
+docs/macos-release-preparation-*.txt
+# Compliance records remain eligible for tracking.
+!docs/*notice*.json
+!docs/*lgpl*.json
+!docs/v010-source-rebuild.json
+!docs/v010-archive-layout.json

@@ -1,9 +1,0 @@
-Executable=/Users/austin_yang/Desktop/scriptfall/dist/Scriptfall-macOS-0.1.0/Scriptfall.app/Contents/MacOS/Scriptfall
-Identifier=org.scriptfall.game
-Format=app bundle with Mach-O thin (arm64)
-CodeDirectory v=20400 size=12076 flags=0x2(adhoc) hashes=371+3 location=embedded
-Signature=adhoc
-Info.plist entries=11
-TeamIdentifier=not set
-Sealed Resources version=2 rules=13 files=436
-Internal requirements count=0 size=12
