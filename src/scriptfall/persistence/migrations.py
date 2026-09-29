@@ -91,7 +91,12 @@ def version_eight(connection: Connection) -> None:
     connection.exec_driver_sql("ALTER TABLE characters ADD COLUMN consumables_json VARCHAR NOT NULL DEFAULT '{}' ")
 
 
-MIGRATIONS = (version_one, version_two, version_three, version_four, version_five, version_six, version_seven, version_eight)
+def version_nine(connection: Connection) -> None:
+    connection.exec_driver_sql('ALTER TABLE item_instances ADD COLUMN set_id VARCHAR')
+    connection.exec_driver_sql('ALTER TABLE item_instances ADD COLUMN set_piece_id VARCHAR')
+
+
+MIGRATIONS = (version_one, version_two, version_three, version_four, version_five, version_six, version_seven, version_eight, version_nine)
 CURRENT_VERSION = len(MIGRATIONS)
 
 

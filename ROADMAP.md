@@ -18,7 +18,10 @@ Phase 1 town services, Gold and merchant transactions are complete. Phase 2 adds
 Health Potions and deterministic +5 Blacksmith enhancement using Scrap/Arcane Dust.
 See the [Phase 2 report](docs/development/v0.3/PHASE2_REPORT.md).
 
-Phase 3 Equipment Sets and Phase 4 full control redesign remain deferred.
+Phase 3 adds five [Equipment Sets](docs/gameplay/SETS.md), deterministic loot and
+cumulative equipped thresholds; implementation and validation are complete in
+the [Phase 3 report](docs/development/v0.3/PHASE3_REPORT.md).
+Phase 4 full control redesign remains deferred.
 No level, monster, difficulty or dungeon cap increases are part of these phases.
 
 ## v0.4 candidates

@@ -110,6 +110,8 @@ class Crafting:
                         reroll_slot=command.affix_index, reroll_count=item.reroll_count + 1)
                     cost, event = reroll_cost(item), 'affix_rerolled'
                 elif isinstance(command, ApplyLegendaryPower):
+                    if item.set_id:
+                        raise ItemError('Set items cannot receive Legendary powers')
                     power = LEGENDARY_POWERS.get(command.power_id)
                     if item.rarity != Rarity.LEGENDARY:
                         raise ItemError('target must be Legendary')

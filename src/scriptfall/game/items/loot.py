@@ -2,6 +2,8 @@
 from dataclasses import dataclass, replace
 from types import MappingProxyType
 from random import Random
+from hashlib import sha256
+from math import isfinite
 from scriptfall.game.items.definitions import BASE_ITEMS
 from scriptfall.game.items.generation import generate_item, weighted_choice
 from scriptfall.game.items.models import ItemInstance, Rarity
@@ -17,8 +19,11 @@ class LootTable:
     rarity_weights: tuple[tuple[Rarity, float], ...]
     item_level_range: tuple[int, int]
     legendary_power_weights: tuple[tuple[str, float], ...] | None = None
+    set_weight: float = 0
 
     def __post_init__(self) -> None:
+        if not isfinite(self.set_weight) or not 0 <= self.set_weight <= 100:
+            raise ValueError('Set category weight must be between zero and 100')
         if not 0 <= self.drop_chance <= 1:
             raise ValueError('Invalid drop chance')
         low, high = self.item_level_range
@@ -53,14 +58,40 @@ def roll_loot(table: LootTable, rng: Random, *, class_id: str | None = None) -> 
             return any(LEGENDARY_POWERS[p].eligible(BASE_ITEMS[id].item_type, level, class_id) for p in power_ids)
         if not eligible(base_id):
             base_id = weighted_choice(tuple((id, w) for id, w in table.base_item_weights if eligible(id)), rng)
-    return generate_item(base_id, rarity, level, rng, class_id=class_id,
+    item = generate_item(base_id, rarity, level, rng, class_id=class_id,
                          power_weights=table.legendary_power_weights)
+    return classify_set_drop(item, table, class_id)
+
+
+def classify_set_drop(item, table, class_id):
+    """Replace within the existing roll budget; preserve the ordinary RNG stream.
+
+    Legendary rolls are reserved. Remaining results use explicit ordinary/Set
+    weights on a detached stream seeded from the reproducible instance ID.
+    """
+    if not table.set_weight or item.rarity == Rarity.LEGENDARY:
+        return item
+    from scriptfall.game.items.sets import EQUIPMENT_SETS, generate_set_piece
+    candidates = tuple((s, p) for s in EQUIPMENT_SETS.values()
+        if class_id is None or s.class_id == class_id for p in s.pieces
+        if any(base == p.base_id and weight > 0 for base, weight in table.base_item_weights)
+        and BASE_ITEMS[p.base_id].required_level <= item.item_level)
+    if not candidates:
+        return item
+    seed = sha256(f'{item.id}:{class_id}:equipment-set'.encode()).digest()
+    rng = Random(int.from_bytes(seed, 'big'))
+    category = weighted_choice((('ordinary', 100 - table.set_weight), ('set', table.set_weight)), rng)
+    if category == 'ordinary':
+        return item
+    definition, piece = rng.choice(candidates)
+    # Retain the original UUID/level, while Rare affixes use only this stream.
+    return replace(generate_set_piece(definition.id, piece.id, item.item_level, rng), id=item.id)
 
 
 # Training retains its original guaranteed drop; dungeon profiles are tuned data.
 LOOT_PROFILES = MappingProxyType({
-    'normal': (replace(BASIC_LOOT, drop_chance=0.35, item_level_range=(1, 5)), 1),
-    'elite': (replace(BASIC_LOOT, drop_chance=0.9, rarity_weights=((Rarity.COMMON, 10), (Rarity.MAGIC, 55), (Rarity.RARE, 30), (Rarity.LEGENDARY, 5))), 1),
-    'boss': (replace(BASIC_LOOT, rarity_weights=((Rarity.COMMON, 0), (Rarity.MAGIC, 25), (Rarity.RARE, 55), (Rarity.LEGENDARY, 20))), 3),
-    'chest': (BASIC_LOOT, 2),
+    'normal': (replace(BASIC_LOOT, drop_chance=0.35, item_level_range=(1, 5), set_weight=4), 1),
+    'elite': (replace(BASIC_LOOT, drop_chance=0.9, rarity_weights=((Rarity.COMMON, 10), (Rarity.MAGIC, 55), (Rarity.RARE, 30), (Rarity.LEGENDARY, 5)), set_weight=4), 1),
+    'boss': (replace(BASIC_LOOT, rarity_weights=((Rarity.COMMON, 0), (Rarity.MAGIC, 25), (Rarity.RARE, 55), (Rarity.LEGENDARY, 20)), set_weight=4), 3),
+    'chest': (replace(BASIC_LOOT, set_weight=4), 2),
 })

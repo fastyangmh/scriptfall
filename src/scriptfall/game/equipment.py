@@ -29,9 +29,10 @@ def resolve_slot(base: BaseItem, occupied: set[EquipmentSlot],
 
 
 class Equipment:
-    def __init__(self) -> None:
+    def __init__(self, class_id: str | None = None) -> None:
         self._slots: dict[EquipmentSlot, ItemInstance] = {}
         self.revision = 0
+        self.class_id = class_id
 
     def items(self) -> tuple[tuple[EquipmentSlot, ItemInstance], ...]:
         return tuple((slot, self._slots[slot]) for slot in EquipmentSlot if slot in self._slots)
@@ -41,12 +42,18 @@ class Equipment:
                      for slot in EquipmentSlot)
 
     def modifiers(self) -> tuple[StatModifier, ...]:
+        from scriptfall.game.items.sets import set_modifiers
         return tuple(modifier for slot in EquipmentSlot for item in (self._slots.get(slot),)
-                     if item is not None for modifier in item.modifiers)
+                     if item is not None for modifier in item.modifiers) + set_modifiers(self.items(), self.class_id)
 
     def equip(self, inventory: Inventory, item_id: str,
               requested: EquipmentSlot | str | None = None) -> EquipmentSlot:
         item = inventory.get(item_id)
+        from scriptfall.game.items.sets import validate_membership
+        try:
+            validate_membership(item)
+        except ValueError as error:
+            raise ItemError(str(error)) from error
         if any(other.id == item_id for other in self._slots.values()):
             raise ItemError('item is already equipped')
         slot = resolve_slot(BASE_ITEMS[item.base_id], set(self._slots), requested)
@@ -78,7 +85,7 @@ class Equipment:
 
 def compare_item(base: Stats, primary: PrimaryStat, intrinsic: tuple[StatModifier, ...],
                  equipment: tuple[EquipmentView, ...], candidate: ItemView,
-                 requested: EquipmentSlot | str | None = None) -> Mapping[str, float]:
+                 requested: EquipmentSlot | str | None = None, *, class_id: str | None = None) -> Mapping[str, float]:
     occupied = {view.slot for view in equipment if view.item is not None}
     current_slot = next((view.slot for view in equipment if view.item and view.item.id == candidate.id), None)
     if current_slot is not None and requested is None:
@@ -90,8 +97,11 @@ def compare_item(base: Stats, primary: PrimaryStat, intrinsic: tuple[StatModifie
     remaining = tuple(m for view in equipment if view.slot != slot and view.item
                       and view.item.id != candidate.id for m in view.item.modifiers)
     existing = tuple(m for view in equipment if view.item for m in view.item.modifiers)
-    before = calculate_stats(base, primary, intrinsic + existing)
-    after = calculate_stats(base, primary, intrinsic + remaining + candidate.modifiers)
+    from scriptfall.game.items.sets import set_modifiers
+    before_items = tuple((v.slot, v.item) for v in equipment if v.item)
+    after_items = tuple((s, i) for s, i in before_items if s != slot and i.id != candidate.id) + ((slot, candidate),)
+    before = calculate_stats(base, primary, intrinsic + existing + set_modifiers(before_items, class_id))
+    after = calculate_stats(base, primary, intrinsic + remaining + candidate.modifiers + set_modifiers(after_items, class_id))
     return MappingProxyType({f.name: getattr(after, f.name) - getattr(before, f.name)
                              for f in fields(Stats)
                              if abs(getattr(after, f.name) - getattr(before, f.name)) > 1e-9})

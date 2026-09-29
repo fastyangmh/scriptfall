@@ -54,11 +54,13 @@ assert app.close()
             assert app.close()
             with sqlite3.connect(path) as database:
                 after = {table: database.execute(f'SELECT * FROM {table} ORDER BY 1,2').fetchall() for table in before}
-                assert all(([(row[:-1]) for row in after[table]] if table == 'item_instances' else after[table]) == before[table] for table in before)
-                assert all(row[-1] == 0 for row in after['item_instances'])
-                assert database.execute('SELECT version FROM schema_version').fetchone()[0] == 8
+                assert all(([row[:len(before[table][0])] for row in after[table]]
+                    if table == 'item_instances' else after[table]) == before[table] for table in before)
+                assert all(row[-3:] == (0, None, None) for row in after['item_instances'])
+                from scriptfall.persistence.migrations import CURRENT_VERSION
+                assert database.execute('SELECT version FROM schema_version').fetchone()[0] == CURRENT_VERSION
                 assert not database.execute('PRAGMA foreign_key_check').fetchall()
-            results.append(dict(source=f'v0.2.0 schema {schema}', target=8, gold=0, equipment_unchanged=True, inventory_unchanged=True))
+            results.append(dict(source=f'v0.2.0 schema {schema}', target=CURRENT_VERSION, gold=0, equipment_unchanged=True, inventory_unchanged=True))
     assert tag_before == subprocess.check_output(['git','rev-parse','v0.2.0'], cwd=ROOT, text=True).strip()
     evidence = dict(stable_tag=tag_before, migrations=results)
     if output:

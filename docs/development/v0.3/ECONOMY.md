@@ -1,4 +1,8 @@
-# Town economy — v0.3 Phase 2
+# Town economy — v0.3
+
+[Equipment Sets](../../gameplay/SETS.md) use Rare enhancement costs, ordinary
+Rare salvage (2 Scrap + 1 Dust), and normal carried-item sale (8 × level Gold).
+Regular Merchant stock has no Sets. Set pieces cannot receive Legendary powers.
 
 Blacksmith: approach and press F (or G). V selects the existing Forge; H selects
 Enhance. Up/Down selects owned carried or equipped equipment; Enter previews,

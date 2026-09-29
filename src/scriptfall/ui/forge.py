@@ -45,6 +45,8 @@ class ForgePanel:
                 f'Slot {self.slot + 1} / Current: {label(old)}',
                 *[f'{i + 1}: {label(o.affix)}' + (' <' if i == self.choice else '') for i, o in enumerate(options)],
                 'Cost: ' + self.amounts(dict(candidate.cost))]
+        if item.set_id:
+            raise ValueError('Set items cannot receive Legendary powers')
         powers = [p for p in state.legendary_library if LEGENDARY_POWERS[p.id].eligible(
             BASE_ITEMS[item.base_id].item_type, item.item_level)]
         if item.rarity != 'Legendary' or not powers:

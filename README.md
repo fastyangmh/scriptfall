@@ -18,7 +18,7 @@ def update():
 ## Current state
 
 Development is **0.3.0.dev0**,
-with scripting API **1.0** and save schema **8**.
+with scripting API **1.0** and save schema **9**.
 
 Five classes are playable: **Warrior, Ranger, Mage, Rogue and Martial Artist**.
 Each has eight active skills; Warrior/Ranger/Mage have eight passives each,
@@ -69,10 +69,12 @@ and press F (or Y) to reset metrics. It grants no XP, loot or Gold. The Python
 `world.start_training()` lesson retains its bounded ten-second measurement and
 now requires proximity to the dummy. `player.gold`, `world.gold_drops()`,
 `world.town_npcs()` and `world.merchant_offers()` expose read-only economy facts.
-Schema 5/6/7 saves migrate forward to schema 8 with default +0 enhancement and empty potion stacks. Existing gear and Gold are preserved.
+Schema 5/6/7/8 saves migrate forward to schema 9. Existing gear and Gold are preserved;
+older saves receive default +0 enhancement, empty potions and non-Set membership where needed.
 Guaranteed +5 Blacksmith enhancement and Merchant Health Potions are implemented.
-Equipment Sets remain deferred. See the
-[Phase 2 report](docs/development/v0.3/PHASE2_REPORT.md). Visuals and audio remain placeholders.
+Five [Equipment Sets](docs/gameplay/SETS.md) add cumulative equipped 2/3/4-piece
+class bonuses, normal enhancement/reroll/salvage/sale and factual Python inspection.
+See the [Phase 3 report](docs/development/v0.3/PHASE3_REPORT.md). Visuals and audio remain placeholders.
 
 ## Saves and scripts
 

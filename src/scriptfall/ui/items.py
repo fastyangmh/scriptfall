@@ -73,7 +73,25 @@ def comparison_data(state, item, slot=None):
     resolved = current_slot if current_slot is not None and slot is None else resolve_slot(BASE_ITEMS[item.base_id], occupied, slot)
     current = next(view.item for view in state.equipment if view.slot == resolved)
     return resolved, current, compare_item(state.base_stats, state.primary_stat,
-        state.intrinsic_modifiers, state.equipment, item, resolved)
+        state.intrinsic_modifiers, state.equipment, item, resolved, class_id=state.class_id)
+
+
+def set_tooltip_lines(state, item):
+    """Factual contribution and all active/future thresholds, shared with tests."""
+    if not item.set_id:
+        return ()
+    from scriptfall.game.items.sets import EQUIPMENT_SETS, equipped_sets
+    definition = EQUIPMENT_SETS[item.set_id]
+    facts = next((s for s in equipped_sets(tuple((v.slot, v.item) for v in state.equipment), state.class_id)
+                  if s.id == item.set_id), None)
+    count = facts.equipped_pieces if facts else 0
+    contributes = bool(facts and item.set_piece_id in facts.piece_ids
+                       and any(v.item and v.item.id == item.id for v in state.equipment))
+    title = f'{definition.name}: {count}/4 | {"Equipped piece" if contributes else "Carried piece: not counted"}'
+    if state.class_id != definition.class_id:
+        title += ' | Requires ' + definition.class_id
+    return (title, *(f'[{"ACTIVE" if facts and facts.bonuses[i].active else "LOCKED"}] {b.pieces}: {b.description}'
+                     for i, b in enumerate(definition.bonuses)))
 
 
 STAT_GROUPS = (
@@ -169,7 +187,7 @@ class ItemPanel:
         self.scroll = max(0, min(self.scroll, max(0, len(state.inventory) - VISIBLE_ROWS)))
         text(f'INVENTORY {len(state.inventory)}/{state.inventory_capacity}', 12, 10)
         text('EQUIPMENT (click slot)', 252, 10)
-        text('Up/Down scroll and select', 12, 22)
+        text('Up/Down select | Enter equip | U off | C compare', 12, 22)
         for row, entry in enumerate(state.inventory[self.scroll:self.scroll + VISIBLE_ROWS]):
             y = LIST_Y + row * ROW_HEIGHT
             if entry.id == self.selected_id and self.selected_slot is None:
@@ -221,4 +239,8 @@ class ItemPanel:
             text('POWER: ' + item.legendary_power.name, 12, 224, RARITY_COLORS[Rarity.LEGENDARY])
             for index, line in enumerate(wrap(item.legendary_power.description, 98)):
                 text(line, 12, 237 + index * 10)
-        text('Enter equip | D drop | U off | G Forge in town | B stats | C compare', 12, 258)
+        if item and item.set_id:
+            for index, line in enumerate(set_tooltip_lines(state, item)):
+                text(line, 12, 224 + index * 10, (140, 215, 168))
+        else:
+            text('Enter equip | D drop | U off | G Forge in town | B stats | C compare', 12, 258)

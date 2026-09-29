@@ -60,6 +60,8 @@ class ItemInstance:
     reroll_count: int = 0
     power_changed: bool = False
     enhancement_level: int = 0
+    set_id: str | None = None
+    set_piece_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -94,6 +96,10 @@ class ItemView:
     reroll_count: int = 0
     power_changed: bool = False
     enhancement_level: int = 0
+    set_id: str | None = None
+    set_piece_id: str | None = None
+    set_name: str | None = None
+    set_piece_name: str | None = None
 
     @property
     def stats(self) -> Mapping[str, float]:

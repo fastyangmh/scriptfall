@@ -151,3 +151,4 @@ class Snapshot:
     gold: int = 0
     economy_sequence: int = 0
     consumables: tuple[ConsumableView, ...] = ()
+    class_id: str = ''

@@ -130,7 +130,7 @@ def apply_damage(request: DamageRequest, attacker: Entity, target: Entity,
 
 def cast_skill(command: CastSkill, caster: Entity, enemies: list[Entity],
                book: SkillBook, rng: Random, prepare_movement=None,
-               powers: LegendaryEffects | None = None, basic_attack: bool = False, prepare_placement=None) -> tuple[DamageEvent, ...]:
+               powers: LegendaryEffects | None = None, basic_attack: bool = False, prepare_placement=None, sets=None) -> tuple[DamageEvent, ...]:
     if caster.hp <= 0:
         raise CastRejected('player is dead')
     if command.skill_id not in book.ranks:
@@ -147,6 +147,8 @@ def cast_skill(command: CastSkill, caster: Entity, enemies: list[Entity],
     if powers is not None:
         skill = powers.prepare(skill, caster)
     skill = book.mechanics.prepare(skill, book)
+    if sets is not None:
+        skill = sets.prepare(skill, book.mechanics)
     if caster.stats.resource < skill.resource_cost:
         raise CastRejected('insufficient resource')
     targets = select_targets(skill, command, caster, enemies)
@@ -161,6 +163,7 @@ def cast_skill(command: CastSkill, caster: Entity, enemies: list[Entity],
         prepare_placement(command.position)
         targets = ()
     poisoned = any(any(e.id == 'poison' for e in t.effects) for t in targets)
+    burning_before = {t.id for t in targets if any(e.id == 'burn' and e.remaining > 1e-9 for e in t.effects)}
     caster.stats.resource -= skill.resource_cost
     if skill.resource_cost and any(book.definition(s).passive_hook == 'tag_efficiency' and
             book.definition(s).passive_tag in skill.tags for s in book.slots if s and book.level >= book.definition(s).unlock_level):
@@ -192,6 +195,8 @@ def cast_skill(command: CastSkill, caster: Entity, enemies: list[Entity],
             target.effects.append(StatusEffect('frost_slow', skill.slow_duration, caster.id,
                                                skill.slow_duration, skill.slow_multiplier))
     book.mechanics.after_cast(command, skill, caster, targets, events, book, poisoned)
+    if sets is not None:
+        sets.after_cast(skill, caster, events, book.mechanics, burning_before)
     if powers is not None:
         for request in powers.after_cast(command, skill, caster, targets, enemies):
             target = next(e for e in enemies if e.id == request.target_id)

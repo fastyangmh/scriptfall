@@ -1,5 +1,5 @@
 """Deterministic single/group/reactive measurements; no build rankings."""
-from dataclasses import asdict
+from dataclasses import asdict, replace
 import json
 from pathlib import Path
 from scriptfall.game.models import Entity
@@ -7,9 +7,12 @@ from scriptfall.game.stats import CharacterStats, Stats
 from tools.build_fixtures import BUILDS, prepare
 
 
-def measure(name, observe=None):
+def measure(name, observe=None, setup=None):
     fixture = BUILDS[name]
     game, runtime, state = prepare(name)
+    if setup is not None:
+        setup(game)
+        state = replace(state, equipment=game.items.equipment.items(), inventory=game.items.inventory.slots())
     game.start_training()
     if fixture.scenario == 'group':
         for offset in ((-20, -10, 10, 20) if name == 'mage_lightning' else (-10, 10)):

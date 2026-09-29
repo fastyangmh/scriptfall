@@ -318,6 +318,7 @@ def test_public_campaign_save_reload_and_continue(tmp_path,class_id):
     for _ in range(45000):
         if app.simulation.ticks%6 == 0:
             runtime.update()
+            assert not runtime.last_error, runtime.last_error
         app.tick()
         if app.simulation.world.failed_run_number:
             pytest.fail('Public campaign died')
@@ -343,13 +344,14 @@ def test_public_campaign_save_reload_and_continue(tmp_path,class_id):
     for _ in range(20000):
         if app.simulation.ticks%6 == 0:
             runtime.update()
+            assert not runtime.last_error, runtime.last_error
         app.tick()
         if app.simulation.world.failed_run_number:
             pytest.fail('Reloaded campaign died')
         if app.simulation.world.completed_runs == 3:
             break
     else:
-        pytest.fail('Reloaded campaign timeout')
+        pytest.fail(f'Reloaded campaign timeout: script_error={runtime.last_error!r}; logs={list(app.simulation.logs)[-15:]}')
     assert app.capture().level > before.level
     app.close()
 

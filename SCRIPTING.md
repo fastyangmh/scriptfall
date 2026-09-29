@@ -5,6 +5,10 @@ use public facts and ordinary gameplay commands. Python is a controller; movemen
 combat, resource costs, cooldowns, range, geometry, tier locks and ownership remain
 simulation rules. `scriptfall.api_version` is `"1.0"`. Existing API names are retained.
 
+[Equipment Sets](docs/gameplay/SETS.md) expose immutable `item.set_id`, piece/name
+facts, `player.equipment_sets()` and `player.active_set_bonuses()`. Ordinary equip
+commands activate thresholds; `skill_ready()` includes set resource discounts.
+
 ## Start coding
 
 In a packaged app, create or Continue a character from the title. Open Programming

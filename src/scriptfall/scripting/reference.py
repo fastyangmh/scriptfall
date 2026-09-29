@@ -1,154 +1,511 @@
 """One API catalog shared by the game browser and generated Markdown reference."""
+
 import argparse
-from dataclasses import dataclass
 import inspect
+from dataclasses import dataclass
 from pathlib import Path
+
 from scriptfall.scripting.api import EventsAPI, PlayerAPI, WorldAPI
 
 # Descriptions/examples belong here; signatures and return types come from Python.
 DETAILS = {
-    'world.material_drops': ('Known material drops, separate from equipment filters; ordinary pickup command.', 'for drop in world.material_drops(): player.pickup(drop)'),
-    'player.consumables': ('Frozen definitions, owned stack quantities and remaining cooldown seconds.', 'print(player.consumables())'),
-    'player.potion_count': ('Owned quantity for the explicit consumable ID.', 'print(player.potion_count())'),
-    'player.use_consumable': ('Queue potion use through shared rules: living, owned, injured, cooldown ready. Town/dungeon/combat allowed.', 'player.use_consumable("health_potion")'),
-    'player.enhancement_cost': ('Next Gold/material cost for owned equipment; +5 cap raises an error. Enhancement itself is manual Blacksmith service.', 'print(player.enhancement_cost(player.inventory()[0]))'),
-    'player.gold': ('Owned integer Gold; read-only, persisted per character.', 'print(player.gold)'),
-    'world.gold_drops': ('Known Gold drops; currency is separate from equipment filtering. Pickup uses the ordinary command.', 'for drop in world.gold_drops(): player.pickup(drop)'),
-    'world.town_npcs': ('Frozen NPC definitions in town, including positions, ranges and services.', 'print(world.town_npcs())'),
-    'world.merchant_offers': ('Fixed merchant equipment and consumable offers and integer prices in town; purchases use the manual service panel.', 'print(world.merchant_offers())'),
-    'player.skill_points': ('Unspent points: two per character level.', 'print(player.skill_points)'),
-    'player.available_skills': ('Frozen class skill catalog with ranks, category, slot and next rank.', 'for s in player.available_skills(): print(s.id, s.rank, s.next_rank)'),
-    'player.learned_skills': ('Learned rank-one-or-higher skills, including level-gated starter skills.', 'print(player.learned_skills())'),
-    'player.equipped_skills': ('Nonempty equipped slots in slot order; active and passive.', 'print(player.equipped_skills())'),
-    'player.skill_slots': ('Exactly four immutable slot IDs or None; indices 0 through 3.', 'print(player.skill_slots())'),
-    'player.skill_rank': ('Rank of a class skill; zero when unknown or unlearned.', 'print(player.skill_rank("fireball"))'),
-    'player.learn_skill': ('Queue learning for one point in town, respecting class and level.', 'player.learn_skill("burning_soul")'),
-    'player.upgrade_skill': ('Queue next rank for one point in town; maximum rank 5.', 'player.upgrade_skill("fireball")'),
-    'player.equip_skill': ('Queue learned skill into slot 0-3 in town, replacing its occupant.', 'player.equip_skill("burning_soul", 3)'),
-    'player.unequip_skill': ('Queue clearing a slot in town; learned ranks remain.', 'player.unequip_skill(3)'),
-    'player.respec_skills': ('Free town reset: starter ranks/loadout and all earned points restored.', 'player.respec_skills()'),
-    'player.hp': ('Current health.', 'print(player.hp)'),
-    'player.max_hp': ('Maximum health after all modifiers.', 'print(player.max_hp)'),
-    'player.hp_percent': ('Health percentage from 0 to 100.', 'if player.hp_percent < 30: player.stop()'),
-    'player.position': ('Current world coordinates.', 'x, y = player.position'),
-    'player.class_name': ('Character class display name.', 'print(player.class_name)'),
-    'player.resource_name': ('Class resource display name.', 'print(player.resource_name)'),
-    'player.resource': ('Current resource.', 'print(player.resource)'),
-    'player.max_resource': ('Maximum resource.', 'print(player.max_resource)'),
-    'player.level': ('Current level, capped at 20.', 'print(player.level)'),
-    'player.xp': ('XP accumulated toward the next level.', 'print(player.xp)'),
-    'player.xp_to_next_level': ('XP still needed; zero at cap.', 'print(player.xp_to_next_level)'),
-    'player.progress_to_next_level': ('Next-level progress as a fraction.', 'print(player.progress_to_next_level)'),
-    'player.stats': ('Frozen final character stats, without subjective scores.', 'print(player.stats.attack_power)'),
-    'player.pickup_range': ('Maximum pickup distance.', 'print(player.pickup_range)'),
-    'player.interaction_range': ('Maximum object interaction distance.', 'print(player.interaction_range)'),
-    'player.inventory_capacity': ('Maximum carried item count.', 'print(player.inventory_capacity)'),
-    'player.move': ('Queue movement in north/south/east/west direction.', 'player.move("east")'),
-    'player.move_to': ('Queue navigation to known coordinates; no teleport.', 'player.move_to(100, 105)'),
-    'player.stop': ('Cancel movement and automatic attack pursuit.', 'player.stop()'),
-    'player.attack': ('Pursue a visible enemy and repeat the basic skill.', 'player.attack(world.nearest_enemy()) # guard against None'),
-    'player.cast': ('Queue a cast. Targeting, cooldown, resource and unlock rules apply.', 'player.cast("fireball", world.nearest_enemy())'),
-    'player.skills': ('Frozen equipped skill views in slot order, including locked starter skills.', 'for skill in player.skills(): print(skill.id, skill.unlocked)'),
-    'player.unlocked_skills': ('Currently unlocked skill views.', 'for skill in player.unlocked_skills(): print(skill.id)'),
-    'player.skill_ready': ('Alive, unlocked, enough resource and off cooldown; does not check target range.', 'if player.skill_ready("fireball"): print("ready")'),
-    'player.cooldown': ('Remaining simulation seconds; unknown skill raises ValueError.', 'print(player.cooldown(player.skills()[0].id))'),
-    'player.inventory': ('Frozen carried item views.', 'rare = [i for i in player.inventory() if i.rarity in {"Rare", "Legendary"}]'),
-    'player.equipment': ('Read-only mapping from equipment slots to item views or None.', 'print(player.equipment()["weapon"])'),
-    'player.pickup': ('Queue pickup; range, sight and capacity are validated.', 'player.pickup(world.nearest_item()) # guard against None'),
-    'player.drop': ('Queue dropping a carried item.', 'player.drop(player.inventory()[0]) # require a carried item'),
-    'player.equip': ('Queue equipment change; specify ring_1/ring_2 when desired.', 'player.equip(player.inventory()[0]) # require a carried item'),
-    'player.unequip': ('Queue removal of an equipped item to inventory.', 'player.unequip("weapon")'),
-    'player.compare': ('Read-only final stat deltas for a known candidate; strategy decides trade-offs.', 'changes = player.compare(player.inventory()[0])'),
-    'player.interact': ('Queue normal door/chest/shrine/entrance/exit interaction.', 'door = world.nearest_door()\nif door and world.can_interact(door): player.interact(door)'),
-    'player.explore': ('Queue exploration of discovered frontiers. Visible enemies interrupt it.', 'player.explore()'),
-    'world.enemies': ('Currently visible living enemies only.', 'for enemy in world.enemies(): print(enemy.name)'),
-    'world.nearest_enemy': ('Nearest visible living enemy or None.', 'enemy = world.nearest_enemy()'),
-    'world.enemies_in_range': ('Visible living enemies within a Euclidean radius.', 'nearby = world.enemies_in_range(40)'),
-    'world.items': ('Loot on discovered tiles; pickup still requires current sight/range.', 'for item in world.items(): print(item.rarity, item.item_level)'),
-    'world.nearest_item': ('Nearest discovered ground item or None.', 'item = world.nearest_item()'),
-    'world.distance': ('Euclidean distance between coordinate pairs or known views.', 'print(world.distance(player.position, (100, 105)))'),
-    'world.nearest_chest': ('Nearest discovered chest, including used ones.', 'chest = world.nearest_chest()'),
-    'world.nearest_shrine': ('Nearest discovered shrine, including used ones.', 'shrine = world.nearest_shrine()'),
-    'world.nearest_door': ('Nearest discovered door, including open ones.', 'door = world.nearest_door()'),
-    'world.current_map': ('Map display name.', 'print(world.current_map())'),
-    'world.in_town': ('Whether the player is in town.', 'if world.in_town(): print("town")'),
-    'world.in_dungeon': ('Whether the player is in a dungeon.', 'if world.in_dungeon(): player.explore()'),
-    'world.completed_runs': ('Number of completed dungeon runs.', 'print(world.completed_runs)'),
-    'world.doors': ('Discovered immutable door views.', 'closed = [d for d in world.doors() if d.state == "closed"]'),
-    'world.chests': ('Discovered immutable chest views.', 'unused = [c for c in world.chests() if c.state == "unused"]'),
-    'world.shrines': ('Discovered immutable shrine views.', 'unused = [s for s in world.shrines() if s.state == "unused"]'),
-    'world.entrance': ('Discovered dungeon entrance or None.', 'entrance = world.entrance()'),
-    'world.exit': ('Discovered exit or None; never reveals a hidden exit.', 'portal = world.exit()'),
-    'world.exit_available': ('Whether a discovered exit is active.', 'if world.exit_available(): print("exit unlocked")'),
-    'world.exploration_complete': ('Whether there is no reachable known exploration frontier.', 'print(world.exploration_complete())'),
-    'world.is_walkable': ('Whether coordinates are known and walkable.', 'print(world.is_walkable(100, 105))'),
-    'world.is_visible': ('Whether known geometry permits current sight.', 'print(world.is_visible(100, 105))'),
-    'world.can_interact': ('Whether a discovered object is in range and unobstructed; also inspect its state.', 'door = world.nearest_door()\nif door: print(world.can_interact(door))'),
-    'world.path_to': ('Path through known terrain only; closed-door goal approaches a neighboring tile.', 'path = world.path_to(100, 105)'),
-    'world.available_dungeon_tiers': ('Unlocked tier numbers.', 'tiers = world.available_dungeon_tiers()'),
-    'world.current_dungeon_tier': ('Current tier or None in town.', 'print(world.current_dungeon_tier())'),
-    'world.available_dungeon_themes': ('Unlocked theme IDs, derived from level. Infernal Crypt unlocks at level 10.', 'print(world.available_dungeon_themes())'),
-    'world.current_dungeon_theme': ('Current theme ID or None outside a dungeon.', 'print(world.current_dungeon_theme())'),
-    'world.hazards': ('Visible ground warnings: frozen position, radius, remaining seconds and damage type. No hidden boss state.', 'for hazard in world.hazards(): print(hazard.position, hazard.radius, hazard.remaining)'),
-    'world.enter_dungeon': ('Queue tier-selected entry. Town, entrance range and level locks apply.', 'world.enter_dungeon(tier=max(world.available_dungeon_tiers()))'),
-    'world.exit_dungeon': ('Queue exit. Requires active discovered portal in interaction range.', 'world.exit_dungeon()'),
-    'events.tick': ('Current simulation tick.', 'print(events.tick)'),
-    'events.recent': ('Newest retained events in chronological order; default 50, maximum history 512.', 'for event in events.recent(): print(event.type)'),
-    'events.since': ('Retained events with ticks strictly greater than the argument.', 'for event in events.since(last_tick): print(event.type)'),
-    'events.after': ('Retained events with IDs strictly greater than the argument; no same-tick duplicates.', 'for event in events.after(last_id): print(event.type)'),
+    "player.equipment_sets": (
+        "Frozen worn Set facts: IDs, class requirement, distinct equipped pieces and cumulative active/locked thresholds. Inventory pieces do not count.",
+        "for s in player.equipment_sets(): print(s.name, s.equipped_pieces, s.bonuses)",
+    ),
+    "player.active_set_bonuses": (
+        "Frozen active equipped Set thresholds; removal takes effect immediately. No strategy recommendations.",
+        "for b in player.active_set_bonuses(): print(b.set_id, b.pieces, b.description)",
+    ),
+    "world.material_drops": (
+        "Known material drops, separate from equipment filters; ordinary pickup command.",
+        "for drop in world.material_drops(): player.pickup(drop)",
+    ),
+    "player.consumables": (
+        "Frozen definitions, owned stack quantities and remaining cooldown seconds.",
+        "print(player.consumables())",
+    ),
+    "player.potion_count": (
+        "Owned quantity for the explicit consumable ID.",
+        "print(player.potion_count())",
+    ),
+    "player.use_consumable": (
+        "Queue potion use through shared rules: living, owned, injured, cooldown ready. Town/dungeon/combat allowed.",
+        'player.use_consumable("health_potion")',
+    ),
+    "player.enhancement_cost": (
+        "Next Gold/material cost for owned equipment; +5 cap raises an error. Enhancement itself is manual Blacksmith service.",
+        "print(player.enhancement_cost(player.inventory()[0]))",
+    ),
+    "player.gold": (
+        "Owned integer Gold; read-only, persisted per character.",
+        "print(player.gold)",
+    ),
+    "world.gold_drops": (
+        "Known Gold drops; currency is separate from equipment filtering. Pickup uses the ordinary command.",
+        "for drop in world.gold_drops(): player.pickup(drop)",
+    ),
+    "world.town_npcs": (
+        "Frozen NPC definitions in town, including positions, ranges and services.",
+        "print(world.town_npcs())",
+    ),
+    "world.merchant_offers": (
+        "Fixed merchant equipment and consumable offers and integer prices in town; purchases use the manual service panel.",
+        "print(world.merchant_offers())",
+    ),
+    "player.skill_points": (
+        "Unspent points: two per character level.",
+        "print(player.skill_points)",
+    ),
+    "player.available_skills": (
+        "Frozen class skill catalog with ranks, category, slot and next rank.",
+        "for s in player.available_skills(): print(s.id, s.rank, s.next_rank)",
+    ),
+    "player.learned_skills": (
+        "Learned rank-one-or-higher skills, including level-gated starter skills.",
+        "print(player.learned_skills())",
+    ),
+    "player.equipped_skills": (
+        "Nonempty equipped slots in slot order; active and passive.",
+        "print(player.equipped_skills())",
+    ),
+    "player.skill_slots": (
+        "Exactly four immutable slot IDs or None; indices 0 through 3.",
+        "print(player.skill_slots())",
+    ),
+    "player.skill_rank": (
+        "Rank of a class skill; zero when unknown or unlearned.",
+        'print(player.skill_rank("fireball"))',
+    ),
+    "player.learn_skill": (
+        "Queue learning for one point in town, respecting class and level.",
+        'player.learn_skill("burning_soul")',
+    ),
+    "player.upgrade_skill": (
+        "Queue next rank for one point in town; maximum rank 5.",
+        'player.upgrade_skill("fireball")',
+    ),
+    "player.equip_skill": (
+        "Queue learned skill into slot 0-3 in town, replacing its occupant.",
+        'player.equip_skill("burning_soul", 3)',
+    ),
+    "player.unequip_skill": (
+        "Queue clearing a slot in town; learned ranks remain.",
+        "player.unequip_skill(3)",
+    ),
+    "player.respec_skills": (
+        "Free town reset: starter ranks/loadout and all earned points restored.",
+        "player.respec_skills()",
+    ),
+    "player.hp": ("Current health.", "print(player.hp)"),
+    "player.max_hp": ("Maximum health after all modifiers.", "print(player.max_hp)"),
+    "player.hp_percent": (
+        "Health percentage from 0 to 100.",
+        "if player.hp_percent < 30: player.stop()",
+    ),
+    "player.position": ("Current world coordinates.", "x, y = player.position"),
+    "player.class_name": ("Character class display name.", "print(player.class_name)"),
+    "player.resource_name": (
+        "Class resource display name.",
+        "print(player.resource_name)",
+    ),
+    "player.resource": ("Current resource.", "print(player.resource)"),
+    "player.max_resource": ("Maximum resource.", "print(player.max_resource)"),
+    "player.level": ("Current level, capped at 20.", "print(player.level)"),
+    "player.xp": ("XP accumulated toward the next level.", "print(player.xp)"),
+    "player.xp_to_next_level": (
+        "XP still needed; zero at cap.",
+        "print(player.xp_to_next_level)",
+    ),
+    "player.progress_to_next_level": (
+        "Next-level progress as a fraction.",
+        "print(player.progress_to_next_level)",
+    ),
+    "player.stats": (
+        "Frozen final character stats, without subjective scores.",
+        "print(player.stats.attack_power)",
+    ),
+    "player.pickup_range": ("Maximum pickup distance.", "print(player.pickup_range)"),
+    "player.interaction_range": (
+        "Maximum object interaction distance.",
+        "print(player.interaction_range)",
+    ),
+    "player.inventory_capacity": (
+        "Maximum carried item count.",
+        "print(player.inventory_capacity)",
+    ),
+    "player.move": (
+        "Queue movement in north/south/east/west direction.",
+        'player.move("east")',
+    ),
+    "player.move_to": (
+        "Queue navigation to known coordinates; no teleport.",
+        "player.move_to(100, 105)",
+    ),
+    "player.stop": ("Cancel movement and automatic attack pursuit.", "player.stop()"),
+    "player.attack": (
+        "Pursue a visible enemy and repeat the basic skill.",
+        "player.attack(world.nearest_enemy()) # guard against None",
+    ),
+    "player.cast": (
+        "Queue a cast. Targeting, cooldown, resource and unlock rules apply.",
+        'player.cast("fireball", world.nearest_enemy())',
+    ),
+    "player.skills": (
+        "Frozen equipped skill views in slot order, including locked starter skills.",
+        "for skill in player.skills(): print(skill.id, skill.unlocked)",
+    ),
+    "player.unlocked_skills": (
+        "Currently unlocked skill views.",
+        "for skill in player.unlocked_skills(): print(skill.id)",
+    ),
+    "player.skill_ready": (
+        "Alive, unlocked, enough resource and off cooldown; does not check target range.",
+        'if player.skill_ready("fireball"): print("ready")',
+    ),
+    "player.cooldown": (
+        "Remaining simulation seconds; unknown skill raises ValueError.",
+        "print(player.cooldown(player.skills()[0].id))",
+    ),
+    "player.inventory": (
+        "Frozen carried item views.",
+        'rare = [i for i in player.inventory() if i.rarity in {"Rare", "Legendary"}]',
+    ),
+    "player.equipment": (
+        "Read-only mapping from equipment slots to item views or None.",
+        'print(player.equipment()["weapon"])',
+    ),
+    "player.pickup": (
+        "Queue pickup; range, sight and capacity are validated.",
+        "player.pickup(world.nearest_item()) # guard against None",
+    ),
+    "player.drop": (
+        "Queue dropping a carried item.",
+        "player.drop(player.inventory()[0]) # require a carried item",
+    ),
+    "player.equip": (
+        "Queue equipment change; specify ring_1/ring_2 when desired.",
+        "player.equip(player.inventory()[0]) # require a carried item",
+    ),
+    "player.unequip": (
+        "Queue removal of an equipped item to inventory.",
+        'player.unequip("weapon")',
+    ),
+    "player.compare": (
+        "Read-only final stat deltas for a known candidate; strategy decides trade-offs.",
+        "changes = player.compare(player.inventory()[0])",
+    ),
+    "player.interact": (
+        "Queue normal door/chest/shrine/entrance/exit interaction.",
+        "door = world.nearest_door()\nif door and world.can_interact(door): player.interact(door)",
+    ),
+    "player.explore": (
+        "Queue exploration of discovered frontiers. Visible enemies interrupt it.",
+        "player.explore()",
+    ),
+    "world.enemies": (
+        "Currently visible living enemies only.",
+        "for enemy in world.enemies(): print(enemy.name)",
+    ),
+    "world.nearest_enemy": (
+        "Nearest visible living enemy or None.",
+        "enemy = world.nearest_enemy()",
+    ),
+    "world.nearest_gold": (
+        "Nearest discovered ground gold or None.",
+        "gold = world.nearest_gold()",
+    ),
+    "world.enemies_in_range": (
+        "Visible living enemies within a Euclidean radius.",
+        "nearby = world.enemies_in_range(40)",
+    ),
+    "world.items": (
+        "Loot on discovered tiles; pickup still requires current sight/range.",
+        "for item in world.items(): print(item.rarity, item.item_level)",
+    ),
+    "world.nearest_item": (
+        "Nearest discovered ground item or None.",
+        "item = world.nearest_item()",
+    ),
+    "world.distance": (
+        "Euclidean distance between coordinate pairs or known views.",
+        "print(world.distance(player.position, (100, 105)))",
+    ),
+    "world.nearest_chest": (
+        "Nearest discovered chest, including used ones.",
+        "chest = world.nearest_chest()",
+    ),
+    "world.nearest_shrine": (
+        "Nearest discovered shrine, including used ones.",
+        "shrine = world.nearest_shrine()",
+    ),
+    "world.nearest_door": (
+        "Nearest discovered door, including open ones.",
+        "door = world.nearest_door()",
+    ),
+    "world.current_map": ("Map display name.", "print(world.current_map())"),
+    "world.in_town": (
+        "Whether the player is in town.",
+        'if world.in_town(): print("town")',
+    ),
+    "world.in_dungeon": (
+        "Whether the player is in a dungeon.",
+        "if world.in_dungeon(): player.explore()",
+    ),
+    "world.completed_runs": (
+        "Number of completed dungeon runs.",
+        "print(world.completed_runs)",
+    ),
+    "world.doors": (
+        "Discovered immutable door views.",
+        'closed = [d for d in world.doors() if d.state == "closed"]',
+    ),
+    "world.chests": (
+        "Discovered immutable chest views.",
+        'unused = [c for c in world.chests() if c.state == "unused"]',
+    ),
+    "world.shrines": (
+        "Discovered immutable shrine views.",
+        'unused = [s for s in world.shrines() if s.state == "unused"]',
+    ),
+    "world.entrance": (
+        "Discovered dungeon entrance or None.",
+        "entrance = world.entrance()",
+    ),
+    "world.exit": (
+        "Discovered exit or None; never reveals a hidden exit.",
+        "portal = world.exit()",
+    ),
+    "world.exit_available": (
+        "Whether a discovered exit is active.",
+        'if world.exit_available(): print("exit unlocked")',
+    ),
+    "world.exploration_complete": (
+        "Whether there is no reachable known exploration frontier.",
+        "print(world.exploration_complete())",
+    ),
+    "world.is_walkable": (
+        "Whether coordinates are known and walkable.",
+        "print(world.is_walkable(100, 105))",
+    ),
+    "world.is_visible": (
+        "Whether known geometry permits current sight.",
+        "print(world.is_visible(100, 105))",
+    ),
+    "world.can_interact": (
+        "Whether a discovered object is in range and unobstructed; also inspect its state.",
+        "door = world.nearest_door()\nif door: print(world.can_interact(door))",
+    ),
+    "world.path_to": (
+        "Path through known terrain only; closed-door goal approaches a neighboring tile.",
+        "path = world.path_to(100, 105)",
+    ),
+    "world.available_dungeon_tiers": (
+        "Unlocked tier numbers.",
+        "tiers = world.available_dungeon_tiers()",
+    ),
+    "world.current_dungeon_tier": (
+        "Current tier or None in town.",
+        "print(world.current_dungeon_tier())",
+    ),
+    "world.available_dungeon_themes": (
+        "Unlocked theme IDs, derived from level. Infernal Crypt unlocks at level 10.",
+        "print(world.available_dungeon_themes())",
+    ),
+    "world.current_dungeon_theme": (
+        "Current theme ID or None outside a dungeon.",
+        "print(world.current_dungeon_theme())",
+    ),
+    "world.hazards": (
+        "Visible ground warnings: frozen position, radius, remaining seconds and damage type. No hidden boss state.",
+        "for hazard in world.hazards(): print(hazard.position, hazard.radius, hazard.remaining)",
+    ),
+    "world.enter_dungeon": (
+        "Queue tier-selected entry. Town, entrance range and level locks apply.",
+        "world.enter_dungeon(tier=max(world.available_dungeon_tiers()))",
+    ),
+    "world.exit_dungeon": (
+        "Queue exit. Requires active discovered portal in interaction range.",
+        "world.exit_dungeon()",
+    ),
+    "events.tick": ("Current simulation tick.", "print(events.tick)"),
+    "events.recent": (
+        "Newest retained events in chronological order; default 50, maximum history 512.",
+        "for event in events.recent(): print(event.type)",
+    ),
+    "events.since": (
+        "Retained events with ticks strictly greater than the argument.",
+        "for event in events.since(last_tick): print(event.type)",
+    ),
+    "events.after": (
+        "Retained events with IDs strictly greater than the argument; no same-tick duplicates.",
+        "for event in events.after(last_id): print(event.type)",
+    ),
 }
 
-DETAILS.update({'player.materials': ('Read-only material quantities.', 'print(player.materials())'),
- 'player.legendary_powers': ('Frozen unlocked power views.', 'print(player.legendary_powers())'),
- 'player.salvage_yield': ('Deterministic material preview for a carried item.',
-                          'print(player.salvage_yield(player.inventory()[0]))'),
- 'player.salvage': ('Destroy a carried item in town, grant materials and extract its power.',
-                    'if world.in_town(): player.salvage(player.inventory()[0])'),
- 'player.reroll_cost': ('Next reroll material cost; increases with item reroll count.',
-                        'print(player.reroll_cost(player.inventory()[0]))'),
- 'player.reroll_options': ('Up to three deterministic, immutable choices, preserving affix kind and legal '
-                           'families.',
-                           'print(player.reroll_options(player.inventory()[0], 0))'),
- 'player.reroll': ('Commit a zero-based choice in town; first reroll locks this slot. Optional sequence '
-                   'rejects stale previews.',
-                   'options = player.reroll_options(player.inventory()[0], 0)\n'
-                   'if options: player.reroll(player.inventory()[0], 0, 0, sequence=options[0].sequence)'),
- 'player.apply_legendary_power': ('Replace a carried Legendary power with an unlocked eligible power; costs '
-                                  'one essence.',
-                                  'player.apply_legendary_power(player.inventory()[0], "twin_flame")'),
- 'world.available_challenges': ('Unlocked levels 1–10; requires level 20 and completed normal Tier 7.',
-                                'print(world.available_challenges())'),
- 'world.highest_completed_challenge': ('Highest successfully returned challenge; zero if none.',
-                                       'print(world.highest_completed_challenge())'),
- 'world.challenge_progress': ('Frozen completion/access facts for all ten challenges.',
-                              'print(world.challenge_progress())'),
- 'world.current_challenge': ('Current challenge level; zero outside challenge mode.',
-                             'print(world.current_challenge())'),
- 'world.challenge_modifiers': ('Factual current challenge modifier labels.',
-                               'print(world.challenge_modifiers())'),
- 'world.enter_challenge': ('Queue shared Tier 7 entrance command with finite challenge/access validation.',
-                           'if 1 in world.available_challenges(): world.enter_challenge(1)'),
- 'world.start_training': ('Start/reset a fixed ten-simulation-second test near the town dummy.',
-                          'if world.in_town(): world.start_training()'),
- 'world.training_dummy': ('Visible permanent town dummy or test target; inspect training_results().active before selecting a training policy.',
-                          'dummy = world.training_dummy()\nif dummy and world.training_results().active: player.attack(dummy)'),
- 'world.training_results': ('Frozen damage, hits, criticals, duration, active and measured DPS.',
-                            'print(world.training_results())')})
+DETAILS.update(
+    {
+        "player.materials": (
+            "Read-only material quantities.",
+            "print(player.materials())",
+        ),
+        "player.legendary_powers": (
+            "Frozen unlocked power views.",
+            "print(player.legendary_powers())",
+        ),
+        "player.salvage_yield": (
+            "Deterministic material preview for a carried item.",
+            "print(player.salvage_yield(player.inventory()[0]))",
+        ),
+        "player.salvage": (
+            "Destroy a carried item in town, grant materials and extract its power.",
+            "if world.in_town(): player.salvage(player.inventory()[0])",
+        ),
+        "player.reroll_cost": (
+            "Next reroll material cost; increases with item reroll count.",
+            "print(player.reroll_cost(player.inventory()[0]))",
+        ),
+        "player.reroll_options": (
+            (
+                "Up to three deterministic, immutable choices, preserving affix kind and legal "
+                "families."
+            ),
+            "print(player.reroll_options(player.inventory()[0], 0))",
+        ),
+        "player.reroll": (
+            (
+                "Commit a zero-based choice in town; first reroll locks this slot. Optional sequence "
+                "rejects stale previews."
+            ),
+            (
+                "options = player.reroll_options(player.inventory()[0], 0)\n"
+                "if options: player.reroll(player.inventory()[0], 0, 0, sequence=options[0].sequence)"
+            ),
+        ),
+        "player.apply_legendary_power": (
+            (
+                "Replace a carried Legendary power with an unlocked eligible power; costs "
+                "one essence."
+            ),
+            'player.apply_legendary_power(player.inventory()[0], "twin_flame")',
+        ),
+        "world.available_challenges": (
+            "Unlocked levels 1–10; requires level 20 and completed normal Tier 7.",
+            "print(world.available_challenges())",
+        ),
+        "world.highest_completed_challenge": (
+            "Highest successfully returned challenge; zero if none.",
+            "print(world.highest_completed_challenge())",
+        ),
+        "world.challenge_progress": (
+            "Frozen completion/access facts for all ten challenges.",
+            "print(world.challenge_progress())",
+        ),
+        "world.current_challenge": (
+            "Current challenge level; zero outside challenge mode.",
+            "print(world.current_challenge())",
+        ),
+        "world.challenge_modifiers": (
+            "Factual current challenge modifier labels.",
+            "print(world.challenge_modifiers())",
+        ),
+        "world.enter_challenge": (
+            "Queue shared Tier 7 entrance command with finite challenge/access validation.",
+            "if 1 in world.available_challenges(): world.enter_challenge(1)",
+        ),
+        "world.start_training": (
+            "Start/reset a fixed ten-simulation-second test near the town dummy.",
+            "if world.in_town(): world.start_training()",
+        ),
+        "world.training_dummy": (
+            "Visible permanent town dummy or test target; inspect training_results().active before selecting a training policy.",
+            "dummy = world.training_dummy()\nif dummy and world.training_results().active: player.attack(dummy)",
+        ),
+        "world.training_results": (
+            "Frozen damage, hits, criticals, duration, active and measured DPS.",
+            "print(world.training_results())",
+        ),
+    }
+)
 
-DETAILS.update({
-    'player.combo_points': ('Current factual Combo Points; zero for other mechanics.', 'print(player.combo_points)'),
-    'player.max_combo_points': ('Combo Point cap; zero for other mechanics.', 'print(player.max_combo_points)'),
-    'player.flow': ('Current factual Flow; zero for other mechanics.', 'print(player.flow)'),
-    'player.max_flow': ('Flow cap; zero for other mechanics.', 'print(player.max_flow)'),
-    'player.flow_remaining': ('Seconds until current Flow expires.', 'print(player.flow_remaining)'),
-    'player.effects': ('Immutable active status views, including the Counter reaction window.', 'for effect in player.effects(): print(effect.id, effect.remaining)'),
-    'player.traps': ('Immutable views of your placed traps on known terrain.', 'for trap in player.traps(): print(trap.position, trap.armed, trap.remaining)'),
-})
+DETAILS.update(
+    {
+        "player.combo_points": (
+            "Current factual Combo Points; zero for other mechanics.",
+            "print(player.combo_points)",
+        ),
+        "player.max_combo_points": (
+            "Combo Point cap; zero for other mechanics.",
+            "print(player.max_combo_points)",
+        ),
+        "player.flow": (
+            "Current factual Flow; zero for other mechanics.",
+            "print(player.flow)",
+        ),
+        "player.max_flow": (
+            "Flow cap; zero for other mechanics.",
+            "print(player.max_flow)",
+        ),
+        "player.flow_remaining": (
+            "Seconds until current Flow expires.",
+            "print(player.flow_remaining)",
+        ),
+        "player.effects": (
+            "Immutable active status views, including the Counter reaction window.",
+            "for effect in player.effects(): print(effect.id, effect.remaining)",
+        ),
+        "player.traps": (
+            "Immutable views of your placed traps on known terrain.",
+            "for trap in player.traps(): print(trap.position, trap.armed, trap.remaining)",
+        ),
+    }
+)
 
-ITEMS = {'inventory', 'equipment', 'pickup', 'drop', 'equip', 'unequip', 'compare', 'items', 'nearest_item', 'inventory_capacity', 'pickup_range'}
-SKILLS = {'skills', 'unlocked_skills', 'skill_ready', 'cooldown', 'cast', 'skill_points', 'available_skills', 'learned_skills', 'equipped_skills', 'skill_slots', 'skill_rank', 'learn_skill', 'upgrade_skill', 'equip_skill', 'unequip_skill', 'respec_skills'}
-NAVIGATION = {'move', 'move_to', 'stop', 'explore', 'path_to', 'distance', 'is_walkable', 'is_visible', 'exploration_complete'}
-CATEGORIES = ('player', 'world', 'events', 'items', 'skills', 'navigation')
+ITEMS = {
+    "equipment_sets",
+    "active_set_bonuses",
+    "inventory",
+    "equipment",
+    "pickup",
+    "drop",
+    "equip",
+    "unequip",
+    "compare",
+    "items",
+    "nearest_item",
+    "inventory_capacity",
+    "pickup_range",
+}
+SKILLS = {
+    "skills",
+    "unlocked_skills",
+    "skill_ready",
+    "cooldown",
+    "cast",
+    "skill_points",
+    "available_skills",
+    "learned_skills",
+    "equipped_skills",
+    "skill_slots",
+    "skill_rank",
+    "learn_skill",
+    "upgrade_skill",
+    "equip_skill",
+    "unequip_skill",
+    "respec_skills",
+}
+NAVIGATION = {
+    "move",
+    "move_to",
+    "stop",
+    "explore",
+    "path_to",
+    "distance",
+    "is_walkable",
+    "is_visible",
+    "exploration_complete",
+}
+CATEGORIES = ("player", "world", "events", "items", "skills", "navigation")
 
 
 @dataclass(frozen=True)
@@ -163,70 +520,157 @@ class APIEntry:
 
 def entries() -> tuple[APIEntry, ...]:
     result = []
-    for namespace, cls in (('player', PlayerAPI), ('world', WorldAPI), ('events', EventsAPI)):
+    for namespace, cls in (
+        ("player", PlayerAPI),
+        ("world", WorldAPI),
+        ("events", EventsAPI),
+    ):
         for name, member in vars(cls).items():
-            if name.startswith('_'):
+            if name.startswith("_"):
                 continue
             function = member.fget if isinstance(member, property) else member
             if not callable(function):
                 continue
             signature = inspect.signature(function)
-            signature = signature.replace(parameters=[p for p in signature.parameters.values() if p.name != 'self'])
-            key = f'{namespace}.{name}'
+            signature = signature.replace(
+                parameters=[
+                    p for p in signature.parameters.values() if p.name != "self"
+                ]
+            )
+            key = f"{namespace}.{name}"
             description, example = DETAILS[key]
-            category = 'items' if name in ITEMS else 'skills' if name in SKILLS else 'navigation' if name in NAVIGATION else namespace
-            result.append(APIEntry(category, key, key if isinstance(member, property) else key + str(signature).split(' -> ')[0],
-                                   inspect.formatannotation(signature.return_annotation), description, example))
-    result.extend((
-        APIEntry("items", "item.enhancement_level", "item.enhancement_level", "int",
-            "Enhancement +0 through +5. Item name includes +N; base_stats and modifiers expose enhanced factual values. Affixes and Legendary power are unchanged.",
-            "for item in player.inventory(): print(item.name, item.enhancement_level, item.base_stats)"),
-        APIEntry('items', 'item.legendary_power', 'item.legendary_power', 'LegendaryPowerView | None',
-            'Frozen power ID, name, description and class_id. Old Legendaries may have no power. No item score.',
-            'for item in player.inventory():\n    if item.legendary_power: print(item.legendary_power.id, item.legendary_power.description)'),
-        APIEntry('skills', 'skill.damage_type', 'skill.damage_type', 'DamageType',
-            'Actual physical/fire/cold/lightning/poison damage metadata.', 'for skill in player.skills(): print(skill.id, skill.damage_type)'),
-        APIEntry('skills', 'skill.tags', 'skill.tags', 'tuple[str, ...]',
-            'Immutable factual damage, melee/ranged, area and movement tags.', 'for skill in player.skills(): print(skill.id, skill.tags)'),
-        APIEntry('skills', 'skill.definition', 'skill.definition', 'SkillDefinition',
-            'Frozen rank-resolved facts: hits, radius, chain_jumps, combo_gain, costs, buff/slow/poison/burn durations, resource generation and conditional status bonus. next_rank exposes the next breakpoint; definitions do not include equipment power modifications.',
-            'for skill in player.available_skills(): print(skill.id, skill.definition.hits, skill.next_rank)'),
-        APIEntry('world', 'enemy.reach', 'enemy.reach', 'float',
-            'Attack range of a currently visible enemy; frozen with its observation.',
-            'for enemy in world.enemies(): print(enemy.reach)'),
-        APIEntry('world', 'enemy.attack_cooldown', 'enemy.attack_cooldown', 'float',
-            'Remaining simulation seconds until a visible enemy attack can be ready. Does not predict its next action or reveal hidden attackers.',
-            'for enemy in world.enemies(): print(enemy.attack_cooldown)'),
-    ))
+            category = (
+                "items"
+                if name in ITEMS
+                else "skills"
+                if name in SKILLS
+                else "navigation"
+                if name in NAVIGATION
+                else namespace
+            )
+            result.append(
+                APIEntry(
+                    category,
+                    key,
+                    key
+                    if isinstance(member, property)
+                    else key + str(signature).split(" -> ")[0],
+                    inspect.formatannotation(signature.return_annotation),
+                    description,
+                    example,
+                )
+            )
+    result.extend(
+        (
+            APIEntry(
+                "items", "item.set_id", "item.set_id / item.set_piece_id / item.set_name / item.set_piece_name",
+                "str | None", "Frozen explicit Set and piece identity, or None for ordinary items. Set pieces use Rare affixes and cannot receive Legendary powers.",
+                "for item in player.inventory(): print(item.set_id, item.set_piece_id, item.set_name)",
+            ),
+            APIEntry(
+                "items",
+                "item.enhancement_level",
+                "item.enhancement_level",
+                "int",
+                "Enhancement +0 through +5. Item name includes +N; base_stats and modifiers expose enhanced factual values. Affixes and Legendary power are unchanged.",
+                "for item in player.inventory(): print(item.name, item.enhancement_level, item.base_stats)",
+            ),
+            APIEntry(
+                "items",
+                "item.legendary_power",
+                "item.legendary_power",
+                "LegendaryPowerView | None",
+                "Frozen power ID, name, description and class_id. Old Legendaries may have no power. No item score.",
+                "for item in player.inventory():\n    if item.legendary_power: print(item.legendary_power.id, item.legendary_power.description)",
+            ),
+            APIEntry(
+                "skills",
+                "skill.damage_type",
+                "skill.damage_type",
+                "DamageType",
+                "Actual physical/fire/cold/lightning/poison damage metadata.",
+                "for skill in player.skills(): print(skill.id, skill.damage_type)",
+            ),
+            APIEntry(
+                "skills",
+                "skill.tags",
+                "skill.tags",
+                "tuple[str, ...]",
+                "Immutable factual damage, melee/ranged, area and movement tags.",
+                "for skill in player.skills(): print(skill.id, skill.tags)",
+            ),
+            APIEntry(
+                "skills",
+                "skill.definition",
+                "skill.definition",
+                "SkillDefinition",
+                "Frozen rank-resolved facts: hits, radius, chain_jumps, combo_gain, costs, buff/slow/poison/burn durations, resource generation and conditional status bonus. next_rank exposes the next breakpoint; definitions do not include equipment power modifications.",
+                "for skill in player.available_skills(): print(skill.id, skill.definition.hits, skill.next_rank)",
+            ),
+            APIEntry(
+                "world",
+                "enemy.reach",
+                "enemy.reach",
+                "float",
+                "Attack range of a currently visible enemy; frozen with its observation.",
+                "for enemy in world.enemies(): print(enemy.reach)",
+            ),
+            APIEntry(
+                "world",
+                "enemy.attack_cooldown",
+                "enemy.attack_cooldown",
+                "float",
+                "Remaining simulation seconds until a visible enemy attack can be ready. Does not predict its next action or reveal hidden attackers.",
+                "for enemy in world.enemies(): print(enemy.attack_cooldown)",
+            ),
+        )
+    )
     return tuple(result)
 
 
 def markdown() -> str:
-    output = ['# Public scripting API 1.0', '', 'Canonical source: `src/scriptfall/scripting/reference.py` and live Python signatures. Both Markdown copies are generated.',
-              'Regenerate each copy from the repository root:', '', '```sh',
-              '.venv/bin/python -m scriptfall.scripting.reference --write API_REFERENCE.md',
-              '.venv/bin/python -m scriptfall.scripting.reference --write src/scriptfall/resources/API_REFERENCE.md',
-              '```', '']
+    output = [
+        "# Public scripting API 1.0",
+        "",
+        "Canonical source: `src/scriptfall/scripting/reference.py` and live Python signatures. Both Markdown copies are generated.",
+        "Regenerate each copy from the repository root:",
+        "",
+        "```sh",
+        ".venv/bin/python -m scriptfall.scripting.reference --write API_REFERENCE.md",
+        ".venv/bin/python -m scriptfall.scripting.reference --write src/scriptfall/resources/API_REFERENCE.md",
+        "```",
+        "",
+    ]
     catalog = entries()
     for category in CATEGORIES:
-        output += [f'## {category}', '']
+        output += [f"## {category}", ""]
         for entry in catalog:
             if entry.category == category:
-                output += [f'### `{entry.signature}`', '', entry.description, '', f'Returns: `{entry.returns}`.', '',
-                           '```python', entry.example, '```', '']
-    return '\n'.join(output)
+                output += [
+                    f"### `{entry.signature}`",
+                    "",
+                    entry.description,
+                    "",
+                    f"Returns: `{entry.returns}`.",
+                    "",
+                    "```python",
+                    entry.example,
+                    "```",
+                    "",
+                ]
+    return "\n".join(output)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--write', type=Path)
+    parser.add_argument("--write", type=Path)
     args = parser.parse_args()
     content = markdown()
     if args.write:
-        args.write.write_text(content, encoding='utf-8')
+        args.write.write_text(content, encoding="utf-8")
     else:
         print(content)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()

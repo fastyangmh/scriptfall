@@ -23,7 +23,7 @@ class ItemSystem:
         self.rng, self.log, self.loot_table = rng, log, loot_table
         self.class_id = class_id
         self.inventory = Inventory(inventory_capacity)
-        self.equipment = Equipment()
+        self.equipment = Equipment(class_id)
         self.ground: dict[str, GroundItem] = {}
         self._next_ground_id = 1
         self._looted_monsters: set[int] = set()

@@ -1,0 +1,172 @@
+"""Static equipment sets and detached, cumulative equipped threshold facts."""
+from dataclasses import dataclass, replace
+from types import MappingProxyType
+from scriptfall.game.items.slots import EquipmentSlot as Slot
+from scriptfall.game.stats import StatModifier
+
+
+@dataclass(frozen=True)
+class SetPiece:
+    id: str
+    name: str
+    base_id: str
+    slot: Slot
+
+
+@dataclass(frozen=True)
+class SetBonus:
+    id: str
+    pieces: int
+    description: str
+    hook: str
+    value: float
+    modifiers: tuple[StatModifier, ...] = ()
+
+
+@dataclass(frozen=True)
+class EquipmentSet:
+    id: str
+    name: str
+    class_id: str
+    pieces: tuple[SetPiece, ...]
+    bonuses: tuple[SetBonus, ...]
+
+    def __post_init__(self):
+        from scriptfall.game.items.definitions import BASE_ITEMS
+        from scriptfall.game.classes import CLASSES
+        if (not self.id or not self.name or self.class_id not in CLASSES or len(self.pieces) != 4
+                or len({p.id for p in self.pieces}) != 4 or len({p.slot for p in self.pieces}) != 4
+                or any(p.slot not in BASE_ITEMS[p.base_id].allowed_slots for p in self.pieces)
+                or tuple(b.pieces for b in self.bonuses) != (2, 3, 4)
+                or len({b.id for b in self.bonuses}) != 3):
+            raise ValueError('invalid equipment set definition')
+
+
+@dataclass(frozen=True)
+class SetBonusView:
+    id: str
+    set_id: str
+    pieces: int
+    description: str
+    active: bool
+
+
+@dataclass(frozen=True)
+class EquipmentSetView:
+    id: str
+    name: str
+    class_id: str
+    equipped_pieces: int
+    total_pieces: int
+    qualifies: bool
+    piece_ids: tuple[str, ...]
+    bonuses: tuple[SetBonusView, ...]
+
+
+def _set(id, name, class_id, bases, bonuses):
+    slots = (Slot.HELMET, Slot.CHEST, Slot.GLOVES, Slot.BOOTS)
+    pieces = tuple(SetPiece(f'{id}:{slot}', f'{name} {slot.title()}', base, slot)
+                   for slot, base in zip(slots, bases, strict=True))
+    return EquipmentSet(id, name, class_id, pieces, tuple(
+        SetBonus(f'{id}:{count}', count, description, hook, value, modifiers)
+        for count, description, hook, value, modifiers in bonuses))
+
+
+EQUIPMENT_SETS = MappingProxyType({s.id: s for s in (
+    _set('stormforged', 'Stormforged', 'warrior',
+         ('iron_helmet', 'plate_chest', 'iron_gauntlets', 'iron_boots'), (
+             (2, 'Cleave generates 3 additional Rage on a hit.', 'cleave_gain', 3, ()),
+             (3, 'Whirlwind radius increases by 12.', 'whirlwind_radius', 12, ()),
+             (4, 'Whirlwind restores 4 Rage per hit target, up to 8 per cast.', 'whirlwind_refund', 4, ()),
+         )),
+    _set('volleyguard', 'Volleyguard', 'ranger',
+         ('leather_hood', 'leather_armor', 'leather_gloves', 'travel_boots'), (
+             (2, 'Damaging ranged skills cost 10% less Energy.', 'ranged_efficiency', .1, ()),
+             (3, 'Multishot widens its cone: targeting cosine decreases by 0.15.', 'volley_cone', .15, ()),
+             (4, 'Multishot restores 2 Energy per hit target, up to 6 per cast.', 'multishot_refund', 2, ()),
+         )),
+    _set('ashwalker', 'Ashwalker', 'mage',
+         ('cloth_hood', 'mage_robe', 'leather_gloves', 'travel_boots'), (
+             (2, 'Fire skills extend their burn by 2 seconds.', 'burn_duration', 2, ()),
+             (3, 'Maximum Mana increases by 15.', 'stats', 15, (StatModifier('max_resource', flat=15),)),
+             (4, 'A fire cast hitting an already burning target restores 5 Mana once.', 'burn_refund', 5, ()),
+         )),
+    _set('venomknife', 'Venomknife', 'rogue',
+         ('leather_hood', 'leather_armor', 'leather_gloves', 'travel_boots'), (
+             (2, 'Combo generators gain one additional point, respecting the cap.', 'combo_gain', 1, ()),
+             (3, 'Poison skills extend their poison by 2 seconds.', 'poison_duration', 2, ()),
+             (4, 'Finishers cast at 3 Combo Points cost 50% less Energy.', 'finisher_efficiency', .5, ()),
+         )),
+    _set('flowweaver', 'Flowweaver', 'martial_artist',
+         ('leather_hood', 'leather_armor', 'leather_gloves', 'travel_boots'), (
+             (2, 'Spirit generators restore 2 additional Spirit on a hit.', 'spirit_gain', 2, ()),
+             (3, 'Successful Flow techniques retain Flow for one additional second.', 'flow_retention', 1, ()),
+             (4, 'Multihit techniques gain one hit when cast at 3 Flow.', 'flow_hit', 1, ()),
+         )),
+)})
+SET_PIECES = MappingProxyType({p.id: (s, p) for s in EQUIPMENT_SETS.values() for p in s.pieces})
+
+
+def validate_membership(item):
+    """One central identity contract for generation, equipment and persistence."""
+    if item.set_id is None and item.set_piece_id is None:
+        return
+    entry = SET_PIECES.get(item.set_piece_id)
+    if (entry is None or entry[0].id != item.set_id or entry[1].base_id != item.base_id
+            or item.rarity != 'Rare' or getattr(item, 'legendary_power_id', None) is not None
+            or getattr(item, 'legendary_power', None) is not None or item.power_changed):
+        raise ValueError('invalid set membership; Set pieces are Rare and cannot carry Legendary powers')
+
+
+def equipped_sets(items, class_id):
+    """Count valid distinct identities/slots/instances; never carried items."""
+    counts = {}
+    seen_items, seen_slots = set(), set()
+    for slot, item in items:
+        if item is None or not item.set_id:
+            continue
+        try:
+            validate_membership(item)
+        except ValueError:
+            continue
+        definition, piece = SET_PIECES[item.set_piece_id]
+        if slot != piece.slot or slot in seen_slots or item.id in seen_items:
+            continue
+        counts.setdefault(definition.id, set()).add(piece.id)
+        seen_slots.add(slot)
+        seen_items.add(item.id)
+    return tuple(EquipmentSetView(s.id, s.name, s.class_id, len(counts[s.id]), len(s.pieces),
+        class_id == s.class_id, tuple(p.id for p in s.pieces if p.id in counts[s.id]),
+        tuple(SetBonusView(b.id, s.id, b.pieces, b.description,
+                          class_id == s.class_id and len(counts[s.id]) >= b.pieces) for b in s.bonuses))
+        for s in EQUIPMENT_SETS.values() if s.id in counts)
+
+
+def active_bonuses(items, class_id):
+    ids = {b.id for s in equipped_sets(items, class_id) for b in s.bonuses if b.active}
+    return tuple(b for s in EQUIPMENT_SETS.values() for b in s.bonuses if b.id in ids)
+
+
+def set_modifiers(items, class_id):
+    return tuple(m for b in active_bonuses(items, class_id) for m in b.modifiers)
+
+
+def generate_set_piece(set_id, piece_id, item_level, rng):
+    from scriptfall.game.items.generation import generate_item
+    from scriptfall.game.items.models import Rarity
+    definition, piece = SET_PIECES[piece_id]
+    if definition.id != set_id:
+        raise ValueError('piece does not belong to set')
+    item = replace(generate_item(piece.base_id, Rarity.RARE, item_level, rng),
+                   set_id=set_id, set_piece_id=piece_id)
+    validate_membership(item)
+    return item
+
+
+def set_resource_cost(skill, cost, bonuses, combo_points=0):
+    """Same factual affordability formula in combat and Python readiness."""
+    for bonus in bonuses:
+        if (bonus.hook == 'ranged_efficiency' and 'ranged' in skill.tags
+                or bonus.hook == 'finisher_efficiency' and skill.combo_spender and combo_points == 3):
+            cost *= 1 - bonus.value
+    return cost

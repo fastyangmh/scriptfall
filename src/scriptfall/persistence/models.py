@@ -46,6 +46,8 @@ class Item(Base):
     reroll_count: Mapped[int] = mapped_column(default=0, server_default='0')
     power_changed: Mapped[bool] = mapped_column(default=False, server_default='0')
     enhancement_level: Mapped[int] = mapped_column(default=0, server_default='0')
+    set_id: Mapped[str | None]
+    set_piece_id: Mapped[str | None]
     __table_args__ = (UniqueConstraint('character_id', 'id'), CheckConstraint('item_level >= 1'))
 
 

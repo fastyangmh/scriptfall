@@ -94,7 +94,8 @@ class SaveState:
 
 def reconstruct_item(item_id: str, base_id: str, rarity: str, level: int,
                      affixes: tuple[RolledAffix, ...], legendary_power_id: str | None = None,
-                     reroll_slot: int | None = None, reroll_count: int = 0, power_changed: bool = False, enhancement_level: int = 0) -> ItemInstance:
+                     reroll_slot: int | None = None, reroll_count: int = 0, power_changed: bool = False, enhancement_level: int = 0,
+                     set_id: str | None = None, set_piece_id: str | None = None) -> ItemInstance:
     try:
         UUID(item_id)
         base = BASE_ITEMS.get(base_id)
@@ -132,8 +133,11 @@ def reconstruct_item(item_id: str, base_id: str, rarity: str, level: int,
                 or (reroll_count > 0 and (type(reroll_slot) is not int or not 0 <= reroll_slot < len(affixes)))
                 or (power_changed and (rarity_enum != Rarity.LEGENDARY or legendary_power_id is None))):
             raise PersistenceError('Invalid item crafting provenance')
-        return ItemInstance(item_id, base_id, rarity_enum, level, affixes, tuple(modifiers), legendary_power_id,
-                            reroll_slot, reroll_count, power_changed, enhancement_level)
+        item = ItemInstance(item_id, base_id, rarity_enum, level, affixes, tuple(modifiers), legendary_power_id,
+                            reroll_slot, reroll_count, power_changed, enhancement_level, set_id, set_piece_id)
+        from scriptfall.game.items.sets import validate_membership
+        validate_membership(item)
+        return item
     except (ValueError, TypeError, AttributeError) as error:
         if isinstance(error, PersistenceError):
             raise
@@ -213,7 +217,7 @@ def validate(state: SaveState) -> None:
         if len({item.id for item in items}) != len(items):
             raise PersistenceError('Duplicate item ownership')
         for item in items:
-            restored = reconstruct_item(item.id, item.base_id, item.rarity, item.item_level, item.affixes, item.legendary_power_id, item.reroll_slot, item.reroll_count, item.power_changed, item.enhancement_level)
+            restored = reconstruct_item(item.id, item.base_id, item.rarity, item.item_level, item.affixes, item.legendary_power_id, item.reroll_slot, item.reroll_count, item.power_changed, item.enhancement_level, item.set_id, item.set_piece_id)
             if restored != item:
                 raise PersistenceError(f'Saved modifiers differ from definitions: {item.id}')
         for slot, item in state.equipment:

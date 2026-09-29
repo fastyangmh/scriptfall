@@ -274,7 +274,7 @@ print(player.enhancement_cost(player.inventory()[0]))
 
 Read-only material quantities.
 
-Returns: `Mapping[str, int]`.
+Returns: `collections.abc.Mapping[str, int]`.
 
 ```python
 print(player.materials())
@@ -294,7 +294,7 @@ print(player.legendary_powers())
 
 Deterministic material preview for a carried item.
 
-Returns: `Mapping[str, int]`.
+Returns: `collections.abc.Mapping[str, int]`.
 
 ```python
 print(player.salvage_yield(player.inventory()[0]))
@@ -314,7 +314,7 @@ if world.in_town(): player.salvage(player.inventory()[0])
 
 Next reroll material cost; increases with item reroll count.
 
-Returns: `Mapping[str, int]`.
+Returns: `collections.abc.Mapping[str, int]`.
 
 ```python
 print(player.reroll_cost(player.inventory()[0]))
@@ -442,6 +442,16 @@ Returns: `tuple[scriptfall.game.economy.MerchantOffer, ...]`.
 
 ```python
 print(world.merchant_offers())
+```
+
+### `world.nearest_gold()`
+
+Nearest discovered ground gold or None.
+
+Returns: `scriptfall.game.items.currency.GoldView | None`.
+
+```python
+gold = world.nearest_gold()
 ```
 
 ### `world.nearest_chest()`
@@ -844,10 +854,30 @@ rare = [i for i in player.inventory() if i.rarity in {"Rare", "Legendary"}]
 
 Read-only mapping from equipment slots to item views or None.
 
-Returns: `Mapping[scriptfall.game.items.slots.EquipmentSlot, scriptfall.game.items.models.ItemView | None]`.
+Returns: `collections.abc.Mapping[scriptfall.game.items.slots.EquipmentSlot, scriptfall.game.items.models.ItemView | None]`.
 
 ```python
 print(player.equipment()["weapon"])
+```
+
+### `player.equipment_sets()`
+
+Frozen worn Set facts: IDs, class requirement, distinct equipped pieces and cumulative active/locked thresholds. Inventory pieces do not count.
+
+Returns: `tuple[scriptfall.game.items.sets.EquipmentSetView, ...]`.
+
+```python
+for s in player.equipment_sets(): print(s.name, s.equipped_pieces, s.bonuses)
+```
+
+### `player.active_set_bonuses()`
+
+Frozen active equipped Set thresholds; removal takes effect immediately. No strategy recommendations.
+
+Returns: `tuple[scriptfall.game.items.sets.SetBonusView, ...]`.
+
+```python
+for b in player.active_set_bonuses(): print(b.set_id, b.pieces, b.description)
 ```
 
 ### `player.pickup(item: scriptfall.game.items.models.ItemView | scriptfall.game.items.currency.GoldView | scriptfall.game.items.materials.MaterialView | str)`
@@ -894,7 +924,7 @@ player.unequip("weapon")
 
 Read-only final stat deltas for a known candidate; strategy decides trade-offs.
 
-Returns: `Mapping[str, float]`.
+Returns: `collections.abc.Mapping[str, float]`.
 
 ```python
 changes = player.compare(player.inventory()[0])
@@ -918,6 +948,16 @@ Returns: `scriptfall.game.items.models.ItemView | None`.
 
 ```python
 item = world.nearest_item()
+```
+
+### `item.set_id / item.set_piece_id / item.set_name / item.set_piece_name`
+
+Frozen explicit Set and piece identity, or None for ordinary items. Set pieces use Rare affixes and cannot receive Legendary powers.
+
+Returns: `str | None`.
+
+```python
+for item in player.inventory(): print(item.set_id, item.set_piece_id, item.set_name)
 ```
 
 ### `item.enhancement_level`

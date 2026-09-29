@@ -77,6 +77,8 @@ class Simulation:
         self.logs: deque[str] = deque(maxlen=100)
         self.items = ItemSystem(Random(seed ^ 0x5C71FA11 ^ loot_namespace), self.logs.append, class_id=class_id)
         self.powers = LegendaryEffects(class_id)
+        from scriptfall.game.combat.sets import SetEffects
+        self.sets = SetEffects(self.items.equipment, class_id)
         self.damage_events: deque[DamageEvent] = deque(maxlen=100)
         self._destination: tuple[float, float] | None = None
         self._direction = (0.0, 0.0)
@@ -182,7 +184,7 @@ class Simulation:
                         self.skills.mechanics.flow, self.skills.mechanics.max_flow,
                         self.skills.mechanics.flow_remaining,
                         tuple(t.view() for t in self.skills.mechanics.traps if self.world.known(t.position)),
-                        self.economy.wallet.gold, self.economy.sequence, self.consumables.views())
+                        self.economy.wallet.gold, self.economy.sequence, self.consumables.views(), self.class_definition.id)
 
     def grant_xp(self, amount: int, source: str) -> None:
         old_level = self.progression.level
@@ -348,7 +350,7 @@ class Simulation:
             target = next((e for e in visible_enemies if e.id == command.target_id), None)
             aim = command.position or ((target.x, target.y) if target else origin)
             before_resource = self.player.stats.resource
-            events = cast_skill(command, self.player, visible_enemies, self.skills, self.rng, self._prepare_skill_movement, self.powers, basic_attack=basic_attack, prepare_placement=self._validate_skill_placement)
+            events = cast_skill(command, self.player, visible_enemies, self.skills, self.rng, self._prepare_skill_movement, self.powers, basic_attack=basic_attack, prepare_placement=self._validate_skill_placement, sets=self.sets)
             self.sync_effect_stats()
             self.training.cast(max(0, before_resource - self.player.stats.resource), self.skills.passive_modifiers())
             self.logs.append(f'[Skill] Casting {SKILLS[command.skill_id].name}')
