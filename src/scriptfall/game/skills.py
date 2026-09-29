@@ -63,6 +63,17 @@ class SkillDefinition:
     passive_hook: str = ''
     passive_value: float = 0
     description: str = ''
+    burn_duration: float = 0
+    burn_multiplier: float = 0
+    resource_restore: float = 0
+    required_status: str = ''
+    status_bonus: float = 0
+    passive_tag: str = ''
+    rank_hits: tuple[int, ...] = (0, 0, 0, 0, 0)
+    rank_area: tuple[float, ...] = (1, 1, 1, 1, 1)
+    rank_radius: tuple[float, ...] = (0, 0, 0, 0, 0)
+    rank_chain: tuple[int, ...] = (0, 0, 0, 0, 0)
+    rank_combo: tuple[int, ...] = (0, 0, 0, 0, 0)
     rank_damage: tuple[float, ...] = (1, 1.1, 1.2, 1.35, 1.5)
     rank_duration: tuple[float, ...] = (1, 1.1, 1.2, 1.3, 1.5)
     rank_cost: tuple[float, ...] = (1, 1, .95, .9, .85)
@@ -77,6 +88,13 @@ class SkillDefinition:
             raise ValueError('Invalid skill rank')
         i = rank - 1
         return replace(self, damage=self.damage * self.rank_damage[i],
+            hits=self.hits + self.rank_hits[i],
+            area_of_effect=self.area_of_effect * self.rank_area[i] + self.rank_radius[i],
+            chain_jumps=self.chain_jumps + self.rank_chain[i],
+            combo_gain=self.combo_gain + self.rank_combo[i],
+            burn_duration=self.burn_duration * self.rank_duration[i],
+            burn_multiplier=self.burn_multiplier * self.rank_damage[i],
+            resource_restore=self.resource_restore * self.rank_duration[i],
             damage_multiplier=self.damage_multiplier * self.rank_damage[i],
             buff_duration=self.buff_duration * self.rank_duration[i],
             slow_duration=self.slow_duration * self.rank_duration[i],
@@ -106,12 +124,71 @@ class SkillDefinition:
             tags.append('mobility')
         if self.damage_type == DamageType.COLD:
             tags.append('frost')
-        if self.buff_modifiers:
+        if any(m.stat in ('armor', 'max_health', 'fire_resistance', 'cold_resistance') for m in self.buff_modifiers):
             tags.append('defensive')
         return tuple(dict.fromkeys(tags + list(self.factual_tags)))
 
 
+# New actives cost a point to learn. Original starter grants remain unchanged.
+CLASS_ACTIVES = MappingProxyType({
+    'warrior': ('cleave', 'heavy_strike', 'bulwark', 'rally'),
+    'ranger': ('aimed_shot', 'piercing_shot', 'binding_arrow', 'reposition'),
+    'mage': ('flame_wave', 'ice_lance', 'lightning_orb', 'arcane_pulse'),
+    'rogue': ('crippling_cut', 'venom_burst'),
+    'martial_artist': ('palm_strike', 'centering'),
+})
+
 _ACTIVE_SKILLS = {
+    'cleave': SkillDefinition('cleave', 'Cleave', 1.2, 0, 0, .7, 35, 0, Targeting.DIRECTION,
+        cone_cosine=.3, resource_gain=5, factual_tags=('melee', 'generator'),
+        description='Wide melee sweep; successful casts generate Rage once, regardless of victim count.'),
+    'heavy_strike': SkillDefinition('heavy_strike', 'Heavy Strike', 4, 28, 0, 2.5, 24, 0, Targeting.SINGLE,
+        required_status='buff', status_bonus=.35, factual_tags=('melee', 'burst'),
+        description='35% more direct damage while a skill buff is active. Rank 3/5 gain splash radius.',
+        rank_radius=(0, 0, 12, 12, 20)),
+    'bulwark': SkillDefinition('bulwark', 'Bulwark', 8, 16, 0, 0, 0, 0, Targeting.SELF,
+        buff_duration=3, buff_modifiers=(StatModifier('armor', flat=35),),
+        factual_tags=('defensive', 'retaliation'), description='Armor window; Retaliatory Guard punishes incoming visible attackers.'),
+    'rally': SkillDefinition('rally', 'Rally', 9, 0, 0, 0, 0, 0, Targeting.SELF,
+        resource_restore=15, buff_duration=2, buff_modifiers=(StatModifier('attack_speed', percent=.15),),
+        factual_tags=('support', 'generator'), description='Restore capped Rage and open a short attack-speed window.'),
+    'aimed_shot': SkillDefinition('aimed_shot', 'Aimed Shot', 3.5, 24, 0, 2.2, 190, 0, Targeting.SINGLE,
+        factual_tags=('ranged', 'projectile', 'precision'), description='Long-range burst rewards isolated targets through Lone Marksman.'),
+    'piercing_shot': SkillDefinition('piercing_shot', 'Piercing Shot', 3, 18, 0, .65, 180, 0, Targeting.DIRECTION,
+        cone_cosine=.97, hits=2, rank_hits=(0, 0, 1, 1, 2),
+        factual_tags=('ranged', 'projectile', 'multihit'), description='Narrow corridor volley; rank 3/5 add a hit per victim.'),
+    'binding_arrow': SkillDefinition('binding_arrow', 'Binding Arrow', 4, 12, 0, .7, 150, 14, Targeting.SINGLE,
+        slow_duration=2, slow_multiplier=.45, rank_area=(1, 1, 1.5, 1.5, 2),
+        factual_tags=('ranged', 'projectile', 'status'), description='Small slowing splash; rank 3/5 widen the control area.'),
+    'reposition': SkillDefinition('reposition', 'Reposition', 6, 8, 0, 0, 55, 0, Targeting.POSITION,
+        movement_distance=55, buff_duration=2, buff_modifiers=(StatModifier('attack_speed', percent=.2),),
+        factual_tags=('mobility',), description='Move to clear discovered floor and open a brief firing window.'),
+    'flame_wave': SkillDefinition('flame_wave', 'Flame Wave', 4, 22, 0, 1, 100, 0, Targeting.DIRECTION,
+        DamageType.FIRE, cone_cosine=.5, burn_duration=4, burn_multiplier=.25,
+        factual_tags=('fire', 'status'), description='Cone ignition; one refreshable burn ticks each second without critical strikes.'),
+    'ice_lance': SkillDefinition('ice_lance', 'Ice Lance', 1.4, 12, 0, .9, 160, 0, Targeting.SINGLE,
+        DamageType.COLD, required_status='frost_slow', status_bonus=.6,
+        factual_tags=('projectile', 'frost'), description='60% more direct damage against already slowed targets.'),
+    'lightning_orb': SkillDefinition('lightning_orb', 'Lightning Orb', 2.5, 18, 0, .4, 150, 0, Targeting.SINGLE,
+        DamageType.LIGHTNING, hits=2, chain_jumps=1, chain_range=45,
+        rank_hits=(0, 0, 1, 1, 1), rank_chain=(0, 0, 0, 0, 1),
+        factual_tags=('lightning', 'multihit'), description='Repeated hits along a short chain; rank 3 adds a hit, rank 5 a bounce.'),
+    'arcane_pulse': SkillDefinition('arcane_pulse', 'Arcane Pulse', 5, 0, 0, .55, 0, 38, Targeting.AROUND_PLAYER,
+        DamageType.LIGHTNING, resource_gain=12, rank_area=(1, 1, 1.25, 1.25, 1.5),
+        factual_tags=('generator', 'arcane'), description='Close-range Mana generation requires a hit; rank 3/5 widen its area.'),
+    'crippling_cut': SkillDefinition('crippling_cut', 'Crippling Cut', 3, 10, 0, .7, 22, 0, Targeting.SINGLE,
+        combo_gain=1, rank_combo=(0, 0, 1, 1, 1), slow_duration=2, slow_multiplier=.5,
+        factual_tags=('melee', 'combo_generator', 'generator', 'status'), description='Slow a target and generate Combo; rank 3 generates two points.'),
+    'venom_burst': SkillDefinition('venom_burst', 'Venom Burst', 4, 26, 0, .7, 0, 35, Targeting.AROUND_PLAYER,
+        DamageType.POISON, combo_spender=True, poison_duration=3, poison_multiplier=.22,
+        rank_area=(1, 1, 1.2, 1.2, 1.5), factual_tags=('melee', 'combo_finisher', 'finisher', 'poison'),
+        description='Spend Combo Points on nearby targets and refresh poison; rank 3/5 widen the burst.'),
+    'palm_strike': SkillDefinition('palm_strike', 'Palm Strike', 2, 0, 0, .6, 22, 0, Targeting.SINGLE,
+        resource_gain=5, slow_duration=1.5, slow_multiplier=.5,
+        factual_tags=('melee', 'flow', 'generator', 'status'), description='Control and Spirit generation; alternate with Jab to maintain Flow.'),
+    'centering': SkillDefinition('centering', 'Centering', 8, 0, 0, 0, 0, 0, Targeting.SELF,
+        resource_restore=12, buff_duration=2, buff_modifiers=(StatModifier('armor', flat=12),),
+        factual_tags=('spirit', 'defensive', 'generator'), description='Capped Spirit restoration and a short defensive window; generates no Flow.'),
     'slash': SkillDefinition('slash', 'Slash', 0.6, 0, 0, 1, 18, 0, Targeting.SINGLE),
     'whirlwind': SkillDefinition('whirlwind', 'Whirlwind', 3, 20, 0, 1.5, 0, 45,
                                 Targeting.AROUND_PLAYER),
@@ -166,20 +243,36 @@ _ACTIVE_SKILLS = {
 }
 
 
-def _passive(id, name, modifiers=(), tags=(), *, hook="", value=0, description=""):
+def _passive(id, name, modifiers=(), tags=(), *, hook="", value=0, description="", tag=""):
     return SkillDefinition(id, name, 0, 0, 0, 0, 0, 0, Targeting.SELF,
         category=SkillCategory.PASSIVE, passive_modifiers=modifiers, factual_tags=tags,
-        passive_hook=hook, passive_value=value, description=description)
+        passive_hook=hook, passive_value=value, description=description, passive_tag=tag)
 
 
 CLASS_PASSIVES = MappingProxyType({
-    'warrior': ('battle_training', 'iron_skin', 'rage_flow', 'endurance'),
-    'ranger': ('keen_eye', 'volley_training', 'fleet_foot', 'endurance'),
-    'mage': ('burning_soul', 'frozen_heart', 'arcane_flow', 'endurance'),
-    'rogue': ('deadly_precision', 'venom_mastery', 'toxic_momentum', 'energy_discipline', 'opportunist', 'prepared_traps', 'elusive_steps', 'endurance'),
-    'martial_artist': ('swift_hands', 'flowing_form', 'spirit_discipline', 'measured_sequence', 'iron_counter', 'thousand_hands', 'fleet_stance', 'endurance'),
+    'warrior': ('battle_training', 'iron_skin', 'rage_flow', 'endurance', 'retaliatory_guard', 'battle_reserves', 'sweeping_discipline', 'cry_discipline'),
+    'ranger': ('keen_eye', 'volley_training', 'fleet_foot', 'endurance', 'lone_marksman', 'efficient_volley', 'skirmisher', 'binding_focus'),
+    'mage': ('burning_soul', 'frozen_heart', 'arcane_flow', 'endurance', 'elemental_exposure', 'storm_discipline', 'mana_recovery', 'blink_guard'),
+    'rogue': ('deadly_precision', 'venom_mastery', 'toxic_momentum', 'energy_discipline', 'opportunist', 'prepared_traps', 'elusive_steps', 'endurance', 'control_exploit', 'finisher_discipline'),
+    'martial_artist': ('swift_hands', 'flowing_form', 'spirit_discipline', 'measured_sequence', 'iron_counter', 'thousand_hands', 'fleet_stance', 'endurance', 'patient_guard', 'burst_discipline'),
 })
 SKILLS = MappingProxyType({**_ACTIVE_SKILLS,
+    'retaliatory_guard': _passive('retaliatory_guard', 'Retaliatory Guard', tags=('defensive', 'retaliation'), hook='retaliation', value=.15, description='Per rank: retaliate for 15% attack damage during a defensive skill buff; visible attackers only.'),
+    'battle_reserves': _passive('battle_reserves', 'Battle Reserves', tags=('generator',), hook='generator_gain', value=1, description='Per rank: hit generators restore 1 extra resource once per cast.'),
+    'sweeping_discipline': _passive('sweeping_discipline', 'Sweeping Discipline', tags=('area',), hook='tag_efficiency', tag='area', value=.04, description='Per rank: area skills cost 4% less resource; total reduction capped at 50%.'),
+    'cry_discipline': _passive('cry_discipline', 'Cry Discipline', tags=('support',), hook='buff_refund', value=1, description='Per rank: successful skill buffs refund 1 resource, capped at half paid cost.'),
+    'lone_marksman': _passive('lone_marksman', 'Lone Marksman', tags=('precision',), hook='isolated', value=.05, description='Per rank: +5% direct damage when no other visible enemy is within 45 units of the target.'),
+    'efficient_volley': _passive('efficient_volley', 'Efficient Volley', tags=('projectile',), hook='tag_efficiency', tag='area', value=.04, description='Per rank: area volleys cost 4% less resource; reduction capped at 50%.'),
+    'skirmisher': _passive('skirmisher', 'Skirmisher', tags=('mobility',), hook='mobility_speed', value=.04, description='Per rank: mobility grants 4% movement speed for two seconds.'),
+    'binding_focus': _passive('binding_focus', 'Binding Focus', tags=('status',), hook='status_damage', value=.06, description='Per rank: +6% direct damage against targets already poisoned, burning or slowed.'),
+    'elemental_exposure': _passive('elemental_exposure', 'Elemental Exposure', tags=('status',), hook='status_damage', value=.06, description='Per rank: +6% direct damage against targets already poisoned, burning or slowed.'),
+    'storm_discipline': _passive('storm_discipline', 'Storm Discipline', tags=('lightning',), hook='tag_efficiency', tag='lightning', value=.04, description='Per rank: lightning skills cost 4% less Mana; reduction capped at 50%.'),
+    'mana_recovery': _passive('mana_recovery', 'Mana Recovery', tags=('generator',), hook='generator_gain', value=1, description='Per rank: hit generators restore 1 extra Mana once per cast.'),
+    'blink_guard': _passive('blink_guard', 'Blink Guard', tags=('mobility', 'defensive'), hook='mobility_armor', value=4, description='Per rank: mobility grants 4 armor for two seconds.'),
+    'control_exploit': _passive('control_exploit', 'Control Exploit', tags=('status',), hook='status_damage', value=.06, description='Per rank: +6% direct damage against targets already poisoned, burning or slowed.'),
+    'finisher_discipline': _passive('finisher_discipline', 'Finisher Discipline', tags=('finisher',), hook='tag_efficiency', tag='combo_finisher', value=.04, description='Per rank: Combo finishers cost 4% less Energy; reduction capped at 50%.'),
+    'patient_guard': _passive('patient_guard', 'Patient Guard', tags=('counter', 'defensive'), hook='counter_resource', value=1, description='Per rank: a successful Counter restores 1 extra capped Spirit.'),
+    'burst_discipline': _passive('burst_discipline', 'Burst Discipline', tags=('spirit',), hook='tag_efficiency', tag='spirit', value=.04, description='Per rank: Spirit techniques cost 4% less resource; reduction capped at 50%.'),
     'deadly_precision': _passive('deadly_precision', 'Deadly Precision', (StatModifier('critical_chance', flat=.025), StatModifier('critical_damage', flat=.04)), ('crit',)),
     'venom_mastery': _passive('venom_mastery', 'Venom Mastery', tags=('poison',), hook='poison_mastery', value=.08, description='Per rank: +8% poison tick damage and +0.4s duration.'),
     'toxic_momentum': _passive('toxic_momentum', 'Toxic Momentum', tags=('poison',), hook='poison_refund', value=1, description='Refund 1 Energy per rank when hitting poison; capped at half the paid cost.'),
@@ -205,6 +298,15 @@ SKILLS = MappingProxyType({**_ACTIVE_SKILLS,
     'frozen_heart': _passive('frozen_heart', 'Frozen Heart', (StatModifier('cold_damage', flat=.06),), ('frost',)),
     'arcane_flow': _passive('arcane_flow', 'Arcane Flow', (StatModifier('resource_regeneration', flat=1), StatModifier('cooldown_reduction', flat=.01))),
 })
+
+
+def skill_resource_cost(skill, passives):
+    """Shared factual cost resolution for authoritative casts and readiness."""
+    cost = skill.resource_cost
+    if skill.flow_spender:
+        cost = max(1, cost - sum(p.passive_value for p in passives if p.passive_hook == 'spirit_efficiency'))
+    efficiency = sum(p.passive_value for p in passives if p.passive_hook == 'tag_efficiency' and p.passive_tag in skill.tags)
+    return cost * (1 - min(.5, efficiency))
 
 
 @dataclass(frozen=True)

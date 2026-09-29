@@ -1,5 +1,6 @@
 """Small deterministic cast/kill/proximity hooks, cached by equipment revision."""
 from dataclasses import replace
+from collections import Counter
 from math import hypot
 from typing import TYPE_CHECKING
 from scriptfall.game.combat.damage import DamageRequest
@@ -58,6 +59,8 @@ class LegendaryEffects:
                 elif power.hook == PowerHook.TRAP_RADIUS:
                     skill = replace(skill, area_of_effect=skill.area_of_effect + power.value,
                         trap_lifetime=skill.trap_lifetime + 2)
+                elif power.hook == PowerHook.BURN_DURATION and skill.burn_duration:
+                    skill = replace(skill, burn_duration=skill.burn_duration + power.value)
             if power.skill_id == skill.id:
                 if power.hook == PowerHook.CHAIN:
                     skill = replace(skill, chain_jumps=skill.chain_jumps + int(power.value))
@@ -102,3 +105,25 @@ class LegendaryEffects:
         for power in self.active:
             if power.skill_id == skill.id and power.hook == PowerHook.KILL_REFUND and any(e.hp <= 0 for e in targets):
                 book.cooldowns[skill.id] *= 1 - power.value
+
+    def prepared_activations(self, skill, caster, events, enemies, before_effects):
+        """Report prepared hooks only when their modified behavior resolves."""
+        hits = Counter(e.target_id for e in events)
+        victims = tuple(t for t in enemies if t.id in hits and t.hp > 0)
+        activated = []
+        for power in self.active:
+            hook = power.hook
+            if (hook == PowerHook.PRIME and events and 'power:' + power.id in before_effects
+                    and not any(e.id == 'power:' + power.id for e in caster.effects)):
+                activated.append(power.id)
+            if not power.required_tag or power.required_tag not in skill.tags:
+                continue
+            if (hook == PowerHook.TAG_DAMAGE and events or
+                hook == PowerHook.EXTRA_HIT and any(count > skill.hits for count in hits.values()) or
+                hook == PowerHook.TRAP_RADIUS and skill.trap_lifetime or
+                hook == PowerHook.POISON_DURATION and skill.poison_duration and
+                    (skill.trap_lifetime or any(any(e.id == 'poison' for e in t.effects) for t in victims)) or
+                hook == PowerHook.BURN_DURATION and skill.burn_duration and
+                    any(any(e.id == 'burn' for e in t.effects) for t in victims)):
+                activated.append(power.id)
+        return tuple(activated)

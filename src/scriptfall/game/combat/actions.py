@@ -7,7 +7,7 @@ from scriptfall.game.combat.damage import DamageEvent, DamageRequest, calculate_
 from scriptfall.game.combat.effects import StatusEffect
 from scriptfall.game.combat.targeting import CastRejected, select_targets
 from scriptfall.game.models import Entity
-from scriptfall.game.skills import SKILLS, SkillView, SkillCategory, CLASS_PASSIVES
+from scriptfall.game.skills import SKILLS, SkillView, SkillCategory, CLASS_PASSIVES, CLASS_ACTIVES
 from scriptfall.game.combat.legendary import LegendaryEffects
 from scriptfall.game.combat.mechanics import CombatMechanics
 
@@ -37,7 +37,7 @@ class SkillBook:
 
     @property
     def catalog(self):
-        return self.skill_ids + CLASS_PASSIVES.get(self.class_id, ())
+        return self.skill_ids + CLASS_PASSIVES.get(self.class_id, ()) + CLASS_ACTIVES.get(self.class_id, ())
 
     def validate_build(self):
         if (type(self.skill_points) is not int or self.skill_points < 0
@@ -162,6 +162,11 @@ def cast_skill(command: CastSkill, caster: Entity, enemies: list[Entity],
         targets = ()
     poisoned = any(any(e.id == 'poison' for e in t.effects) for t in targets)
     caster.stats.resource -= skill.resource_cost
+    if skill.resource_cost and any(book.definition(s).passive_hook == 'tag_efficiency' and
+            book.definition(s).passive_tag in skill.tags for s in book.slots if s and book.level >= book.definition(s).unlock_level):
+        book.mechanics.fact('passive_triggered', 'passive_triggers', hook='tag_efficiency', skill_id=skill.id)
+    if book.mechanics.measure:
+        book.mechanics.measure('resource_spent', skill.resource_cost)
     book.cooldowns[skill.id] = skill.cooldown * (1 - caster.stats.derived.cooldown_reduction) / caster.stats.derived.attack_speed
     if movement:
         movement()
@@ -172,7 +177,7 @@ def cast_skill(command: CastSkill, caster: Entity, enemies: list[Entity],
     for target in targets:
         if skill.damage == 0 and skill.damage_multiplier == 0:
             continue
-        factor = book.mechanics.target_factor(target, enemies, book)
+        factor = book.mechanics.target_factor(target, enemies, book, skill, caster)
         for _ in range(skill.hits):
             if target.hp <= 0:
                 break
@@ -180,6 +185,7 @@ def cast_skill(command: CastSkill, caster: Entity, enemies: list[Entity],
                                     skill.damage * factor, skill.damage_multiplier * factor)
             events.append(apply_damage(request, caster, target, rng))
         book.mechanics.poison(target, caster, skill, caster.damage * skill.poison_multiplier)
+        book.mechanics.burn(target, caster, skill, caster.damage * skill.burn_multiplier)
         if skill.slow_duration and target.hp > 0:
             # Refresh this effect rather than multiplying slows indefinitely.
             target.effects[:] = [e for e in target.effects if e.id != 'frost_slow']

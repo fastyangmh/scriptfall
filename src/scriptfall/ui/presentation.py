@@ -12,6 +12,22 @@ from scriptfall.persistence.mappers import Preferences
 from scriptfall.game.items.powers import LEGENDARY_POWERS
 
 SKILL_EFFECTS = {
+    'cleave': ('slash', (231, 218, 178), 35),
+    'heavy_strike': ('slash', (247, 179, 87), 24),
+    'bulwark': ('pulse', (119, 211, 224), 28),
+    'rally': ('pulse', (232, 190, 104), 25),
+    'aimed_shot': ('arrow', (227, 211, 160), 4),
+    'piercing_shot': ('spread', (163, 207, 138), 4),
+    'binding_arrow': ('arrow', (135, 218, 232), 14),
+    'reposition': ('trail', (131, 201, 158), 8),
+    'flame_wave': ('pulse', (246, 151, 71), 45),
+    'ice_lance': ('cold', (135, 218, 232), 5),
+    'lightning_orb': ('lightning', (204, 191, 253), 4),
+    'arcane_pulse': ('pulse', (184, 155, 241), 38),
+    'crippling_cut': ('slash', (199, 173, 226), 22),
+    'venom_burst': ('pulse', (114, 214, 114), 35),
+    'palm_strike': ('slash', (227, 188, 113), 22),
+    'centering': ('pulse', (119, 211, 224), 24),
     'quick_strike': ('slash', (199, 173, 226), 20),
     'fan_of_knives': ('whirlwind', (180, 160, 209), 42),
     'shadowstep': ('trail', (174, 131, 217), 10),
@@ -225,10 +241,10 @@ class Presentation:
                                label=LEGENDARY_POWERS[power].name, duration=25)
                 if data['critical'] or power == 'twin_flame':
                     self.shake_until = max(self.shake_until, event.tick + 8)
-            elif event.type in ('poison_applied', 'trap_triggered', 'combo_finisher', 'flow_changed', 'counter_triggered'):
+            elif event.type in ('poison_applied', 'burn_applied', 'retaliation_triggered', 'trap_triggered', 'combo_finisher', 'flow_changed', 'counter_triggered'):
                 target = current.get(event.target_id)
                 position = event.data.get('position') or (target.position if target else state.player.position)
-                color = (110, 219, 118) if event.type in ('poison_applied', 'trap_triggered') else (120, 225, 219) if event.type in ('flow_changed', 'counter_triggered') else (245, 121, 183)
+                color = (246, 151, 71) if event.type == 'burn_applied' else (110, 219, 118) if event.type in ('poison_applied', 'trap_triggered') else (120, 225, 219) if event.type in ('flow_changed', 'counter_triggered', 'retaliation_triggered') else (245, 121, 183)
                 self.spawn('pulse', event.tick, position, color=color, radius=event.data.get('radius', 18), duration=20)
             elif event.type == 'enemy_died':
                 entity = event.data['enemy']

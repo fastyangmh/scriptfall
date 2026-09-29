@@ -39,7 +39,7 @@ def advance_effects(entity, dt):
         if effect.tick_interval and entity.hp > 0:
             effect.tick_remaining -= active_dt
             while effect.tick_remaining <= 1e-9:
-                requests.append(DamageRequest(effect.source, entity.id, DamageType.POISON,
+                requests.append(DamageRequest(effect.source, entity.id, DamageType.FIRE if effect.id == 'burn' else DamageType.POISON,
                     effect.tick_damage, 0, can_crit=False))
                 effect.tick_remaining += effect.tick_interval
         effect.remaining -= dt

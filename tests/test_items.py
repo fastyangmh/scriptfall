@@ -35,7 +35,7 @@ def strong_sword() -> ItemInstance:
 
 def test_catalog_definitions_and_slots():
     assert len(BASE_ITEMS) == 20
-    assert len(AFFIXES) == 48
+    assert len(AFFIXES) == 50
     assert len(Slot) == 9
     assert set(b.item_type for b in BASE_ITEMS.values()) == set(ItemType)
     assert {a.kind for a in AFFIXES.values()} == {AffixKind.PREFIX, AffixKind.SUFFIX}

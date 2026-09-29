@@ -95,6 +95,76 @@ Returns: `float`.
 print(player.max_resource)
 ```
 
+### `player.combo_points`
+
+Current factual Combo Points; zero for other mechanics.
+
+Returns: `int`.
+
+```python
+print(player.combo_points)
+```
+
+### `player.max_combo_points`
+
+Combo Point cap; zero for other mechanics.
+
+Returns: `int`.
+
+```python
+print(player.max_combo_points)
+```
+
+### `player.flow`
+
+Current factual Flow; zero for other mechanics.
+
+Returns: `int`.
+
+```python
+print(player.flow)
+```
+
+### `player.max_flow`
+
+Flow cap; zero for other mechanics.
+
+Returns: `int`.
+
+```python
+print(player.max_flow)
+```
+
+### `player.flow_remaining`
+
+Seconds until current Flow expires.
+
+Returns: `float`.
+
+```python
+print(player.flow_remaining)
+```
+
+### `player.effects()`
+
+Immutable active status views, including the Counter reaction window.
+
+Returns: `tuple`.
+
+```python
+for effect in player.effects(): print(effect.id, effect.remaining)
+```
+
+### `player.traps()`
+
+Immutable views of your placed traps on known terrain.
+
+Returns: `tuple`.
+
+```python
+for trap in player.traps(): print(trap.position, trap.armed, trap.remaining)
+```
+
 ### `player.level`
 
 Current level, capped at 20.
@@ -581,6 +651,26 @@ Returns: `None`.
 world.exit_dungeon()
 ```
 
+### `enemy.reach`
+
+Attack range of a currently visible enemy; frozen with its observation.
+
+Returns: `float`.
+
+```python
+for enemy in world.enemies(): print(enemy.reach)
+```
+
+### `enemy.attack_cooldown`
+
+Remaining simulation seconds until a visible enemy attack can be ready. Does not predict its next action or reveal hidden attackers.
+
+Returns: `float`.
+
+```python
+for enemy in world.enemies(): print(enemy.attack_cooldown)
+```
+
 ## events
 
 ### `events.tick`
@@ -910,7 +1000,7 @@ player.cast("fireball", world.nearest_enemy())
 
 ### `skill.damage_type`
 
-Actual physical/fire/cold/lightning damage metadata.
+Actual physical/fire/cold/lightning/poison damage metadata.
 
 Returns: `DamageType`.
 
@@ -926,6 +1016,16 @@ Returns: `tuple[str, ...]`.
 
 ```python
 for skill in player.skills(): print(skill.id, skill.tags)
+```
+
+### `skill.definition`
+
+Frozen rank-resolved facts: hits, radius, chain_jumps, combo_gain, costs, buff/slow/poison/burn durations, resource generation and conditional status bonus. next_rank exposes the next breakpoint; definitions do not include equipment power modifications.
+
+Returns: `SkillDefinition`.
+
+```python
+for skill in player.available_skills(): print(skill.id, skill.definition.hits, skill.next_rank)
 ```
 
 ## navigation

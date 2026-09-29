@@ -24,7 +24,7 @@ LIST_Y, ROW_HEIGHT = 34, 12
 def modifier_label(modifier: StatModifier) -> str:
     if modifier.percent:
         value = f'{modifier.percent * 100:+.1f}%'
-    elif modifier.stat in ('critical_chance', 'critical_damage', 'physical_damage', 'fire_damage', 'cold_damage', 'cooldown_reduction'):
+    elif modifier.stat in ('critical_chance', 'critical_damage', 'physical_damage', 'fire_damage', 'cold_damage', 'lightning_damage', 'poison_damage', 'cooldown_reduction'):
         value = f'{modifier.flat * 100:+.1f}%'
     else:
         value = f'{modifier.flat:+g}'

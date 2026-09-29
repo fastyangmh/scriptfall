@@ -28,6 +28,8 @@ class EntityView:
     is_boss: bool = False
     level: int = 1
     elite_modifiers: tuple[str, ...] = ()
+    reach: float = 18
+    attack_cooldown: float = 0
 
     @property
     def alive(self) -> bool:
@@ -76,7 +78,7 @@ class Entity:
     def view(self) -> EntityView:
         effects = tuple(StatusView(e.id, e.duration, e.source, e.remaining, e.movement_multiplier, e.stat_modifiers, e.tick_interval, e.tick_remaining, e.tick_damage)
                         for e in self.effects)
-        return EntityView(self.id, self.name, (self.x, self.y), self.hp, self.max_hp, effects, self.monster_id, self.elite, self.is_boss, self.level, self.elite_modifiers)
+        return EntityView(self.id, self.name, (self.x, self.y), self.hp, self.max_hp, effects, self.monster_id, self.elite, self.is_boss, self.level, self.elite_modifiers, self.reach, self.cooldown)
 
     def distance(self, other: 'Entity') -> float:
         return hypot(self.x - other.x, self.y - other.y)

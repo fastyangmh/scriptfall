@@ -9,7 +9,7 @@ from scriptfall.game.classes import CLASSES
 from scriptfall.game.combat.damage import DamageRequest
 from scriptfall.game.combat.effects import StatusEffect
 from scriptfall.game.combat.targeting import CastRejected
-from scriptfall.game.skills import DamageType
+from scriptfall.game.skills import DamageType, skill_resource_cost
 from scriptfall.game.stats import StatModifier
 
 
@@ -84,7 +84,6 @@ class CombatMechanics:
             if not self.flow:
                 raise CastRejected('skill requires Flow')
             factor *= 1 + .35 * self.flow
-            skill = replace(skill, resource_cost=max(1, skill.resource_cost - self.value(book, 'spirit_efficiency')))
         if 'flow' in skill.tags:
             factor *= 1 + self.flow * self.value(book, 'flow_damage')
         if 'multihit' in skill.tags:
@@ -92,7 +91,9 @@ class CombatMechanics:
         venom = self.value(book, 'poison_mastery')
         traps = self.value(book, 'trap_mastery') if 'trap' in skill.tags else 0
         counter = self.value(book, 'counter_mastery')
+        passives = tuple(book.definition(s) for s in book.slots if s and book.level >= book.definition(s).unlock_level)
         return replace(skill, damage=skill.damage * factor * (1 + traps),
+            resource_cost=skill_resource_cost(skill, passives),
             damage_multiplier=skill.damage_multiplier * factor * (1 + traps),
             poison_duration=skill.poison_duration + (venom * 5 if skill.poison_duration else 0),
             poison_multiplier=skill.poison_multiplier * (1 + venom),
@@ -100,11 +101,41 @@ class CombatMechanics:
             trap_lifetime=skill.trap_lifetime + traps * 5,
             counter_window=skill.counter_window + (counter * 1.25 if skill.counter_window else 0))
 
-    def target_factor(self, target, enemies, book):
+    def target_factor(self, target, enemies, book, skill=None, caster=None):
+        factor = 1
+        if any(e.id in ('poison', 'burn', 'frost_slow') and e.remaining > 1e-9 for e in target.effects):
+            status = self.value(book, 'status_damage')
+            factor *= 1 + status
+            if status:
+                self.fact('passive_triggered', 'passive_triggers', hook='status_damage', target_id=target.id)
+        if skill and skill.required_status:
+            active = (any(e.stat_modifiers and not e.id.startswith(('power:', 'mobility_', 'passive:')) for e in caster.effects)
+                if skill.required_status == 'buff' and caster else
+                any(e.id == skill.required_status and e.remaining > 1e-9 for e in target.effects))
+            if active:
+                factor *= 1 + skill.status_bonus
         bonus = self.value(book, 'isolated')
         if bonus and not any(e.id != target.id and e.hp > 0 and e.distance(target) <= 45 for e in enemies):
-            return 1 + bonus
-        return 1
+            factor *= 1 + bonus
+            self.fact('passive_triggered', 'passive_triggers', hook='isolated', target_id=target.id)
+        return factor
+
+    def burn(self, target, caster, skill, damage):
+        if not skill.burn_duration or target.hp <= 0:
+            return
+        old = next((e for e in target.effects if e.id == 'burn'), None)
+        phase = old.tick_remaining if old else 1
+        target.effects[:] = [e for e in target.effects if e.id != 'burn']
+        target.effects.append(StatusEffect('burn', skill.burn_duration, caster.id,
+            skill.burn_duration, 1, tick_interval=1, tick_remaining=phase, tick_damage=damage))
+        self.fact('burn_applied', 'burn_applications', target_id=target.id,
+                  duration=skill.burn_duration, tick_damage=damage)
+
+    def restore_resource(self, caster, amount):
+        before = caster.stats.resource
+        caster.stats.resource = min(caster.stats.derived.max_resource, before + amount)
+        if self.measure:
+            self.measure('resource_generated', caster.stats.resource - before)
 
     def poison(self, target, caster, skill, damage):
         if not skill.poison_duration or target.hp <= 0:
@@ -121,7 +152,7 @@ class CombatMechanics:
     def after_cast(self, command, skill, caster, targets, events, book, poisoned):
         if skill.trap_lifetime:
             self.traps.append(Trap(command.position, skill,
-                (skill.damage + caster.damage * skill.damage_multiplier) * (1 + getattr(caster.stats.derived, 'poison_damage', 0)),
+                skill.damage + caster.damage * skill.damage_multiplier,
                 caster.damage * skill.poison_multiplier, skill.trap_lifetime))
             self.traps[:] = self.traps[-2:]
             self.fact('trap_placed', position=command.position, radius=skill.area_of_effect, remaining=skill.trap_lifetime)
@@ -149,18 +180,28 @@ class CombatMechanics:
             self.flow_remaining = 2.5 + self.value(book, 'flow_retention')
             if gained:
                 self.fact('flow_changed', 'flow_gained', gained, flow=self.flow, reason='sequence')
-                caster.stats.resource = min(caster.stats.derived.max_resource, caster.stats.resource + 2)
+                self.restore_resource(caster, 2)
         if successful:
             gain = skill.resource_gain
             if gain:
                 gain += self.value(book, 'spirit_efficiency')
+                gain += self.value(book, 'generator_gain')
+                if self.value(book, 'generator_gain'):
+                    self.fact('passive_triggered', 'passive_triggers', hook='generator_gain', skill_id=skill.id)
             refund = min(skill.resource_cost * .5, self.value(book, 'poison_refund')) if poisoned else 0
             if 'multihit' in skill.tags:
                 refund += len(events) * self.value(book, 'multihit_refund')
                 if self.measure:
                     self.measure('multihit_count', len(events))
-            caster.stats.resource = min(caster.stats.derived.max_resource, caster.stats.resource + gain + refund)
+            self.restore_resource(caster, gain + refund)
             if refund:
+                self.fact('passive_triggered', 'passive_triggers', resource_restored=refund)
+        if skill.resource_restore:
+            self.restore_resource(caster, skill.resource_restore)
+        if skill.buff_duration:
+            refund = min(skill.resource_cost * .5, self.value(book, 'buff_refund'))
+            if refund:
+                self.restore_resource(caster, refund)
                 self.fact('passive_triggered', 'passive_triggers', resource_restored=refund)
         if skill.counter_window:
             caster.effects[:] = [e for e in caster.effects if e.id != 'counter_ready']

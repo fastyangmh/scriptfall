@@ -345,7 +345,13 @@ class Simulation:
             killed = any(enemy_by_id[event.target_id].hp == 0 for event in events)
             triggered = tuple(p.id for p in self.powers.active if p.skill_id == command.skill_id
                 and (p.id in extra_hits or 'power:' + p.id in refreshed_effects
-                     or p.hook == PowerHook.CHAIN or (p.hook == PowerHook.KILL_REFUND and killed)))
+                     or (p.hook == PowerHook.CHAIN and len({e.target_id for e in events}) > self.skills.definition(command.skill_id).chain_jumps + 1)
+                     or (p.hook == PowerHook.KILL_REFUND and killed)))
+            definition = self.skills.definition(command.skill_id)
+            prepared_triggers = self.powers.prepared_activations(definition, self.player, events, visible_enemies, before_effects)
+            triggered = tuple(dict.fromkeys(triggered + prepared_triggers))
+            if triggered:
+                self.training.mechanic('legendary_activations', len(triggered))
             self.emit('skill_cast', 0, command.target_id if target else None,
                       skill_id=command.skill_id, origin=origin, position=(self.player.x, self.player.y),
                       aim=aim, direction=command.direction,
@@ -381,7 +387,19 @@ class Simulation:
                 retaliation = apply_damage(DamageRequest(0, enemy.id, DamageType.PHYSICAL, 0, factor),
                     self.player, enemy, self.rng)
                 self._record_damage(retaliation)
-                self.player.stats.resource = min(self.player.stats.derived.max_resource, self.player.stats.resource + 6)
+                extra = self.skills.mechanics.value(self.skills, 'counter_resource')
+                self.skills.mechanics.restore_resource(self.player, 6 + extra)
+                if extra:
+                    self.skills.mechanics.fact('passive_triggered', 'passive_triggers', hook='counter_resource')
+        retaliation = self.skills.mechanics.value(self.skills, 'retaliation')
+        guarded = any(e.id in ('bulwark', 'war_cry') and e.remaining > 1e-9 for e in self.player.effects)
+        if retaliation and guarded and self.player.hp > 0 and enemy.hp > 0 and self.world.visible(
+                (self.player.x, self.player.y), (enemy.x, enemy.y)):
+            response = apply_damage(DamageRequest(0, enemy.id, DamageType.PHYSICAL, 0, retaliation),
+                                    self.player, enemy, self.rng)
+            self._record_damage(response)
+            self.skills.mechanics.fact('retaliation_triggered', 'retaliations', target_id=enemy.id)
+            self.training.mechanic('passive_triggers')
         return event
 
     def _enemy_attack(self, enemy: Entity) -> None:
@@ -477,6 +495,11 @@ class Simulation:
         if not self._notice_remaining:
             self.level_notice = ''
         self.skills.advance(dt)
+        for status, metric in (('poison', 'poison_seconds'), ('burn', 'burn_seconds'), ('frost_slow', 'slow_seconds')):
+            remaining = max((effect.remaining for e in self.enemies if e.monster_id == 'training_dummy'
+                for effect in e.effects if effect.id == status), default=0)
+            if self.training.view.active and remaining:
+                self.training.mechanic(metric, min(dt, remaining, 10 - self.training.view.duration))
         for entity in [self.player, *self.enemies]:
             entity.cooldown = max(0, entity.cooldown - dt)
             for request in advance_effects(entity, dt):

@@ -728,3 +728,23 @@ See [Phase 3 report](V020_PHASE3_REPORT.md) for acceptance evidence and limitati
 with [game](docs/v020-phase3-packaged-martial_artist-game.png) and
 [Programming Window](docs/v020-phase3-packaged-warrior-programming-editor.png) captures.
 Phase 4 has not started.
+
+## v0.2 Phase 4 build expansion
+
+Each of the five classes now has **eight active skills** and **eight to ten
+passives**, competing for the same four slots. New actives cost one point to
+learn; original starters, saved loadouts, free town respec and schema 6 remain
+compatible. Rank 3/5 breakpoints add hits, splash radius, chain bounces or Combo
+generation on selected skills. Builds combine ranked skills, conditional
+passives, class mechanics, equipment, affixes, Legendary powers and Python.
+
+Warrior supports Rage sweeps, Rally burst and retaliation; Ranger supports
+precision, corridor volleys and repositioning; Mage supports burn, slow payoff
+and lightning chains; Rogue supports Combo finishers, poison spread and traps;
+Martial Artist supports alternating generators, multihits, Counter and Spirit
+burst. Five additional Legendary powers and two damage affixes support these
+choices through the existing loot and crafting systems.
+
+See [factual roster and fixture inventory](docs/phase4-builds.md) and
+[Phase 4 validation report](V020_PHASE4_REPORT.md). The detached Programming
+Window retains its existing controls and focus behavior. Phase 5 has not begun.

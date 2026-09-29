@@ -20,6 +20,7 @@ class PowerHook(StrEnum):
     POISON_DURATION = 'poison_duration'
     EXTRA_HIT = 'extra_hit'
     TRAP_RADIUS = 'trap_radius'
+    BURN_DURATION = 'burn_duration'
 
 
 @dataclass(frozen=True)
@@ -60,6 +61,21 @@ R = ARMOR | ACCESSORIES | frozenset((ItemType.BOW,))
 M = ARMOR | ACCESSORIES | frozenset((ItemType.STAFF, ItemType.WAND, ItemType.FOCUS))
 H = PowerHook
 LEGENDARY_POWERS = MappingProxyType({p.id: p for p in (
+    LegendaryPowerDefinition('rallied_impact', 'Rallied Impact',
+        'Rally primes the next damaging cast within three seconds for 40% more damage.',
+        'warrior', W, H.PRIME, 'rally', .4, duration=3),
+    LegendaryPowerDefinition('moving_sights', 'Moving Sights',
+        'Reposition primes the next damaging cast within three seconds for 35% more damage.',
+        'ranger', R, H.PRIME, 'reposition', .35, duration=3),
+    LegendaryPowerDefinition('lasting_embers', 'Lasting Embers',
+        'Burn applications last two additional seconds.',
+        'mage', M, H.BURN_DURATION, value=2, required_tag='fire'),
+    LegendaryPowerDefinition('shadow_opportunity', 'Shadow Opportunity',
+        'Shadowstep primes the next damaging cast within three seconds for 35% more damage.',
+        'rogue', W, H.PRIME, 'shadowstep', .35, duration=3),
+    LegendaryPowerDefinition('centered_force', 'Centered Force',
+        'Centering primes the next damaging cast within three seconds for 40% more damage.',
+        'martial_artist', W, H.PRIME, 'centering', .4, duration=3),
     LegendaryPowerDefinition('assassins_edge', "Assassin's Edge",
         'Combo finishers deal 25% more damage.', 'rogue', W, H.TAG_DAMAGE, value=.25, required_tag='combo_finisher'),
     LegendaryPowerDefinition('lingering_venom', 'Lingering Venom',

@@ -1,0 +1,46 @@
+"""Deterministic single/group/reactive measurements; no build rankings."""
+from dataclasses import asdict
+import json
+from pathlib import Path
+from scriptfall.game.models import Entity
+from scriptfall.game.stats import CharacterStats, Stats
+from tools.phase4_builds import BUILDS, prepare
+
+
+def measure(name):
+    fixture = BUILDS[name]
+    game, runtime, state = prepare(name)
+    game.start_training()
+    if fixture.scenario == 'group':
+        for offset in ((-20, -10, 10, 20) if name == 'mage_lightning' else (-10, 10)):
+            game.enemies.append(Entity(game.next_enemy_id(), 'Training Dummy', game.player.x + 16,
+                game.player.y + offset, CharacterStats(Stats(max_health=1e9, attack_power=0, movement_speed=0)),
+                monster_id='training_dummy'))
+    if fixture.scenario == 'reactive':
+        game.enemies.append(Entity(game.next_enemy_id(), 'Sparring Partner', game.player.x + 12,
+            game.player.y, CharacterStats(Stats(max_health=1e9, attack_power=10, movement_speed=0))))
+    for tick in range(600):
+        if tick % 6 == 0:
+            runtime.update()
+        game.tick()
+    assert not any('Traceback' in line for line in game.logs), tuple(game.logs)
+    assert game.player.hp > 0
+    return dict(build=name, **asdict(fixture), learned_ranks=dict(state.skill_ranks),
+        equipment_items=[dict(slot=str(slot), base=item.base_id, item_level=item.item_level,
+            affixes=[asdict(a) for a in item.affixes], power=item.legendary_power_id) for slot, item in state.equipment],
+        **asdict(game.training.view), dps=game.training.view.dps)
+
+
+def main():
+    results = []
+    for name in BUILDS:
+        result = measure(name)
+        assert result == measure(name), name
+        assert result['damage'] > 0 and result['hits'] > 0
+        results.append(result)
+        print(name, round(result['damage'], 2), flush=True)
+    Path('docs/v020-phase4-build-measurements.json').write_text(json.dumps(results, indent=2) + '\n')
+
+
+if __name__ == '__main__':
+    main()

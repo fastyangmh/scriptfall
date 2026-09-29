@@ -71,12 +71,15 @@ def main():
     parser.add_argument('--executable', type=Path)
     parser.add_argument('--label', default='native')
     parser.add_argument('--class', dest='class_id')
+    parser.add_argument('--controller', type=Path)
+    parser.add_argument('--phase', default='phase3')
     args = parser.parse_args()
     classes = [args.class_id] if args.class_id else ['warrior', 'ranger', 'mage', 'rogue', 'martial_artist']
     for class_id in classes:
         with tempfile.TemporaryDirectory(prefix='scriptfall-phase3-') as directory:
             root = Path(directory)
             env = dict(os.environ, SCRIPTFALL_NATIVE_HELPER=str(ROOT/'tools/native_editor_acceptance.py'))
+            env['SCRIPTFALL_PHASE3_CONTROLLER'] = str(ROOT/'tools/native_phase3_controller.py')
             env.pop('SDL_VIDEODRIVER', None)
             command = [str(args.executable.resolve())] if args.executable else [str(ROOT/'.venv/bin/python'), '-m', 'scriptfall']
             if args.executable:
@@ -89,8 +92,14 @@ def main():
             assert initial.returncode == 0, initial.stderr
             with sqlite3.connect(root/'data/scriptfall.db') as db:
                 identity = db.execute('SELECT id FROM characters').fetchone()[0]
+            if args.controller:
+                from scriptfall.application import Application
+                from scriptfall.game.progression import XP_TABLE
+                application = Application.open(root/'data/scriptfall.db',log=lambda _:None)
+                application.simulation.grant_xp(sum(XP_TABLE[:19]), 'declared native content fixture')
+                application.close()
             script = root/'data/scripts'/identity/'player.py'
-            script.write_text((ROOT/'tools/native_phase3_controller.py').read_text())
+            script.write_text((args.controller or ROOT/'tools/native_phase3_controller.py').read_text())
             log = root/'data/logs/scriptfall.log'
             start = perf_counter()
             process = subprocess.Popen(command + common + ['--frames', '600'], cwd=cwd, env=env,
@@ -127,9 +136,17 @@ def main():
                 assert db.execute('SELECT version FROM schema_version').fetchone()[0] == 6
                 assert db.execute('PRAGMA quick_check').fetchone()[0] == 'ok'
             facts['saved_preferences_schema6_clean_quit'] = True
+            if args.controller:
+                application = Application.open(root/'data/scriptfall.db',log=lambda _:None)
+                assert list(application.simulation.skills.slots) == facts['phase4_build']['slots']
+                assert application.simulation.skills.ranks == facts['phase4_build']['ranks']
+                assert application.simulation.skills.skill_points == facts['phase4_build']['points']
+                application.close()
+                facts['phase4_build_reload'] = True
+                (ROOT/f'docs/v020-{args.phase}-{args.label}-{class_id}-build.png').write_bytes(script.with_name('build.png').read_bytes())
             for name in ('game', 'programming', 'programming-editor'):
-                (ROOT/f'docs/v020-phase3-{args.label}-{class_id}-{name}.png').write_bytes(script.with_name(name+'.png').read_bytes())
-            target = ROOT/f'docs/v020-phase3-{args.label}-{class_id}.json'
+                (ROOT/f'docs/v020-{args.phase}-{args.label}-{class_id}-{name}.png').write_bytes(script.with_name(name+'.png').read_bytes())
+            target = ROOT/f'docs/v020-{args.phase}-{args.label}-{class_id}.json'
             target.write_text(json.dumps(facts, indent=2)+'\n')
             print(target, flush=True)
 

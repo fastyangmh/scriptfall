@@ -230,7 +230,17 @@ Input routing isolates focus; hiding/reopening retains unsaved editor state.
 Settings use schema 6. See [Phase 3 report](V020_PHASE3_REPORT.md) for full pytest,
 native Cocoa, frozen macOS, five-class and performance evidence.
 
-Phase 4 has not begun. Recommended remaining v0.2 work: more skills/passives,
-Legendary synergies, deeper builds, balance and human playtesting. Equipment sets,
+Phase 4 is described below. Remaining playtesting should cover deeper builds,
+Legendary synergies, balance and human usability. Equipment sets,
 gold, upgrade materials, enhancement, cap increases, additional classes/themes
 and large monster expansion remain outside this phase and its recommendation.
+
+## v0.2 Phase 4 — expanded build archetypes
+
+The Phase 4 implementation expands all five classes to eight actives and
+8/8/8/10/10 passives, with selected rank 3/5 mechanical milestones, conditional
+hooks, five additional Legendary powers, two damage affixes and fifteen
+representative public Python fixtures. Exactly four slots and schema 6 remain.
+See [Phase 4 report](V020_PHASE4_REPORT.md) for validation and measured results.
+Phase 5 remains separately authorized; economy, sets, enhancement, additional
+classes/themes and higher caps remain outside v0.2 Phase 4.

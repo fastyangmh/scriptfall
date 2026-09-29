@@ -25,6 +25,14 @@ class TrainingView:
     counters_triggered: int = 0
     passive_triggers: int = 0
     damage_taken: float = 0
+    resource_spent: float = 0
+    resource_generated: float = 0
+    burn_applications: int = 0
+    burn_seconds: float = 0
+    poison_seconds: float = 0
+    slow_seconds: float = 0
+    retaliations: int = 0
+    legendary_activations: int = 0
 
     @property
     def dps(self):

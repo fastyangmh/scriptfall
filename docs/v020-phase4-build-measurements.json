@@ -1,0 +1,4659 @@
+[
+  {
+    "build": "warrior_whirlwind",
+    "class_id": "warrior",
+    "slots": [
+      "cleave",
+      "whirlwind",
+      "battle_reserves",
+      "sweeping_discipline"
+    ],
+    "ranks": [
+      3,
+      5,
+      3,
+      3
+    ],
+    "power": "whirlwind_echo",
+    "mechanic": "Rage generation and area spending",
+    "scenario": "group",
+    "equipment": "benchmark_state: level 37, per-slot seeds 100..108",
+    "learned_ranks": {
+      "battle_reserves": 3,
+      "charge": 1,
+      "cleave": 3,
+      "slash": 1,
+      "sweeping_discipline": 3,
+      "war_cry": 1,
+      "whirlwind": 5
+    },
+    "equipment_items": [
+      {
+        "slot": "helmet",
+        "base": "iron_helmet",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_dexterity",
+            "tier": 3,
+            "value": 8
+          },
+          {
+            "definition_id": "of_guarding",
+            "tier": 3,
+            "value": 35
+          },
+          {
+            "definition_id": "of_intelligence",
+            "tier": 3,
+            "value": 7
+          },
+          {
+            "definition_id": "of_focus",
+            "tier": 3,
+            "value": 17
+          }
+        ],
+        "power": "whirlwind_echo"
+      },
+      {
+        "slot": "chest",
+        "base": "plate_chest",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "iceward",
+            "tier": 3,
+            "value": 32
+          },
+          {
+            "definition_id": "flameward",
+            "tier": 3,
+            "value": 29
+          },
+          {
+            "definition_id": "strong",
+            "tier": 3,
+            "value": 14
+          },
+          {
+            "definition_id": "vital",
+            "tier": 3,
+            "value": 22
+          }
+        ],
+        "power": "whirlwind_echo"
+      },
+      {
+        "slot": "gloves",
+        "base": "leather_gloves",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_focus",
+            "tier": 3,
+            "value": 26
+          },
+          {
+            "definition_id": "arcane",
+            "tier": 3,
+            "value": 15
+          },
+          {
+            "definition_id": "stalwart",
+            "tier": 3,
+            "value": 18
+          },
+          {
+            "definition_id": "of_vitality",
+            "tier": 3,
+            "value": 33
+          }
+        ],
+        "power": "whirlwind_echo"
+      },
+      {
+        "slot": "boots",
+        "base": "travel_boots",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_iceward",
+            "tier": 3,
+            "value": 21
+          },
+          {
+            "definition_id": "of_focus",
+            "tier": 3,
+            "value": 34
+          },
+          {
+            "definition_id": "of_endurance",
+            "tier": 3,
+            "value": 65
+          },
+          {
+            "definition_id": "reinforced",
+            "tier": 3,
+            "value": 34
+          }
+        ],
+        "power": "whirlwind_echo"
+      },
+      {
+        "slot": "amulet",
+        "base": "silver_amulet",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "iceward",
+            "tier": 3,
+            "value": 22
+          },
+          {
+            "definition_id": "of_strength",
+            "tier": 3,
+            "value": 6
+          },
+          {
+            "definition_id": "of_discipline",
+            "tier": 3,
+            "value": 36
+          },
+          {
+            "definition_id": "keen",
+            "tier": 3,
+            "value": 0.0663
+          }
+        ],
+        "power": "whirlwind_echo"
+      },
+      {
+        "slot": "ring_1",
+        "base": "copper_ring",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_protection",
+            "tier": 3,
+            "value": 12
+          },
+          {
+            "definition_id": "of_pilgrimage",
+            "tier": 3,
+            "value": 16
+          },
+          {
+            "definition_id": "of_precision",
+            "tier": 3,
+            "value": 0.0642
+          },
+          {
+            "definition_id": "resolute",
+            "tier": 3,
+            "value": 26
+          }
+        ],
+        "power": "whirlwind_echo"
+      },
+      {
+        "slot": "ring_2",
+        "base": "copper_ring",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "strong",
+            "tier": 3,
+            "value": 14
+          },
+          {
+            "definition_id": "focused",
+            "tier": 3,
+            "value": 0.1268
+          },
+          {
+            "definition_id": "of_winter",
+            "tier": 3,
+            "value": 0.3248
+          },
+          {
+            "definition_id": "stalwart",
+            "tier": 3,
+            "value": 24
+          }
+        ],
+        "power": "whirlwind_echo"
+      },
+      {
+        "slot": "weapon",
+        "base": "iron_sword",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_focus",
+            "tier": 3,
+            "value": 36
+          },
+          {
+            "definition_id": "of_strength",
+            "tier": 3,
+            "value": 10
+          },
+          {
+            "definition_id": "of_merciless_strikes",
+            "tier": 3,
+            "value": 0.3419
+          },
+          {
+            "definition_id": "of_vitality",
+            "tier": 3,
+            "value": 18
+          }
+        ],
+        "power": "whirlwind_echo"
+      },
+      {
+        "slot": "offhand",
+        "base": "wooden_shield",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_discipline",
+            "tier": 3,
+            "value": 38
+          },
+          {
+            "definition_id": "of_flameward",
+            "tier": 3,
+            "value": 27
+          },
+          {
+            "definition_id": "of_endurance",
+            "tier": 3,
+            "value": 57
+          },
+          {
+            "definition_id": "swift",
+            "tier": 3,
+            "value": 0.1021
+          }
+        ],
+        "power": "whirlwind_echo"
+      }
+    ],
+    "damage": 8229.124055249995,
+    "hits": 84,
+    "criticals": 13,
+    "duration": 10.0,
+    "active": false,
+    "resource_used": 74.7999999999999,
+    "passive_casts": 0,
+    "status_seconds": 0,
+    "combo_generated": 0,
+    "combo_spent": 0,
+    "poison_applications": 0,
+    "trap_triggers": 0,
+    "flow_gained": 0,
+    "flow_consumed": 0,
+    "flow_expired": 0,
+    "multihit_count": 0,
+    "counters_triggered": 0,
+    "passive_triggers": 16,
+    "damage_taken": 0,
+    "resource_spent": 74.80000000000001,
+    "resource_generated": 44.92000000000235,
+    "burn_applications": 0,
+    "burn_seconds": 0,
+    "poison_seconds": 0,
+    "slow_seconds": 0,
+    "retaliations": 0,
+    "legendary_activations": 5,
+    "dps": 822.9124055249995
+  },
+  {
+    "build": "warrior_burst",
+    "class_id": "warrior",
+    "slots": [
+      "cleave",
+      "heavy_strike",
+      "rally",
+      "battle_reserves"
+    ],
+    "ranks": [
+      3,
+      5,
+      3,
+      3
+    ],
+    "power": "rallied_impact",
+    "mechanic": "Rally window before heavy impact",
+    "scenario": "group",
+    "equipment": "benchmark_state: level 37, per-slot seeds 100..108",
+    "learned_ranks": {
+      "battle_reserves": 3,
+      "charge": 1,
+      "cleave": 3,
+      "heavy_strike": 5,
+      "rally": 3,
+      "slash": 1,
+      "war_cry": 1,
+      "whirlwind": 1
+    },
+    "equipment_items": [
+      {
+        "slot": "helmet",
+        "base": "iron_helmet",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_dexterity",
+            "tier": 3,
+            "value": 8
+          },
+          {
+            "definition_id": "of_guarding",
+            "tier": 3,
+            "value": 35
+          },
+          {
+            "definition_id": "of_intelligence",
+            "tier": 3,
+            "value": 7
+          },
+          {
+            "definition_id": "of_focus",
+            "tier": 3,
+            "value": 17
+          }
+        ],
+        "power": "rallied_impact"
+      },
+      {
+        "slot": "chest",
+        "base": "plate_chest",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "iceward",
+            "tier": 3,
+            "value": 32
+          },
+          {
+            "definition_id": "flameward",
+            "tier": 3,
+            "value": 29
+          },
+          {
+            "definition_id": "strong",
+            "tier": 3,
+            "value": 14
+          },
+          {
+            "definition_id": "vital",
+            "tier": 3,
+            "value": 22
+          }
+        ],
+        "power": "rallied_impact"
+      },
+      {
+        "slot": "gloves",
+        "base": "leather_gloves",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_focus",
+            "tier": 3,
+            "value": 26
+          },
+          {
+            "definition_id": "arcane",
+            "tier": 3,
+            "value": 15
+          },
+          {
+            "definition_id": "stalwart",
+            "tier": 3,
+            "value": 18
+          },
+          {
+            "definition_id": "of_vitality",
+            "tier": 3,
+            "value": 33
+          }
+        ],
+        "power": "rallied_impact"
+      },
+      {
+        "slot": "boots",
+        "base": "travel_boots",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_iceward",
+            "tier": 3,
+            "value": 21
+          },
+          {
+            "definition_id": "of_focus",
+            "tier": 3,
+            "value": 34
+          },
+          {
+            "definition_id": "of_endurance",
+            "tier": 3,
+            "value": 65
+          },
+          {
+            "definition_id": "reinforced",
+            "tier": 3,
+            "value": 34
+          }
+        ],
+        "power": "rallied_impact"
+      },
+      {
+        "slot": "amulet",
+        "base": "silver_amulet",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "iceward",
+            "tier": 3,
+            "value": 22
+          },
+          {
+            "definition_id": "of_strength",
+            "tier": 3,
+            "value": 6
+          },
+          {
+            "definition_id": "of_discipline",
+            "tier": 3,
+            "value": 36
+          },
+          {
+            "definition_id": "keen",
+            "tier": 3,
+            "value": 0.0663
+          }
+        ],
+        "power": "rallied_impact"
+      },
+      {
+        "slot": "ring_1",
+        "base": "copper_ring",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_protection",
+            "tier": 3,
+            "value": 12
+          },
+          {
+            "definition_id": "of_pilgrimage",
+            "tier": 3,
+            "value": 16
+          },
+          {
+            "definition_id": "of_precision",
+            "tier": 3,
+            "value": 0.0642
+          },
+          {
+            "definition_id": "resolute",
+            "tier": 3,
+            "value": 26
+          }
+        ],
+        "power": "rallied_impact"
+      },
+      {
+        "slot": "ring_2",
+        "base": "copper_ring",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "strong",
+            "tier": 3,
+            "value": 14
+          },
+          {
+            "definition_id": "focused",
+            "tier": 3,
+            "value": 0.1268
+          },
+          {
+            "definition_id": "of_winter",
+            "tier": 3,
+            "value": 0.3248
+          },
+          {
+            "definition_id": "stalwart",
+            "tier": 3,
+            "value": 24
+          }
+        ],
+        "power": "rallied_impact"
+      },
+      {
+        "slot": "weapon",
+        "base": "iron_sword",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_focus",
+            "tier": 3,
+            "value": 36
+          },
+          {
+            "definition_id": "of_strength",
+            "tier": 3,
+            "value": 10
+          },
+          {
+            "definition_id": "of_merciless_strikes",
+            "tier": 3,
+            "value": 0.3419
+          },
+          {
+            "definition_id": "of_vitality",
+            "tier": 3,
+            "value": 18
+          }
+        ],
+        "power": "rallied_impact"
+      },
+      {
+        "slot": "offhand",
+        "base": "wooden_shield",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_discipline",
+            "tier": 3,
+            "value": 38
+          },
+          {
+            "definition_id": "of_flameward",
+            "tier": 3,
+            "value": 27
+          },
+          {
+            "definition_id": "of_endurance",
+            "tier": 3,
+            "value": 57
+          },
+          {
+            "definition_id": "swift",
+            "tier": 3,
+            "value": 0.1021
+          }
+        ],
+        "power": "rallied_impact"
+      }
+    ],
+    "damage": 7565.942117999992,
+    "hits": 65,
+    "criticals": 9,
+    "duration": 10.0,
+    "active": false,
+    "resource_used": 47.60000000000002,
+    "passive_casts": 0,
+    "status_seconds": 0,
+    "combo_generated": 0,
+    "combo_spent": 0,
+    "poison_applications": 0,
+    "trap_triggers": 0,
+    "flow_gained": 0,
+    "flow_consumed": 0,
+    "flow_expired": 0,
+    "multihit_count": 0,
+    "counters_triggered": 0,
+    "passive_triggers": 12,
+    "damage_taken": 0,
+    "resource_spent": 47.6,
+    "resource_generated": 34.0,
+    "burn_applications": 0,
+    "burn_seconds": 0,
+    "poison_seconds": 0,
+    "slow_seconds": 0,
+    "retaliations": 0,
+    "legendary_activations": 4,
+    "dps": 756.5942117999991
+  },
+  {
+    "build": "warrior_defensive",
+    "class_id": "warrior",
+    "slots": [
+      "slash",
+      "bulwark",
+      "retaliatory_guard",
+      "iron_skin"
+    ],
+    "ranks": [
+      3,
+      5,
+      3,
+      3
+    ],
+    "power": "iron_fortress",
+    "mechanic": "Armor window and visible-attacker retaliation",
+    "scenario": "reactive",
+    "equipment": "benchmark_state: level 37, per-slot seeds 100..108",
+    "learned_ranks": {
+      "bulwark": 5,
+      "charge": 1,
+      "iron_skin": 3,
+      "retaliatory_guard": 3,
+      "slash": 3,
+      "war_cry": 1,
+      "whirlwind": 1
+    },
+    "equipment_items": [
+      {
+        "slot": "helmet",
+        "base": "iron_helmet",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_dexterity",
+            "tier": 3,
+            "value": 8
+          },
+          {
+            "definition_id": "of_guarding",
+            "tier": 3,
+            "value": 35
+          },
+          {
+            "definition_id": "of_intelligence",
+            "tier": 3,
+            "value": 7
+          },
+          {
+            "definition_id": "of_focus",
+            "tier": 3,
+            "value": 17
+          }
+        ],
+        "power": "iron_fortress"
+      },
+      {
+        "slot": "chest",
+        "base": "plate_chest",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "iceward",
+            "tier": 3,
+            "value": 32
+          },
+          {
+            "definition_id": "flameward",
+            "tier": 3,
+            "value": 29
+          },
+          {
+            "definition_id": "strong",
+            "tier": 3,
+            "value": 14
+          },
+          {
+            "definition_id": "vital",
+            "tier": 3,
+            "value": 22
+          }
+        ],
+        "power": "iron_fortress"
+      },
+      {
+        "slot": "gloves",
+        "base": "leather_gloves",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_focus",
+            "tier": 3,
+            "value": 26
+          },
+          {
+            "definition_id": "arcane",
+            "tier": 3,
+            "value": 15
+          },
+          {
+            "definition_id": "stalwart",
+            "tier": 3,
+            "value": 18
+          },
+          {
+            "definition_id": "of_vitality",
+            "tier": 3,
+            "value": 33
+          }
+        ],
+        "power": "iron_fortress"
+      },
+      {
+        "slot": "boots",
+        "base": "travel_boots",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_iceward",
+            "tier": 3,
+            "value": 21
+          },
+          {
+            "definition_id": "of_focus",
+            "tier": 3,
+            "value": 34
+          },
+          {
+            "definition_id": "of_endurance",
+            "tier": 3,
+            "value": 65
+          },
+          {
+            "definition_id": "reinforced",
+            "tier": 3,
+            "value": 34
+          }
+        ],
+        "power": "iron_fortress"
+      },
+      {
+        "slot": "amulet",
+        "base": "silver_amulet",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "iceward",
+            "tier": 3,
+            "value": 22
+          },
+          {
+            "definition_id": "of_strength",
+            "tier": 3,
+            "value": 6
+          },
+          {
+            "definition_id": "of_discipline",
+            "tier": 3,
+            "value": 36
+          },
+          {
+            "definition_id": "keen",
+            "tier": 3,
+            "value": 0.0663
+          }
+        ],
+        "power": "iron_fortress"
+      },
+      {
+        "slot": "ring_1",
+        "base": "copper_ring",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_protection",
+            "tier": 3,
+            "value": 12
+          },
+          {
+            "definition_id": "of_pilgrimage",
+            "tier": 3,
+            "value": 16
+          },
+          {
+            "definition_id": "of_precision",
+            "tier": 3,
+            "value": 0.0642
+          },
+          {
+            "definition_id": "resolute",
+            "tier": 3,
+            "value": 26
+          }
+        ],
+        "power": "iron_fortress"
+      },
+      {
+        "slot": "ring_2",
+        "base": "copper_ring",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "strong",
+            "tier": 3,
+            "value": 14
+          },
+          {
+            "definition_id": "focused",
+            "tier": 3,
+            "value": 0.1268
+          },
+          {
+            "definition_id": "of_winter",
+            "tier": 3,
+            "value": 0.3248
+          },
+          {
+            "definition_id": "stalwart",
+            "tier": 3,
+            "value": 24
+          }
+        ],
+        "power": "iron_fortress"
+      },
+      {
+        "slot": "weapon",
+        "base": "iron_sword",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_focus",
+            "tier": 3,
+            "value": 36
+          },
+          {
+            "definition_id": "of_strength",
+            "tier": 3,
+            "value": 10
+          },
+          {
+            "definition_id": "of_merciless_strikes",
+            "tier": 3,
+            "value": 0.3419
+          },
+          {
+            "definition_id": "of_vitality",
+            "tier": 3,
+            "value": 18
+          }
+        ],
+        "power": "iron_fortress"
+      },
+      {
+        "slot": "offhand",
+        "base": "wooden_shield",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_discipline",
+            "tier": 3,
+            "value": 38
+          },
+          {
+            "definition_id": "of_flameward",
+            "tier": 3,
+            "value": 27
+          },
+          {
+            "definition_id": "of_endurance",
+            "tier": 3,
+            "value": 57
+          },
+          {
+            "definition_id": "swift",
+            "tier": 3,
+            "value": 0.1021
+          }
+        ],
+        "power": "iron_fortress"
+      }
+    ],
+    "damage": 2163.1667400000006,
+    "hits": 22,
+    "criticals": 3,
+    "duration": 10.0,
+    "active": false,
+    "resource_used": 27.200000000000045,
+    "passive_casts": 24,
+    "status_seconds": 0,
+    "combo_generated": 0,
+    "combo_spent": 0,
+    "poison_applications": 0,
+    "trap_triggers": 0,
+    "flow_gained": 0,
+    "flow_consumed": 0,
+    "flow_expired": 0,
+    "multihit_count": 0,
+    "counters_triggered": 0,
+    "passive_triggers": 9,
+    "damage_taken": 28.396163673912284,
+    "resource_spent": 27.2,
+    "resource_generated": 0.0,
+    "burn_applications": 0,
+    "burn_seconds": 0,
+    "poison_seconds": 0,
+    "slow_seconds": 0,
+    "retaliations": 9,
+    "legendary_activations": 0,
+    "dps": 216.31667400000006
+  },
+  {
+    "build": "ranger_crit",
+    "class_id": "ranger",
+    "slots": [
+      "basic_shot",
+      "aimed_shot",
+      "keen_eye",
+      "lone_marksman"
+    ],
+    "ranks": [
+      3,
+      5,
+      3,
+      3
+    ],
+    "power": "splitting_arrows",
+    "mechanic": "Isolated priority targets and burst",
+    "scenario": "single",
+    "equipment": "benchmark_state: level 37, per-slot seeds 100..108",
+    "learned_ranks": {
+      "aimed_shot": 5,
+      "basic_shot": 3,
+      "dash": 1,
+      "keen_eye": 3,
+      "lone_marksman": 3,
+      "multishot": 1,
+      "rain_of_arrows": 1
+    },
+    "equipment_items": [
+      {
+        "slot": "helmet",
+        "base": "iron_helmet",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_dexterity",
+            "tier": 3,
+            "value": 8
+          },
+          {
+            "definition_id": "of_guarding",
+            "tier": 3,
+            "value": 35
+          },
+          {
+            "definition_id": "of_intelligence",
+            "tier": 3,
+            "value": 7
+          },
+          {
+            "definition_id": "of_focus",
+            "tier": 3,
+            "value": 17
+          }
+        ],
+        "power": "splitting_arrows"
+      },
+      {
+        "slot": "chest",
+        "base": "plate_chest",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "iceward",
+            "tier": 3,
+            "value": 32
+          },
+          {
+            "definition_id": "flameward",
+            "tier": 3,
+            "value": 29
+          },
+          {
+            "definition_id": "strong",
+            "tier": 3,
+            "value": 14
+          },
+          {
+            "definition_id": "vital",
+            "tier": 3,
+            "value": 22
+          }
+        ],
+        "power": "splitting_arrows"
+      },
+      {
+        "slot": "gloves",
+        "base": "leather_gloves",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_focus",
+            "tier": 3,
+            "value": 26
+          },
+          {
+            "definition_id": "arcane",
+            "tier": 3,
+            "value": 15
+          },
+          {
+            "definition_id": "stalwart",
+            "tier": 3,
+            "value": 18
+          },
+          {
+            "definition_id": "of_vitality",
+            "tier": 3,
+            "value": 33
+          }
+        ],
+        "power": "splitting_arrows"
+      },
+      {
+        "slot": "boots",
+        "base": "travel_boots",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_iceward",
+            "tier": 3,
+            "value": 21
+          },
+          {
+            "definition_id": "of_focus",
+            "tier": 3,
+            "value": 34
+          },
+          {
+            "definition_id": "of_endurance",
+            "tier": 3,
+            "value": 65
+          },
+          {
+            "definition_id": "reinforced",
+            "tier": 3,
+            "value": 34
+          }
+        ],
+        "power": "splitting_arrows"
+      },
+      {
+        "slot": "amulet",
+        "base": "silver_amulet",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "iceward",
+            "tier": 3,
+            "value": 22
+          },
+          {
+            "definition_id": "of_strength",
+            "tier": 3,
+            "value": 6
+          },
+          {
+            "definition_id": "of_discipline",
+            "tier": 3,
+            "value": 36
+          },
+          {
+            "definition_id": "keen",
+            "tier": 3,
+            "value": 0.0663
+          }
+        ],
+        "power": "splitting_arrows"
+      },
+      {
+        "slot": "ring_1",
+        "base": "copper_ring",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_protection",
+            "tier": 3,
+            "value": 12
+          },
+          {
+            "definition_id": "of_pilgrimage",
+            "tier": 3,
+            "value": 16
+          },
+          {
+            "definition_id": "of_precision",
+            "tier": 3,
+            "value": 0.0642
+          },
+          {
+            "definition_id": "resolute",
+            "tier": 3,
+            "value": 26
+          }
+        ],
+        "power": "splitting_arrows"
+      },
+      {
+        "slot": "ring_2",
+        "base": "copper_ring",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "strong",
+            "tier": 3,
+            "value": 14
+          },
+          {
+            "definition_id": "focused",
+            "tier": 3,
+            "value": 0.1268
+          },
+          {
+            "definition_id": "of_winter",
+            "tier": 3,
+            "value": 0.3248
+          },
+          {
+            "definition_id": "stalwart",
+            "tier": 3,
+            "value": 24
+          }
+        ],
+        "power": "splitting_arrows"
+      },
+      {
+        "slot": "weapon",
+        "base": "short_bow",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_focus",
+            "tier": 3,
+            "value": 36
+          },
+          {
+            "definition_id": "of_dexterity",
+            "tier": 3,
+            "value": 10
+          },
+          {
+            "definition_id": "of_merciless_strikes",
+            "tier": 3,
+            "value": 0.3419
+          },
+          {
+            "definition_id": "of_vitality",
+            "tier": 3,
+            "value": 18
+          }
+        ],
+        "power": "splitting_arrows"
+      },
+      {
+        "slot": "offhand",
+        "base": "wooden_shield",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_discipline",
+            "tier": 3,
+            "value": 38
+          },
+          {
+            "definition_id": "of_flameward",
+            "tier": 3,
+            "value": 27
+          },
+          {
+            "definition_id": "of_endurance",
+            "tier": 3,
+            "value": 57
+          }
+        ],
+        "power": null
+      }
+    ],
+    "damage": 4469.793296999999,
+    "hits": 25,
+    "criticals": 11,
+    "duration": 10.0,
+    "active": false,
+    "resource_used": 81.59999999999991,
+    "passive_casts": 25,
+    "status_seconds": 0,
+    "combo_generated": 0,
+    "combo_spent": 0,
+    "poison_applications": 0,
+    "trap_triggers": 0,
+    "flow_gained": 0,
+    "flow_consumed": 0,
+    "flow_expired": 0,
+    "multihit_count": 0,
+    "counters_triggered": 0,
+    "passive_triggers": 25,
+    "damage_taken": 0,
+    "resource_spent": 81.6,
+    "resource_generated": 0.0,
+    "burn_applications": 0,
+    "burn_seconds": 0,
+    "poison_seconds": 0,
+    "slow_seconds": 0,
+    "retaliations": 0,
+    "legendary_activations": 0,
+    "dps": 446.97932969999994
+  },
+  {
+    "build": "ranger_aoe",
+    "class_id": "ranger",
+    "slots": [
+      "basic_shot",
+      "multishot",
+      "piercing_shot",
+      "efficient_volley"
+    ],
+    "ranks": [
+      3,
+      5,
+      3,
+      3
+    ],
+    "power": "endless_volley",
+    "mechanic": "Narrow corridor multihit versus wide volley",
+    "scenario": "group",
+    "equipment": "benchmark_state: level 37, per-slot seeds 100..108",
+    "learned_ranks": {
+      "basic_shot": 3,
+      "dash": 1,
+      "efficient_volley": 3,
+      "multishot": 5,
+      "piercing_shot": 3,
+      "rain_of_arrows": 1
+    },
+    "equipment_items": [
+      {
+        "slot": "helmet",
+        "base": "iron_helmet",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_dexterity",
+            "tier": 3,
+            "value": 8
+          },
+          {
+            "definition_id": "of_guarding",
+            "tier": 3,
+            "value": 35
+          },
+          {
+            "definition_id": "of_intelligence",
+            "tier": 3,
+            "value": 7
+          },
+          {
+            "definition_id": "of_focus",
+            "tier": 3,
+            "value": 17
+          }
+        ],
+        "power": "endless_volley"
+      },
+      {
+        "slot": "chest",
+        "base": "plate_chest",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "iceward",
+            "tier": 3,
+            "value": 32
+          },
+          {
+            "definition_id": "flameward",
+            "tier": 3,
+            "value": 29
+          },
+          {
+            "definition_id": "strong",
+            "tier": 3,
+            "value": 14
+          },
+          {
+            "definition_id": "vital",
+            "tier": 3,
+            "value": 22
+          }
+        ],
+        "power": "endless_volley"
+      },
+      {
+        "slot": "gloves",
+        "base": "leather_gloves",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_focus",
+            "tier": 3,
+            "value": 26
+          },
+          {
+            "definition_id": "arcane",
+            "tier": 3,
+            "value": 15
+          },
+          {
+            "definition_id": "stalwart",
+            "tier": 3,
+            "value": 18
+          },
+          {
+            "definition_id": "of_vitality",
+            "tier": 3,
+            "value": 33
+          }
+        ],
+        "power": "endless_volley"
+      },
+      {
+        "slot": "boots",
+        "base": "travel_boots",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_iceward",
+            "tier": 3,
+            "value": 21
+          },
+          {
+            "definition_id": "of_focus",
+            "tier": 3,
+            "value": 34
+          },
+          {
+            "definition_id": "of_endurance",
+            "tier": 3,
+            "value": 65
+          },
+          {
+            "definition_id": "reinforced",
+            "tier": 3,
+            "value": 34
+          }
+        ],
+        "power": "endless_volley"
+      },
+      {
+        "slot": "amulet",
+        "base": "silver_amulet",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "iceward",
+            "tier": 3,
+            "value": 22
+          },
+          {
+            "definition_id": "of_strength",
+            "tier": 3,
+            "value": 6
+          },
+          {
+            "definition_id": "of_discipline",
+            "tier": 3,
+            "value": 36
+          },
+          {
+            "definition_id": "keen",
+            "tier": 3,
+            "value": 0.0663
+          }
+        ],
+        "power": "endless_volley"
+      },
+      {
+        "slot": "ring_1",
+        "base": "copper_ring",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_protection",
+            "tier": 3,
+            "value": 12
+          },
+          {
+            "definition_id": "of_pilgrimage",
+            "tier": 3,
+            "value": 16
+          },
+          {
+            "definition_id": "of_precision",
+            "tier": 3,
+            "value": 0.0642
+          },
+          {
+            "definition_id": "resolute",
+            "tier": 3,
+            "value": 26
+          }
+        ],
+        "power": "endless_volley"
+      },
+      {
+        "slot": "ring_2",
+        "base": "copper_ring",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "strong",
+            "tier": 3,
+            "value": 14
+          },
+          {
+            "definition_id": "focused",
+            "tier": 3,
+            "value": 0.1268
+          },
+          {
+            "definition_id": "of_winter",
+            "tier": 3,
+            "value": 0.3248
+          },
+          {
+            "definition_id": "stalwart",
+            "tier": 3,
+            "value": 24
+          }
+        ],
+        "power": "endless_volley"
+      },
+      {
+        "slot": "weapon",
+        "base": "short_bow",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_focus",
+            "tier": 3,
+            "value": 36
+          },
+          {
+            "definition_id": "of_dexterity",
+            "tier": 3,
+            "value": 10
+          },
+          {
+            "definition_id": "of_merciless_strikes",
+            "tier": 3,
+            "value": 0.3419
+          },
+          {
+            "definition_id": "of_vitality",
+            "tier": 3,
+            "value": 18
+          }
+        ],
+        "power": "endless_volley"
+      },
+      {
+        "slot": "offhand",
+        "base": "wooden_shield",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_discipline",
+            "tier": 3,
+            "value": 38
+          },
+          {
+            "definition_id": "of_flameward",
+            "tier": 3,
+            "value": 27
+          },
+          {
+            "definition_id": "of_endurance",
+            "tier": 3,
+            "value": 57
+          }
+        ],
+        "power": null
+      }
+    ],
+    "damage": 7924.478915999996,
+    "hits": 69,
+    "criticals": 27,
+    "duration": 10.0,
+    "active": false,
+    "resource_used": 209.88000000000002,
+    "passive_casts": 0,
+    "status_seconds": 0,
+    "combo_generated": 0,
+    "combo_spent": 0,
+    "poison_applications": 0,
+    "trap_triggers": 0,
+    "flow_gained": 0,
+    "flow_consumed": 0,
+    "flow_expired": 0,
+    "multihit_count": 15,
+    "counters_triggered": 0,
+    "passive_triggers": 14,
+    "damage_taken": 0,
+    "resource_spent": 209.88000000000005,
+    "resource_generated": 0.0,
+    "burn_applications": 0,
+    "burn_seconds": 0,
+    "poison_seconds": 0,
+    "slow_seconds": 0,
+    "retaliations": 0,
+    "legendary_activations": 9,
+    "dps": 792.4478915999996
+  },
+  {
+    "build": "ranger_mobility",
+    "class_id": "ranger",
+    "slots": [
+      "basic_shot",
+      "binding_arrow",
+      "reposition",
+      "skirmisher"
+    ],
+    "ranks": [
+      3,
+      5,
+      3,
+      3
+    ],
+    "power": "moving_sights",
+    "mechanic": "Slow, reposition, then attack in a primed window",
+    "scenario": "group",
+    "equipment": "benchmark_state: level 37, per-slot seeds 100..108",
+    "learned_ranks": {
+      "basic_shot": 3,
+      "binding_arrow": 5,
+      "dash": 1,
+      "multishot": 1,
+      "rain_of_arrows": 1,
+      "reposition": 3,
+      "skirmisher": 3
+    },
+    "equipment_items": [
+      {
+        "slot": "helmet",
+        "base": "iron_helmet",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_dexterity",
+            "tier": 3,
+            "value": 8
+          },
+          {
+            "definition_id": "of_guarding",
+            "tier": 3,
+            "value": 35
+          },
+          {
+            "definition_id": "of_intelligence",
+            "tier": 3,
+            "value": 7
+          },
+          {
+            "definition_id": "of_focus",
+            "tier": 3,
+            "value": 17
+          }
+        ],
+        "power": "moving_sights"
+      },
+      {
+        "slot": "chest",
+        "base": "plate_chest",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "iceward",
+            "tier": 3,
+            "value": 32
+          },
+          {
+            "definition_id": "flameward",
+            "tier": 3,
+            "value": 29
+          },
+          {
+            "definition_id": "strong",
+            "tier": 3,
+            "value": 14
+          },
+          {
+            "definition_id": "vital",
+            "tier": 3,
+            "value": 22
+          }
+        ],
+        "power": "moving_sights"
+      },
+      {
+        "slot": "gloves",
+        "base": "leather_gloves",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_focus",
+            "tier": 3,
+            "value": 26
+          },
+          {
+            "definition_id": "arcane",
+            "tier": 3,
+            "value": 15
+          },
+          {
+            "definition_id": "stalwart",
+            "tier": 3,
+            "value": 18
+          },
+          {
+            "definition_id": "of_vitality",
+            "tier": 3,
+            "value": 33
+          }
+        ],
+        "power": "moving_sights"
+      },
+      {
+        "slot": "boots",
+        "base": "travel_boots",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_iceward",
+            "tier": 3,
+            "value": 21
+          },
+          {
+            "definition_id": "of_focus",
+            "tier": 3,
+            "value": 34
+          },
+          {
+            "definition_id": "of_endurance",
+            "tier": 3,
+            "value": 65
+          },
+          {
+            "definition_id": "reinforced",
+            "tier": 3,
+            "value": 34
+          }
+        ],
+        "power": "moving_sights"
+      },
+      {
+        "slot": "amulet",
+        "base": "silver_amulet",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "iceward",
+            "tier": 3,
+            "value": 22
+          },
+          {
+            "definition_id": "of_strength",
+            "tier": 3,
+            "value": 6
+          },
+          {
+            "definition_id": "of_discipline",
+            "tier": 3,
+            "value": 36
+          },
+          {
+            "definition_id": "keen",
+            "tier": 3,
+            "value": 0.0663
+          }
+        ],
+        "power": "moving_sights"
+      },
+      {
+        "slot": "ring_1",
+        "base": "copper_ring",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_protection",
+            "tier": 3,
+            "value": 12
+          },
+          {
+            "definition_id": "of_pilgrimage",
+            "tier": 3,
+            "value": 16
+          },
+          {
+            "definition_id": "of_precision",
+            "tier": 3,
+            "value": 0.0642
+          },
+          {
+            "definition_id": "resolute",
+            "tier": 3,
+            "value": 26
+          }
+        ],
+        "power": "moving_sights"
+      },
+      {
+        "slot": "ring_2",
+        "base": "copper_ring",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "strong",
+            "tier": 3,
+            "value": 14
+          },
+          {
+            "definition_id": "focused",
+            "tier": 3,
+            "value": 0.1268
+          },
+          {
+            "definition_id": "of_winter",
+            "tier": 3,
+            "value": 0.3248
+          },
+          {
+            "definition_id": "stalwart",
+            "tier": 3,
+            "value": 24
+          }
+        ],
+        "power": "moving_sights"
+      },
+      {
+        "slot": "weapon",
+        "base": "short_bow",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_focus",
+            "tier": 3,
+            "value": 36
+          },
+          {
+            "definition_id": "of_dexterity",
+            "tier": 3,
+            "value": 10
+          },
+          {
+            "definition_id": "of_merciless_strikes",
+            "tier": 3,
+            "value": 0.3419
+          },
+          {
+            "definition_id": "of_vitality",
+            "tier": 3,
+            "value": 18
+          }
+        ],
+        "power": "moving_sights"
+      },
+      {
+        "slot": "offhand",
+        "base": "wooden_shield",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_discipline",
+            "tier": 3,
+            "value": 38
+          },
+          {
+            "definition_id": "of_flameward",
+            "tier": 3,
+            "value": 27
+          },
+          {
+            "definition_id": "of_endurance",
+            "tier": 3,
+            "value": 57
+          }
+        ],
+        "power": null
+      }
+    ],
+    "damage": 4155.200857499999,
+    "hits": 34,
+    "criticals": 14,
+    "duration": 10.0,
+    "active": false,
+    "resource_used": 48.39999999999998,
+    "passive_casts": 0,
+    "status_seconds": 9.699999999999985,
+    "combo_generated": 0,
+    "combo_spent": 0,
+    "poison_applications": 0,
+    "trap_triggers": 0,
+    "flow_gained": 0,
+    "flow_consumed": 0,
+    "flow_expired": 0,
+    "multihit_count": 0,
+    "counters_triggered": 0,
+    "passive_triggers": 1,
+    "damage_taken": 0,
+    "resource_spent": 48.39999999999999,
+    "resource_generated": 0.0,
+    "burn_applications": 0,
+    "burn_seconds": 0,
+    "poison_seconds": 0,
+    "slow_seconds": 9.683333333333318,
+    "retaliations": 0,
+    "legendary_activations": 2,
+    "dps": 415.5200857499999
+  },
+  {
+    "build": "mage_fire",
+    "class_id": "mage",
+    "slots": [
+      "fireball",
+      "flame_wave",
+      "burning_soul",
+      "elemental_exposure"
+    ],
+    "ranks": [
+      3,
+      5,
+      3,
+      3
+    ],
+    "power": "lasting_embers",
+    "mechanic": "Maintain burn on visible groups",
+    "scenario": "group",
+    "equipment": "benchmark_state: level 37, per-slot seeds 100..108",
+    "learned_ranks": {
+      "burning_soul": 3,
+      "chain_lightning": 1,
+      "elemental_exposure": 3,
+      "fireball": 3,
+      "flame_wave": 5,
+      "frost_nova": 1,
+      "teleport": 1
+    },
+    "equipment_items": [
+      {
+        "slot": "helmet",
+        "base": "iron_helmet",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_dexterity",
+            "tier": 3,
+            "value": 8
+          },
+          {
+            "definition_id": "of_guarding",
+            "tier": 3,
+            "value": 35
+          },
+          {
+            "definition_id": "of_intelligence",
+            "tier": 3,
+            "value": 7
+          },
+          {
+            "definition_id": "of_focus",
+            "tier": 3,
+            "value": 17
+          }
+        ],
+        "power": "lasting_embers"
+      },
+      {
+        "slot": "chest",
+        "base": "plate_chest",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "iceward",
+            "tier": 3,
+            "value": 32
+          },
+          {
+            "definition_id": "flameward",
+            "tier": 3,
+            "value": 29
+          },
+          {
+            "definition_id": "strong",
+            "tier": 3,
+            "value": 14
+          },
+          {
+            "definition_id": "vital",
+            "tier": 3,
+            "value": 22
+          }
+        ],
+        "power": "lasting_embers"
+      },
+      {
+        "slot": "gloves",
+        "base": "leather_gloves",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_focus",
+            "tier": 3,
+            "value": 26
+          },
+          {
+            "definition_id": "arcane",
+            "tier": 3,
+            "value": 15
+          },
+          {
+            "definition_id": "stalwart",
+            "tier": 3,
+            "value": 18
+          },
+          {
+            "definition_id": "of_vitality",
+            "tier": 3,
+            "value": 33
+          }
+        ],
+        "power": "lasting_embers"
+      },
+      {
+        "slot": "boots",
+        "base": "travel_boots",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_iceward",
+            "tier": 3,
+            "value": 21
+          },
+          {
+            "definition_id": "of_focus",
+            "tier": 3,
+            "value": 34
+          },
+          {
+            "definition_id": "of_endurance",
+            "tier": 3,
+            "value": 65
+          },
+          {
+            "definition_id": "reinforced",
+            "tier": 3,
+            "value": 34
+          }
+        ],
+        "power": "lasting_embers"
+      },
+      {
+        "slot": "amulet",
+        "base": "silver_amulet",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "iceward",
+            "tier": 3,
+            "value": 22
+          },
+          {
+            "definition_id": "of_strength",
+            "tier": 3,
+            "value": 6
+          },
+          {
+            "definition_id": "of_discipline",
+            "tier": 3,
+            "value": 36
+          },
+          {
+            "definition_id": "keen",
+            "tier": 3,
+            "value": 0.0663
+          }
+        ],
+        "power": "lasting_embers"
+      },
+      {
+        "slot": "ring_1",
+        "base": "copper_ring",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_protection",
+            "tier": 3,
+            "value": 12
+          },
+          {
+            "definition_id": "of_pilgrimage",
+            "tier": 3,
+            "value": 16
+          },
+          {
+            "definition_id": "of_precision",
+            "tier": 3,
+            "value": 0.0642
+          },
+          {
+            "definition_id": "resolute",
+            "tier": 3,
+            "value": 26
+          }
+        ],
+        "power": "lasting_embers"
+      },
+      {
+        "slot": "ring_2",
+        "base": "copper_ring",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "strong",
+            "tier": 3,
+            "value": 14
+          },
+          {
+            "definition_id": "focused",
+            "tier": 3,
+            "value": 0.1268
+          },
+          {
+            "definition_id": "of_winter",
+            "tier": 3,
+            "value": 0.3248
+          },
+          {
+            "definition_id": "stalwart",
+            "tier": 3,
+            "value": 24
+          }
+        ],
+        "power": "lasting_embers"
+      },
+      {
+        "slot": "weapon",
+        "base": "oak_staff",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_ruin",
+            "tier": 3,
+            "value": 18
+          },
+          {
+            "definition_id": "venomous",
+            "tier": 3,
+            "value": 0.2984
+          },
+          {
+            "definition_id": "of_vitality",
+            "tier": 3,
+            "value": 24
+          },
+          {
+            "definition_id": "abundant",
+            "tier": 3,
+            "value": 37
+          }
+        ],
+        "power": "lasting_embers"
+      },
+      {
+        "slot": "offhand",
+        "base": "arcane_focus",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "cleaving",
+            "tier": 3,
+            "value": 0.1953
+          },
+          {
+            "definition_id": "of_ruin",
+            "tier": 3,
+            "value": 17
+          },
+          {
+            "definition_id": "resolute",
+            "tier": 3,
+            "value": 21
+          },
+          {
+            "definition_id": "charged",
+            "tier": 3,
+            "value": 0.2339
+          }
+        ],
+        "power": "lasting_embers"
+      }
+    ],
+    "damage": 17068.209120000003,
+    "hits": 96,
+    "criticals": 18,
+    "duration": 10.0,
+    "active": false,
+    "resource_used": 137.14999999999998,
+    "passive_casts": 23,
+    "status_seconds": 10.0,
+    "combo_generated": 0,
+    "combo_spent": 0,
+    "poison_applications": 0,
+    "trap_triggers": 0,
+    "flow_gained": 0,
+    "flow_consumed": 0,
+    "flow_expired": 0,
+    "multihit_count": 0,
+    "counters_triggered": 0,
+    "passive_triggers": 66,
+    "damage_taken": 0,
+    "resource_spent": 137.15,
+    "resource_generated": 0.0,
+    "burn_applications": 6,
+    "burn_seconds": 9.983333333333333,
+    "poison_seconds": 0,
+    "slow_seconds": 0,
+    "retaliations": 0,
+    "legendary_activations": 2,
+    "dps": 1706.8209120000004
+  },
+  {
+    "build": "mage_frost",
+    "class_id": "mage",
+    "slots": [
+      "fireball",
+      "frost_nova",
+      "ice_lance",
+      "elemental_exposure"
+    ],
+    "ranks": [
+      3,
+      5,
+      3,
+      3
+    ],
+    "power": "frozen_heart",
+    "mechanic": "Establish slow before Ice Lance payoff",
+    "scenario": "group",
+    "equipment": "benchmark_state: level 37, per-slot seeds 100..108",
+    "learned_ranks": {
+      "chain_lightning": 1,
+      "elemental_exposure": 3,
+      "fireball": 3,
+      "frost_nova": 5,
+      "ice_lance": 3,
+      "teleport": 1
+    },
+    "equipment_items": [
+      {
+        "slot": "helmet",
+        "base": "iron_helmet",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_dexterity",
+            "tier": 3,
+            "value": 8
+          },
+          {
+            "definition_id": "of_guarding",
+            "tier": 3,
+            "value": 35
+          },
+          {
+            "definition_id": "of_intelligence",
+            "tier": 3,
+            "value": 7
+          },
+          {
+            "definition_id": "of_focus",
+            "tier": 3,
+            "value": 17
+          }
+        ],
+        "power": "frozen_heart"
+      },
+      {
+        "slot": "chest",
+        "base": "plate_chest",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "iceward",
+            "tier": 3,
+            "value": 32
+          },
+          {
+            "definition_id": "flameward",
+            "tier": 3,
+            "value": 29
+          },
+          {
+            "definition_id": "strong",
+            "tier": 3,
+            "value": 14
+          },
+          {
+            "definition_id": "vital",
+            "tier": 3,
+            "value": 22
+          }
+        ],
+        "power": "frozen_heart"
+      },
+      {
+        "slot": "gloves",
+        "base": "leather_gloves",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_focus",
+            "tier": 3,
+            "value": 26
+          },
+          {
+            "definition_id": "arcane",
+            "tier": 3,
+            "value": 15
+          },
+          {
+            "definition_id": "stalwart",
+            "tier": 3,
+            "value": 18
+          },
+          {
+            "definition_id": "of_vitality",
+            "tier": 3,
+            "value": 33
+          }
+        ],
+        "power": "frozen_heart"
+      },
+      {
+        "slot": "boots",
+        "base": "travel_boots",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_iceward",
+            "tier": 3,
+            "value": 21
+          },
+          {
+            "definition_id": "of_focus",
+            "tier": 3,
+            "value": 34
+          },
+          {
+            "definition_id": "of_endurance",
+            "tier": 3,
+            "value": 65
+          },
+          {
+            "definition_id": "reinforced",
+            "tier": 3,
+            "value": 34
+          }
+        ],
+        "power": "frozen_heart"
+      },
+      {
+        "slot": "amulet",
+        "base": "silver_amulet",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "iceward",
+            "tier": 3,
+            "value": 22
+          },
+          {
+            "definition_id": "of_strength",
+            "tier": 3,
+            "value": 6
+          },
+          {
+            "definition_id": "of_discipline",
+            "tier": 3,
+            "value": 36
+          },
+          {
+            "definition_id": "keen",
+            "tier": 3,
+            "value": 0.0663
+          }
+        ],
+        "power": "frozen_heart"
+      },
+      {
+        "slot": "ring_1",
+        "base": "copper_ring",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_protection",
+            "tier": 3,
+            "value": 12
+          },
+          {
+            "definition_id": "of_pilgrimage",
+            "tier": 3,
+            "value": 16
+          },
+          {
+            "definition_id": "of_precision",
+            "tier": 3,
+            "value": 0.0642
+          },
+          {
+            "definition_id": "resolute",
+            "tier": 3,
+            "value": 26
+          }
+        ],
+        "power": "frozen_heart"
+      },
+      {
+        "slot": "ring_2",
+        "base": "copper_ring",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "strong",
+            "tier": 3,
+            "value": 14
+          },
+          {
+            "definition_id": "focused",
+            "tier": 3,
+            "value": 0.1268
+          },
+          {
+            "definition_id": "of_winter",
+            "tier": 3,
+            "value": 0.3248
+          },
+          {
+            "definition_id": "stalwart",
+            "tier": 3,
+            "value": 24
+          }
+        ],
+        "power": "frozen_heart"
+      },
+      {
+        "slot": "weapon",
+        "base": "oak_staff",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_ruin",
+            "tier": 3,
+            "value": 18
+          },
+          {
+            "definition_id": "venomous",
+            "tier": 3,
+            "value": 0.2984
+          },
+          {
+            "definition_id": "of_vitality",
+            "tier": 3,
+            "value": 24
+          },
+          {
+            "definition_id": "abundant",
+            "tier": 3,
+            "value": 37
+          }
+        ],
+        "power": "frozen_heart"
+      },
+      {
+        "slot": "offhand",
+        "base": "arcane_focus",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "cleaving",
+            "tier": 3,
+            "value": 0.1953
+          },
+          {
+            "definition_id": "of_ruin",
+            "tier": 3,
+            "value": 17
+          },
+          {
+            "definition_id": "resolute",
+            "tier": 3,
+            "value": 21
+          },
+          {
+            "definition_id": "charged",
+            "tier": 3,
+            "value": 0.2339
+          }
+        ],
+        "power": "frozen_heart"
+      }
+    ],
+    "damage": 17021.259730944,
+    "hits": 81,
+    "criticals": 19,
+    "duration": 10.0,
+    "active": false,
+    "resource_used": 266.0999999999999,
+    "passive_casts": 0,
+    "status_seconds": 10.0,
+    "combo_generated": 0,
+    "combo_spent": 0,
+    "poison_applications": 0,
+    "trap_triggers": 0,
+    "flow_gained": 0,
+    "flow_consumed": 0,
+    "flow_expired": 0,
+    "multihit_count": 0,
+    "counters_triggered": 0,
+    "passive_triggers": 78,
+    "damage_taken": 0,
+    "resource_spent": 266.1,
+    "resource_generated": 0.0,
+    "burn_applications": 0,
+    "burn_seconds": 0,
+    "poison_seconds": 0,
+    "slow_seconds": 9.983333333333333,
+    "retaliations": 0,
+    "legendary_activations": 3,
+    "dps": 1702.1259730943998
+  },
+  {
+    "build": "mage_lightning",
+    "class_id": "mage",
+    "slots": [
+      "arcane_pulse",
+      "lightning_orb",
+      "chain_lightning",
+      "storm_discipline"
+    ],
+    "ranks": [
+      3,
+      5,
+      3,
+      3
+    ],
+    "power": "chain_reaction",
+    "mechanic": "Close-range Mana generation and multi-target chains",
+    "scenario": "group",
+    "equipment": "benchmark_state: level 37, per-slot seeds 100..108",
+    "learned_ranks": {
+      "arcane_pulse": 3,
+      "chain_lightning": 3,
+      "fireball": 1,
+      "frost_nova": 1,
+      "lightning_orb": 5,
+      "storm_discipline": 3,
+      "teleport": 1
+    },
+    "equipment_items": [
+      {
+        "slot": "helmet",
+        "base": "iron_helmet",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_dexterity",
+            "tier": 3,
+            "value": 8
+          },
+          {
+            "definition_id": "of_guarding",
+            "tier": 3,
+            "value": 35
+          },
+          {
+            "definition_id": "of_intelligence",
+            "tier": 3,
+            "value": 7
+          },
+          {
+            "definition_id": "of_focus",
+            "tier": 3,
+            "value": 17
+          }
+        ],
+        "power": "chain_reaction"
+      },
+      {
+        "slot": "chest",
+        "base": "plate_chest",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "iceward",
+            "tier": 3,
+            "value": 32
+          },
+          {
+            "definition_id": "flameward",
+            "tier": 3,
+            "value": 29
+          },
+          {
+            "definition_id": "strong",
+            "tier": 3,
+            "value": 14
+          },
+          {
+            "definition_id": "vital",
+            "tier": 3,
+            "value": 22
+          }
+        ],
+        "power": "chain_reaction"
+      },
+      {
+        "slot": "gloves",
+        "base": "leather_gloves",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_focus",
+            "tier": 3,
+            "value": 26
+          },
+          {
+            "definition_id": "arcane",
+            "tier": 3,
+            "value": 15
+          },
+          {
+            "definition_id": "stalwart",
+            "tier": 3,
+            "value": 18
+          },
+          {
+            "definition_id": "of_vitality",
+            "tier": 3,
+            "value": 33
+          }
+        ],
+        "power": "chain_reaction"
+      },
+      {
+        "slot": "boots",
+        "base": "travel_boots",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_iceward",
+            "tier": 3,
+            "value": 21
+          },
+          {
+            "definition_id": "of_focus",
+            "tier": 3,
+            "value": 34
+          },
+          {
+            "definition_id": "of_endurance",
+            "tier": 3,
+            "value": 65
+          },
+          {
+            "definition_id": "reinforced",
+            "tier": 3,
+            "value": 34
+          }
+        ],
+        "power": "chain_reaction"
+      },
+      {
+        "slot": "amulet",
+        "base": "silver_amulet",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "iceward",
+            "tier": 3,
+            "value": 22
+          },
+          {
+            "definition_id": "of_strength",
+            "tier": 3,
+            "value": 6
+          },
+          {
+            "definition_id": "of_discipline",
+            "tier": 3,
+            "value": 36
+          },
+          {
+            "definition_id": "keen",
+            "tier": 3,
+            "value": 0.0663
+          }
+        ],
+        "power": "chain_reaction"
+      },
+      {
+        "slot": "ring_1",
+        "base": "copper_ring",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_protection",
+            "tier": 3,
+            "value": 12
+          },
+          {
+            "definition_id": "of_pilgrimage",
+            "tier": 3,
+            "value": 16
+          },
+          {
+            "definition_id": "of_precision",
+            "tier": 3,
+            "value": 0.0642
+          },
+          {
+            "definition_id": "resolute",
+            "tier": 3,
+            "value": 26
+          }
+        ],
+        "power": "chain_reaction"
+      },
+      {
+        "slot": "ring_2",
+        "base": "copper_ring",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "strong",
+            "tier": 3,
+            "value": 14
+          },
+          {
+            "definition_id": "focused",
+            "tier": 3,
+            "value": 0.1268
+          },
+          {
+            "definition_id": "of_winter",
+            "tier": 3,
+            "value": 0.3248
+          },
+          {
+            "definition_id": "stalwart",
+            "tier": 3,
+            "value": 24
+          }
+        ],
+        "power": "chain_reaction"
+      },
+      {
+        "slot": "weapon",
+        "base": "oak_staff",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_ruin",
+            "tier": 3,
+            "value": 18
+          },
+          {
+            "definition_id": "venomous",
+            "tier": 3,
+            "value": 0.2984
+          },
+          {
+            "definition_id": "of_vitality",
+            "tier": 3,
+            "value": 24
+          },
+          {
+            "definition_id": "abundant",
+            "tier": 3,
+            "value": 37
+          }
+        ],
+        "power": "chain_reaction"
+      },
+      {
+        "slot": "offhand",
+        "base": "arcane_focus",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "cleaving",
+            "tier": 3,
+            "value": 0.1953
+          },
+          {
+            "definition_id": "of_ruin",
+            "tier": 3,
+            "value": 17
+          },
+          {
+            "definition_id": "resolute",
+            "tier": 3,
+            "value": 21
+          },
+          {
+            "definition_id": "charged",
+            "tier": 3,
+            "value": 0.2339
+          }
+        ],
+        "power": "chain_reaction"
+      }
+    ],
+    "damage": 17192.756174999995,
+    "hits": 126,
+    "criticals": 28,
+    "duration": 10.0,
+    "active": false,
+    "resource_used": 225.94400000000002,
+    "passive_casts": 0,
+    "status_seconds": 0,
+    "combo_generated": 0,
+    "combo_spent": 0,
+    "poison_applications": 0,
+    "trap_triggers": 0,
+    "flow_gained": 0,
+    "flow_consumed": 0,
+    "flow_expired": 0,
+    "multihit_count": 54,
+    "counters_triggered": 0,
+    "passive_triggers": 9,
+    "damage_taken": 0,
+    "resource_spent": 225.944,
+    "resource_generated": 0.0,
+    "burn_applications": 0,
+    "burn_seconds": 0,
+    "poison_seconds": 0,
+    "slow_seconds": 0,
+    "retaliations": 0,
+    "legendary_activations": 3,
+    "dps": 1719.2756174999995
+  },
+  {
+    "build": "rogue_crit",
+    "class_id": "rogue",
+    "slots": [
+      "crippling_cut",
+      "finisher",
+      "shadowstep",
+      "deadly_precision"
+    ],
+    "ranks": [
+      3,
+      5,
+      3,
+      3
+    ],
+    "power": "assassins_edge",
+    "mechanic": "Generate Combo, approach priority victim, spend",
+    "scenario": "single",
+    "equipment": "benchmark_state: level 37, per-slot seeds 100..108",
+    "learned_ranks": {
+      "crippling_cut": 3,
+      "deadly_precision": 3,
+      "fan_of_knives": 1,
+      "finisher": 5,
+      "poison_blade": 1,
+      "poison_trap": 1,
+      "quick_strike": 1,
+      "shadowstep": 3
+    },
+    "equipment_items": [
+      {
+        "slot": "helmet",
+        "base": "iron_helmet",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_dexterity",
+            "tier": 3,
+            "value": 8
+          },
+          {
+            "definition_id": "of_guarding",
+            "tier": 3,
+            "value": 35
+          },
+          {
+            "definition_id": "of_intelligence",
+            "tier": 3,
+            "value": 7
+          },
+          {
+            "definition_id": "of_focus",
+            "tier": 3,
+            "value": 17
+          }
+        ],
+        "power": "assassins_edge"
+      },
+      {
+        "slot": "chest",
+        "base": "plate_chest",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "iceward",
+            "tier": 3,
+            "value": 32
+          },
+          {
+            "definition_id": "flameward",
+            "tier": 3,
+            "value": 29
+          },
+          {
+            "definition_id": "strong",
+            "tier": 3,
+            "value": 14
+          },
+          {
+            "definition_id": "vital",
+            "tier": 3,
+            "value": 22
+          }
+        ],
+        "power": "assassins_edge"
+      },
+      {
+        "slot": "gloves",
+        "base": "leather_gloves",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_focus",
+            "tier": 3,
+            "value": 26
+          },
+          {
+            "definition_id": "arcane",
+            "tier": 3,
+            "value": 15
+          },
+          {
+            "definition_id": "stalwart",
+            "tier": 3,
+            "value": 18
+          },
+          {
+            "definition_id": "of_vitality",
+            "tier": 3,
+            "value": 33
+          }
+        ],
+        "power": "assassins_edge"
+      },
+      {
+        "slot": "boots",
+        "base": "travel_boots",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_iceward",
+            "tier": 3,
+            "value": 21
+          },
+          {
+            "definition_id": "of_focus",
+            "tier": 3,
+            "value": 34
+          },
+          {
+            "definition_id": "of_endurance",
+            "tier": 3,
+            "value": 65
+          },
+          {
+            "definition_id": "reinforced",
+            "tier": 3,
+            "value": 34
+          }
+        ],
+        "power": "assassins_edge"
+      },
+      {
+        "slot": "amulet",
+        "base": "silver_amulet",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "iceward",
+            "tier": 3,
+            "value": 22
+          },
+          {
+            "definition_id": "of_strength",
+            "tier": 3,
+            "value": 6
+          },
+          {
+            "definition_id": "of_discipline",
+            "tier": 3,
+            "value": 36
+          },
+          {
+            "definition_id": "keen",
+            "tier": 3,
+            "value": 0.0663
+          }
+        ],
+        "power": "assassins_edge"
+      },
+      {
+        "slot": "ring_1",
+        "base": "copper_ring",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_protection",
+            "tier": 3,
+            "value": 12
+          },
+          {
+            "definition_id": "of_pilgrimage",
+            "tier": 3,
+            "value": 16
+          },
+          {
+            "definition_id": "of_precision",
+            "tier": 3,
+            "value": 0.0642
+          },
+          {
+            "definition_id": "resolute",
+            "tier": 3,
+            "value": 26
+          }
+        ],
+        "power": "assassins_edge"
+      },
+      {
+        "slot": "ring_2",
+        "base": "copper_ring",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "strong",
+            "tier": 3,
+            "value": 14
+          },
+          {
+            "definition_id": "focused",
+            "tier": 3,
+            "value": 0.1268
+          },
+          {
+            "definition_id": "of_winter",
+            "tier": 3,
+            "value": 0.3248
+          },
+          {
+            "definition_id": "stalwart",
+            "tier": 3,
+            "value": 24
+          }
+        ],
+        "power": "assassins_edge"
+      },
+      {
+        "slot": "weapon",
+        "base": "iron_sword",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_focus",
+            "tier": 3,
+            "value": 36
+          },
+          {
+            "definition_id": "of_strength",
+            "tier": 3,
+            "value": 10
+          },
+          {
+            "definition_id": "of_merciless_strikes",
+            "tier": 3,
+            "value": 0.3419
+          },
+          {
+            "definition_id": "of_vitality",
+            "tier": 3,
+            "value": 18
+          }
+        ],
+        "power": "assassins_edge"
+      },
+      {
+        "slot": "offhand",
+        "base": "wooden_shield",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_discipline",
+            "tier": 3,
+            "value": 38
+          },
+          {
+            "definition_id": "of_flameward",
+            "tier": 3,
+            "value": 27
+          },
+          {
+            "definition_id": "of_endurance",
+            "tier": 3,
+            "value": 57
+          },
+          {
+            "definition_id": "swift",
+            "tier": 3,
+            "value": 0.1021
+          }
+        ],
+        "power": "assassins_edge"
+      }
+    ],
+    "damage": 8461.900192000001,
+    "hits": 39,
+    "criticals": 23,
+    "duration": 10.0,
+    "active": false,
+    "resource_used": 285.2000000000001,
+    "passive_casts": 39,
+    "status_seconds": 10.0,
+    "combo_generated": 27,
+    "combo_spent": 27,
+    "poison_applications": 0,
+    "trap_triggers": 0,
+    "flow_gained": 0,
+    "flow_consumed": 0,
+    "flow_expired": 0,
+    "multihit_count": 0,
+    "counters_triggered": 0,
+    "passive_triggers": 0,
+    "damage_taken": 0,
+    "resource_spent": 285.20000000000005,
+    "resource_generated": 0.0,
+    "burn_applications": 0,
+    "burn_seconds": 0,
+    "poison_seconds": 0,
+    "slow_seconds": 9.983333333333333,
+    "retaliations": 0,
+    "legendary_activations": 9,
+    "dps": 846.1900192
+  },
+  {
+    "build": "rogue_poison",
+    "class_id": "rogue",
+    "slots": [
+      "poison_blade",
+      "venom_burst",
+      "venom_mastery",
+      "toxic_momentum"
+    ],
+    "ranks": [
+      3,
+      5,
+      3,
+      3
+    ],
+    "power": "lingering_venom",
+    "mechanic": "Maintain poison and spend Combo to spread it",
+    "scenario": "group",
+    "equipment": "benchmark_state: level 37, per-slot seeds 100..108",
+    "learned_ranks": {
+      "fan_of_knives": 1,
+      "finisher": 1,
+      "poison_blade": 3,
+      "poison_trap": 1,
+      "quick_strike": 1,
+      "shadowstep": 1,
+      "toxic_momentum": 3,
+      "venom_burst": 5,
+      "venom_mastery": 3
+    },
+    "equipment_items": [
+      {
+        "slot": "helmet",
+        "base": "iron_helmet",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_dexterity",
+            "tier": 3,
+            "value": 8
+          },
+          {
+            "definition_id": "of_guarding",
+            "tier": 3,
+            "value": 35
+          },
+          {
+            "definition_id": "of_intelligence",
+            "tier": 3,
+            "value": 7
+          },
+          {
+            "definition_id": "of_focus",
+            "tier": 3,
+            "value": 17
+          }
+        ],
+        "power": "lingering_venom"
+      },
+      {
+        "slot": "chest",
+        "base": "plate_chest",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "iceward",
+            "tier": 3,
+            "value": 32
+          },
+          {
+            "definition_id": "flameward",
+            "tier": 3,
+            "value": 29
+          },
+          {
+            "definition_id": "strong",
+            "tier": 3,
+            "value": 14
+          },
+          {
+            "definition_id": "vital",
+            "tier": 3,
+            "value": 22
+          }
+        ],
+        "power": "lingering_venom"
+      },
+      {
+        "slot": "gloves",
+        "base": "leather_gloves",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_focus",
+            "tier": 3,
+            "value": 26
+          },
+          {
+            "definition_id": "arcane",
+            "tier": 3,
+            "value": 15
+          },
+          {
+            "definition_id": "stalwart",
+            "tier": 3,
+            "value": 18
+          },
+          {
+            "definition_id": "of_vitality",
+            "tier": 3,
+            "value": 33
+          }
+        ],
+        "power": "lingering_venom"
+      },
+      {
+        "slot": "boots",
+        "base": "travel_boots",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_iceward",
+            "tier": 3,
+            "value": 21
+          },
+          {
+            "definition_id": "of_focus",
+            "tier": 3,
+            "value": 34
+          },
+          {
+            "definition_id": "of_endurance",
+            "tier": 3,
+            "value": 65
+          },
+          {
+            "definition_id": "reinforced",
+            "tier": 3,
+            "value": 34
+          }
+        ],
+        "power": "lingering_venom"
+      },
+      {
+        "slot": "amulet",
+        "base": "silver_amulet",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "iceward",
+            "tier": 3,
+            "value": 22
+          },
+          {
+            "definition_id": "of_strength",
+            "tier": 3,
+            "value": 6
+          },
+          {
+            "definition_id": "of_discipline",
+            "tier": 3,
+            "value": 36
+          },
+          {
+            "definition_id": "keen",
+            "tier": 3,
+            "value": 0.0663
+          }
+        ],
+        "power": "lingering_venom"
+      },
+      {
+        "slot": "ring_1",
+        "base": "copper_ring",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_protection",
+            "tier": 3,
+            "value": 12
+          },
+          {
+            "definition_id": "of_pilgrimage",
+            "tier": 3,
+            "value": 16
+          },
+          {
+            "definition_id": "of_precision",
+            "tier": 3,
+            "value": 0.0642
+          },
+          {
+            "definition_id": "resolute",
+            "tier": 3,
+            "value": 26
+          }
+        ],
+        "power": "lingering_venom"
+      },
+      {
+        "slot": "ring_2",
+        "base": "copper_ring",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "strong",
+            "tier": 3,
+            "value": 14
+          },
+          {
+            "definition_id": "focused",
+            "tier": 3,
+            "value": 0.1268
+          },
+          {
+            "definition_id": "of_winter",
+            "tier": 3,
+            "value": 0.3248
+          },
+          {
+            "definition_id": "stalwart",
+            "tier": 3,
+            "value": 24
+          }
+        ],
+        "power": "lingering_venom"
+      },
+      {
+        "slot": "weapon",
+        "base": "iron_sword",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_focus",
+            "tier": 3,
+            "value": 36
+          },
+          {
+            "definition_id": "of_strength",
+            "tier": 3,
+            "value": 10
+          },
+          {
+            "definition_id": "of_merciless_strikes",
+            "tier": 3,
+            "value": 0.3419
+          },
+          {
+            "definition_id": "of_vitality",
+            "tier": 3,
+            "value": 18
+          }
+        ],
+        "power": "lingering_venom"
+      },
+      {
+        "slot": "offhand",
+        "base": "wooden_shield",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_discipline",
+            "tier": 3,
+            "value": 38
+          },
+          {
+            "definition_id": "of_flameward",
+            "tier": 3,
+            "value": 27
+          },
+          {
+            "definition_id": "of_endurance",
+            "tier": 3,
+            "value": 57
+          },
+          {
+            "definition_id": "swift",
+            "tier": 3,
+            "value": 0.1021
+          }
+        ],
+        "power": "lingering_venom"
+      }
+    ],
+    "damage": 4751.1750170000005,
+    "hits": 60,
+    "criticals": 15,
+    "duration": 10.0,
+    "active": false,
+    "resource_used": 111.80000000000001,
+    "passive_casts": 0,
+    "status_seconds": 10.0,
+    "combo_generated": 7,
+    "combo_spent": 4,
+    "poison_applications": 8,
+    "trap_triggers": 0,
+    "flow_gained": 0,
+    "flow_consumed": 0,
+    "flow_expired": 0,
+    "multihit_count": 0,
+    "counters_triggered": 0,
+    "passive_triggers": 28,
+    "damage_taken": 0,
+    "resource_spent": 170.8,
+    "resource_generated": 59.00000000000003,
+    "burn_applications": 0,
+    "burn_seconds": 0,
+    "poison_seconds": 9.983333333333333,
+    "slow_seconds": 0,
+    "retaliations": 0,
+    "legendary_activations": 4,
+    "dps": 475.11750170000005
+  },
+  {
+    "build": "rogue_trap",
+    "class_id": "rogue",
+    "slots": [
+      "poison_trap",
+      "crippling_cut",
+      "venom_burst",
+      "prepared_traps"
+    ],
+    "ranks": [
+      3,
+      5,
+      3,
+      3
+    ],
+    "power": "prepared_ambush",
+    "mechanic": "Prepare a trap, control approach, spread poison",
+    "scenario": "group",
+    "equipment": "benchmark_state: level 37, per-slot seeds 100..108",
+    "learned_ranks": {
+      "crippling_cut": 5,
+      "fan_of_knives": 1,
+      "finisher": 1,
+      "poison_blade": 1,
+      "poison_trap": 3,
+      "prepared_traps": 3,
+      "quick_strike": 1,
+      "shadowstep": 1,
+      "venom_burst": 3
+    },
+    "equipment_items": [
+      {
+        "slot": "helmet",
+        "base": "iron_helmet",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_dexterity",
+            "tier": 3,
+            "value": 8
+          },
+          {
+            "definition_id": "of_guarding",
+            "tier": 3,
+            "value": 35
+          },
+          {
+            "definition_id": "of_intelligence",
+            "tier": 3,
+            "value": 7
+          },
+          {
+            "definition_id": "of_focus",
+            "tier": 3,
+            "value": 17
+          }
+        ],
+        "power": "prepared_ambush"
+      },
+      {
+        "slot": "chest",
+        "base": "plate_chest",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "iceward",
+            "tier": 3,
+            "value": 32
+          },
+          {
+            "definition_id": "flameward",
+            "tier": 3,
+            "value": 29
+          },
+          {
+            "definition_id": "strong",
+            "tier": 3,
+            "value": 14
+          },
+          {
+            "definition_id": "vital",
+            "tier": 3,
+            "value": 22
+          }
+        ],
+        "power": "prepared_ambush"
+      },
+      {
+        "slot": "gloves",
+        "base": "leather_gloves",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_focus",
+            "tier": 3,
+            "value": 26
+          },
+          {
+            "definition_id": "arcane",
+            "tier": 3,
+            "value": 15
+          },
+          {
+            "definition_id": "stalwart",
+            "tier": 3,
+            "value": 18
+          },
+          {
+            "definition_id": "of_vitality",
+            "tier": 3,
+            "value": 33
+          }
+        ],
+        "power": "prepared_ambush"
+      },
+      {
+        "slot": "boots",
+        "base": "travel_boots",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_iceward",
+            "tier": 3,
+            "value": 21
+          },
+          {
+            "definition_id": "of_focus",
+            "tier": 3,
+            "value": 34
+          },
+          {
+            "definition_id": "of_endurance",
+            "tier": 3,
+            "value": 65
+          },
+          {
+            "definition_id": "reinforced",
+            "tier": 3,
+            "value": 34
+          }
+        ],
+        "power": "prepared_ambush"
+      },
+      {
+        "slot": "amulet",
+        "base": "silver_amulet",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "iceward",
+            "tier": 3,
+            "value": 22
+          },
+          {
+            "definition_id": "of_strength",
+            "tier": 3,
+            "value": 6
+          },
+          {
+            "definition_id": "of_discipline",
+            "tier": 3,
+            "value": 36
+          },
+          {
+            "definition_id": "keen",
+            "tier": 3,
+            "value": 0.0663
+          }
+        ],
+        "power": "prepared_ambush"
+      },
+      {
+        "slot": "ring_1",
+        "base": "copper_ring",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_protection",
+            "tier": 3,
+            "value": 12
+          },
+          {
+            "definition_id": "of_pilgrimage",
+            "tier": 3,
+            "value": 16
+          },
+          {
+            "definition_id": "of_precision",
+            "tier": 3,
+            "value": 0.0642
+          },
+          {
+            "definition_id": "resolute",
+            "tier": 3,
+            "value": 26
+          }
+        ],
+        "power": "prepared_ambush"
+      },
+      {
+        "slot": "ring_2",
+        "base": "copper_ring",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "strong",
+            "tier": 3,
+            "value": 14
+          },
+          {
+            "definition_id": "focused",
+            "tier": 3,
+            "value": 0.1268
+          },
+          {
+            "definition_id": "of_winter",
+            "tier": 3,
+            "value": 0.3248
+          },
+          {
+            "definition_id": "stalwart",
+            "tier": 3,
+            "value": 24
+          }
+        ],
+        "power": "prepared_ambush"
+      },
+      {
+        "slot": "weapon",
+        "base": "iron_sword",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_focus",
+            "tier": 3,
+            "value": 36
+          },
+          {
+            "definition_id": "of_strength",
+            "tier": 3,
+            "value": 10
+          },
+          {
+            "definition_id": "of_merciless_strikes",
+            "tier": 3,
+            "value": 0.3419
+          },
+          {
+            "definition_id": "of_vitality",
+            "tier": 3,
+            "value": 18
+          }
+        ],
+        "power": "prepared_ambush"
+      },
+      {
+        "slot": "offhand",
+        "base": "wooden_shield",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_discipline",
+            "tier": 3,
+            "value": 38
+          },
+          {
+            "definition_id": "of_flameward",
+            "tier": 3,
+            "value": 27
+          },
+          {
+            "definition_id": "of_endurance",
+            "tier": 3,
+            "value": 57
+          },
+          {
+            "definition_id": "swift",
+            "tier": 3,
+            "value": 0.1021
+          }
+        ],
+        "power": "prepared_ambush"
+      }
+    ],
+    "damage": 7825.823907199999,
+    "hits": 78,
+    "criticals": 22,
+    "duration": 10.0,
+    "active": false,
+    "resource_used": 309.7,
+    "passive_casts": 0,
+    "status_seconds": 9.899999999999995,
+    "combo_generated": 13,
+    "combo_spent": 11,
+    "poison_applications": 21,
+    "trap_triggers": 3,
+    "flow_gained": 0,
+    "flow_consumed": 0,
+    "flow_expired": 0,
+    "multihit_count": 0,
+    "counters_triggered": 0,
+    "passive_triggers": 0,
+    "damage_taken": 0,
+    "resource_spent": 309.7,
+    "resource_generated": 0.0,
+    "burn_applications": 0,
+    "burn_seconds": 0,
+    "poison_seconds": 9.783333333333323,
+    "slow_seconds": 9.883333333333328,
+    "retaliations": 0,
+    "legendary_activations": 3,
+    "dps": 782.5823907199999
+  },
+  {
+    "build": "martial_flurry",
+    "class_id": "martial_artist",
+    "slots": [
+      "jab",
+      "palm_strike",
+      "flurry",
+      "thousand_hands"
+    ],
+    "ranks": [
+      3,
+      5,
+      3,
+      3
+    ],
+    "power": "flowing_fists",
+    "mechanic": "Alternate generators, sustain Flow, spend multihits",
+    "scenario": "single",
+    "equipment": "benchmark_state: level 37, per-slot seeds 100..108",
+    "learned_ranks": {
+      "counter": 1,
+      "dash_strike": 1,
+      "flurry": 3,
+      "jab": 3,
+      "palm_strike": 5,
+      "roundhouse": 1,
+      "spirit_burst": 1,
+      "thousand_hands": 3
+    },
+    "equipment_items": [
+      {
+        "slot": "helmet",
+        "base": "iron_helmet",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_dexterity",
+            "tier": 3,
+            "value": 8
+          },
+          {
+            "definition_id": "of_guarding",
+            "tier": 3,
+            "value": 35
+          },
+          {
+            "definition_id": "of_intelligence",
+            "tier": 3,
+            "value": 7
+          },
+          {
+            "definition_id": "of_focus",
+            "tier": 3,
+            "value": 17
+          }
+        ],
+        "power": "flowing_fists"
+      },
+      {
+        "slot": "chest",
+        "base": "plate_chest",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "iceward",
+            "tier": 3,
+            "value": 32
+          },
+          {
+            "definition_id": "flameward",
+            "tier": 3,
+            "value": 29
+          },
+          {
+            "definition_id": "strong",
+            "tier": 3,
+            "value": 14
+          },
+          {
+            "definition_id": "vital",
+            "tier": 3,
+            "value": 22
+          }
+        ],
+        "power": "flowing_fists"
+      },
+      {
+        "slot": "gloves",
+        "base": "leather_gloves",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_focus",
+            "tier": 3,
+            "value": 26
+          },
+          {
+            "definition_id": "arcane",
+            "tier": 3,
+            "value": 15
+          },
+          {
+            "definition_id": "stalwart",
+            "tier": 3,
+            "value": 18
+          },
+          {
+            "definition_id": "of_vitality",
+            "tier": 3,
+            "value": 33
+          }
+        ],
+        "power": "flowing_fists"
+      },
+      {
+        "slot": "boots",
+        "base": "travel_boots",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_iceward",
+            "tier": 3,
+            "value": 21
+          },
+          {
+            "definition_id": "of_focus",
+            "tier": 3,
+            "value": 34
+          },
+          {
+            "definition_id": "of_endurance",
+            "tier": 3,
+            "value": 65
+          },
+          {
+            "definition_id": "reinforced",
+            "tier": 3,
+            "value": 34
+          }
+        ],
+        "power": "flowing_fists"
+      },
+      {
+        "slot": "amulet",
+        "base": "silver_amulet",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "iceward",
+            "tier": 3,
+            "value": 22
+          },
+          {
+            "definition_id": "of_strength",
+            "tier": 3,
+            "value": 6
+          },
+          {
+            "definition_id": "of_discipline",
+            "tier": 3,
+            "value": 36
+          },
+          {
+            "definition_id": "keen",
+            "tier": 3,
+            "value": 0.0663
+          }
+        ],
+        "power": "flowing_fists"
+      },
+      {
+        "slot": "ring_1",
+        "base": "copper_ring",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_protection",
+            "tier": 3,
+            "value": 12
+          },
+          {
+            "definition_id": "of_pilgrimage",
+            "tier": 3,
+            "value": 16
+          },
+          {
+            "definition_id": "of_precision",
+            "tier": 3,
+            "value": 0.0642
+          },
+          {
+            "definition_id": "resolute",
+            "tier": 3,
+            "value": 26
+          }
+        ],
+        "power": "flowing_fists"
+      },
+      {
+        "slot": "ring_2",
+        "base": "copper_ring",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "strong",
+            "tier": 3,
+            "value": 14
+          },
+          {
+            "definition_id": "focused",
+            "tier": 3,
+            "value": 0.1268
+          },
+          {
+            "definition_id": "of_winter",
+            "tier": 3,
+            "value": 0.3248
+          },
+          {
+            "definition_id": "stalwart",
+            "tier": 3,
+            "value": 24
+          }
+        ],
+        "power": "flowing_fists"
+      },
+      {
+        "slot": "weapon",
+        "base": "iron_sword",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_focus",
+            "tier": 3,
+            "value": 36
+          },
+          {
+            "definition_id": "of_strength",
+            "tier": 3,
+            "value": 10
+          },
+          {
+            "definition_id": "of_merciless_strikes",
+            "tier": 3,
+            "value": 0.3419
+          },
+          {
+            "definition_id": "of_vitality",
+            "tier": 3,
+            "value": 18
+          }
+        ],
+        "power": "flowing_fists"
+      },
+      {
+        "slot": "offhand",
+        "base": "wooden_shield",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_discipline",
+            "tier": 3,
+            "value": 38
+          },
+          {
+            "definition_id": "of_flameward",
+            "tier": 3,
+            "value": 27
+          },
+          {
+            "definition_id": "of_endurance",
+            "tier": 3,
+            "value": 57
+          },
+          {
+            "definition_id": "swift",
+            "tier": 3,
+            "value": 0.1021
+          }
+        ],
+        "power": "flowing_fists"
+      }
+    ],
+    "damage": 3614.3875181999992,
+    "hits": 66,
+    "criticals": 18,
+    "duration": 10.0,
+    "active": false,
+    "resource_used": 75.70000000000016,
+    "passive_casts": 0,
+    "status_seconds": 10.0,
+    "combo_generated": 0,
+    "combo_spent": 0,
+    "poison_applications": 0,
+    "trap_triggers": 0,
+    "flow_gained": 3,
+    "flow_consumed": 0,
+    "flow_expired": 0,
+    "multihit_count": 28,
+    "counters_triggered": 0,
+    "passive_triggers": 7,
+    "damage_taken": 0,
+    "resource_spent": 119.69999999999997,
+    "resource_generated": 119.70000000000016,
+    "burn_applications": 0,
+    "burn_seconds": 0,
+    "poison_seconds": 0,
+    "slow_seconds": 9.983333333333333,
+    "retaliations": 0,
+    "legendary_activations": 7,
+    "dps": 361.43875181999994
+  },
+  {
+    "build": "martial_counter",
+    "class_id": "martial_artist",
+    "slots": [
+      "jab",
+      "counter",
+      "palm_strike",
+      "patient_guard"
+    ],
+    "ranks": [
+      3,
+      5,
+      3,
+      3
+    ],
+    "power": "counter_rhythm",
+    "mechanic": "Watch nearby threats, arm Counter, restore Spirit on success",
+    "scenario": "reactive",
+    "equipment": "benchmark_state: level 37, per-slot seeds 100..108",
+    "learned_ranks": {
+      "counter": 5,
+      "dash_strike": 1,
+      "flurry": 1,
+      "jab": 3,
+      "palm_strike": 3,
+      "patient_guard": 3,
+      "roundhouse": 1,
+      "spirit_burst": 1
+    },
+    "equipment_items": [
+      {
+        "slot": "helmet",
+        "base": "iron_helmet",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_dexterity",
+            "tier": 3,
+            "value": 8
+          },
+          {
+            "definition_id": "of_guarding",
+            "tier": 3,
+            "value": 35
+          },
+          {
+            "definition_id": "of_intelligence",
+            "tier": 3,
+            "value": 7
+          },
+          {
+            "definition_id": "of_focus",
+            "tier": 3,
+            "value": 17
+          }
+        ],
+        "power": "counter_rhythm"
+      },
+      {
+        "slot": "chest",
+        "base": "plate_chest",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "iceward",
+            "tier": 3,
+            "value": 32
+          },
+          {
+            "definition_id": "flameward",
+            "tier": 3,
+            "value": 29
+          },
+          {
+            "definition_id": "strong",
+            "tier": 3,
+            "value": 14
+          },
+          {
+            "definition_id": "vital",
+            "tier": 3,
+            "value": 22
+          }
+        ],
+        "power": "counter_rhythm"
+      },
+      {
+        "slot": "gloves",
+        "base": "leather_gloves",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_focus",
+            "tier": 3,
+            "value": 26
+          },
+          {
+            "definition_id": "arcane",
+            "tier": 3,
+            "value": 15
+          },
+          {
+            "definition_id": "stalwart",
+            "tier": 3,
+            "value": 18
+          },
+          {
+            "definition_id": "of_vitality",
+            "tier": 3,
+            "value": 33
+          }
+        ],
+        "power": "counter_rhythm"
+      },
+      {
+        "slot": "boots",
+        "base": "travel_boots",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_iceward",
+            "tier": 3,
+            "value": 21
+          },
+          {
+            "definition_id": "of_focus",
+            "tier": 3,
+            "value": 34
+          },
+          {
+            "definition_id": "of_endurance",
+            "tier": 3,
+            "value": 65
+          },
+          {
+            "definition_id": "reinforced",
+            "tier": 3,
+            "value": 34
+          }
+        ],
+        "power": "counter_rhythm"
+      },
+      {
+        "slot": "amulet",
+        "base": "silver_amulet",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "iceward",
+            "tier": 3,
+            "value": 22
+          },
+          {
+            "definition_id": "of_strength",
+            "tier": 3,
+            "value": 6
+          },
+          {
+            "definition_id": "of_discipline",
+            "tier": 3,
+            "value": 36
+          },
+          {
+            "definition_id": "keen",
+            "tier": 3,
+            "value": 0.0663
+          }
+        ],
+        "power": "counter_rhythm"
+      },
+      {
+        "slot": "ring_1",
+        "base": "copper_ring",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_protection",
+            "tier": 3,
+            "value": 12
+          },
+          {
+            "definition_id": "of_pilgrimage",
+            "tier": 3,
+            "value": 16
+          },
+          {
+            "definition_id": "of_precision",
+            "tier": 3,
+            "value": 0.0642
+          },
+          {
+            "definition_id": "resolute",
+            "tier": 3,
+            "value": 26
+          }
+        ],
+        "power": "counter_rhythm"
+      },
+      {
+        "slot": "ring_2",
+        "base": "copper_ring",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "strong",
+            "tier": 3,
+            "value": 14
+          },
+          {
+            "definition_id": "focused",
+            "tier": 3,
+            "value": 0.1268
+          },
+          {
+            "definition_id": "of_winter",
+            "tier": 3,
+            "value": 0.3248
+          },
+          {
+            "definition_id": "stalwart",
+            "tier": 3,
+            "value": 24
+          }
+        ],
+        "power": "counter_rhythm"
+      },
+      {
+        "slot": "weapon",
+        "base": "iron_sword",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_focus",
+            "tier": 3,
+            "value": 36
+          },
+          {
+            "definition_id": "of_strength",
+            "tier": 3,
+            "value": 10
+          },
+          {
+            "definition_id": "of_merciless_strikes",
+            "tier": 3,
+            "value": 0.3419
+          },
+          {
+            "definition_id": "of_vitality",
+            "tier": 3,
+            "value": 18
+          }
+        ],
+        "power": "counter_rhythm"
+      },
+      {
+        "slot": "offhand",
+        "base": "wooden_shield",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_discipline",
+            "tier": 3,
+            "value": 38
+          },
+          {
+            "definition_id": "of_flameward",
+            "tier": 3,
+            "value": 27
+          },
+          {
+            "definition_id": "of_endurance",
+            "tier": 3,
+            "value": 57
+          },
+          {
+            "definition_id": "swift",
+            "tier": 3,
+            "value": 0.1021
+          }
+        ],
+        "power": "counter_rhythm"
+      }
+    ],
+    "damage": 2215.14702,
+    "hits": 37,
+    "criticals": 12,
+    "duration": 10.0,
+    "active": false,
+    "resource_used": 27.200000000000045,
+    "passive_casts": 0,
+    "status_seconds": 9.899999999999995,
+    "combo_generated": 0,
+    "combo_spent": 0,
+    "poison_applications": 0,
+    "trap_triggers": 0,
+    "flow_gained": 3,
+    "flow_consumed": 0,
+    "flow_expired": 0,
+    "multihit_count": 0,
+    "counters_triggered": 3,
+    "passive_triggers": 3,
+    "damage_taken": 29.93133797628753,
+    "resource_spent": 27.2,
+    "resource_generated": 20.400000000000034,
+    "burn_applications": 0,
+    "burn_seconds": 0,
+    "poison_seconds": 0,
+    "slow_seconds": 9.883333333333328,
+    "retaliations": 0,
+    "legendary_activations": 4,
+    "dps": 221.514702
+  },
+  {
+    "build": "martial_spirit",
+    "class_id": "martial_artist",
+    "slots": [
+      "jab",
+      "palm_strike",
+      "spirit_burst",
+      "centering"
+    ],
+    "ranks": [
+      3,
+      5,
+      3,
+      3
+    ],
+    "power": "centered_force",
+    "mechanic": "Build Flow, center for Spirit, consume Flow burst",
+    "scenario": "group",
+    "equipment": "benchmark_state: level 37, per-slot seeds 100..108",
+    "learned_ranks": {
+      "centering": 3,
+      "counter": 1,
+      "dash_strike": 1,
+      "flurry": 1,
+      "jab": 3,
+      "palm_strike": 5,
+      "roundhouse": 1,
+      "spirit_burst": 3
+    },
+    "equipment_items": [
+      {
+        "slot": "helmet",
+        "base": "iron_helmet",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_dexterity",
+            "tier": 3,
+            "value": 8
+          },
+          {
+            "definition_id": "of_guarding",
+            "tier": 3,
+            "value": 35
+          },
+          {
+            "definition_id": "of_intelligence",
+            "tier": 3,
+            "value": 7
+          },
+          {
+            "definition_id": "of_focus",
+            "tier": 3,
+            "value": 17
+          }
+        ],
+        "power": "centered_force"
+      },
+      {
+        "slot": "chest",
+        "base": "plate_chest",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "iceward",
+            "tier": 3,
+            "value": 32
+          },
+          {
+            "definition_id": "flameward",
+            "tier": 3,
+            "value": 29
+          },
+          {
+            "definition_id": "strong",
+            "tier": 3,
+            "value": 14
+          },
+          {
+            "definition_id": "vital",
+            "tier": 3,
+            "value": 22
+          }
+        ],
+        "power": "centered_force"
+      },
+      {
+        "slot": "gloves",
+        "base": "leather_gloves",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_focus",
+            "tier": 3,
+            "value": 26
+          },
+          {
+            "definition_id": "arcane",
+            "tier": 3,
+            "value": 15
+          },
+          {
+            "definition_id": "stalwart",
+            "tier": 3,
+            "value": 18
+          },
+          {
+            "definition_id": "of_vitality",
+            "tier": 3,
+            "value": 33
+          }
+        ],
+        "power": "centered_force"
+      },
+      {
+        "slot": "boots",
+        "base": "travel_boots",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_iceward",
+            "tier": 3,
+            "value": 21
+          },
+          {
+            "definition_id": "of_focus",
+            "tier": 3,
+            "value": 34
+          },
+          {
+            "definition_id": "of_endurance",
+            "tier": 3,
+            "value": 65
+          },
+          {
+            "definition_id": "reinforced",
+            "tier": 3,
+            "value": 34
+          }
+        ],
+        "power": "centered_force"
+      },
+      {
+        "slot": "amulet",
+        "base": "silver_amulet",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "iceward",
+            "tier": 3,
+            "value": 22
+          },
+          {
+            "definition_id": "of_strength",
+            "tier": 3,
+            "value": 6
+          },
+          {
+            "definition_id": "of_discipline",
+            "tier": 3,
+            "value": 36
+          },
+          {
+            "definition_id": "keen",
+            "tier": 3,
+            "value": 0.0663
+          }
+        ],
+        "power": "centered_force"
+      },
+      {
+        "slot": "ring_1",
+        "base": "copper_ring",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_protection",
+            "tier": 3,
+            "value": 12
+          },
+          {
+            "definition_id": "of_pilgrimage",
+            "tier": 3,
+            "value": 16
+          },
+          {
+            "definition_id": "of_precision",
+            "tier": 3,
+            "value": 0.0642
+          },
+          {
+            "definition_id": "resolute",
+            "tier": 3,
+            "value": 26
+          }
+        ],
+        "power": "centered_force"
+      },
+      {
+        "slot": "ring_2",
+        "base": "copper_ring",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "strong",
+            "tier": 3,
+            "value": 14
+          },
+          {
+            "definition_id": "focused",
+            "tier": 3,
+            "value": 0.1268
+          },
+          {
+            "definition_id": "of_winter",
+            "tier": 3,
+            "value": 0.3248
+          },
+          {
+            "definition_id": "stalwart",
+            "tier": 3,
+            "value": 24
+          }
+        ],
+        "power": "centered_force"
+      },
+      {
+        "slot": "weapon",
+        "base": "iron_sword",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_focus",
+            "tier": 3,
+            "value": 36
+          },
+          {
+            "definition_id": "of_strength",
+            "tier": 3,
+            "value": 10
+          },
+          {
+            "definition_id": "of_merciless_strikes",
+            "tier": 3,
+            "value": 0.3419
+          },
+          {
+            "definition_id": "of_vitality",
+            "tier": 3,
+            "value": 18
+          }
+        ],
+        "power": "centered_force"
+      },
+      {
+        "slot": "offhand",
+        "base": "wooden_shield",
+        "item_level": 37,
+        "affixes": [
+          {
+            "definition_id": "of_discipline",
+            "tier": 3,
+            "value": 38
+          },
+          {
+            "definition_id": "of_flameward",
+            "tier": 3,
+            "value": 27
+          },
+          {
+            "definition_id": "of_endurance",
+            "tier": 3,
+            "value": 57
+          },
+          {
+            "definition_id": "swift",
+            "tier": 3,
+            "value": 0.1021
+          }
+        ],
+        "power": "centered_force"
+      }
+    ],
+    "damage": 4922.189533800001,
+    "hits": 47,
+    "criticals": 14,
+    "duration": 10.0,
+    "active": false,
+    "resource_used": 85.5,
+    "passive_casts": 0,
+    "status_seconds": 10.0,
+    "combo_generated": 0,
+    "combo_spent": 0,
+    "poison_applications": 0,
+    "trap_triggers": 0,
+    "flow_gained": 12,
+    "flow_consumed": 9,
+    "flow_expired": 0,
+    "multihit_count": 0,
+    "counters_triggered": 0,
+    "passive_triggers": 0,
+    "damage_taken": 0,
+    "resource_spent": 85.5,
+    "resource_generated": 85.5,
+    "burn_applications": 0,
+    "burn_seconds": 0,
+    "poison_seconds": 0,
+    "slow_seconds": 9.983333333333333,
+    "retaliations": 0,
+    "legendary_activations": 4,
+    "dps": 492.21895338000013
+  }
+]

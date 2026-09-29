@@ -22,6 +22,8 @@ class Stats:
     physical_damage: float = 0
     fire_damage: float = 0
     cold_damage: float = 0
+    lightning_damage: float = 0
+    poison_damage: float = 0
     cooldown_reduction: float = 0
     resource_regeneration: float = 0
     fire_resistance: float = 0

@@ -1,0 +1,29 @@
+........................................................................ [ 53%]
+......................F.......................................           [100%]
+=================================== FAILURES ===================================
+_ test_public_find_equip_detect_build_and_clear_higher_tier[mage-frozen_heart-12_frost_mage.py] _
+
+class_id = 'mage', power = 'frozen_heart', path = '12_frost_mage.py'
+
+    @pytest.mark.parametrize('class_id,power,path', [
+        ('warrior', 'whirlwind_echo', '09_whirlwind_build.py'),
+        ('ranger', 'splitting_arrows', '10_crit_ranger.py'),
+        ('mage', 'twin_flame', '11_fire_mage.py'),
+        ('mage', 'frozen_heart', '12_frost_mage.py')])
+    def test_public_find_equip_detect_build_and_clear_higher_tier(class_id, power, path):
+        base = {'warrior': 'iron_sword', 'ranger': 'short_bow', 'mage': 'oak_staff'}[class_id]
+        # Explicit deterministic test loot configuration; production retains weights.
+        table = LootTable(1, ((base, 1),), ((Rarity.LEGENDARY, 1),), (13, 17), ((power, 1),))
+        profiles = dict(LOOT_PROFILES)
+        profiles['normal'] = table, 1
+        result = run_dungeon(class_id, 123, script=Path('scripts/examples') / path,
+            starting_state=starting_save(class_id), loot_profiles=profiles)
+>       assert result.completed and result.tiers == (3,), result.events[-20:]
+E       AssertionError: ('[Combat] Cultist #108 takes 96.8 lightning', '[Combat] Cultist #108 died', '[Loot] Cultist dropped Legendary Oak Sta...om Cultist', '[Combat] Skeleton Archer #107 takes 145.1 lightning CRITICAL', '[Combat] Skeleton Archer #107 died', ...)
+E       assert (False)
+E        +  where False = RunResult(class_id='mage', seed=123, ticks=30000, completed=False, health=210.36029411764707, stats=Stats(max_health=2...\')\nscriptfall.scripting.runtime.ExecutionLimit: execution deadline exceeded (0.1s)\n'), level=14, xp=539, tiers=(3,)).completed
+
+tests/test_builds.py:534: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_builds.py::test_public_find_equip_detect_build_and_clear_higher_tier[mage-frozen_heart-12_frost_mage.py]
+1 failed, 133 passed in 320.24s (0:05:20)

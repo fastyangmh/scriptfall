@@ -173,9 +173,18 @@ def entries() -> tuple[APIEntry, ...]:
             'Frozen power ID, name, description and class_id. Old Legendaries may have no power. No item score.',
             'for item in player.inventory():\n    if item.legendary_power: print(item.legendary_power.id, item.legendary_power.description)'),
         APIEntry('skills', 'skill.damage_type', 'skill.damage_type', 'DamageType',
-            'Actual physical/fire/cold/lightning damage metadata.', 'for skill in player.skills(): print(skill.id, skill.damage_type)'),
+            'Actual physical/fire/cold/lightning/poison damage metadata.', 'for skill in player.skills(): print(skill.id, skill.damage_type)'),
         APIEntry('skills', 'skill.tags', 'skill.tags', 'tuple[str, ...]',
             'Immutable factual damage, melee/ranged, area and movement tags.', 'for skill in player.skills(): print(skill.id, skill.tags)'),
+        APIEntry('skills', 'skill.definition', 'skill.definition', 'SkillDefinition',
+            'Frozen rank-resolved facts: hits, radius, chain_jumps, combo_gain, costs, buff/slow/poison/burn durations, resource generation and conditional status bonus. next_rank exposes the next breakpoint; definitions do not include equipment power modifications.',
+            'for skill in player.available_skills(): print(skill.id, skill.definition.hits, skill.next_rank)'),
+        APIEntry('world', 'enemy.reach', 'enemy.reach', 'float',
+            'Attack range of a currently visible enemy; frozen with its observation.',
+            'for enemy in world.enemies(): print(enemy.reach)'),
+        APIEntry('world', 'enemy.attack_cooldown', 'enemy.attack_cooldown', 'float',
+            'Remaining simulation seconds until a visible enemy attack can be ready. Does not predict its next action or reveal hidden attackers.',
+            'for enemy in world.enemies(): print(enemy.attack_cooldown)'),
     ))
     return tuple(result)
 

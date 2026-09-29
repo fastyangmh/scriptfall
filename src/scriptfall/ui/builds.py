@@ -52,13 +52,12 @@ class BuildPanel:
     def facts(skill):
         if skill.category == 'passive':
             return [modifier_label(m) for m in skill.passive_modifiers] + (wrap(skill.description, 38) if skill.passive_hook else [])
-        return [f'Damage: {skill.damage:g} + {skill.damage_multiplier:g} x attack',
+        return [f'Damage {skill.damage_multiplier:g}x / {skill.hits} hits' + (f' / +{skill.status_bonus:.0%} {skill.required_status}' if skill.required_status else ''),
                 f'Cost {skill.resource_cost:g} / cooldown {skill.cooldown:g}s',
-                f'Range {skill.range:g} / area {skill.area_of_effect:g}' + (f' / trap {skill.trap_lifetime:g}s' if skill.trap_lifetime else ''),
-                f'Buff {skill.buff_duration:g}s / slow {skill.slow_duration:g}s',
-                *([f'Poison {skill.poison_duration:g}s / tick {skill.poison_multiplier:g} x attack'] if skill.poison_duration else []),
-                *([f'{skill.hits} hits'] if skill.hits > 1 else []),
-                *([f'Counter window {skill.counter_window:g}s'] if skill.counter_window else [])]
+                f'Range {skill.range:g} / area {skill.area_of_effect:g}' + (f' / trap {skill.trap_lifetime:g}s' if skill.trap_lifetime else f' / chain {skill.chain_jumps}' if skill.chain_jumps else ''),
+                f'Buff {skill.buff_duration:g}s / slow {skill.slow_duration:g}s / counter {skill.counter_window:g}s',
+                f'Poison {skill.poison_duration:g}s @{skill.poison_multiplier:g}x / burn {skill.burn_duration:g}s @{skill.burn_multiplier:g}x' if skill.poison_duration or skill.burn_duration else
+                f'Gain {skill.resource_gain:g} / restore {skill.resource_restore:g} / Combo +{skill.combo_gain}']
 
     def draw(self, surface, state, font):
         surface.fill((21, 22, 30))
@@ -77,12 +76,12 @@ class BuildPanel:
         mechanic = f'Combo Points {state.combo_points}/{state.max_combo_points}' if state.max_combo_points else f'Flow {state.flow}/{state.max_flow} / {state.flow_remaining:.1f}s' if state.max_flow else ''
         text(mechanic, 10, 148)
         skill = state.skill_catalog[self.selected]
-        text(f'Level {skill.unlock_level} / max rank {skill.definition.max_rank}', 238, 40)
+        cost = ('upgrade 1pt' if skill.next_rank else 'max rank') if skill.learned else 'learn 1pt'
+        text(f'Lv {skill.unlock_level} / max {skill.definition.max_rank} / {cost}', 238, 40)
         for i, fact in enumerate(self.facts(skill.definition)):
             text(fact, 238, 54 + i * 12)
-        if skill.category == 'active':
-            for i, line in enumerate(wrap(skill.definition.description, 38)[:3]):
-                text(line, 238, 114 + i * 12)
+        for i, line in enumerate(wrap('Tags: ' + ', '.join(skill.tags), 38)[:2]):
+            text(line, 238, 128 + i * 12)
         text('Next rank (1 point):' if skill.next_rank else 'Maximum rank', 238, 156)
         for i, fact in enumerate(self.facts(skill.next_rank) if skill.next_rank else []):
             text(fact, 238, 170 + i * 12)

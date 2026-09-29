@@ -130,4 +130,6 @@ AFFIXES = MappingProxyType({a.id: a for a in (
     affix('grounded', 'Grounded', P, 'armor', DEFENSE, 30, 5, 10),
     affix('of_pilgrimage', 'of Pilgrimage', S, 'movement_speed', TRAVEL, 30, 4, 8),
     affix('abundant', 'Abundant', P, 'max_resource', ALL, 30, 8, 14),
+    affix('venomous', 'Venomous', P, 'poison_damage', OFFENSE, 35, .06, .12),
+    affix('charged', 'Charged', P, 'lightning_damage', INTELLIGENCE, 35, .06, .12),
 )})

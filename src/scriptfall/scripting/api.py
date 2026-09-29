@@ -376,11 +376,11 @@ class PlayerAPI:
         raise ValueError(f'Unknown or unlearned skill: {skill_id}')
 
     def skill_ready(self, skill_id: str) -> bool:
+        from scriptfall.game.skills import skill_resource_cost
         state = self._read()
         return state.player.alive and any(s.id == skill_id and s.category == "active" and s.unlocked and s.remaining_cooldown <= 1e-9
-                    and state.resource >= max(1 if s.definition.flow_spender else 0,
-                        s.definition.resource_cost - (sum(p.definition.passive_value for p in state.skills
-                        if p.definition.passive_hook == 'spirit_efficiency') if s.definition.flow_spender else 0))
+                    and state.resource >= skill_resource_cost(s.definition,
+                        tuple(p.definition for p in state.skills if p.unlocked and p.category == 'passive'))
                     and (not s.definition.combo_spender or state.combo_points > 0)
                     and (not s.definition.flow_spender or state.flow > 0) for s in state.skills)
 

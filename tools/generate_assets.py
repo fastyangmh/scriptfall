@@ -144,19 +144,21 @@ for kind in ('door_closed', 'door_open', 'chest_closed', 'chest_open', 'shrine_h
 
 skills = ('slash', 'whirlwind', 'charge', 'war_cry', 'basic_shot', 'multishot', 'dash', 'rain_of_arrows', 'fireball', 'frost_nova', 'teleport', 'chain_lightning',
           'quick_strike', 'fan_of_knives', 'shadowstep', 'finisher', 'poison_blade', 'poison_trap',
-          'jab', 'roundhouse', 'dash_strike', 'counter', 'flurry', 'spirit_burst')
+          'jab', 'roundhouse', 'dash_strike', 'counter', 'flurry', 'spirit_burst',
+          'cleave', 'heavy_strike', 'bulwark', 'rally', 'aimed_shot', 'piercing_shot', 'binding_arrow', 'reposition',
+          'flame_wave', 'ice_lance', 'lightning_orb', 'arcane_pulse', 'crippling_cut', 'venom_burst', 'palm_strike', 'centering')
 for i, name in enumerate(skills):
     s = pygame.Surface((16, 16), pygame.SRCALPHA)
     color = ((197, 179, 136), (136, 188, 132), (169, 153, 224))[i // 4] if i < 12 else (167, 124, 207) if i < 18 else (221, 178, 102)
     pygame.draw.rect(s, INK, (0, 0, 16, 16)); pygame.draw.rect(s, (64, 61, 75), (0, 0, 16, 16), 1)
-    if name in ('slash', 'charge', 'basic_shot', 'multishot', 'rain_of_arrows', 'quick_strike', 'finisher', 'jab', 'poison_blade'):
+    if name in ('slash', 'charge', 'basic_shot', 'multishot', 'rain_of_arrows', 'quick_strike', 'finisher', 'jab', 'poison_blade', 'cleave', 'heavy_strike', 'aimed_shot', 'piercing_shot', 'binding_arrow', 'ice_lance', 'crippling_cut', 'palm_strike'):
         for j in range(3 if name in ('multishot', 'rain_of_arrows') else 1):
             x = 4 + j * 4
             pygame.draw.line(s, color, (x, 12), (x + 4, 3), 2); pygame.draw.line(s, color, (x + 4, 3), (x, 4))
-    elif name in ('whirlwind', 'war_cry', 'frost_nova', 'teleport', 'fan_of_knives', 'poison_trap', 'roundhouse', 'counter', 'flurry', 'spirit_burst'):
+    elif name in ('whirlwind', 'war_cry', 'frost_nova', 'teleport', 'fan_of_knives', 'poison_trap', 'roundhouse', 'counter', 'flurry', 'spirit_burst', 'bulwark', 'rally', 'arcane_pulse', 'venom_burst', 'centering'):
         pygame.draw.circle(s, color, (8, 8), 5, 2); pygame.draw.line(s, color, (8, 1), (8, 5))
         if name in ('war_cry', 'frost_nova'): pygame.draw.line(s, color, (1, 8), (14, 8))
-    elif name in ('dash', 'chain_lightning', 'shadowstep', 'dash_strike'):
+    elif name in ('dash', 'chain_lightning', 'shadowstep', 'dash_strike', 'reposition', 'lightning_orb'):
         pygame.draw.lines(s, color, False, [(2, 12), (8, 8), (5, 6), (13, 2)], 2)
     else:
         pygame.draw.polygon(s, (237, 149, 77), [(3, 13), (3, 8), (8, 2), (9, 7), (13, 10), (10, 14)])

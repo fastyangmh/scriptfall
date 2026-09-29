@@ -23,6 +23,12 @@ class ClassDefinition:
         from scriptfall.game.skills import CLASS_PASSIVES
         return CLASS_PASSIVES[self.id]
 
+    @property
+    def active_skills(self):
+        """Complete active roster; skills retains historical free starter IDs."""
+        from scriptfall.game.skills import CLASS_ACTIVES
+        return self.skills + CLASS_ACTIVES[self.id]
+
 
 CLASSES = MappingProxyType({
     'warrior': ClassDefinition('warrior', 'Warrior', 'Rage', 5, 'strength',

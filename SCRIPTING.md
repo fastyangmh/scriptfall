@@ -578,3 +578,43 @@ status views including Counter's reaction window. No direct mutations are allowe
 `skill_ready()` includes Combo Point/Flow requirements. Existing cast/build commands
 remain shared with manual controls. See [Phase 2](docs/phase2-classes.md) for the
 six standalone public strategies, timing rules and stacking policies.
+
+## Phase 4 build facts
+
+The five classes each have eight active skills. New Phase 4 actives are unlearned
+until purchased for one skill point in town; original starter grants and the
+four equipped active/passive slots remain unchanged. Upgrades cost one point,
+and free town respec restores the original starter build. New skills are never
+auto-equipped into an existing save. See [roster and rank milestones](docs/phase4-builds.md).
+
+`skill.definition` and `skill.next_rank` are immutable, rank-resolved content.
+Inspect `hits`, `area_of_effect`, `chain_jumps`, `combo_gain`, `burn_duration`,
+`burn_multiplier`, `resource_gain`, `resource_restore`, `required_status` and
+`status_bonus`. These are skill facts before equipment powers. `skill_ready()`
+uses the same conditional passive cost calculation as authoritative casts.
+
+Visible enemy views additionally expose `reach` and `attack_cooldown` (simulation
+seconds). They describe the observation, not a predicted attack. Hidden enemies
+are absent. Counter examples use these facts alongside distance and current
+player effects; no rotation/target recommendation API has been introduced.
+
+Burn and poison each have one independently refreshable stack. Reapplication
+replaces potency and duration while preserving the one-second tick phase. Final
+boundary ticks resolve, ticks cannot crit, and ticking consumes no random draws.
+Slow refreshes instead of multiplying. All clocks use simulation time.
+
+`world.training_results()` adds gross `resource_spent`, capped explicit
+`resource_generated`, `burn_applications`, `burn_seconds`, `poison_seconds`,
+`slow_seconds`, `retaliations` and `legendary_activations`. Generation includes
+cast/mechanic restoration, excluding continuous regeneration. The existing
+`resource_used` is net depletion per successful cast. Uptime measures time with
+at least one affected dummy, rather than summing victims. Legendary activations
+count resolved cast modifications once per distinct power per cast; proximity
+armor is a continuous effect. `passive_triggers` counts explicit conditional
+hooks; continuous stat modifiers retain `passive_casts` semantics.
+
+Fifteen `scripts/examples/phase4_*.py` strategies demonstrate area generation,
+buff windows, isolation, control payoff, chaining, poison maintenance, trap
+preparation, Flow sequencing and threat-timed Counter. They share navigation and
+loot policies while making different combat decisions. They are representative
+fixtures, not ranked recommendations.

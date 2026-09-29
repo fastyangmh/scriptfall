@@ -1,0 +1,79 @@
+[
+  {
+    "source": "saves/scriptfall.db",
+    "source_schema": 6,
+    "result_schema": 6,
+    "characters": [
+      {
+        "class_id": "warrior",
+        "level": 20,
+        "build_preserved": true,
+        "new_skills_unlearned": true
+      },
+      {
+        "class_id": "rogue",
+        "level": 20,
+        "build_preserved": true,
+        "new_skills_unlearned": true
+      },
+      {
+        "class_id": "martial_artist",
+        "level": 1,
+        "build_preserved": true,
+        "new_skills_unlearned": true
+      },
+      {
+        "class_id": "ranger",
+        "level": 20,
+        "build_preserved": true,
+        "new_skills_unlearned": true
+      }
+    ],
+    "source_bytes_preserved": true,
+    "all_database_rows_preserved": true
+  },
+  {
+    "source": "/Users/austin_yang/Desktop/scriptfall/saves/scriptfall.db.bak",
+    "source_schema": 5,
+    "migrated_schema": 6,
+    "characters": [
+      {
+        "class_id": "warrior",
+        "level": 20,
+        "xp": 0,
+        "inventory": 0,
+        "equipment": 2,
+        "materials": {
+          "scrap": 0,
+          "arcane_dust": 0,
+          "legendary_essence": 0
+        },
+        "legendary_unlocks": 0,
+        "history": 19,
+        "trials": 0,
+        "points": 40
+      },
+      {
+        "class_id": "ranger",
+        "level": 20,
+        "xp": 0,
+        "inventory": 0,
+        "equipment": 2,
+        "materials": {
+          "scrap": 0,
+          "arcane_dust": 0,
+          "legendary_essence": 0
+        },
+        "legendary_unlocks": 0,
+        "history": 58,
+        "trials": 0,
+        "points": 40
+      }
+    ],
+    "old_columns_preserved": true,
+    "source_database_preserved": true,
+    "source_scripts_preserved": true,
+    "scripts_checked": 4,
+    "backup_created": true
+  }
+]
