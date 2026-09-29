@@ -1,36 +1,33 @@
 # Scriptfall roadmap
 
-Stable baseline: macOS Apple Silicon. Version:
-**0.2.0**, API 1.0, schema 6. Feature scope remains frozen from RC1.
+## Completed v0.2.0
 
-## v0.2 validation
+The stable macOS Apple Silicon release is **0.2.0**, scripting API 1.0,
+save schema 6. Five classes, ranked skills and skill points, four shared
+active/passive slots, expanded builds and the detached Programming Window
+are complete. Manual input and Python share the authoritative simulation.
 
-Automated validation complete; human playtesting deferred by release decision.
-Human feedback and final balance validation remain outstanding and are not RC1
-prerequisites. Only regressions, crashes, persistence/packaging problems, broken
-skills/passives, deterministic failures, automated severe balance defects,
-detached Programming Window regressions and documentation/release inconsistencies
-are in scope. See the [RC1 report](docs/development/v0.2/RC1_REPORT.md).
-The [human playtest record](docs/development/v0.2/HUMAN_PLAYTEST_REPORT.md) remains
-available for future sessions.
+Automated validation passed; dedicated external human playtesting was deferred.
+Balance remains provisional. See the [stable release report](docs/releases/v0.2.0/RELEASE_REPORT.md)
+and [archived human playtest record](docs/history/v0.2/HUMAN_PLAYTEST_REPORT.md).
+Current rules are in [gameplay documentation](docs/gameplay/BUILDS.md).
 
-## v0.3 candidates
+## v0.3 candidates — development has not started
 
-Equipment sets, gold, upgrade materials and equipment enhancement.
+Equipment sets, gold, upgrade materials and equipment enhancement are future
+candidates. None is implemented. Select scope after feedback and repository cleanup.
 
 ## v0.4 candidates
 
 Higher character/item/monster caps, more monster types, greater encounter density
 and higher difficulty/dungeon/endgame caps.
 
-These are candidates to select after feedback, not committed release promises.
-Windows support requires separate platform investigation and native acceptance.
+These are candidates, not committed release promises. Windows support requires
+separate platform investigation and native acceptance.
 
 ## Completed foundations
 
 Shared manual/Python simulation, persistent characters and gear, procedural
-dungeons, Legendary powers, crafting and finite challenges shipped in the stable
-baseline. Current development adds ranked skills and skill points, four shared
-active/passive slots, Rogue and Martial Artist, expanded five-class builds and
-the detached Programming Window. Version-specific records live under
-`docs/releases/v0.1.0/` and `docs/development/v0.2/`.
+dungeons, Legendary powers, crafting and finite challenges shipped in v0.1.
+Version-specific release records live under `docs/releases/`; useful development
+and human feedback history lives under `docs/history/`.

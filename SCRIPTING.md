@@ -320,6 +320,7 @@ than gameplay API actions.
 
 ## Examples and a realistic session
 
+The [example progression](scripts/examples/README.md) explains all 42 retained scripts.
 `scripts/examples/` contains 01_basic_combat, 02_health_and_survival,
 03_class_skills, 04_loot_pickup, 05_auto_equip, 06_dungeon_explorer, 07_events,
 08_full_bot, plus warrior_build, ranger_build and mage_build. The latter teach
@@ -437,7 +438,7 @@ Existing deterministic campaigns and persistence/progression regressions remain.
 The editor supports system clipboard copy/paste, undo/redo and conflict-safe saving.
 It has no autocomplete, breakpoint debugger or isolated worker process. Sustained
 human usability and balance playtesting remain pending; see the
-[active checklist](docs/development/v0.2/PLAYTEST_CHECKLIST.md).
+[archived v0.2 checklist](docs/history/v0.2/PLAYTEST_CHECKLIST.md).
 
 ## Presentation workflow
 
@@ -577,7 +578,7 @@ expose current mechanic values; they are zero for other class mechanics.
 own-trap position/radius/lifetime/arming views; `player.effects()` exposes active
 status views including Counter's reaction window. No direct mutations are allowed.
 `skill_ready()` includes Combo Point/Flow requirements. Existing cast/build commands
-remain shared with manual controls. See [class mechanics](docs/development/v0.2/CLASS_MECHANICS.md) for the
+remain shared with manual controls. See [class mechanics](docs/gameplay/CLASS_MECHANICS.md) for the
 foundational public strategies, timing rules and stacking policies.
 
 ## Ranked skills and builds
@@ -586,7 +587,7 @@ The five classes each have eight active skills. Additional actives are unlearned
 until purchased for one skill point in town; original starter grants and the
 four equipped active/passive slots remain unchanged. Upgrades cost one point,
 and free town respec restores the original starter build. New skills are never
-auto-equipped into an existing save. See [roster and rank milestones](docs/development/v0.2/BUILDS.md).
+auto-equipped into an existing save. See [roster and rank milestones](docs/gameplay/BUILDS.md).
 
 `skill.definition` and `skill.next_rank` are immutable, rank-resolved content.
 Inspect `hits`, `area_of_effect`, `chain_jumps`, `combo_gain`, `burn_duration`,

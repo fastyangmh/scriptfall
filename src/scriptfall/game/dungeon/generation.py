@@ -3,7 +3,6 @@ from dataclasses import dataclass
 from random import Random
 from scriptfall.game.dungeon.maps import Cell, Tile, TileMap
 from scriptfall.game.dungeon.pathfinding import find_path
-from scriptfall.game.monsters.definitions import MONSTERS
 from scriptfall.game.difficulty import DUNGEON_TIERS
 from scriptfall.game.dungeon.themes import DEFAULT_THEME, DUNGEON_THEMES
 from scriptfall.game.monsters.definitions import ELITE_DEFINITIONS

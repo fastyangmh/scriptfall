@@ -10,7 +10,6 @@ from scriptfall.game.equipment import compare_item, resolve_slot
 from scriptfall.game.inventory import ItemError
 from scriptfall.game.items.definitions import BASE_ITEMS
 from scriptfall.ui.input import drop_selected, equip_selected, unequip_selected
-from dataclasses import fields
 from textwrap import wrap
 
 RARITY_COLORS = {

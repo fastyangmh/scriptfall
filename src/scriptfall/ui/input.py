@@ -5,7 +5,6 @@ from math import hypot
 from scriptfall.game.skills import Targeting
 from scriptfall.game.items.models import ItemView
 from scriptfall.game.items.slots import EquipmentSlot
-from scriptfall.game.dungeon.world import ObjectView
 
 
 def movement(left: bool, right: bool, up: bool, down: bool) -> Move:

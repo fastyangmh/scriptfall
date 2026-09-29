@@ -31,9 +31,9 @@ editor state when hidden and reopened.
 Automated validation complete; human playtesting deferred by release decision.
 Balance remains provisional. Stable acceptance is recorded in the
 [stable release report](docs/releases/v0.2.0/RELEASE_REPORT.md). See the
-[RC1 validation report](docs/development/v0.2/RC1_REPORT.md),
+[RC1 validation report](docs/history/v0.2/RC1_REPORT.md),
 [release notes](docs/releases/v0.2.0/RELEASE_NOTES.md) and
-[deferred human-session record](docs/development/v0.2/HUMAN_PLAYTEST_REPORT.md).
+[deferred human-session record](docs/history/v0.2/HUMAN_PLAYTEST_REPORT.md).
 Future candidates are in the [roadmap](ROADMAP.md).
 
 ## Play the stable build
@@ -86,18 +86,39 @@ uv sync --locked --extra dev --extra build
 .venv/bin/python tools/check_docs.py
 ```
 
+Maintained validation tools write reproducible results under ignored
+`build/validation/`:
+
+```sh
+.venv/bin/python -m tools.run_tests
+.venv/bin/python -m tools.campaigns
+.venv/bin/python -m tools.mobility_parity
+.venv/bin/python -m tools.build_audit
+.venv/bin/python -m tools.validate_examples
+.venv/bin/python -m tools.catalog_audit
+.venv/bin/python -m tools.save_layouts
+```
+
+The campaign runner defaults to one worker to preserve ordinary script budgets.
+Native window/build acceptance uses `tools.programming_acceptance` with
+`--controller tools/native_content_controller.py`; pass `--executable` for the
+frozen build. These checks use temporary saves and require native desktop access.
+
 `--new --class mage --auto` and `--play` are developer shortcuts; `--training`
 is nonpersistent. Run an example with
 `--new --class mage --script scripts/examples/mage_fire.py --auto` after
 reviewing its policy; choose the matching character class for class-specific scripts.
-Build the current release candidate on an Apple Silicon macOS host:
+Build the current stable version on an Apple Silicon macOS host:
 
 ```sh
 .venv/bin/python tools/build_release.py --platform macos
 ```
 
+For an isolated cleanup validation build, add `--output-dir dist/Scriptfall-macOS-cleanup`.
+The application version stays 0.2.0.
+
 The version module determines the output directory, currently
-`dist/Scriptfall-macOS-0.2.0/`. Stable readiness is recorded in the release report.
+`dist/Scriptfall-macOS-0.2.0/`. Stable validation is recorded in the release report.
 Reproduced validation output belongs in ignored `docs/generated/` or an isolated
 temporary directory; tools with historical default output paths are also ignored.
 
@@ -109,7 +130,7 @@ temporary directory; tools with historical default output paths are also ignored
 - [Art direction](ART_DIRECTION.md): visual guidance and asset workflow.
 - [Roadmap](ROADMAP.md): remaining work and future candidates.
 - [v0.1 release records](docs/releases/v0.1.0/RELEASE_REPORT.md) and
-  [v0.2 build roster](docs/development/v0.2/BUILDS.md): version-specific evidence.
+  [v0.2 build roster](docs/gameplay/BUILDS.md): current skills and strategies.
 
 Scriptfall source uses the [MIT License](LICENSE), copyright © 2026 Austin Yang.
 See [credits](CREDITS.md), [third-party notices](THIRD_PARTY_LICENSES.md),

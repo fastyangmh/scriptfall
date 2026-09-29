@@ -1,6 +1,6 @@
 """Fixed-step room combat; all state mutations occur on the simulation thread."""
 from collections import deque
-from math import ceil, dist, hypot, isfinite
+from math import ceil, hypot, isfinite
 from random import Random
 from scriptfall.game.crafting import Crafting
 from scriptfall.game.challenges import available_challenges, ChallengeView, modifier_labels

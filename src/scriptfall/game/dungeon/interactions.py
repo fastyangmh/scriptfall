@@ -5,7 +5,6 @@ from scriptfall.game.commands import EnterDungeon, ExitDungeon, Explore, Interac
 from scriptfall.game.combat.effects import StatusEffect
 from scriptfall.game.dungeon.navigation import exploration_goal
 from scriptfall.game.dungeon.world import INTERACTION_RANGE
-from scriptfall.game.items.loot import LOOT_PROFILES
 from scriptfall.game.monsters.spawning import spawn_monster
 from scriptfall.game.stats import StatModifier
 from random import Random

@@ -93,11 +93,11 @@ example/starter scripts remain intentionally packaged.
 
 | Check | Result / evidence |
 | --- | --- |
-| Frozen editor/clipboard | Final rebuilt RC3 candidate passed native ASCII typing, external pbcopy/pbpaste, Unicode/line endings, copy, cut/undo, Save/Run, syntax repair and focus isolation; `docs/macos-license-review-clean-install.json` |
+| Frozen editor/clipboard | Final rebuilt RC3 candidate passed native ASCII typing, external pbcopy/pbpaste, Unicode/line endings, copy, cut/undo, Save/Run, syntax repair and focus isolation; `docs/macos-license-review-clean-install.json` (removed reproducible validation output) |
 | Clean title/new/starter/clipboard/restart | Passed in final rebuilt candidate; fresh-process Continue uses `--play`, explicitly recorded |
-| Full clean-install gameplay/save/relaunch | Passed in 126.18s, 20 owned items, unchanged persistent rows; `docs/macos-license-review-packaged-campaign.json` (before metadata-only rebuild) |
-| Existing-user upgrade | Final rebuilt candidate passed logical database state, settings, inventory/history/materials/library preservation and unchanged source legacy database; `docs/macos-license-review-upgrade.json` |
-| Script preservation / switching fixtures | Final rebuilt candidate preserved three character scripts plus legacy `player.py` byte-for-byte across title, Continue and editor launches; `docs/macos-license-review-script-preservation.json` |
+| Full clean-install gameplay/save/relaunch | Passed in 126.18s, 20 owned items, unchanged persistent rows; `docs/macos-license-review-packaged-campaign.json` (removed reproducible validation output) (before metadata-only rebuild) |
+| Existing-user upgrade | Final rebuilt candidate passed logical database state, settings, inventory/history/materials/library preservation and unchanged source legacy database; `docs/macos-license-review-upgrade.json` (removed reproducible validation output) |
+| Script preservation / switching fixtures | Final rebuilt candidate preserved three character scripts plus legacy `player.py` byte-for-byte across title, Continue and editor launches; `docs/macos-license-review-script-preservation.json` (removed reproducible validation output) |
 | LICENSE / notices / fonts / versions | Passed actual bundle checks; `docs/macos-license-review-artifact-inclusion.json`, notice-review JSON |
 | Final stable packaged full acceptance | **Not run: stable artifact does not exist.** Required after LGPL gate and stable version/build |
 | Native title → Continue UI and human workflow | Prior RC3 evidence remains in `docs/rc3-final-title-continue-clipboard.json` (removed reproducible output) and `docs/history/rc3-human-retest.md`; not represented as fresh human/stable acceptance |

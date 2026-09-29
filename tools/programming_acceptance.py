@@ -1,0 +1,156 @@
+"""Run native two-window acceptance in source or a frozen macOS application.
+
+Creates isolated saves through the normal New Character flow, then enters through
+Continue using a Quartz Return key. The trusted controller exercises the actual
+host event router; it never dispatches editor input directly.
+"""
+import argparse
+import ctypes as C
+import json
+import os
+from pathlib import Path
+import sqlite3
+import subprocess
+import tempfile
+from time import perf_counter, sleep
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def continue_key(pid):
+    namespace = {}
+    exec((ROOT/'tools/native_editor_acceptance.py').read_text().split('\nimport gc\n')[0], namespace)
+    send, objc, cg = (namespace[name] for name in ('send', 'objc', 'cg'))
+    cg.CGPreflightPostEventAccess.restype = C.c_bool
+    if not cg.CGPreflightPostEventAccess():
+        raise RuntimeError('Existing Quartz event-posting permission is required for this acceptance harness')
+    application = send(objc.objc_getClass(b'NSRunningApplication'),
+                       'runningApplicationWithProcessIdentifier:', (pid,), (C.c_int,))
+    assert send(application, 'activateWithOptions:', (2,), (C.c_ulong,), C.c_bool)
+    sleep(.2)
+    # Give the Cocoa title window native key status, as an ordinary title-bar click.
+    # NSRunningApplication activation alone can leave a source Python window non-key.
+    cg.CGWindowListCopyWindowInfo.argtypes = [C.c_uint32, C.c_uint32]
+    cg.CGWindowListCopyWindowInfo.restype = C.c_void_p
+    windows = cg.CGWindowListCopyWindowInfo(1, 0)
+    def value(dictionary, key):
+        string = send(objc.objc_getClass(b'NSString'), 'stringWithUTF8String:', (key.encode(),), (C.c_char_p,))
+        return send(dictionary, 'objectForKey:', (string,), (C.c_void_p,))
+    class Point(C.Structure):
+        _fields_ = [('x', C.c_double), ('y', C.c_double)]
+    cg.CGEventCreateMouseEvent.argtypes = [C.c_void_p, C.c_uint32, Point, C.c_uint32]
+    cg.CGEventCreateMouseEvent.restype = C.c_void_p
+    cg.CGEventPost.argtypes = [C.c_uint32, C.c_void_p]
+    try:
+        for index in range(send(windows, 'count', result=C.c_ulong)):
+            window = send(windows, 'objectAtIndex:', (index,), (C.c_ulong,))
+            owner = send(value(window, 'kCGWindowOwnerPID'), 'intValue', result=C.c_int)
+            layer = send(value(window, 'kCGWindowLayer'), 'intValue', result=C.c_int)
+            if owner == pid and layer == 0:
+                bounds = value(window, 'kCGWindowBounds')
+                x, y, width = [send(value(bounds, key), 'doubleValue', result=C.c_double) for key in ('X', 'Y', 'Width')]
+                for kind in (1, 2):
+                    event = cg.CGEventCreateMouseEvent(None, kind, Point(x+width/2, y+12), 0)
+                    cg.CGEventPost(0, event); cg.CFRelease(event); sleep(.05)
+                break
+    finally:
+        cg.CFRelease(windows)
+    cg.CGEventPost.argtypes = [C.c_uint32, C.c_void_p]
+    cg.CGEventSetFlags.argtypes = [C.c_void_p, C.c_ulonglong]
+    cg.CGEventPostToPid.argtypes = [C.c_int, C.c_void_p]
+    for down in (True, False):
+        event = cg.CGEventCreateKeyboardEvent(None, 36, down)
+        cg.CGEventSetFlags(event, 0)
+        cg.CGEventPostToPid(pid, event)
+        cg.CFRelease(event)
+        sleep(.02)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--executable', type=Path)
+    parser.add_argument('--label', default='native')
+    parser.add_argument('--class', dest='class_id')
+    parser.add_argument('--controller', type=Path)
+    parser.add_argument('--output-dir', type=Path, default=ROOT/'build/validation')
+    args = parser.parse_args()
+    args.output_dir.mkdir(parents=True, exist_ok=True)
+    classes = [args.class_id] if args.class_id else ['warrior', 'ranger', 'mage', 'rogue', 'martial_artist']
+    for class_id in classes:
+        with tempfile.TemporaryDirectory(prefix='scriptfall-programming-') as directory:
+            root = Path(directory)
+            env = dict(os.environ, SCRIPTFALL_NATIVE_HELPER=str(ROOT/'tools/native_editor_acceptance.py'))
+            env['SCRIPTFALL_PROGRAMMING_CONTROLLER'] = str(ROOT/'tools/native_programming_controller.py')
+            env.pop('SDL_VIDEODRIVER', None)
+            command = [str(args.executable.resolve())] if args.executable else [str(ROOT/'.venv/bin/python'), '-m', 'scriptfall']
+            if args.executable:
+                for name in ('PYTHONPATH', 'VIRTUAL_ENV', 'SCRIPTFALL_USER_DATA'):
+                    env.pop(name, None)
+            cwd = root if args.executable else ROOT
+            common = ['--user-data', str(root/'data'), '--no-audio', '--scale', '2']
+            initial = subprocess.run(command + common + ['--new', '--class', class_id, '--auto', '--frames', '1'],
+                                     cwd=cwd, env=env, capture_output=True, text=True, timeout=20)
+            assert initial.returncode == 0, initial.stderr
+            with sqlite3.connect(root/'data/scriptfall.db') as db:
+                identity = db.execute('SELECT id FROM characters').fetchone()[0]
+            if args.controller:
+                from scriptfall.application import Application
+                from scriptfall.game.progression import XP_TABLE
+                application = Application.open(root/'data/scriptfall.db',log=lambda _:None)
+                application.simulation.grant_xp(sum(XP_TABLE[:19]), 'declared native content fixture')
+                application.close()
+            script = root/'data/scripts'/identity/'player.py'
+            script.write_text((args.controller or ROOT/'tools/native_programming_controller.py').read_text())
+            log = root/'data/logs/scriptfall.log'
+            start = perf_counter()
+            process = subprocess.Popen(command + common + ['--frames', '600'], cwd=cwd, env=env,
+                                       stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            try:
+                deadline = perf_counter() + 10
+                while 'Title ready; 1 saved characters' not in log.read_text():
+                    if process.poll() is not None or perf_counter() > deadline:
+                        raise RuntimeError('Continue title did not appear')
+                    sleep(.05)
+                started = script.with_name('acceptance-started.json')
+                for attempt in range(5):
+                    continue_key(process.pid)
+                    deadline = perf_counter() + .75
+                    while not started.exists() and process.poll() is None and perf_counter() < deadline:
+                        sleep(.05)
+                    if started.exists():
+                        break
+                stdout, stderr = process.communicate(timeout=40)
+            finally:
+                if process.poll() is None:
+                    process.terminate()
+                    process.wait(timeout=5)
+            output = script.with_name('acceptance.json')
+            if process.returncode or not output.is_file() or 'Host failure' in log.read_text():
+                raise RuntimeError(f'Acceptance failed for {class_id}:\n{stdout}\n{stderr}\n{log.read_text()}')
+            facts = json.loads(output.read_text())
+            facts.update(wall_seconds=perf_counter()-start, actual_continue_screen=True,
+                         foreign_working_directory=bool(args.executable), checkout_environment_removed=bool(args.executable))
+            with sqlite3.connect(root/'data/scriptfall.db') as db:
+                settings = {key: json.loads(value) for key, value in db.execute('SELECT key,value_json FROM settings')}
+                assert settings['programming_panel'] == 'Editor'
+                assert (settings['programming_width'], settings['programming_height']) == (800, 500)
+                assert db.execute('SELECT version FROM schema_version').fetchone()[0] == 6
+                assert db.execute('PRAGMA quick_check').fetchone()[0] == 'ok'
+            facts['saved_preferences_schema6_clean_quit'] = True
+            if args.controller:
+                application = Application.open(root/'data/scriptfall.db',log=lambda _:None)
+                assert list(application.simulation.skills.slots) == facts['content_build']['slots']
+                assert application.simulation.skills.ranks == facts['content_build']['ranks']
+                assert application.simulation.skills.skill_points == facts['content_build']['points']
+                application.close()
+                facts['content_build_reload'] = True
+                (args.output_dir/f'programming-{args.label}-{class_id}-build.png').write_bytes(script.with_name('build.png').read_bytes())
+            for name in ('game', 'programming', 'programming-editor'):
+                (args.output_dir/f'programming-{args.label}-{class_id}-{name}.png').write_bytes(script.with_name(name+'.png').read_bytes())
+            target = args.output_dir/f'programming-{args.label}-{class_id}.json'
+            target.write_text(json.dumps(facts, indent=2)+'\n')
+            print(target, flush=True)
+
+
+if __name__ == '__main__':
+    main()

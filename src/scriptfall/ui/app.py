@@ -12,11 +12,10 @@ from scriptfall.ui.items import ItemPanel
 from scriptfall.ui.forge import ForgePanel
 from scriptfall.ui.builds import BuildPanel
 from scriptfall.game.commands import StartTraining
-from scriptfall.ui.world import VIEWPORT, camera, draw_minimap, draw_world
+from scriptfall.ui.world import VIEWPORT, draw_minimap, draw_world
 from scriptfall.game.classes import CLASSES
 from scriptfall.application import Application
 from scriptfall.persistence import PersistenceError
-from scriptfall.persistence.database import DEFAULT_DATABASE
 from scriptfall.ui.programming import ProgrammingUI
 from scriptfall.ui.programming_window import ProgrammingWindow
 from scriptfall.ui.presentation import Presentation

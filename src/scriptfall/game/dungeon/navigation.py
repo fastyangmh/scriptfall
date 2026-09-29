@@ -3,7 +3,6 @@ from collections import deque
 from dataclasses import dataclass
 from math import dist
 from typing import TYPE_CHECKING, Callable
-from scriptfall.game.dungeon.maps import Cell
 from scriptfall.game.dungeon.pathfinding import NEIGHBORS, find_path
 from scriptfall.game.dungeon.world import WorldState
 

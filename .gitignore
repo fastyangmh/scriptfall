@@ -204,8 +204,13 @@ cython_debug/
 # Temporary file for partial code execution
 tempCodeRunnerFile.py
 
-# Local character saves
+# Local character saves and SQLite state (including explicit --database paths)
 saves/
+*.db
+*.db-wal
+*.db-shm
+*.db.bak
+*.db.bak-*
 *.db-journal
 
 # Ruff stuff:

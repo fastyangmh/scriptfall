@@ -18,6 +18,7 @@ def documentation_files():
     files.update(ROOT.glob('*.md'))
     files.update((ROOT / 'docs').rglob('*.md'))
     files.update((ROOT / 'src').rglob('*.md'))
+    files.update((ROOT / 'scripts').rglob('*.md'))
     return sorted(files)
 
 
@@ -45,6 +46,14 @@ def main():
     for name in ('API_REFERENCE.md', 'src/scriptfall/resources/API_REFERENCE.md'):
         if (ROOT / name).read_text() != markdown():
             errors.append(f'{name}: differs from the canonical API catalog')
+    snippet_count = 0
+    for name in ('README.md', 'SCRIPTING.md', 'API_REFERENCE.md'):
+        for index, source in enumerate(re.findall(r'```python\n(.*?)```', (ROOT / name).read_text(), re.S), 1):
+            try:
+                compile(source, f'{name}:snippet-{index}', 'exec')
+                snippet_count += 1
+            except SyntaxError as error:
+                errors.append(f'{name}: snippet {index}: {error}')
     api = {'player': PlayerAPI, 'world': WorldAPI, 'events': EventsAPI}
     examples = sorted((ROOT / 'scripts/examples').glob('*.py'))
     for path in examples:
@@ -65,7 +74,7 @@ def main():
     if errors:
         raise SystemExit('\n'.join(errors))
     print(f'Passed: local links in {len(documentation_files())} Markdown files, both generated API references, '
-          f'{len(examples)} example syntax/API checks, required license resources.')
+          f'{len(examples)} example syntax/API checks, {snippet_count} Python snippets, required license resources.')
 
 
 if __name__ == '__main__':

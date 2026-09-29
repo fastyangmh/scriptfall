@@ -1,13 +1,10 @@
 """Release title, character creation, controls and recovery screens."""
-from dataclasses import replace
 from textwrap import wrap
 import pygame
 from scriptfall.version import __version__
 from scriptfall.game.classes import CLASSES
-from scriptfall.persistence import PersistenceError
 from scriptfall.persistence.database import Database
 from scriptfall.persistence.repositories import SaveRepository
-from scriptfall.persistence.mappers import Preferences
 from scriptfall.ui.settings import SettingsPanel
 from scriptfall.ui.display import DisplayTransform
 from scriptfall.diagnostics import diagnostics

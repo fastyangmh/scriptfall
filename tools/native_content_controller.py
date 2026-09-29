@@ -1,0 +1,98 @@
+"""Extend detached-window acceptance with declared level-20 content fixtures."""
+from pathlib import Path
+import os
+exec(Path(os.environ['SCRIPTFALL_PROGRAMMING_CONTROLLER']).read_text())
+_window_events = events
+_content_casts = ()
+_content_done = False
+_cast_submitted = False
+
+
+def events():
+    global _content_casts, _content_done, _cast_submitted, frame
+    if frame == 5:
+        shell = next(o for o in gc.get_objects() if isinstance(o,ProgrammingWindow))
+        application = send(objc.objc_getClass(b'NSApplication'),'sharedApplication')
+        ready = (shell.visible and shell.window.focused and shell.ui.focused and
+                 shell.ui._text_input_active and send(application,'keyWindow') == shell.window.handle)
+        if not ready:
+            # Establish actual native focus before the base typing assertion.
+            # Let the host consume focus events; do not alter its routing state.
+            send(application,'activateIgnoringOtherApps:',(True,),(C.c_bool,),None)
+            send(shell.window.handle,'makeKeyAndOrderFront:',(None,),(C.c_void_p,),None)
+            shell.window.focus()
+            frame = 4
+    if frame == 195 and not _content_done:
+        frame = 194 # Hold the final close until asynchronous native input resolves.
+    result = _window_events()
+    import scriptfall
+    from scriptfall.game.simulation import Simulation
+    from scriptfall.game.classes import CLASSES
+    from scriptfall.game.skills import CLASS_ACTIVES
+    from scriptfall.game.items.generation import generate_item
+    from scriptfall.game.items.models import Rarity
+    from random import Random
+    games = [o for o in gc.get_objects() if isinstance(o, Simulation)]
+    if not games:
+        return result
+    game = games[0]
+    shell = next(o for o in gc.get_objects() if isinstance(o,ProgrammingWindow))
+    ui = shell.ui
+    if frame == 190:
+        class_id = game.class_definition.id
+        assert game.progression.level == 20
+        slots = CLASS_ACTIVES[class_id]
+        slots += ('shadowstep','poison_trap') if class_id == 'rogue' else ('counter','spirit_burst') if class_id == 'martial_artist' else ()
+        for index, id in enumerate(slots):
+            if not scriptfall.player.skill_rank(id):
+                scriptfall.player.learn_skill(id)
+            for _ in range(3 - max(1,scriptfall.player.skill_rank(id))):
+                scriptfall.player.upgrade_skill(id)
+            scriptfall.player.equip_skill(id,index)
+        power = {'warrior':'rallied_impact','ranger':'moving_sights','mage':'lasting_embers',
+                 'rogue':'shadow_opportunity','martial_artist':'centered_force'}[class_id]
+        item = generate_item('copper_ring',Rarity.LEGENDARY,20,Random(99),class_id=class_id,power_weights=((power,1),))
+        game.items.inventory.add(item)
+        scriptfall.player.equip(item.id,'ring_1')
+        shell.main.focus()
+        native('',97) # F6 in the game: build panel
+        for _ in range(game.skills.catalog.index(slots[0])):
+            native('',125) # Scroll to a newly learned active, through native input.
+    if frame == 192:
+        assert all(game.skills.ranks[s]==3 for s in game.skills.slots)
+        assets = __import__('scriptfall.ui.assets',fromlist=['Assets']).Assets()
+        for id in game.class_definition.active_skills:
+            assert assets.sprite('icon_'+id).get_size()==(16,16)
+        pygame.image.save(pygame.display.get_surface(),str(ui.editor.path.with_name('build.png')))
+        facts['content_catalog'] = dict(active=len(game.class_definition.active_skills),passive=len(game.class_definition.passives))
+        facts['content_build'] = dict(slots=list(game.skills.slots),ranks=dict(game.skills.ranks),points=game.skills.skill_points)
+        facts['content_assets_decoded'] = True
+        native('',97) # close build panel
+        scriptfall.world.start_training()
+    if frame == 193:
+        dummy = scriptfall.world.training_dummy()
+        assert dummy
+        native('1',18) # ordinary slot-one manual input through native host
+    if frame == 195:
+        successful = {e.data['skill_id'] for e in game.events.views() if e.type=='skill_cast'}
+        if game.skills.slots[0] in successful and not _cast_submitted:
+            dummy = scriptfall.world.training_dummy()
+            for id in game.skills.slots[1:]:
+                d=game.skills.definition(id)
+                if d.targeting in ('single','direction'):
+                    scriptfall.player.cast(id,dummy)
+                elif d.targeting=='position':
+                    scriptfall.player.cast(id,position=dummy.position)
+                else:
+                    scriptfall.player.cast(id)
+            _content_casts = tuple(game.skills.slots)
+            _cast_submitted = True
+        if _cast_submitted and set(_content_casts) <= successful:
+            assert game.training.view.hits > 0
+            facts['content_manual_python_combat'] = True
+            facts['content_successful_casts'] = list(_content_casts)
+            _content_done = True
+    return result
+
+
+pygame.event.get = events

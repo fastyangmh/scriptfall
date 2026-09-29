@@ -1,0 +1,43 @@
+# Example progression
+
+Run a script with `--script scripts/examples/<name>.py --auto` or copy it into
+the Programming Window. Class strategies require the matching class. These are
+player-authored policies, not engine scores or recommended optimal builds.
+
+| Stage | Examples | Purpose |
+| --- | --- | --- |
+| Combat and observations | 01_basic_combat, 02_health_and_survival, 03_class_skills | Attacks, health/resource checks and class skill readiness |
+| Loot and navigation | 04_loot_pickup, 05_auto_equip, 06_dungeon_explorer | Ownership, conservative stat comparisons and public exploration |
+| Scripting loop | 07_events, 08_full_bot | Event cursors and a complete combat/loot/dungeon loop |
+| Original builds | 09_whirlwind_build, 10_crit_ranger, 11_fire_mage, 12_frost_mage | Small configured strategies using the shared scripts/build_strategy helper |
+| Loot and crafting | 13_fire_loot_filter, 14_salvage, 15_reroll, 16_legendary_library | Class loot preference, salvage, reroll and power library commands |
+| Endgame and measurement | 17_challenge_runner, 18_training | Finite challenge entry and training measurements |
+| Equipment policies | warrior_build, ranger_build, mage_build | Short examples of distinct class stat tradeoffs without a dungeon bot |
+
+## Complete class strategies
+
+Each has a four-slot build, public navigation and loot loop, and a specific
+combat policy. Higher-level skills are learned only when available in town.
+The [build roster](../../docs/gameplay/BUILDS.md) declares the fifteen measurement
+fixtures separately; the example does not inject equipment or grant ranks.
+
+| Class | Examples | Combat policy |
+| --- | --- | --- |
+| Warrior | warrior_whirlwind, warrior_burst, warrior_defensive | Area Rage spending, Rally setup, guarded retaliation |
+| Ranger | ranger_crit, ranger_aoe, ranger_mobility | Priority burst, group shots, slow/reposition windows |
+| Mage | mage_fire, mage_frost, mage_lightning | Maintain burn, slow before Ice Lance, Mana and chain targets |
+| Rogue | rogue_crit, rogue_poison, rogue_trap | Priority finishers, poison spreading, controlled trap placement |
+| Martial Artist | martial_flurry, martial_counter, martial_spirit | Flow generators/multihits, visible threat timing, centered burst |
+
+## Simpler starter policies
+
+`rogue_crit_starter`, `rogue_poison_starter`, `rogue_trap_starter`,
+`martial_flurry_starter`, `martial_counter_starter` and `martial_spirit_starter`
+use the original skill rosters and simpler combat decisions. Compare them with
+the matching complete strategies to study target selection, generator choice,
+expanded passives and setup timing. Both sets use the same public API and ordinary
+command rules; starter here describes the policy, not a guaranteed level-1 loadout.
+
+All 42 Python examples are checked by `tools.check_docs` and executed on matching
+classes by `tools.validate_examples`. Retained scripts are independently copyable;
+shared boilerplate in full strategies keeps that property.

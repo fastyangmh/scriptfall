@@ -57,8 +57,8 @@ Spirit, Flow, multihit and Counter. Traps, effect ticks and reactive incoming-hi
 hooks use the authoritative clock, visibility and damage pipeline. Immutable
 views/events expose factual state to scripts without direct mutation.
 
-See the [build roster](docs/development/v0.2/BUILDS.md) and
-[skill system](docs/development/v0.2/SKILL_SYSTEM.md) for player-facing rules.
+See the [build roster](docs/gameplay/BUILDS.md) and
+[skill system](docs/gameplay/SKILL_SYSTEM.md) for player-facing rules.
 
 ## Persistence and application ownership
 

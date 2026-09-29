@@ -3,7 +3,6 @@ from contextlib import contextmanager, redirect_stdout
 from enum import StrEnum
 from io import TextIOBase
 from pathlib import Path
-import os
 import signal
 import sys
 from threading import current_thread, main_thread

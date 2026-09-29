@@ -4,7 +4,7 @@ from math import cos, sin
 from scriptfall.game.dungeon.maps import Tile
 from scriptfall.game.models import Snapshot
 from scriptfall.ui.items import draw_ground_loot
-from scriptfall.game.dungeon.themes import DEFAULT_THEME, DUNGEON_THEMES
+from scriptfall.game.dungeon.themes import DEFAULT_THEME
 
 VIEWPORT = (360, 210)
 

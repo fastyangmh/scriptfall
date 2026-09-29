@@ -1,0 +1,172 @@
+# Current class builds and rank milestones
+
+All five classes retain their resources, level caps and exactly four equipped active/passive slots. Existing starter IDs are free rank-one grants; new actives and passives cost one point to learn. All upgrades cost one point. Respec in town is free and restores the historical starter build. Static definitions remain Python data; save schema is 6.
+
+## Active roster
+
+`ClassDefinition.skills` remains the historical free starter tuple for point-budget and save compatibility. `active_skills` is the complete active roster; the skill-book catalog additionally contains passives. New skills are listed as unlearned, never auto-equipped.
+
+| Class | Active skill | Grant | Rank-one behavior |
+| --- | --- | --- | --- |
+| Warrior | Slash (`slash`) | free starter | single / range 18, area 0, 1x attack; cost 0, cooldown 0.6s. |
+| Warrior | Whirlwind (`whirlwind`) | free starter | around_player / range 0, area 45, 1.5x attack; cost 20, cooldown 3s. |
+| Warrior | Charge (`charge`) | free starter | single / range 80, area 0, 1.8x attack; cost 15, cooldown 5s. |
+| Warrior | War Cry (`war_cry`) | free starter | self / range 0, area 0, 0x attack; cost 20, cooldown 10s. |
+| Warrior | Cleave (`cleave`) | learn 1 point | Wide melee sweep; successful casts generate Rage once, regardless of victim count. |
+| Warrior | Heavy Strike (`heavy_strike`) | learn 1 point | 35% more direct damage while a skill buff is active. Rank 3/5 gain splash radius. |
+| Warrior | Bulwark (`bulwark`) | learn 1 point | Armor window; Retaliatory Guard punishes incoming visible attackers. |
+| Warrior | Rally (`rally`) | learn 1 point | Restore capped Rage and open a short attack-speed window. |
+| Ranger | Basic Shot (`basic_shot`) | free starter | single / range 160, area 0, 1x attack; cost 0, cooldown 0.6s. |
+| Ranger | Multishot (`multishot`) | free starter | direction / range 160, area 0, 0.8x attack; cost 20, cooldown 2s. |
+| Ranger | Dash (`dash`) | free starter | position / range 70, area 0, 0x attack; cost 10, cooldown 4s. |
+| Ranger | Rain of Arrows (`rain_of_arrows`) | free starter | position / range 160, area 48, 1.8x attack; cost 25, cooldown 6s. |
+| Ranger | Aimed Shot (`aimed_shot`) | learn 1 point | Long-range burst rewards isolated targets through Lone Marksman. |
+| Ranger | Piercing Shot (`piercing_shot`) | learn 1 point | Narrow corridor volley; rank 3/5 add a hit per victim. |
+| Ranger | Binding Arrow (`binding_arrow`) | learn 1 point | Small slowing splash; rank 3/5 widen the control area. |
+| Ranger | Reposition (`reposition`) | learn 1 point | Move to clear discovered floor and open a brief firing window. |
+| Mage | Fireball (`fireball`) | free starter | single / range 160, area 12, 1x attack; cost 5, cooldown 0.6s. |
+| Mage | Frost Nova (`frost_nova`) | free starter | around_player / range 0, area 55, 0.8x attack; cost 25, cooldown 4s. |
+| Mage | Teleport (`teleport`) | free starter | position / range 80, area 0, 0x attack; cost 15, cooldown 5s. |
+| Mage | Chain Lightning (`chain_lightning`) | free starter | single / range 160, area 0, 1.5x attack; cost 20, cooldown 5s. |
+| Mage | Flame Wave (`flame_wave`) | learn 1 point | Cone ignition; one refreshable burn ticks each second without critical strikes. |
+| Mage | Ice Lance (`ice_lance`) | learn 1 point | 60% more direct damage against already slowed targets. |
+| Mage | Lightning Orb (`lightning_orb`) | learn 1 point | Repeated hits along a short chain; rank 3 adds a hit, rank 5 a bounce. |
+| Mage | Arcane Pulse (`arcane_pulse`) | learn 1 point | Close-range Mana generation requires a hit; rank 3/5 widen its area. |
+| Rogue | Quick Strike (`quick_strike`) | free starter | Successful hit generates one Combo Point (cap 3). |
+| Rogue | Fan of Knives (`fan_of_knives`) | free starter | Physical damage around the player. |
+| Rogue | Shadowstep (`shadowstep`) | free starter | Approach a visible target along clear discovered geometry. |
+| Rogue | Finisher (`finisher`) | free starter | Requires and spends all Combo Points; +75% damage per point. |
+| Rogue | Poison Blade (`poison_blade`) | free starter | Single poison effect; ticks each second, refreshes duration without stacking. |
+| Rogue | Poison Trap (`poison_trap`) | free starter | Place on visible discovered floor; arms in 0.5s; finite ranked lifetime; maximum two traps. |
+| Rogue | Crippling Cut (`crippling_cut`) | learn 1 point | Slow a target and generate Combo; rank 3 generates two points. |
+| Rogue | Venom Burst (`venom_burst`) | learn 1 point | Spend Combo Points on nearby targets and refresh poison; rank 3/5 widen the burst. |
+| Martial Artist | Jab (`jab`) | free starter | Successful hit generates Spirit; alternate techniques to gain Flow. |
+| Martial Artist | Roundhouse Kick (`roundhouse`) | free starter | Nearby enemies take physical damage; alternating hits build Flow. |
+| Martial Artist | Dash Strike (`dash_strike`) | free starter | Validated approach followed by a strike. |
+| Martial Artist | Counter (`counter`) | free starter | Next incoming hit within the window deals 35% damage; retaliate against a visible attacker. |
+| Martial Artist | Flurry (`flurry`) | free starter | Three resolved hits; Flow adds 8% damage per point. |
+| Martial Artist | Spirit Burst (`spirit_burst`) | free starter | Requires Flow; consumes all Flow for +35% damage per point. |
+| Martial Artist | Palm Strike (`palm_strike`) | learn 1 point | Control and Spirit generation; alternate with Jab to maintain Flow. |
+| Martial Artist | Centering (`centering`) | learn 1 point | Capped Spirit restoration and a short defensive window; generates no Flow. |
+
+## Passive roster
+
+Only equipped, unlocked passives apply. Hook magnitudes scale by learned rank. Shared Endurance counts once in each class catalog.
+
+| Class | Passive | Factual effect per rank |
+| --- | --- | --- |
+| Warrior | Battle Training (`battle_training`) | physical_damage: +0.05 flat, +0 proportional |
+| Warrior | Iron Skin (`iron_skin`) | armor: +3 flat, +0 proportional |
+| Warrior | Rage Flow (`rage_flow`) | resource_regeneration: +1 flat, +0 proportional |
+| Warrior | Endurance (`endurance`) | max_health: +5 flat, +0 proportional |
+| Warrior | Retaliatory Guard (`retaliatory_guard`) | Per rank: retaliate for 15% attack damage during a defensive skill buff; visible attackers only. |
+| Warrior | Battle Reserves (`battle_reserves`) | Per rank: hit generators restore 1 extra resource once per cast. |
+| Warrior | Sweeping Discipline (`sweeping_discipline`) | Per rank: area skills cost 4% less resource; total reduction capped at 50%. |
+| Warrior | Cry Discipline (`cry_discipline`) | Per rank: successful skill buffs refund 1 resource, capped at half paid cost. |
+| Ranger | Keen Eye (`keen_eye`) | critical_chance: +0.025 flat, +0 proportional |
+| Ranger | Volley Training (`volley_training`) | physical_damage: +0.05 flat, +0 proportional |
+| Ranger | Fleet Foot (`fleet_foot`) | movement_speed: +0 flat, +0.03 proportional |
+| Ranger | Endurance (`endurance`) | max_health: +5 flat, +0 proportional |
+| Ranger | Lone Marksman (`lone_marksman`) | Per rank: +5% direct damage when no other visible enemy is within 45 units of the target. |
+| Ranger | Efficient Volley (`efficient_volley`) | Per rank: area volleys cost 4% less resource; reduction capped at 50%. |
+| Ranger | Skirmisher (`skirmisher`) | Per rank: mobility grants 4% movement speed for two seconds. |
+| Ranger | Binding Focus (`binding_focus`) | Per rank: +6% direct damage against targets already poisoned, burning or slowed. |
+| Mage | Burning Soul (`burning_soul`) | fire_damage: +0.06 flat, +0 proportional |
+| Mage | Frozen Heart (`frozen_heart`) | cold_damage: +0.06 flat, +0 proportional |
+| Mage | Arcane Flow (`arcane_flow`) | resource_regeneration: +1 flat, +0 proportional, cooldown_reduction: +0.01 flat, +0 proportional |
+| Mage | Endurance (`endurance`) | max_health: +5 flat, +0 proportional |
+| Mage | Elemental Exposure (`elemental_exposure`) | Per rank: +6% direct damage against targets already poisoned, burning or slowed. |
+| Mage | Storm Discipline (`storm_discipline`) | Per rank: lightning skills cost 4% less Mana; reduction capped at 50%. |
+| Mage | Mana Recovery (`mana_recovery`) | Per rank: hit generators restore 1 extra Mana once per cast. |
+| Mage | Blink Guard (`blink_guard`) | Per rank: mobility grants 4 armor for two seconds. |
+| Rogue | Deadly Precision (`deadly_precision`) | critical_chance: +0.025 flat, +0 proportional, critical_damage: +0.04 flat, +0 proportional |
+| Rogue | Venom Mastery (`venom_mastery`) | Per rank: +8% poison tick damage and +0.4s duration. |
+| Rogue | Toxic Momentum (`toxic_momentum`) | Refund 1 Energy per rank when hitting poison; capped at half the paid cost. |
+| Rogue | Energy Discipline (`energy_discipline`) | resource_regeneration: +0.8 flat, +0 proportional |
+| Rogue | Opportunist (`opportunist`) | Per rank: +6% direct damage against a target with no other visible enemy within 45 units. |
+| Rogue | Prepared Traps (`prepared_traps`) | Per rank: +10% trap damage, +3 radius and +0.5s lifetime. |
+| Rogue | Elusive Steps (`elusive_steps`) | Mobility grants 4 armor per rank for 2 seconds. |
+| Rogue | Endurance (`endurance`) | max_health: +5 flat, +0 proportional |
+| Rogue | Control Exploit (`control_exploit`) | Per rank: +6% direct damage against targets already poisoned, burning or slowed. |
+| Rogue | Finisher Discipline (`finisher_discipline`) | Per rank: Combo finishers cost 4% less Energy; reduction capped at 50%. |
+| Martial Artist | Swift Hands (`swift_hands`) | attack_speed: +0 flat, +0.035 proportional |
+| Martial Artist | Flowing Form (`flowing_form`) | Per rank: Flow lasts 0.3s longer. |
+| Martial Artist | Spirit Discipline (`spirit_discipline`) | Per rank: Jab generates +1 Spirit; Spirit Burst costs 1 less. |
+| Martial Artist | Measured Sequence (`measured_sequence`) | Per rank: direct techniques deal +2% damage per current Flow. |
+| Martial Artist | Iron Counter (`iron_counter`) | Per rank: Counter lasts +0.1s and retaliates for +8% damage. |
+| Martial Artist | Thousand Hands (`thousand_hands`) | Multihit techniques refund 0.5 Spirit per rank per resolved hit. |
+| Martial Artist | Fleet Stance (`fleet_stance`) | Mobility grants +4% speed per rank for 2 seconds. |
+| Martial Artist | Endurance (`endurance`) | max_health: +5 flat, +0 proportional |
+| Martial Artist | Patient Guard (`patient_guard`) | Per rank: a successful Counter restores 1 extra capped Spirit. |
+| Martial Artist | Burst Discipline (`burst_discipline`) | Per rank: Spirit techniques cost 4% less resource; reduction capped at 50%. |
+
+## Rank milestones
+
+Phase 5 corrects the formerly empty Rank 2 steps for Dash, Teleport and Shadowstep only. Their cooldown factors are `(1, .975, .95, .9, .85)`; costs and movement behavior retain their prior tables. These are base ranked values before the existing cooldown-reduction and attack-speed modifiers.
+
+| Skill | Rank 1 | Rank 2 | Rank 3 | Rank 4 | Rank 5 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Dash cooldown | 4s | 3.9s | 3.8s | 3.6s | 3.4s |
+| Teleport cooldown | 5s | 4.875s | 4.75s | 4.5s | 4.25s |
+| Shadowstep cooldown | 5s | 4.875s | 4.75s | 4.5s | 4.25s |
+
+Ranks retain the existing nonlinear damage, cost, cooldown and duration tables, with the Phase 5 movement cooldown correction below. Selected skills add mechanical breakpoints through data resolved by `at_rank()`, using the existing target selection and cast hooks.
+
+| Skill | Fact | Rank 1 | Rank 3 | Rank 5 |
+| --- | --- | ---: | ---: | ---: |
+| Heavy Strike | area_of_effect | 0 | 12 | 20 |
+| Piercing Shot | hits | 2 | 3 | 4 |
+| Binding Arrow | area_of_effect | 14 | 21 | 28 |
+| Lightning Orb | hits | 2 | 3 | 3 |
+| Lightning Orb | chain_jumps | 1 | 1 | 2 |
+| Arcane Pulse | area_of_effect | 38 | 47.5 | 57 |
+| Crippling Cut | combo_gain | 1 | 2 | 2 |
+| Venom Burst | area_of_effect | 35 | 42 | 52.5 |
+
+## Fixture inventory
+
+All fixtures explicitly declare four slots, rank targets, generated equipment, one deduplicated power, a standalone public Python script and expected mechanic use. They begin at level 20 with level-37 equipment generated using per-slot seeds 100–108. Equipment and every affix roll are recorded in the measurement JSON (generated evidence removed; see reproduction commands). These are benchmark fixtures, not fresh-character progression or build rankings.
+
+| Fixture | Four slots (rank targets in order) | Power | Strategy/mechanic | Scenario |
+| --- | --- | --- | --- | --- |
+| [warrior_whirlwind](../../scripts/examples/warrior_whirlwind.py) | cleave R3, whirlwind R5, battle_reserves R3, sweeping_discipline R3 | whirlwind_echo | Rage generation and area spending | group |
+| [warrior_burst](../../scripts/examples/warrior_burst.py) | cleave R3, heavy_strike R5, rally R3, battle_reserves R3 | rallied_impact | Rally window before heavy impact | group |
+| [warrior_defensive](../../scripts/examples/warrior_defensive.py) | slash R3, bulwark R5, retaliatory_guard R3, iron_skin R3 | iron_fortress | Armor window and visible-attacker retaliation | reactive |
+| [ranger_crit](../../scripts/examples/ranger_crit.py) | basic_shot R3, aimed_shot R5, keen_eye R3, lone_marksman R3 | splitting_arrows | Isolated priority targets and burst | single |
+| [ranger_aoe](../../scripts/examples/ranger_aoe.py) | basic_shot R3, multishot R5, piercing_shot R3, efficient_volley R3 | endless_volley | Narrow corridor multihit versus wide volley | group |
+| [ranger_mobility](../../scripts/examples/ranger_mobility.py) | basic_shot R3, binding_arrow R5, reposition R3, skirmisher R3 | moving_sights | Slow, reposition, then attack in a primed window | group |
+| [mage_fire](../../scripts/examples/mage_fire.py) | fireball R3, flame_wave R5, burning_soul R3, elemental_exposure R3 | lasting_embers | Maintain burn on visible groups | group |
+| [mage_frost](../../scripts/examples/mage_frost.py) | fireball R3, frost_nova R5, ice_lance R3, elemental_exposure R3 | frozen_heart | Establish slow before Ice Lance payoff | group |
+| [mage_lightning](../../scripts/examples/mage_lightning.py) | arcane_pulse R3, lightning_orb R5, chain_lightning R3, storm_discipline R3 | chain_reaction | Close-range Mana generation and multi-target chains | group |
+| [rogue_crit](../../scripts/examples/rogue_crit.py) | crippling_cut R3, finisher R5, shadowstep R3, deadly_precision R3 | assassins_edge | Generate Combo, approach priority victim, spend | single |
+| [rogue_poison](../../scripts/examples/rogue_poison.py) | poison_blade R3, venom_burst R5, venom_mastery R3, toxic_momentum R3 | lingering_venom | Maintain poison and spend Combo to spread it | group |
+| [rogue_trap](../../scripts/examples/rogue_trap.py) | poison_trap R3, crippling_cut R5, venom_burst R3, prepared_traps R3 | prepared_ambush | Prepare a trap, control approach, spread poison | group |
+| [martial_flurry](../../scripts/examples/martial_flurry.py) | jab R3, palm_strike R5, flurry R3, thousand_hands R3 | flowing_fists | Alternate generators, sustain Flow, spend multihits | single |
+| [martial_counter](../../scripts/examples/martial_counter.py) | jab R3, counter R5, palm_strike R3, patient_guard R3 | counter_rhythm | Watch nearby threats, arm Counter, restore Spirit on success | reactive |
+| [martial_spirit](../../scripts/examples/martial_spirit.py) | jab R3, palm_strike R5, spirit_burst R3, centering R3 | centered_force | Build Flow, center for Spirit, consume Flow burst | group |
+
+The lightning fixture uses five dummies to exercise the added chain bounce; other group fixtures use three. Reactive fixtures add an ordinary, visible sparring attacker. Ordinary attack remains available even when its starter skill is unequipped, including four-passive loadouts.
+
+## Equipment and powers
+
+The original twenty base items remain usable across classes. Generic attack, primary stats, speed, crit, cooldown, resources and defenses continue to support these builds. Venomous adds poison damage on offensive items; Charged adds lightning damage on the existing intelligence-compatible pool. Both use the existing three-tier affix generation and reroll system. Periodic damage snapshots attack-derived potency; the current elemental damage bonus resolves through the shared damage pipeline, once.
+
+New powers: Rallied Impact primes a damaging cast after Rally; Moving Sights primes after Reposition; Lasting Embers extends burn; Shadow Opportunity primes after Shadowstep; Centered Force primes after Centering. Priming is consumed by the next damaging cast, including ordinary attack. Strategies can stop automatic pursuit before setup to preserve that window for a chosen spender. Existing extraction/library/application/crafting and persistence own all powers.
+
+## Timing and metrics
+
+Poison and burn each retain one refreshable stack, replacing potency/duration and preserving the tick phase. Effects expire on simulation time with a final boundary tick; periodic ticks cannot crit and consume no RNG. Slow refreshes. Traps remain bounded at two, with existing geometry, arming and fog rules. Flow and Combo caps remain three. Retaliation uses direct damage requests rather than recursively entering the incoming-hit hook and never responds to hidden attackers.
+
+`resource_spent` is gross paid cast cost; `resource_generated` is capped explicit restoration from casts/class mechanics, excluding passive continuous regeneration. `resource_used` remains net cast depletion. Status uptime counts at least one affected dummy, not victim-seconds. Explicit conditional passive hooks count as `passive_triggers`; continuous modifiers use `passive_casts`. Legendary activation counts are per distinct resolved cast modification; continuous proximity armor is excluded. Values are factual and are not normalized across different scenarios.
+
+Visible enemy views expose attack range (`reach`) and remaining attack cooldown, without prediction or hidden observations. Skill definitions/next-rank views expose rank-resolved fields before powers; readiness shares authoritative passive cost resolution. The detached Programming Window architecture is unchanged.
+
+## Reproduce
+
+```sh
+.venv/bin/python -m tools.strategy_measurements
+.venv/bin/python -m tools.campaigns
+.venv/bin/python -m tools.save_audit /path/to/copied-save.db
+.venv/bin/python -m tools.run_tests
+.venv/bin/python tools/programming_acceptance.py --controller tools/native_content_controller.py
+```

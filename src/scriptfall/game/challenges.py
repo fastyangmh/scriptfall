@@ -5,7 +5,6 @@ from scriptfall.game.stats import StatModifier
 from scriptfall.game.monsters.definitions import ELITE_DEFINITIONS, MONSTERS
 
 MAX_CHALLENGE = 10
-MAX_MONSTER_LEVEL = 56
 MAX_ITEM_LEVEL = 57
 
 
