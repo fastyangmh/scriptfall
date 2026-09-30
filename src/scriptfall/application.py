@@ -102,6 +102,7 @@ class Application:
             state = self.capture()
             self.repository.save(state)
             self.state = state
+            self._fingerprint = self._ownership()
             self.simulation.logs.append('[Save] Character saved')
             return True
         except PersistenceError as error:

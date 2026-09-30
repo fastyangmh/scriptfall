@@ -309,7 +309,8 @@ than gameplay API actions.
    pursues until in range and obeys resource/cooldown rules. Try
    `scripts/examples/01_basic_combat.py` through `--script`.
 4. **Branch.** Add `if player.hp_percent < 30:`. Choose a discovered unused healing
-   shrine, approach it using a known path, then interact. No potions exist.
+   shrine, approach it using a known path, then interact. A carried Health Potion
+   can also be used with `player.use_consumable()` when injured and off cooldown.
    `02_health_and_survival.py` demonstrates a deliberately simple threshold policy.
 5. **Loot/build.** `item = world.nearest_item()`. Approach a known item; pick up
    within `player.pickup_range` and sight. On a subsequent update evaluate
@@ -391,8 +392,9 @@ def update():
 ```
 
 This is an illustrative policy rather than a victory guarantee; add equipment and
-survival trade-offs from the small examples, or start with example 08. No potion,
-perfect-build, hidden-map or best-target API is assumed.
+survival trade-offs from the small examples, or start with example 08. This example
+does not use the optional Health Potion, and assumes no perfect-build, hidden-map
+or best-target API.
 
 ## Affix reachability audit
 
@@ -670,15 +672,15 @@ be picked up, and duplicate pickup grants nothing. Gold uses no inventory slots.
 `world.town_npcs()` exposes frozen identity, display name, role, position,
 interaction range and services in town. `world.merchant_offers()` exposes fixed
 base-item IDs and integer prices in town. Neither chooses purchases or sales.
-Merchant mutations are manual service actions in this phase; no new Python
-buy/sell API was added. Both manual and Python interaction/pickup/crafting use the
+Merchant buy/sell remains a manual service action; Python exposes its offers
+as facts. Both manual and Python interaction/pickup/crafting use the
 same domain commands, including all location and ownership checks.
 
 Approach the Blacksmith before `player.salvage`, `player.reroll` or
 `player.apply_legendary_power`. Updated examples 14–16 navigate using NPC facts.
 Existing signatures and API version 1.0 remain intact. Character Gold and merchant
-transaction sequence persist through schema 7; schema 5/6 migrate forward without
-changing equipment or inventory. Gold gain/spend and buy/sell facts use bounded
+transaction sequence persist in current schema 9; schema 5–8 saves migrate forward
+without changing existing equipment or inventory. Gold gain/spend and buy/sell facts use bounded
 structured events (`gold_gained`, `gold_spent`, `item_bought`, `item_sold`);
 `gold_dropped` records newly observed currency. No economy events run per frame.
 

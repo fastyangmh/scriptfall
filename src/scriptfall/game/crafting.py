@@ -87,14 +87,6 @@ class Crafting:
                 from scriptfall.game.items.materials import MAX_MATERIAL
                 if any(self.balances[m] + q > MAX_MATERIAL for m, q in gains.items()):
                     raise ItemError('material balance overflow')
-                game.items.inventory.remove(item.id)
-                for material, quantity in gains.items():
-                    self.balances[material] += quantity
-                if item.legendary_power_id and item.legendary_power_id not in self.unlocked:
-                    self.unlocked.add(item.legendary_power_id)
-                    game.emit('legendary_power_unlocked', 0, item.id, power_id=item.legendary_power_id)
-                game.emit('item_salvaged', 0, item.id, item=item_view(item))
-                game.emit('materials_gained', 0, item.id, materials=gains)
             else:
                 if isinstance(command, RerollAffix):
                     if command.sequence != self.sequence:
@@ -127,11 +119,35 @@ class Crafting:
                     raise ItemError('unknown crafting command')
                 if any(self.balances[m] < q for m, q in cost.items()):
                     raise ItemError('insufficient materials')
-                game.items.inventory.replace(modified)
-                for material, quantity in cost.items():
-                    self.balances[material] -= quantity
-                if isinstance(command, RerollAffix):
-                    self.sequence += 1
+            inventory = game.items.inventory
+            old = (inventory.slots(), dict(self.balances), set(self.unlocked), self.sequence)
+            try:
+                if isinstance(command, SalvageItem):
+                    inventory.remove(item.id)
+                    for material, quantity in gains.items():
+                        self.balances[material] += quantity
+                    if item.legendary_power_id:
+                        self.unlocked.add(item.legendary_power_id)
+                else:
+                    inventory.replace(modified)
+                    for material, quantity in cost.items():
+                        self.balances[material] -= quantity
+                    if isinstance(command, RerollAffix):
+                        self.sequence += 1
+                if not game.economy.persist():
+                    raise ItemError('crafting save failed')
+            except Exception as error:
+                inventory.restore_slots(old[0])
+                self.balances.clear(); self.balances.update(old[1])
+                self.unlocked.clear(); self.unlocked.update(old[2])
+                self.sequence = old[3]
+                raise ItemError('crafting save failed') from error
+            if isinstance(command, SalvageItem):
+                if item.legendary_power_id and item.legendary_power_id not in old[2]:
+                    game.emit('legendary_power_unlocked', 0, item.id, power_id=item.legendary_power_id)
+                game.emit('item_salvaged', 0, item.id, item=item_view(item))
+                game.emit('materials_gained', 0, item.id, materials=gains)
+            else:
                 game.emit(event, 0, item.id, item=item_view(modified), cost=cost)
             game.logs.append(f'[Forge] {type(command).__name__} completed')
         except ItemError as error:

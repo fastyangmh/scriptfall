@@ -105,6 +105,25 @@ def test_buy_sell_and_duplicate_sequences():
     assert {'item_bought','item_sold','gold_gained','gold_spent'} <= {e.type for e in game.events.views()}
 
 
+def test_repeated_merchant_cycles_cannot_generate_gold():
+    game = town(); game.economy.wallet.gain(1000)
+    starting_gold = game.economy.wallet.gold
+    for _ in range(20):
+        sequence = game.economy.sequence
+        execute(game, BuyItem(OFFERS[0].id, sequence))
+        item = game.items.inventory.items()[0]
+        execute(game, SellItem(item.id, sequence + 1))
+        assert not game.items.inventory.items()
+        assert game.economy.wallet.gold == starting_gold - game.economy.sequence // 2 * (30 - sell_price(item))
+    # The inverse order also requires an already owned item and its sale cannot
+    # fund a new copy at this fixed offer price.
+    owned = gear(900); game.items.inventory.add(owned)
+    before = game.economy.wallet.gold
+    execute(game, SellItem(owned.id, game.economy.sequence))
+    execute(game, BuyItem(OFFERS[0].id, game.economy.sequence))
+    assert game.economy.wallet.gold == before + sell_price(owned) - 30
+
+
 @pytest.mark.parametrize('failure', ['insufficient', 'full', 'offer', 'location', 'dungeon', 'dead'])
 def test_buy_failure_never_partially_mutates(failure):
     game = town(); game.economy.wallet.gain(100)

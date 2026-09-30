@@ -61,7 +61,7 @@ There are two dungeon themes, normal tiers 1–7, a level-20 character cap, Lege
 powers, salvage/material crafting, affix rerolls, a power library, ten finite
 challenges and a permanent town training dummy. The Blacksmith owns existing
 salvage/reroll/Legendary crafting. The General Merchant offers fixed equipment and Health Potions
-and buys carried equipment for integer Gold. Merchant B/S selects Buy/Sell; E/C selects Equipment/Consumables;
+and buys carried equipment for integer Gold. Merchant Left/Right selects Buy/Sell; E/C selects Equipment/Consumables;
 Enter previews then confirms; Escape closes. Equipped items must be unequipped
 before sale. Gold drops use normal pickup and take no inventory slots.
 

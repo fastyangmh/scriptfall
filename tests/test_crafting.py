@@ -176,10 +176,16 @@ def test_crafting_save_reload_preview_and_atomic_failed_save(tmp_path):
     app.simulation.commands.submit(SalvageItem(original.id))
     app.tick()
     assert app.repository.load() == before
-    assert original.id not in {i.id for i in app.simulation.items.inventory.items()}
-    assert '[Save] Failed' in app.simulation.logs[-1]
+    assert original.id in {i.id for i in app.simulation.items.inventory.items()}
+    assert not {e.type for e in app.simulation.events.views()} & {
+        'legendary_power_unlocked', 'item_salvaged', 'materials_gained'}
+    assert logical_snapshot(app.capture()) == logical_snapshot(before)
+    assert 'crafting save failed' in app.simulation.logs[-1]
     event.remove(app.database.engine, 'before_cursor_execute', fail)
-    app.tick()  # Pending coherent change retries without requiring another action.
+    app.tick()  # A failed transaction never retries itself.
+    assert app.repository.load() == before
+    app.simulation.commands.submit(SalvageItem(original.id))
+    app.tick()
     assert app.repository.load().legendary_library == (original.legendary_power_id,)
     scriptfall.bind(app.simulation)
     choices = scriptfall.player.reroll_options(retained.id, 0)
@@ -199,6 +205,30 @@ def test_crafting_save_reload_preview_and_atomic_failed_save(tmp_path):
     assert logical_snapshot(app.capture()) == logical_snapshot(saved)
     assert scriptfall.player.reroll_options(retained.id, 0) == choices_after
     app.close()
+
+
+@pytest.mark.parametrize('action', ['salvage', 'reroll', 'power'])
+def test_all_blacksmith_actions_roll_back_failed_persistence(action):
+    game = town()
+    original = item(Rarity.LEGENDARY, base='oak_staff', power='frozen_heart') if action == 'power' else item()
+    game.items.inventory.add(original)
+    game.crafting.balances.update(scrap=20, arcane_dust=20, legendary_essence=1)
+    game.crafting.unlocked.add('twin_flame')
+    command_value = {
+        'salvage': lambda: SalvageItem(original.id),
+        'reroll': lambda: RerollAffix(original.id, 0, 0, game.crafting.sequence),
+        'power': lambda: ApplyLegendaryPower(original.id, 'twin_flame'),
+    }[action]()
+    before = (game.items.inventory.slots(), dict(game.crafting.balances),
+              set(game.crafting.unlocked), game.crafting.sequence)
+    game.economy.persist = lambda: False
+    command(game, command_value)
+    assert (game.items.inventory.slots(), dict(game.crafting.balances),
+            set(game.crafting.unlocked), game.crafting.sequence) == before
+    assert not {e.type for e in game.events.views()} & {
+        'item_salvaged', 'materials_gained', 'affix_rerolled',
+        'legendary_power_applied', 'legendary_power_unlocked'}
+    assert 'crafting save failed' in game.logs[-1]
 
 
 def create_v4(path):

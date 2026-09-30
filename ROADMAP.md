@@ -25,7 +25,9 @@ Phase 4 introduces named keyboard actions, coherent combat/panel defaults and
 clearer town interaction UX; implementation and validation are complete.
 Save schema remains 9; see the
 [Phase 4 report](docs/development/v0.3/PHASE4_REPORT.md) and
-[controls reference](docs/controls/CONTROLS.md). Phase 5 has not started.
+[controls reference](docs/controls/CONTROLS.md). Phase 5 technical integration,
+economy, stability and regression validation is complete; see the
+[Phase 5 report](docs/development/v0.3/PHASE5_REPORT.md). RC1 has not begun.
 No level, monster, difficulty or dungeon cap increases are part of these phases.
 
 ## v0.4 candidates
