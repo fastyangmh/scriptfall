@@ -12,7 +12,7 @@ Balance remains provisional. See the [stable release report](docs/releases/v0.2.
 and [archived human playtest record](docs/history/v0.2/HUMAN_PLAYTEST_REPORT.md).
 Current rules are in [gameplay documentation](docs/gameplay/BUILDS.md).
 
-## v0.3 development
+## v0.3 release candidate
 
 Phase 1 town services, Gold and merchant transactions are complete. Phase 2 adds
 Health Potions and deterministic +5 Blacksmith enhancement using Scrap/Arcane Dust.
@@ -27,7 +27,7 @@ Save schema remains 9; see the
 [Phase 4 report](docs/development/v0.3/PHASE4_REPORT.md) and
 [controls reference](docs/controls/CONTROLS.md). Phase 5 technical integration,
 economy, stability and regression validation is complete; see the
-[Phase 5 report](docs/development/v0.3/PHASE5_REPORT.md). RC1 has not begun.
+[Phase 5 report](docs/development/v0.3/PHASE5_REPORT.md). The first technical release candidate is **0.3.0-rc1**.
 No level, monster, difficulty or dungeon cap increases are part of these phases.
 
 ## v0.4 candidates

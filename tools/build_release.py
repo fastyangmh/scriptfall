@@ -45,6 +45,7 @@ def configuration(target, output_override=None):
         '--add-data', f'{ROOT / "scripts" / "loot_filter.py"}:scriptfall/resources']
     for name in ('LICENSE', 'README.md', 'API_REFERENCE.md', 'SCRIPTING.md', 'docs/controls/CONTROLS.md', 'CREDITS.md', 'THIRD_PARTY_LICENSES.md', 'docs/releases/v0.2.0/RELEASE_NOTES.md', 'LGPL_DISTRIBUTION.md', 'RELINKING.md'):
         args += ['--add-data', f'{ROOT / name}:scriptfall/resources']
+    args += ['--add-data', f'{ROOT / "docs/releases/v0.3.0/RELEASE_NOTES.md"}:scriptfall/resources/releases/v0.3.0']
     args += ['--add-data', f'{ROOT / "build" / "licenses"}:scriptfall/resources/licenses']
     if target == 'macos':
         args += ['--osx-bundle-identifier', 'org.scriptfall.game']
@@ -102,6 +103,13 @@ def main():
     if platform.system() != required:
         parser.error(f'{args.platform} builds require a native {required} host; use --validate-only here')
     subprocess.run(command, cwd=ROOT, check=True)
+    # --collect-all can copy editable-install metadata into both the onedir
+    # payload and macOS bundle; it is not needed at runtime or in a release.
+    for metadata_dir in output.rglob('*.egg-info'):
+        if metadata_dir.is_symlink():
+            metadata_dir.unlink()
+        elif metadata_dir.is_dir():
+            shutil.rmtree(metadata_dir)
     if args.platform == 'macos':
         bundle = output / 'Scriptfall.app'
         info_path = bundle / 'Contents' / 'Info.plist'
@@ -118,8 +126,9 @@ def main():
         'command': [str(a).replace(str(ROOT), '<checkout>').replace(sys.executable, '<locked-python>') for a in command]}
     (output / 'build-metadata.json').write_text(json.dumps(metadata, indent=2) + '\n')
     shutil.copy2(ROOT / 'uv.lock', output / 'uv.lock')
-    for name in ('LICENSE', 'README.md', 'CREDITS.md', 'THIRD_PARTY_LICENSES.md', 'docs/releases/v0.2.0/RELEASE_NOTES.md', 'LGPL_DISTRIBUTION.md', 'RELINKING.md'):
+    for name in ('LICENSE', 'README.md', 'CREDITS.md', 'THIRD_PARTY_LICENSES.md', 'LGPL_DISTRIBUTION.md', 'RELINKING.md'):
         shutil.copy2(ROOT / name, output / Path(name).name)
+    shutil.copy2(ROOT / 'docs/releases/v0.3.0/RELEASE_NOTES.md', output / 'RELEASE_NOTES.md')
     print(output)
 
 

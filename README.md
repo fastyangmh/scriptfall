@@ -17,7 +17,7 @@ def update():
 
 ## Current state
 
-Development is **0.3.0.dev0**,
+The current technical release candidate is **0.3.0-rc1**,
 with scripting API **1.0** and save schema **9**.
 
 Five classes are playable: **Warrior, Ranger, Mage, Rogue and Martial Artist**.
@@ -28,13 +28,15 @@ free respec take place in town. Ordinary attack remains available outside the sl
 The detached Programming Window shares the game runtime and retains unsaved
 editor state when hidden and reopened.
 
-Automated validation complete; human playtesting deferred by release decision.
+Dedicated human playtesting of the complete v0.3 feature set was deferred. RC1 validation is based on automated, deterministic, headless, native Cocoa and frozen-package testing.
 Balance remains provisional. Stable acceptance is recorded in the
 [stable release report](docs/releases/v0.2.0/RELEASE_REPORT.md). See the
 [RC1 validation report](docs/history/v0.2/RC1_REPORT.md),
 [release notes](docs/releases/v0.2.0/RELEASE_NOTES.md) and
 [deferred human-session record](docs/history/v0.2/HUMAN_PLAYTEST_REPORT.md).
 Future candidates are in the [roadmap](ROADMAP.md).
+The current candidate has [v0.3 RC1 release notes](docs/releases/v0.3.0/RELEASE_NOTES.md)
+and an [RC1 technical report](docs/development/v0.3/RC1_REPORT.md).
 
 ## Play the stable build
 

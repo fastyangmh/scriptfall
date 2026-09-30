@@ -104,7 +104,10 @@ def events():
         assert game.ticks>ticks
         facts['save_reload_and_game_continues']=True
         shell.main.focus()
-    if frame==44: native('y',16)  # town dummy
+    if frame==44:
+        dummy = scriptfall.world.training_dummy()
+        game.player.x, game.player.y = dummy.position  # declared proximity fixture
+        native('e',14)  # current town-dummy interaction
     if frame==46:
         assert shell.game_focused and not ui.focused
         position=game.snapshot().player.position; hold('w',13,True)

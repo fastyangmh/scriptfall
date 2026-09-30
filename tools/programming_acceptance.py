@@ -134,9 +134,9 @@ def main():
                 settings = {key: json.loads(value) for key, value in db.execute('SELECT key,value_json FROM settings')}
                 assert settings['programming_panel'] == 'Editor'
                 assert (settings['programming_width'], settings['programming_height']) == (800, 500)
-                assert db.execute('SELECT version FROM schema_version').fetchone()[0] == 6
+                assert db.execute('SELECT version FROM schema_version').fetchone()[0] == 9
                 assert db.execute('PRAGMA quick_check').fetchone()[0] == 'ok'
-            facts['saved_preferences_schema6_clean_quit'] = True
+            facts['saved_preferences_schema9_clean_quit'] = True
             if args.controller:
                 application = Application.open(root/'data/scriptfall.db',log=lambda _:None)
                 assert list(application.simulation.skills.slots) == facts['content_build']['slots']
