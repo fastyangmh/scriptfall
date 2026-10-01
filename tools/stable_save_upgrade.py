@@ -1,4 +1,4 @@
-"""Accept a real v0.2.0 schema-6 save with the frozen release executable."""
+"""Accept a v0.2.0 source-generated schema-6 fixture with the frozen executable."""
 import argparse
 import io
 import json
@@ -23,7 +23,7 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     executable = args.executable.resolve()
-    stable = subprocess.check_output(['git', 'rev-parse', 'v0.2.0'], cwd=ROOT, text=True).strip()
+    stable = subprocess.check_output(['git', 'rev-parse', 'v0.2.0^{}'], cwd=ROOT, text=True).strip()
     archive = subprocess.check_output(['git', 'archive', 'v0.2.0', 'src'], cwd=ROOT)
     with tempfile.TemporaryDirectory(prefix='scriptfall-release-upgrade-') as temporary:
         root = Path(temporary)
@@ -82,6 +82,7 @@ assert app.close()
                 assert after == before, table
         assert strategy.read_bytes() == source
         result = dict(version=__version__, stable_commit=stable, source_schema=6,
+                      fixture_scope='Declared historical-source fixture, not an owned save',
                       target_schema=schema_after, owned_tables_preserved=list(OWNED),
                       script_byte_identical=True, frozen_executable=str(executable),
                       foreign_working_directory=True)

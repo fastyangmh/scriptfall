@@ -1,8 +1,9 @@
-# Scriptfall v0.4.0-rc1 release notes
+# Scriptfall v0.4.0 release notes
 
-This is RC1, not a completed stable release. Application version **0.4.0-rc1**,
+This prepares the local stable candidate; publication remains the owner’s decision.
+Application version **0.4.0**,
 save schema **11**, scripting API **1.0**. Intended release scope is macOS
-Apple Silicon. No supported Windows RC is provided.
+Apple Silicon. No supported Windows package is provided.
 
 ## Changes since v0.3
 
@@ -45,14 +46,15 @@ remain placeholders. No key remapping or additional platform support is added.
 
 ## Validation disclosure and remaining limits
 
-Dedicated human playtesting of the complete v0.4 feature set was deferred. RC validation is based on automated, deterministic, headless, native macOS and frozen-package acceptance. Balance remains provisional.
+Dedicated human playtesting of the complete v0.4 feature set was deferred. Technical validation is based on automated, deterministic, headless, native macOS and frozen-package acceptance. Balance remains provisional.
 
-Earlier human testing of older versions retains its historical context. RC
-technical gates and exact results are recorded in the
-[RC1 report](../../development/v0.4/RC1_REPORT.md).
+Earlier human testing of older versions retains its historical context. The RC1 baseline
+and its failures remain recorded in the
+RC1 findings consolidated in the current report; final stable results are in the
+[release report](RELEASE_REPORT.md).
 Legal initialized high-end fixtures and accelerated service fixtures do not
 establish natural level-1-to-40 pacing or long-term funding/Potion balance.
-Historical isolated scripting deadline failures have an unconfirmed cause;
+Historical and initial RC1 isolated scripting deadline failures have an unconfirmed cause;
 a timeout stops automation until explicit reload/run while manual play remains
 available. The runtime retains its 0.1-second/20,000-line budget. Short soak
 results do not establish long-session memory behavior. Dense labels can overlap;

@@ -41,3 +41,23 @@ def test_readme_tracks_authoritative_version_and_schema():
     readme = Path('README.md').read_text()
     assert f'**{__version__}**' in readme
     assert f'save schema **{CURRENT_VERSION}**' in readme
+
+
+def test_validation_outputs_stay_out_of_docs(tmp_path):
+    from tools.check_docs import check_validation_destinations
+    tools = tmp_path / 'tools'
+    docs = tmp_path / 'docs'
+    tools.mkdir()
+    (docs / 'compliance').mkdir(parents=True)
+    probe = tools / 'probe.py'
+    probe.write_text("output = Path('build/validation/probe.json')\n"
+                     "source = Path('docs/compliance/probe.json')\n"
+                     "controls = Path('docs/controls/CONTROLS.md')\n")
+    (docs / 'compliance/probe.json').write_text('{}')
+    assert check_validation_destinations(tmp_path) == []
+    probe.write_text("output = Path('docs/generated/rc1/probe.json')\n")
+    (docs / 'v020-probe.png').write_bytes(b'old output')
+    errors = check_validation_destinations(tmp_path)
+    assert len(errors) == 2
+    assert any('obsolete validation path' in error for error in errors)
+    assert any('loose historical output' in error for error in errors)

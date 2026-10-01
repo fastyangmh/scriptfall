@@ -398,12 +398,13 @@ or best-target API.
 
 ## Affix reachability audit
 
-Normal dungeon progression produces item levels 1–37. The third tiers (minimum 30) of
-`mighty`, `nimble`, `learned`, `reinforced`, `of_endurance`, `of_discipline`,
-`of_celerity`, `of_guarding` are reachable in tiers 6–7. Their definitions remain
-10/20/30; the other 40 definitions use 1/10/20. Tiers 6/7 unlock at character levels
-18/20 and yield item ranges 28–32 / 33–37. The character cap stays 20. Generation
-only chooses eligible tiers; the audit tests now prove every tier has a loot source.
+Normal tiers 1–10 produce item levels 1–52; finite Trials reach 67.
+Eight advanced affixes (`mighty`, `nimble`, `learned`, `reinforced`,
+`of_endurance`, `of_discipline`, `of_celerity`, `of_guarding`) use minimum item
+levels 10/20/30/40. Their fourth tier is reachable in normal tiers 8–10 and
+higher Trials. The remaining 42 definitions use 1/10/20. Generation selects the
+strongest eligible tier without an extra RNG draw. Character level caps at 40;
+[progression rules](docs/gameplay/PROGRESSION.md) document exact source ranges.
 
 ## Equipment build lessons
 
@@ -651,8 +652,8 @@ the documentation check reject divergence.
 
 ## Town economy facts
 
-`player.gold` is a read-only integer per-character balance. New and migrated
-characters start at zero. Nearby monster currency drops can be picked up with the
+`player.gold` is a read-only integer per-character balance. New characters start at zero. Migrations introducing Gold default older
+characters to zero; subsequent migrations preserve existing balances. Nearby monster currency drops can be picked up with the
 same command as equipment, including when inventory is full:
 
 ```python

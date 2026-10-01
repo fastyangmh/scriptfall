@@ -1,6 +1,6 @@
-# Progression in 0.4.0-rc1
+# Progression in 0.4.0
 
-These are release-candidate rules, not final balance claims. API remains 1.0;
+These are prepared v0.4 rules; balance remains provisional. API remains 1.0;
 save schema is 11. Five classes, four shared active/passive slots, rank 5,
 +5 enhancement, two themes and fifteen finite Abyss Trials.
 
@@ -87,7 +87,7 @@ Guaranteed elite rooms remain, with two existing elite modifiers at tiers 6+.
 Room count, themes, boss IDs and original RNG streams are unchanged. Tiers 8–10
 add at most three ordinary melee monsters across distinct nonspecial rooms;
 room limits rise from three to four. Extra elite chance stays at 80%. See the
-[density and composition limits](MONSTERS.md#bounded-density-profiles-phase-3).
+[density and composition limits](MONSTERS.md#bounded-density-profiles).
 
 At monster level M and normal tier T, health uses the existing additive multiplier
 `1 + .07 × (M−1) + .12 × (T−1)`; damage uses

@@ -43,7 +43,7 @@ The intended release target is macOS on Apple Silicon. The app is ad-hoc signed;
 
 ## Final cleanup and artifacts
 
-The [cleanup report](CLEANUP_REPORT.md) records the complete file audit and final
+The cleanup report (archived externally during v0.4 cleanup) records the complete file audit and final
 validation. The source candidate has **433 files** versus 462 in the starting
 index, 64 tool files versus 74, and 31 docs files versus 50. All 27 test modules,
 42 examples, 115 raster/audio assets and required license/provenance material

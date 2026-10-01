@@ -102,7 +102,7 @@ Only equipped, unlocked passives apply. Hook magnitudes scale by learned rank. S
 
 ## Rank milestones
 
-Phase 5 corrects the formerly empty Rank 2 steps for Dash, Teleport and Shadowstep only. Their cooldown factors are `(1, .975, .95, .9, .85)`; costs and movement behavior retain their prior tables. These are base ranked values before the existing cooldown-reduction and attack-speed modifiers.
+Dash, Teleport and Shadowstep have distinct cooldown steps at every rank. Their cooldown factors are `(1, .975, .95, .9, .85)`; costs and movement behavior retain their prior tables. These are base ranked values before the existing cooldown-reduction and attack-speed modifiers.
 
 | Skill | Rank 1 | Rank 2 | Rank 3 | Rank 4 | Rank 5 |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -110,7 +110,7 @@ Phase 5 corrects the formerly empty Rank 2 steps for Dash, Teleport and Shadowst
 | Teleport cooldown | 5s | 4.875s | 4.75s | 4.5s | 4.25s |
 | Shadowstep cooldown | 5s | 4.875s | 4.75s | 4.5s | 4.25s |
 
-Ranks retain the existing nonlinear damage, cost, cooldown and duration tables, with the Phase 5 movement cooldown correction below. Selected skills add mechanical breakpoints through data resolved by `at_rank()`, using the existing target selection and cast hooks.
+Ranks retain the existing nonlinear damage, cost, cooldown and duration tables, including the movement cooldowns above. Selected skills add mechanical breakpoints through data resolved by `at_rank()`, using the existing target selection and cast hooks.
 
 | Skill | Fact | Rank 1 | Rank 3 | Rank 5 |
 | --- | --- | ---: | ---: | ---: |
@@ -151,7 +151,7 @@ The lightning fixture uses five dummies to exercise the added chain bounce; othe
 
 The original twenty base items remain usable across classes. Generic attack, primary stats, speed, crit, cooldown, resources and defenses continue to support these builds. Venomous adds poison damage on offensive items; Charged adds lightning damage on the existing intelligence-compatible pool. Both use the existing three-tier affix generation and reroll system. Periodic damage snapshots attack-derived potency; the current elemental damage bonus resolves through the shared damage pipeline, once.
 
-New powers: Rallied Impact primes a damaging cast after Rally; Moving Sights primes after Reposition; Lasting Embers extends burn; Shadow Opportunity primes after Shadowstep; Centered Force primes after Centering. Priming is consumed by the next damaging cast, including ordinary attack. Strategies can stop automatic pursuit before setup to preserve that window for a chosen spender. Existing extraction/library/application/crafting and persistence own all powers.
+Additional powers: Rallied Impact primes a damaging cast after Rally; Moving Sights primes after Reposition; Lasting Embers extends burn; Shadow Opportunity primes after Shadowstep; Centered Force primes after Centering. Priming is consumed by the next damaging cast, including ordinary attack. Strategies can stop automatic pursuit before setup to preserve that window for a chosen spender. Existing extraction/library/application/crafting and persistence own all powers.
 
 ## Timing and metrics
 

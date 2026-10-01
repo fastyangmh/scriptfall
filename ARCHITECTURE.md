@@ -1,7 +1,7 @@
 # Scriptfall architecture
 
 Scriptfall is an offline Python 3.12+ ARPG. The current application version is
-`0.4.0-rc1` in `src/scriptfall/version.py`; scripting API 1.0 is independent.
+`0.4.0` in `src/scriptfall/version.py`; scripting API 1.0 is independent.
 
 ## Simulation and command boundary
 
@@ -220,3 +220,23 @@ level-up, subject to ordinary maximum clamping. See [progression](docs/gameplay/
 Schema 11 widens only the Trial history CHECK from 10 to 15, preserving exact
 rows. Migrations 1–10 remain frozen. Normal density uses a separately owned RNG
 stream after complete layout generation; new Trials use the same bounded profile.
+
+## Retained editor investigation findings
+
+The v0.1 title → Continue typing defect came from stopping SDL text input without
+restarting it for the editor. `ProgrammingUI.sync_text_input` now owns transitions:
+TEXTINPUT supplies committed characters; KEYDOWN supplies navigation and shortcuts.
+Repeatedly restarting text input on unchanged frames would disrupt composition.
+External clipboard handling uses pygame scrap with the display lifecycle, retains
+text on failed cut, and normalizes CRLF/CR through the undo path. These historical
+root causes do not establish current physical-keyboard or IME acceptance. The dated
+[v0.1 human clipboard retest](docs/releases/v0.1.0/HUMAN_CLIPBOARD_RETEST.md) is retained.
+
+The detached window uses public `pygame.Window` and the narrow
+`Window.from_display_module()` bridge for main-window identity. Secondary rendering
+never ticks simulation. Placement accommodates negative monitor origins and usable
+area/title-bar margins, restores visibly when a saved display is missing, and uses
+OS defaults when bounds APIs are unavailable. Close hides the shared buffer; Quit
+closes the application. Native initialization failure retains the live embedded
+editor fallback. Physical multi-monitor movement and full IME composition remain
+unverified; the current release report records actual measured display conditions.

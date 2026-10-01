@@ -26,7 +26,7 @@ from scriptfall.ui.display import DisplayTransform
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('--output', type=Path, default=Path('/private/tmp/scriptfall-mvp8-smoke'))
+    parser.add_argument('--output', type=Path, default=Path('build/validation/visual-smoke'))
     parser.add_argument('--dummy', action='store_true')
     parser.add_argument('--class', dest='class_id', choices=('warrior', 'ranger', 'mage'))
     parser.add_argument('--theme', choices=('ashen_catacombs', 'infernal_crypt'))

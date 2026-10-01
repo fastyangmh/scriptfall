@@ -53,7 +53,7 @@ The LGPL-covered distributed components requiring source/replacement review are:
 | mpg123 | **1.33.7 binary string and tagged recipe** | LGPL 2.1/source exceptions; exact wheel provenance still needs verification |
 | libsndfile | **1.2.2 runtime probe**, matching tagged recipe | LGPL 2.1; ABI filename 1.0.37 is not upstream version |
 
-Runtime hashes/linkage are in `docs/macos-lgpl-runtime-probe.json`; reviewed
+Runtime hashes/linkage are in `docs/compliance/v0.1.0/macos-lgpl-runtime-probe.json`; reviewed
 upstream recipe copies and their hashes are in `docs/lgpl-provenance/`.
 FluidSynth links to libsndfile and bundled codecs through rpaths. No source kit,
 public source endpoint or binding written source offer accompanies this candidate.
@@ -100,13 +100,13 @@ example/starter scripts remain intentionally packaged.
 | Script preservation / switching fixtures | Final rebuilt candidate preserved three character scripts plus legacy `player.py` byte-for-byte across title, Continue and editor launches; `docs/macos-license-review-script-preservation.json` (removed reproducible validation output) |
 | LICENSE / notices / fonts / versions | Passed actual bundle checks; `docs/macos-license-review-artifact-inclusion.json`, notice-review JSON |
 | Final stable packaged full acceptance | **Not run: stable artifact does not exist.** Required after LGPL gate and stable version/build |
-| Native title → Continue UI and human workflow | Prior RC3 evidence remains in `docs/rc3-final-title-continue-clipboard.json` (removed reproducible output) and `docs/history/rc3-human-retest.md`; not represented as fresh human/stable acceptance |
+| Native title → Continue UI and human workflow | Prior RC3 evidence remains in `docs/rc3-final-title-continue-clipboard.json` (removed reproducible output) and `docs/releases/v0.1.0/HUMAN_CLIPBOARD_RETEST.md`; not represented as fresh human/stable acceptance |
 
 Initial sandbox GUI execution aborted; authorized native GUI execution succeeded.
 The first clipboard re-test failed under the host's Zhuyin input source. The
 existing native controller assumes Latin shortcuts; a temporary Latin input
 selection then passed and restored the original Zhuyin source on exit.
-`docs/history/macos-acceptance-latin-input.py` records that test-only setup. No editor
+`tools/macos_acceptance_latin_input.py` records that test-only setup. No editor
 IME redesign was made. This is a limitation of available acceptance evidence,
 not a claim that full CJK composition works or a newly diagnosed data-loss bug.
 TextEdit automation is restricted by Accessibility permissions; current external

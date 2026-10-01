@@ -10,7 +10,7 @@ Native controllers are trusted host acceptance scripts, not public scripting API
 | --- | --- |
 | Complete tests | `python -m pytest -q`; `python -m tools.run_tests` provides isolated groups |
 | Public scripting and docs | `tools.check_docs`, `tools.controls_docs --check`, `tools.validate_examples` |
-| Deterministic builds and skills | `tools.build_audit`, `tools.rank_audit`, `tools.strategy_measurements`, `tools.build_measurements`, `tools.starter_measurements` |
+| Deterministic builds and skills | `tools.build_audit` (includes the `rank_audit` helper), `tools.strategy_measurements`, `tools.build_measurements`, `tools.starter_measurements` |
 | 43 release headless flows | `tools.campaigns` (25), `tools.mobility_parity` (3), `tools.natural_economy_campaigns` (10), `tools.set_economy_scenarios` (5) |
 | Initialized high-level progression | `tools.progression_scenarios` (15 level-40 campaigns and five service/save flows; not natural 1→40) |
 | Monster/encounter variety | `tools.encounter_scenarios` (20 initialized tier-3 fixtures: five classes, two themes, two layout seeds; `--set --output …` runs two additional fixed Stormforged fixtures) |
@@ -34,7 +34,9 @@ PyInstaller hook remain build inputs. `balance_report` and `build_fixtures` supp
 shared deterministic setup; reports measure facts without tuning gameplay.
 
 Use ABC/U.S. for focused native editor automation and record the input source.
-The historical reversible input-source helper remains in `docs/history/`.
+The historical reversible helper is `tools/macos_acceptance_latin_input.py`;
+import it only for an explicitly requested input-source switch. It restores the
+original source at exit. Acceptance runners do not change OS settings.
 The accepted scripting deadline remains 0.1 seconds; run timing-sensitive sanity
 repetitions without other heavy validation. Native checks use temporary user data.
 
@@ -65,3 +67,16 @@ Native content acceptance accepts `--fixture-level 40` with the maintained conte
 controller to validate the development cap and unlocked tiers. Saves are isolated;
 these are declared initialized fixtures. `tools/build_release` includes current
 progression rules alongside the historical v0.3 release notes.
+
+Visual/forge probes default to `build/validation/visual-smoke/`,
+`build/validation/elite-gallery.png` and `build/validation/forge-smoke/`.
+Initialized progression and encounters write `build/validation/progression/` and
+`build/validation/encounters/`; use explicit outputs to distinguish runs.
+`check_docs` checks maintained tool path literals against ordinary `docs/` output
+and verifies physical documentation hygiene. API and controls generators remain
+intentional documentation producers.
+
+Historical frozen-upgrade tools require the existing local version tags as read-only
+source inputs. `release_upgrade` produces schema 5 with the actual v0.1 writer;
+`stable_save_upgrade` produces schema 6 with the v0.2 writer. Their receipts record
+the peeled source commit. These are declared generated fixtures, not owned saves.

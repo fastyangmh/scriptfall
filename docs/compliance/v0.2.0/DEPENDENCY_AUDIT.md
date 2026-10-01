@@ -27,7 +27,7 @@ dependency notices, LGPL distribution documentation and rebuild instructions.
 The stable LGPL source kit was assembled using unchanged upstream versions:
 FluidSynth 2.5.7, mpg123 1.33.7, libsndfile 1.2.2, pygame-ce 2.5.8 and pinned GCEM.
 Each upstream source archive matches the historical SHA-256 recorded in
-[the original manifest](../../v010-lgpl-source-manifest.md).
+[the original manifest](../v0.1.0/v010-lgpl-source-manifest.md).
 The full pygame tag archive was freshly assembled from commit
 c8200a9eaa530f884a0a4c3384cefc48006e58be, including tagged build recipes.
 Its tar container hash differs from the historical archive; the kit

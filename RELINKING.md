@@ -1,7 +1,7 @@
 # Rebuilding Scriptfall with compatible LGPL changes
 
 Use an Apple Silicon macOS host, Xcode Command Line Tools, uv and Python 3.13.2
-(the tested runtime). Extract `Scriptfall-0.4.0-rc1-source.zip`, which contains the exact local candidate snapshot. No RC tag is required. Work from the Scriptfall source root.
+(the tested runtime). Extract `Scriptfall-0.4.0-source.zip`, which contains the exact local candidate snapshot. No stable tag is required for this local source snapshot. Work from the Scriptfall source root.
 The source archive includes `uv.lock`, release tooling, hooks and original assets.
 
 ## Baseline application build
@@ -9,8 +9,8 @@ The source archive includes `uv.lock`, release tooling, hooks and original asset
 ```sh
 uv sync --locked --extra dev --extra build
 PYINSTALLER_CONFIG_DIR="$PWD/build/pyinstaller-cache" .venv/bin/python tools/build_release.py --platform macos
-codesign --verify --deep --strict dist/Scriptfall-macOS-0.4.0-rc1/Scriptfall.app
-open dist/Scriptfall-macOS-0.4.0-rc1/Scriptfall.app
+codesign --verify --deep --strict dist/Scriptfall-macOS-0.4.0/Scriptfall.app
+open dist/Scriptfall-macOS-0.4.0/Scriptfall.app
 ```
 
 The builder ad-hoc signs the application. It does not notarize it. After the
@@ -20,13 +20,13 @@ of byte-identical signatures or archives across hosts.
 
 ## Tested libsndfile replacement
 
-Place the separate LGPL kit at `dist/Scriptfall-LGPL-Source-0.4.0-rc1`.
+Place the separate LGPL kit at `dist/Scriptfall-LGPL-Source-0.4.0`.
 The following commands were validated in the v0.1 release session; dependency versions remain unchanged:
 
 ```sh
 uv pip install cmake --python .venv/bin/python
 mkdir -p build/lgpl-smoke
-tar -xf dist/Scriptfall-LGPL-Source-0.4.0-rc1/sources/libsndfile-1.2.2.tar.xz -C build/lgpl-smoke
+tar -xf dist/Scriptfall-LGPL-Source-0.4.0/sources/libsndfile-1.2.2.tar.xz -C build/lgpl-smoke
 .venv/bin/python - <<'MODIFY'
 from pathlib import Path
 p = Path('build/lgpl-smoke/libsndfile-1.2.2/src/sndfile.c')
@@ -46,7 +46,7 @@ signs it, and invokes the existing release builder with `--output-dir`. It then
 restores the original environment library even if the build fails. The rebuilt
 app retains the replacement. A frozen native launch calls the replacement's
 version function and decodes a known WAV through its public API. Evidence:
-`docs/v010-lgpl-rebuild-smoke.json`. The version marker proves changed source is
+`docs/compliance/v0.1.0/v010-lgpl-rebuild-smoke.json`. The version marker proves changed source is
 running; packaged library SHA-256 identifies its exact bytes.
 
 Optional external codecs are disabled only for this WAV-focused smoke. This is

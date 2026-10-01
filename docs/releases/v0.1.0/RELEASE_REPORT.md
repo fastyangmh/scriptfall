@@ -14,7 +14,7 @@ mpg123 1.33.7 and libsndfile 1.2.2. Exact sources are present in
 SHA-256 manifest, full pygame tagged checkout/recipes and FluidSynth's required
 pinned GCEM source. Native source archives match all three SHA-512 values in
 the exact pygame tag recipes. No Scriptfall library source changes are shipped.
-See `docs/v010-lgpl-source-manifest.md` and `docs/v010-lgpl-bundle-probe.json`.
+See `docs/compliance/v0.1.0/v010-lgpl-source-manifest.md` and `docs/compliance/v0.1.0/v010-lgpl-bundle-probe.json`.
 
 `RELINKING.md` gives the tested macOS build, libsndfile modification, replacement,
 rebuild/sign/launch commands and the compatible pygame wheel installation route.
@@ -24,13 +24,13 @@ command with a source-built marked libsndfile. The frozen Cocoa app reported
 `[0, 1000, -1000, 0]`. The build environment's original library was restored.
 Optional codecs are disabled only for that smoke; the public stable bundle's
 native LGPL libraries are byte-identical to accepted RC3. Evidence:
-`docs/v010-lgpl-rebuild-smoke.json`. No exhaustive dependency replacement matrix.
+`docs/compliance/v0.1.0/v010-lgpl-rebuild-smoke.json`. No exhaustive dependency replacement matrix.
 
 The MIT application source ZIP includes the lock, release builder, hooks,
 examples, original assets and notices. A separate extraction restored the locked
 environment and built/signed Scriptfall.app without Git metadata or the original
 checkout environment. All 241 application/asset/notice/build inputs matched;
-see `docs/v010-source-rebuild.json`. Final source evidence additions do not change
+see `docs/compliance/v0.1.0/v010-source-rebuild.json`. Final source evidence additions do not change
 those build inputs. `dist/Scriptfall-0.1.0-source-files.sha256` identifies every
 archived file. The prepared source snapshot can be committed/tagged; no commit,
 tag or public upload has been performed.

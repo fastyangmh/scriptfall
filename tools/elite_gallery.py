@@ -16,8 +16,9 @@ from scriptfall.ui.world import draw_world
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('--output', type=Path, default=Path('/private/tmp/scriptfall-mvp8-elites.png'))
+    parser.add_argument('--output', type=Path, default=Path('build/validation/elite-gallery.png'))
     args = parser.parse_args()
+    args.output.parent.mkdir(parents=True, exist_ok=True)
     pygame.display.init(); pygame.font.init()
     pygame.display.set_mode((960, 540))
     state = Simulation().snapshot()

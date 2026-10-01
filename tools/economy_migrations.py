@@ -1,4 +1,4 @@
-"""Create real v0.2 saves from the frozen tag, then migrate copies only."""
+"""Create v0.2 source-generated fixtures from the frozen tag; migrate copies only."""
 import io
 import json
 import os

@@ -17,7 +17,7 @@ def update():
 
 ## Current state
 
-The current source version is **0.4.0-rc1**,
+The current source version is **0.4.0**,
 with scripting API **1.0** and save schema **11**.
 
 Five classes are playable: **Warrior, Ranger, Mage, Rogue and Martial Artist**.
@@ -28,27 +28,25 @@ free respec take place in town. Ordinary attack remains available outside the sl
 The detached Programming Window shares the game runtime and retains unsaved
 editor state when hidden and reopened.
 
-Dedicated human playtesting of the complete v0.3 feature set was deferred. Release validation is based on automated, deterministic, headless, native Cocoa and frozen-package testing.
-Balance remains provisional. Stable acceptance is recorded in the
-[v0.3 release report](docs/releases/v0.3.0/RELEASE_REPORT.md).
-Dedicated human playtesting of the complete v0.4 feature set was deferred. RC validation is based on automated, deterministic, headless, native macOS and frozen-package acceptance. Balance remains provisional. See the [RC1 release notes](docs/releases/v0.4.0/RELEASE_NOTES.md) and [RC1 report](docs/development/v0.4/RC1_REPORT.md).
-Future work is in the [roadmap](ROADMAP.md).
-The frozen stable version has [v0.3 release notes](docs/releases/v0.3.0/RELEASE_NOTES.md)
-and the [stable release report](docs/releases/v0.3.0/RELEASE_REPORT.md).
+v0.4.0 is prepared locally and awaits the owner's release operations. Dedicated
+human playtesting remains deferred and balance is provisional. See the
+[v0.4 release notes](docs/releases/v0.4.0/RELEASE_NOTES.md),
+[current preparation report](docs/releases/v0.4.0/RELEASE_REPORT.md) and
+[roadmap](ROADMAP.md).
 
-## Play the stable build
+## Play the macOS candidate
 
-The v0.3.0 release target is **macOS on Apple Silicon only**. Windows has no
-supported v0.3.0 release. No public download is configured in this repository.
+The v0.4.0 release target is **macOS on Apple Silicon only**. Windows has no
+supported v0.4.0 release. No public download is configured in this repository.
 Open `Scriptfall.app`, create or continue a named character, and use Learn to Play,
 Controls and Settings from the title or Escape menu. Packaged players need no
 Python installation or terminal. The build uses an ad-hoc signature and is not
 Apple-notarized; distribution limitations are recorded in the
-[v0.3 release notes](docs/releases/v0.3.0/RELEASE_NOTES.md) and
-[release report](docs/releases/v0.3.0/RELEASE_REPORT.md).
+[v0.4 release notes](docs/releases/v0.4.0/RELEASE_NOTES.md) and
+[preparation report](docs/releases/v0.4.0/RELEASE_REPORT.md).
 The release includes all five classes listed above.
 
-In the development build, WASD/arrows move, Space attacks, 1–4 use equipped
+In the current build, WASD/arrows move, Space attacks, 1–4 use equipped
 actives, F collects nearby loot and E interacts. Approach town NPCs before using
 services. I opens Inventory, B opens Build/Skills, and Q uses a Health Potion. F4 opens/focuses programming;
 Command/Ctrl+S saves code in the editor and F5 runs the saved file. With programming
@@ -125,19 +123,19 @@ frozen build. These checks use temporary saves and require native desktop access
 is nonpersistent. Run an example with
 `--new --class mage --script scripts/examples/mage_fire.py --auto` after
 reviewing its policy; choose the matching character class for class-specific scripts.
-Build the current release candidate on an Apple Silicon macOS host:
+Build the current stable candidate on an Apple Silicon macOS host:
 
 ```sh
 .venv/bin/python tools/build_release.py --platform macos
 ```
 
 For an isolated validation build, add `--output-dir dist/Scriptfall-macOS-validation`.
-The application version is 0.4.0-rc1 (release candidate; not stable).
+The application version is 0.4.0. Local stable preparation does not publish a release.
 
 The version module determines the output directory, currently
-`dist/Scriptfall-macOS-0.4.0-rc1/`. Stable validation is recorded in the release report.
-Reproduced validation output belongs in ignored `docs/generated/` or an isolated
-temporary directory; tools with historical default output paths are also ignored.
+`dist/Scriptfall-macOS-0.4.0/`. Stable validation is recorded in the release report.
+Reproduced validation output belongs in ignored `build/validation/` or an isolated
+temporary directory. Ordinary test receipts and screenshots do not belong in `docs/`.
 
 ## Documentation
 
@@ -146,8 +144,8 @@ temporary directory; tools with historical default output paths are also ignored
 - [API reference](API_REFERENCE.md): generated catalog and live signatures.
 - [Art direction](ART_DIRECTION.md): visual guidance and asset workflow.
 - [Roadmap](ROADMAP.md): remaining work and future candidates.
-- [v0.1 release records](docs/releases/v0.1.0/RELEASE_REPORT.md) and
-  [v0.2 build roster](docs/gameplay/BUILDS.md): current skills and strategies.
+- [Build roster](docs/gameplay/BUILDS.md): current skills and strategies.
+- [Release records](docs/releases/v0.4.0/RELEASE_REPORT.md): versioned preparation and validation.
 
 Scriptfall source uses the [MIT License](LICENSE), copyright © 2026 Austin Yang.
 See [credits](CREDITS.md), [third-party notices](THIRD_PARTY_LICENSES.md),
@@ -161,14 +159,7 @@ See [economy rules and controls](docs/gameplay/ECONOMY.md). Q uses a potion; Bla
 Named keyboard actions and town interaction UX are current; schema 11 progression rules
 apply. See the [controls reference](docs/controls/CONTROLS.md).
 
-Phase 1 extends progression while preserving the frozen v0.3.0 release. See
-[progression rules](docs/gameplay/PROGRESSION.md) and the
-[Phase 1 report](docs/development/v0.4/PHASE1_REPORT.md). Development saves are
-not backward compatible with v0.3; use a copied data directory for testing.
-
-Current [monster roles and encounter counterplay](docs/gameplay/MONSTERS.md) include
-normal warned melee and bounded support encounters from tiers 2 and 3.
-
-Phase 3 adds bounded density at normal tiers 8–10 and extends finite Abyss Trials
-through 15 with sequential unlocks. See the [Phase 3 report](docs/development/v0.4/PHASE3_REPORT.md)
-for reward/performance measurements, schema-11 history compatibility and provisional balance.
+Current [progression rules](docs/gameplay/PROGRESSION.md) cover level 40, tiers
+1–10 and finite Trials 1–15. Schema-11 saves cannot be opened by v0.3; use copied
+data for compatibility testing. [Monster roles](docs/gameplay/MONSTERS.md) describe
+warned melee, support encounters and bounded high-tier density.

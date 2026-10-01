@@ -43,7 +43,8 @@ sprites. These are small original placeholders, not final production artwork.
 Assets live inside the installable package at `src/scriptfall/assets/`:
 
 - `characters/`: warrior, ranger, mage, rogue and martial_artist atlases.
-- `monsters/`: ten monster atlases.
+- `monsters/`: ten atlas files serving twelve normal-monster definitions;
+  Crypt Mauler and Ember Cantor reuse Zombie and Pyromancer atlases.
 - `bosses/`: grave_warden, ash_tyrant atlases.
 - `tiles/`: theme_floor_N / theme_wall_N, doors, chests, shrines, portals.
 - `items/`: item_TYPE icons.

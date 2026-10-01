@@ -105,7 +105,7 @@ def scenario(name, theme, seed, *, equipment_set=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--output', type=Path, default=Path('build/validation/phase2/encounters.json'))
+    parser.add_argument('--output', type=Path, default=Path('build/validation/encounters/encounters.json'))
     parser.add_argument('--set', action='store_true', help='Two additional Stormforged encounter fixtures')
     args = parser.parse_args()
     results = []

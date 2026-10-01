@@ -131,7 +131,7 @@ def main():
     services=[service_scenario(c) for c in ('warrior','ranger','mage','rogue','martial_artist')]
     evidence=dict(campaigns=results,services=services,
         limitation='Initialized level 40 with existing level-37 benchmark gear; no natural 1→40 claim.')
-    target=Path('build/validation/phase1/high-level.json');target.parent.mkdir(parents=True,exist_ok=True)
+    target=Path('build/validation/progression/high-level.json');target.parent.mkdir(parents=True,exist_ok=True)
     target.write_text(json.dumps(evidence,indent=2)+'\n')
     assert all(r['completed'] for r in results), 'See high-level evidence for balance failures'
 

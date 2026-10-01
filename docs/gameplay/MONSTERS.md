@@ -1,6 +1,6 @@
 # Monsters and encounters
 
-Scriptfall 0.4.0-rc1 retains two themes, the existing density and reward rules,
+Scriptfall 0.4.0 retains two themes, the existing density and reward rules,
 and scripting API 1.0. Tuning below is provisional; human playtesting is deferred.
 
 ## Existing role audit
@@ -67,8 +67,8 @@ Imp/Hellhound, Bone Knight/Pyromancer, Hellhound/Wraith; Cantor/Imp joins at tie
 The first ordinary room never uses the new roles. At most one new special occurs
 per room; there are no support/heavy combinations. Theme unlocks are unchanged.
 
-Each ordinary room still has **two normal placements plus at most one existing
-elite placement**. The elite uses the original theme pool and probability, never
+At normal tiers 1–7, each ordinary room has **two normal placements plus at most
+one existing elite placement**. Higher-tier density is bounded as described below. The elite uses the original theme pool and probability, never
 a new role. Boss rooms and the empty entrance room are unchanged. Layout,
 placement coordinates, level draws and elite draws retain their owned RNG streams;
 a separate seeded composition stream selects roles. No extra waves or respawns.
@@ -91,11 +91,11 @@ and label SLAM. Positions stay fixed. Reading views does not advance time.
 Haste's source is the generic `ember_chant` string, never a hidden Cantor ID.
 No new queries, future decisions, helper destinations, or event spam are added.
 
-Current save schema is **11**; application version remains **0.4.0-rc1**. Definitions
+Current save schema is **11**; application version remains **0.4.0**. Definitions
 and encounter tables are static; enemies, warnings and temporary effects are not
 serialized into town. Character caps, skills, equipment and economy are unchanged.
 
-## Bounded density profiles (Phase 3)
+## Bounded density profiles
 
 Normal tiers 1–7 and Trials 1–10 keep two ordinary slots plus at most one room
 elite. Tiers 8–10 and Trials 11–15 add one melee monster to up to three ordinary

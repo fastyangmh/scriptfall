@@ -1,15 +1,14 @@
 # Scriptfall roadmap
 
-## v0.4 RC1 preparation
+## v0.4 stable preparation
 
-Current source is **0.4.0-rc1**, API **1.0**, schema **11**. Phase 4 technical
-integration is complete. RC1 includes level-40 progression, normal tiers 1–10,
+Current source is **0.4.0**, API **1.0**, schema **11**. Phase 4 technical
+integration is complete. v0.4 includes level-40 progression, normal tiers 1–10,
 Crypt Mauler/Ember Cantor encounters, bounded high-tier density and finite Trials
 through 15. See [progression rules](docs/gameplay/PROGRESSION.md), the
-[Phase 4 report](docs/development/v0.4/PHASE4_REPORT.md) and
-[RC1 preparation report](docs/development/v0.4/RC1_REPORT.md).
+[stable preparation report](docs/releases/v0.4.0/RELEASE_REPORT.md).
 Balance is provisional; complete-v0.4 human playtesting remains deferred.
-RC preparation does not begin stable promotion or another development phase.
+Local stable preparation leaves review, commit, tagging and publication to the owner.
 
 ## Completed v0.3.0
 
@@ -27,7 +26,7 @@ schema 6. See the [stable release report](docs/releases/v0.2.0/RELEASE_REPORT.md
 
 ## Future work
 
-Further content and balance work need a separately authorized scope after RC1.
+Further content and balance work need a separately authorized scope after stable preparation.
 Windows support requires separate platform investigation and native acceptance.
 These are candidates, not committed release promises.
 
@@ -35,5 +34,5 @@ These are candidates, not committed release promises.
 
 Shared manual/Python simulation, persistent characters and gear, procedural
 dungeons, Legendary powers, crafting and finite challenges shipped in v0.1.
-Version-specific release records live under `docs/releases/`; useful development
-and human feedback history lives under `docs/history/`.
+Version-specific release and dated human feedback records live under `docs/releases/`.
+Required historical source correspondence lives under `docs/compliance/`.

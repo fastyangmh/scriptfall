@@ -88,7 +88,7 @@ data was audited through temporary copies, without modifying developer saves.
 
 ## Compliance and performance
 
-See [dependency audit](DEPENDENCY_AUDIT.md). pygame-ce 2.5.8, FluidSynth 2.5.7,
+See [dependency audit](../../compliance/v0.2.0/DEPENDENCY_AUDIT.md). pygame-ce 2.5.8, FluidSynth 2.5.7,
 mpg123 1.33.7 and libsndfile 1.2.2 are unchanged from v0.1 and RC1. All 27 pygame
 native libraries are byte-identical to retained RC1. Existing notices/provenance
 remain applicable; the stable LGPL kit includes actual pinned sources, verbatim

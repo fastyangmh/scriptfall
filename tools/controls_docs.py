@@ -10,7 +10,7 @@ def markdown():
         'belong to the focused window. Gameplay uses held movement and one action per',
         'press; editing and menu arrow navigation may repeat.', '',
         'This reference is generated from `ui/bindings.py` with `python -m tools.controls_docs`.',
-        'Defaults are fixed for v0.3. Internal action bindings are validated and reusable;',
+        'Defaults are fixed for v0.4. Internal action bindings are validated and reusable;',
         'a player remapping page and global preference persistence are future work.', '']
     groups = {
         'Movement': ('move_up', 'move_left', 'move_down', 'move_right'),
@@ -68,7 +68,7 @@ def markdown():
         'Console uses Page Up/Page Down to scroll. Native clipboard behavior is preserved.', '',
         'Developer-only launch flags and acceptance controllers are documented separately;',
         'there are no cheat/spawn keys or keyboard simulation APIs. Controller support',
-        'and a player remapping page are not available in v0.3.', '']
+        'and a player remapping page are not available in v0.4.', '']
     return '\n'.join(lines)
 
 

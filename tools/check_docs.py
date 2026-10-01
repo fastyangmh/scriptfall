@@ -38,11 +38,36 @@ def check_links(files):
     return errors
 
 
+def check_validation_destinations(root=ROOT):
+    """Reject obsolete receipt destinations and loose generated docs output.
+
+    Inspect Python literals rather than comments or historical Markdown records.
+    Canonical documentation generators and compliance inputs are permitted.
+    """
+    errors = []
+    for path in (root / 'tools').rglob('*.py'):
+        tree = ast.parse(path.read_text(encoding='utf-8'))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Constant) and isinstance(node.value, str):
+                value = node.value.replace('\\', '/')
+                if re.search(r'docs/(?:generated(?:/|$)|v0(?:10|20)-|[^/]*(?:native|packaged)[^/]*\.(?:png|json|txt))', value):
+                    errors.append(f'{path.relative_to(root)}:{node.lineno}: obsolete validation path')
+    docs = root / 'docs'
+    if (docs / 'generated').exists():
+        errors.append('docs/generated: ordinary validation output belongs under build/validation')
+    for path in docs.iterdir():
+        if path.is_file() and (path.name.startswith(('v010-', 'v020-')) or
+                re.search(r'(?:native|packaged|pytest|collection|results).*\.(?:png|json|txt)$', path.name) or
+                path.name in ('macos-lgpl-runtime-probe.json', 'rc2-python-native-notices.json')):
+            errors.append(f'{path.relative_to(root)}: loose historical output/provenance')
+    return errors
+
+
 def main():
     from scriptfall.scripting.reference import markdown
     from scriptfall.scripting.api import PlayerAPI, WorldAPI, EventsAPI
 
-    errors = check_links(documentation_files())
+    errors = check_links(documentation_files()) + check_validation_destinations()
     for name in ('API_REFERENCE.md', 'src/scriptfall/resources/API_REFERENCE.md'):
         if (ROOT / name).read_text() != markdown():
             errors.append(f'{name}: differs from the canonical API catalog')

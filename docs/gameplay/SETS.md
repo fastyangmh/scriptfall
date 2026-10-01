@@ -61,7 +61,7 @@ enhancement level. Carried Set equipment sells for **8 × item level Gold**.
 Enhancement investments are never refunded. Regular Merchant stock has no Set
 pieces. There is no Set currency or special vendor.
 
-**Set pieces cannot carry or receive Legendary powers in v0.3.** Blacksmith power
+**Set pieces cannot carry or receive Legendary powers in v0.4.** Blacksmith power
 preview and domain commands explain this restriction. Set salvage unlocks no
 Legendary power. Existing Legendary items, libraries and replacement behavior stay
 unchanged. Sets coexist with Legendary effects on other equipped items.
@@ -97,4 +97,4 @@ best-set or build-score API.
 Save schema **9** adds two nullable item identity columns through a forward-only
 migration. Schema 5/6/7/8 equipment defaults to non-Set membership, preserving
 enhancement, Gold, materials, potions, builds, Legendary libraries and scripts.
-Current version is **0.4.0-rc1**, scripting API **1.0**.
+Current version is **0.4.0**, scripting API **1.0**.

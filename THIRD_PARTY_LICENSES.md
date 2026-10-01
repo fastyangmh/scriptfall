@@ -1,7 +1,8 @@
 # Third-party notices — macOS Apple Silicon
 
 Scriptfall project code is MIT licensed (see LICENSE). Dependencies retain the
-licenses below. This inventory covers the macOS 0.1.0 application. Exact LGPL source is
+licenses below. This inventory describes the unchanged macOS runtime dependencies used by v0.4.0.
+Original v0.1 probes retain their historical scope under docs/compliance/. Exact LGPL source is
 provided separately; see LGPL_DISTRIBUTION.md and RELINKING.md.
 
 ## Redistributed runtime

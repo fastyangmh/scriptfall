@@ -1,4 +1,4 @@
-# Town economy — v0.3
+# Town economy — v0.4
 
 [Equipment Sets](SETS.md) use Rare enhancement costs, ordinary
 Rare salvage (2 Scrap + 1 Dust), and normal carried-item sale (8 × level Gold).
@@ -83,7 +83,7 @@ Equipment Sets apply without changing these economy rules. Named controls use Q 
 keys remain in the Blacksmith modal; Merchant Left/Right chooses Buy/Sell.
 See the [authoritative controls reference](../controls/CONTROLS.md).
 
-## Phase 3 reward volume
+## Bounded-density reward measurements
 
 Tiers 8–10 and Trials 11–15 add at most three melee placements per dungeon.
 Per-source drop rates and rarity/material rules are unchanged. In twelve paired,
@@ -92,6 +92,6 @@ items from 281 to 298 (+6.0%), and total simulated time from 1,389.4 to 1,410.3
 seconds (+1.5%). Nominal kill XP rose 6.1%; capped characters retain zero XP.
 These initialized public-script fixtures collect currencies between fights and
 use no potions; they do not establish natural funding or human balance. See the
-[Phase 3 report](../development/v0.4/PHASE3_REPORT.md) for the complete measurements.
+[current release report](../releases/v0.4.0/RELEASE_REPORT.md) for measurement scope and remaining risks.
 No economy tuning or new transaction loop was introduced. Item levels now reach
 67, but affix strength still saturates at the existing item-level-40 thresholds.
