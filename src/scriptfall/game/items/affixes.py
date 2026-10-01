@@ -77,7 +77,8 @@ def affix(id: str, name: str, kind: AffixKind, stat: str, allowed: frozenset[Ite
     middle, highest = (10, 20) if minimum == 1 else (minimum + 10, minimum + 20)
     return AffixDefinition(id, name, kind, stat, stat, allowed, weight,
         (AffixTier(minimum, low, high), AffixTier(middle, low * 2, high * 2),
-         AffixTier(highest, low * 3, high * 3)), percent)
+         AffixTier(highest, low * 3, high * 3)) +
+        ((AffixTier(40, low * 4, high * 4),) if minimum == 10 else ()), percent)
 
 
 P, S = AffixKind.PREFIX, AffixKind.SUFFIX

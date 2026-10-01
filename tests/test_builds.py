@@ -447,11 +447,14 @@ def test_genuine_mvp6_migration_preserves_build_then_new_power_history_round_tri
     with sqlite3.connect(path) as connection:
         before = {name: connection.execute(f'SELECT * FROM {name}').fetchall() for name in
                   ('characters', 'item_affixes', 'equipment_slots', 'settings', 'waypoints')}
+        columns = {name: ','.join(row[1] for row in connection.execute(f'PRAGMA table_info({name})')) for name in before}
     app = Application.open(path, log=lambda _: None)
     with app.database.engine.connect() as connection:
         assert connection.execute(text('SELECT version FROM schema_version')).scalar() == migrations.CURRENT_VERSION
         for name, rows in before.items():
-            assert [tuple(row)[:len(rows[0])] for row in connection.exec_driver_sql(f'SELECT * FROM {name}').fetchall()] == rows
+            # Schema 10 moves replaced constraint columns; compare every old
+            # named field in its original order, not SELECT * physical order.
+            assert [tuple(row) for row in connection.exec_driver_sql(f'SELECT {columns[name]} FROM {name}').fetchall()] == rows
     assert app.state.level == 10 and app.state.experience == 7
     assert app.state.preferences.automation and app.state.preferences.editor_visible
     assert app.simulation.items.equipment.items()[0][1] == old_item

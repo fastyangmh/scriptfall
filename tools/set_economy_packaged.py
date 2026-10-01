@@ -1,4 +1,5 @@
 """Frozen integrated Set/economy acceptance from an isolated foreign cwd."""
+from scriptfall.persistence.migrations import CURRENT_VERSION
 import argparse
 import json
 import os
@@ -33,7 +34,7 @@ def main():
         assert len(loaded.state.equipment) == 2
         assert next(i for _, i in loaded.state.equipment if i.set_piece_id == 'stormforged:helmet').enhancement_level == 1
         loaded.close()
-        evidence = json.loads(result.read_text()); evidence.update(schema=9, foreign_cwd=True, executable=str(executable))
+        evidence = json.loads(result.read_text()); evidence.update(schema=CURRENT_VERSION, foreign_cwd=True, executable=str(executable))
         result.write_text(json.dumps(evidence, indent=2)+'\n'); print(json.dumps(evidence))
 
 

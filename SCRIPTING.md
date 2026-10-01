@@ -556,7 +556,7 @@ normal monster/elite/boss/loot systems. `world.current_challenge()` is zero outs
 challenge mode; `world.challenge_modifiers()` returns factual current labels.
 Manual N/[ ]/T/E and example `17_challenge_runner.py` share entry rules. Edit its
 CHALLENGE/THEME choices yourself. Maximum monster/item levels are 56/57; all intended
-affix tiers are reachable, with the existing character cap 20 and normal tiers 1–7.
+affix tiers are reachable, with the character cap 40 and normal tiers 1–10.
 
 ```python
 world.start_training()  # Approach the town dummy first; takes effect next tick.
@@ -679,7 +679,7 @@ same domain commands, including all location and ownership checks.
 Approach the Blacksmith before `player.salvage`, `player.reroll` or
 `player.apply_legendary_power`. Updated examples 14–16 navigate using NPC facts.
 Existing signatures and API version 1.0 remain intact. Character Gold and merchant
-transaction sequence persist in current schema 9; schema 5–8 saves migrate forward
+transaction sequence persist in current schema 10; schema 5–9 saves migrate forward
 without changing existing equipment or inventory. Gold gain/spend and buy/sell facts use bounded
 structured events (`gold_gained`, `gold_spent`, `item_bought`, `item_sold`);
 `gold_dropped` records newly observed currency. No economy events run per frame.

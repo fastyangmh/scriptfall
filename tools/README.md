@@ -12,6 +12,7 @@ Native controllers are trusted host acceptance scripts, not public scripting API
 | Public scripting and docs | `tools.check_docs`, `tools.controls_docs --check`, `tools.validate_examples` |
 | Deterministic builds and skills | `tools.build_audit`, `tools.rank_audit`, `tools.strategy_measurements`, `tools.build_measurements`, `tools.starter_measurements` |
 | 43 release headless flows | `tools.campaigns` (25), `tools.mobility_parity` (3), `tools.natural_economy_campaigns` (10), `tools.set_economy_scenarios` (5) |
+| Initialized high-level progression | `tools.progression_scenarios` (15 level-40 campaigns and five service/save flows; not natural 1→40) |
 | Economy and Set facts | `tools.economy_scenarios`, `tools.enhancement_scenarios`, `tools.set_measurements`, `tools.enhancement_measurements`, `tools.economy_soak` |
 | Saves and migrations | `tools.economy_migrations`, `tools.save_audit`, `tools.save_layouts`, `tools.build_migration_smoke`, `tools.catalog_audit` |
 | Script stress | `tools.script_reload_stress`, `tools.script_runtime_transitions`, `tools.release_soak` |
@@ -38,3 +39,8 @@ unchanged upstream inputs and exact pygame tag from the retained provenance
 manifest and recipes. The full-tag archive container can differ on reconstruction;
 record its new hash and the exact pinned commit. Do not commit generated archives
 or validation output, and do not commit/tag as part of running these tools.
+
+Native content acceptance accepts `--fixture-level 40` with the maintained content
+controller to validate the development cap and unlocked tiers. Saves are isolated;
+these are declared initialized fixtures. `tools/build_release` includes current
+progression rules alongside the historical v0.3 release notes.

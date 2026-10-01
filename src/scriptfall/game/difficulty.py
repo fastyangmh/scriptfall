@@ -18,6 +18,8 @@ DUNGEON_TIERS = MappingProxyType({tier.id: tier for tier in (
     DungeonTier(3, 8, (14, 16), 0.3), DungeonTier(4, 12, (19, 21), 0.45),
     DungeonTier(5, 16, (24, 26), 0.6),
     DungeonTier(6, 18, (29, 31), 0.7), DungeonTier(7, 20, (34, 36), 0.8),
+    DungeonTier(8, 25, (39, 41), 0.8), DungeonTier(9, 30, (44, 46), 0.8),
+    DungeonTier(10, 35, (49, 51), 0.8),
 )})
 HEALTH_PER_LEVEL = 0.07
 HEALTH_PER_TIER = 0.12

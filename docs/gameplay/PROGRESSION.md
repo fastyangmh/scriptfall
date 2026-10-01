@@ -1,0 +1,162 @@
+# Progression in 0.4.0.dev0
+
+These are initial development targets, not final balance claims. API remains 1.0;
+save schema is 10. Five classes, four shared active/passive slots, rank 5,
++5 enhancement, two themes and ten Abyss Trials remain.
+
+## Character experience and growth
+
+Character levels run from 1 to 40. At level L below 40, the next level costs
+`100 + 40 × (L − 1)` XP. One reward may cross multiple thresholds. At level 40,
+XP is zero and further XP is discarded. Levels 1–19 retain their old thresholds;
+level 20 now requires 860 XP to advance instead of discarding rewards.
+
+| Level | Cumulative XP from level 1 | Next-level XP |
+| --- | ---: | ---: |
+| 19 | 7,920 | 820 |
+| 20 | 8,740 | 860 |
+| 21 | 9,600 | 900 |
+| 30 | 19,140 | 1,260 |
+| 39 | 31,920 | 1,620 |
+| 40 | 33,540 | 0 (cap) |
+
+Growth continues additively per gained level, without changing old growth:
+Warrior +12 HP/+3 Strength/+1 Armor; Ranger +8 HP/+3 Dexterity/+1 Attack Power;
+Mage +7 HP/+3 Intelligence/+4 Mana/+1 Attack Power; Rogue +9 HP/+3 Dexterity/+1
+Attack Power; Martial Artist +10 HP/+3 Dexterity/+0.5 Armor/+1 Spirit.
+Derived stats combine class, level, gear and effects. Level-up preserves current
+HP/resource amounts and clamps to maxima; it does not refill or preserve percentages.
+
+| Class | HP at 20 / 30 / 40 | Attack Power at 20 / 30 / 40 |
+| --- | --- | --- |
+| Warrior | 328 / 448 / 568 | 43.5 / 58.5 / 73.5 |
+| Ranger | 237 / 317 / 397 | 62.5 / 87.5 / 112.5 |
+| Mage | 203 / 273 / 343 | 62.5 / 87.5 / 112.5 |
+| Rogue | 259 / 349 / 439 | 64 / 89 / 114 |
+| Martial Artist | 295 / 395 / 495 | 45.5 / 60.5 / 75.5 |
+
+These figures exclude equipment/passives/effects. Growth from 20 to 40 increases
+these base-derived HP/damage values by approximately 66–80%; the formula is additive,
+with no new compounding. Production campaign pacing and encounter balance remain provisional.
+
+## Skill-point budget
+
+Earned points remain `2 × level`. Original starter rank-one grants remain free:
+four for Warrior/Ranger/Mage, six for Rogue/Martial Artist. Learning costs one;
+each additional rank costs one. The accounting invariant and four slots are unchanged.
+
+| Level | Earned | Four free starters to rank 5: cost / remaining | Four nonstarter skills to rank 5: cost / remaining | Additional nonstarters learnable with remaining points* |
+| --- | ---: | --- | --- | --- |
+| 20 (old cap) | 40 | 16 / 24 | 20 / 20 | 12 or 8 |
+| 30 | 60 | 16 / 44 | 20 / 40 | 12 or 8 |
+| 40 | 80 | 16 / 64 | 20 / 60 | 12 or 8 |
+
+*For these representative loadouts, all classes have 12 nonstarter catalog entries:
+12 after a starter loadout, 8 after a nonstarter loadout. Remaining points also
+rank alternate skills; learned skills do not increase equipped slots. Four arbitrary
+rank-5 slots cost 16–20 depending on free starter membership.
+
+Warrior/Ranger/Mage have 16 skills and can spend 76 points in total; at level 40,
+maximizing the entire catalog leaves four unspendable points. Rogue/Martial Artist
+have 18 skills and need 84; at level 40 they still choose where to leave four ranks
+unbought. This finite-catalog saturation is an explicit provisional limitation.
+The existing formula is retained to preserve earned allocations and class-neutral
+accounting; free town respec and four-slot decisions still apply. No extra ranks,
+slots or talent system were added to consume the surplus.
+
+## Normal tiers and loot sources
+
+Use [ and ] in town to choose any unlocked tier, then E at the entrance. Python
+`world.enter_dungeon(tier=...)` obeys the same town, proximity and level rules.
+Unlocks depend on character level; entry is not forced to the highest unlocked tier.
+
+| Normal tier | Character requirement | Ordinary monster levels | Elite/boss/chest source level | Ordinary item levels | Elite/boss/chest item levels | Extra elite chance |
+| --- | ---: | --- | ---: | --- | --- | ---: |
+| 1 | 1 | 1–3 | 3 | 1–4 | 2–4 | 0% |
+| 2 | 4 | 9–11 | 11 | 8–12 | 10–12 | 15% |
+| 3 | 8 | 14–16 | 16 | 13–17 | 15–17 | 30% |
+| 4 | 12 | 19–21 | 21 | 18–22 | 20–22 | 45% |
+| 5 | 16 | 24–26 | 26 | 23–27 | 25–27 | 60% |
+| 6 | 18 | 29–31 | 31 | 28–32 | 30–32 | 70% |
+| 7 | 20 | 34–36 | 36 | 33–37 | 35–37 | 80% |
+| 8 | 25 | 39–41 | 41 | 38–42 | 40–42 | 80% |
+| 9 | 30 | 44–46 | 46 | 43–47 | 45–47 | 80% |
+| 10 | 35 | 49–51 | 51 | 48–52 | 50–52 | 80% |
+
+Guaranteed elite rooms remain, with two existing elite modifiers at tiers 6+.
+Room count, ordinary population, themes, boss IDs and RNG ownership are unchanged.
+Extra elite chance stays at tier 7's 80% for the appended tiers; this phase does
+not independently increase encounter density.
+
+At monster level M and normal tier T, health uses the existing additive multiplier
+`1 + .07 × (M−1) + .12 × (T−1)`; damage uses
+`1 + .035 × (M−1) + .08 × (T−1)`. Bosses use their existing boss base stats with
+these multipliers; elites add their existing modifiers in the shared stat calculation.
+XP is `round(base_XP × (1 + .1 × (M−1)) × (1 + .15 × (T−1)) × elite_factor)`;
+elite_factor is 3 for elites and 1 otherwise, including bosses with their own base XP.
+
+| New tier | Ordinary health multiplier | Ordinary damage multiplier | XP multiplier before rounding (elite ×3) |
+| --- | --- | --- | --- |
+| 8 | 4.50–4.64 | 2.89–2.96 | 9.84–10.25 |
+| 9 | 4.97–5.11 | 3.145–3.215 | 11.66–12.10 |
+| 10 | 5.44–5.58 | 3.40–3.47 | 13.63–14.10 |
+
+Current ordinary monster definitions have base XP 20, and both bosses have base
+XP 200. Tier 8/9/10 ordinary rewards are 197–205 / 233–242 / 273–282 XP;
+elites award 615 / 726 / 846, and bosses 2,050 / 2,420 / 2,820.
+
+Elite and boss levels use the upper endpoint; chest levels use the same upper
+endpoint. All four loot profiles share item-level variance ±1 (minimum 1).
+Normal tiers collectively reach monster levels 1–51 and item levels 1–52,
+with gaps between tier bands. Trials still require level 20 plus completed normal
+Tier 7 and unlock sequentially; completing tiers 8–10 does not replace Tier 7 history.
+Trial N adds `2 × N` to tier-7 source levels: ordinary monsters 36–56 collectively,
+elite/boss/chest sources 38–56, ordinary items 35–57, elite/boss/chest items 37–57.
+Thus the overall dungeon maximum remains monster level 56 / item level 57.
+Merchant equipment remains item level 1; training's old loot profile remains 1–12,
+and the permanent town dummy has no rewards. Legendary forging inherits the owned
+item's level; reroll/replacement/enhancement do not raise item level. No service
+adds a higher item source ceiling. Base required level is distinct from item level;
+existing equipped gear stays usable.
+
+## Affixes and existing saves
+
+At item level 40, eight existing advanced affixes gain tier 4: mighty, nimble,
+learned, reinforced, of_endurance, of_discipline, of_celerity and of_guarding.
+Their first three tiers and IDs remain unchanged; tier 4 has four times the
+rank-one roll range, compared with tier 3's three times. Other affixes retain
+three tiers. Strongest eligible tier selection consumes no extra RNG draw.
+New high-level Trial drops and explicit rerolls of item-level-40+ gear also qualify; Trial definitions are unchanged, but
+this is an intentional new-item reward difference at source levels 40+.
+
+Schema 10 is necessary because schema 9's SQLite constraints cap characters/run
+levels at 20 and normal tiers at 7. A transactional forward migration replaces
+only those constrained columns, copies exact values and retains foreign keys.
+It requires SQLite 3.35+ (the locked native runtime uses 3.47.1). Historical
+migrations remain unchanged, and the existing preflight backup/recovery applies.
+A level-20 v0.3 save loads at level 20 with its saved XP, ranks, points and gear;
+no discarded XP is reconstructed and no level is granted during migration.
+Owned items keep exact IDs, affix rolls, enhancement, Sets and Legendary powers.
+Characters resume in town with the existing full-health restore policy.
+History, settings, scripts, currencies and consumables retain existing semantics.
+Forward migration does not imply backward compatibility: a schema-10 save cannot
+be opened by v0.3. Use copies of real save folders for development testing.
+
+## Economy at higher levels
+
+No economy formula changed. At source level 51, ordinary Gold is 51–153 per kill,
+elites 102–306 and bosses 153–459. At the unchanged Trial maximum 56, ranges are
+56–168, 112–336 and 168–504. Scrap/Dust drop and salvage quantities are unchanged.
+For item levels 42/47/52/57, Rare sale values are 336/376/416/456 Gold; total Rare
++0→+5 enhancement costs are 4,050/4,500/4,950/5,400 Gold, always 30 Scrap + 3 Dust.
+Legendary sale values are 672/752/832/912, with enhancement totals
+5,400/6,000/6,600/7,200. Reroll costs retain their existing item/reroll-count formula;
+Legendary services retain their existing material costs and power identities.
+All transactions still validate funds, materials, ownership, proximity and sequence,
+and roll back on persistence failure. Level-1 Merchant buy/sell remains 30/2 Gold.
+
+Health Potions still cost 15 Gold and heal 30% of maximum HP: at unmodified level
+40 this is 170.4/119.1/102.9/131.7/148.5 HP in class order above. Gear modifies the
+same maximum-based healing; stack five and cooldown 30 seconds remain. No zero-cost
+or automatic high-level purchase path was introduced. Time to fund full enhancement
+and production level-1→40 pacing need further balance observation, not global retuning.

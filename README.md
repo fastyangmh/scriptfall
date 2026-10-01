@@ -17,8 +17,8 @@ def update():
 
 ## Current state
 
-The current source version is **0.3.0**,
-with scripting API **1.0** and save schema **9**.
+The current source version is **0.4.0.dev0**,
+with scripting API **1.0** and save schema **10**.
 
 Five classes are playable: **Warrior, Ranger, Mage, Rogue and Martial Artist**.
 Each has eight active skills; Warrior/Ranger/Mage have eight passives each,
@@ -32,7 +32,7 @@ Dedicated human playtesting of the complete v0.3 feature set was deferred. Relea
 Balance remains provisional. Stable acceptance is recorded in the
 [v0.3 release report](docs/releases/v0.3.0/RELEASE_REPORT.md).
 Future work is in the [roadmap](ROADMAP.md).
-The current version has [v0.3 release notes](docs/releases/v0.3.0/RELEASE_NOTES.md)
+The frozen stable version has [v0.3 release notes](docs/releases/v0.3.0/RELEASE_NOTES.md)
 and the [stable release report](docs/releases/v0.3.0/RELEASE_REPORT.md).
 
 ## Play the stable build
@@ -56,7 +56,7 @@ one tick. The [authoritative controls reference](docs/controls/CONTROLS.md) cove
 full keymap and panel navigation. See [Python workflow and controls](SCRIPTING.md) and the in-game Controls
 for the full workflow.
 
-There are two dungeon themes, normal tiers 1–7, a level-20 character cap, Legendary
+There are two dungeon themes, normal tiers 1–10, a level-40 character cap, Legendary
 powers, salvage/material crafting, affix rerolls, a power library, ten finite
 challenges and a permanent town training dummy. The Blacksmith owns existing
 salvage/reroll/Legendary crafting. The General Merchant offers fixed equipment and Health Potions
@@ -69,7 +69,7 @@ and press E to reset metrics. It grants no XP, loot or Gold. The Python
 `world.start_training()` lesson retains its bounded ten-second measurement and
 now requires proximity to the dummy. `player.gold`, `world.gold_drops()`,
 `world.town_npcs()` and `world.merchant_offers()` expose read-only economy facts.
-Schema 5/6/7/8 saves migrate forward to schema 9. Existing gear and Gold are preserved;
+Schema 5–9 saves migrate forward to schema 10. Existing gear and Gold are preserved;
 older saves receive default +0 enhancement, empty potions and non-Set membership where needed.
 Guaranteed +5 Blacksmith enhancement and Merchant Health Potions are implemented.
 Five [Equipment Sets](docs/gameplay/SETS.md) add cumulative equipped 2/3/4-piece
@@ -124,17 +124,17 @@ frozen build. These checks use temporary saves and require native desktop access
 is nonpersistent. Run an example with
 `--new --class mage --script scripts/examples/mage_fire.py --auto` after
 reviewing its policy; choose the matching character class for class-specific scripts.
-Build the current stable version on an Apple Silicon macOS host:
+Build the current development version on an Apple Silicon macOS host:
 
 ```sh
 .venv/bin/python tools/build_release.py --platform macos
 ```
 
 For an isolated validation build, add `--output-dir dist/Scriptfall-macOS-validation`.
-The application version stays 0.3.0.
+The application version stays 0.4.0.dev0.
 
 The version module determines the output directory, currently
-`dist/Scriptfall-macOS-0.3.0/`. Stable validation is recorded in the release report.
+`dist/Scriptfall-macOS-0.4.0.dev0/`. Stable validation is recorded in the release report.
 Reproduced validation output belongs in ignored `docs/generated/` or an isolated
 temporary directory; tools with historical default output paths are also ignored.
 
@@ -157,5 +157,10 @@ provenance remain in the repository and release resources.
 Equipment supports guaranteed Blacksmith enhancement (+5 cap) and Merchant Health Potions.
 See [economy rules and controls](docs/gameplay/ECONOMY.md). Q uses a potion; Blacksmith H opens Enhance and V returns to Forge.
 
-Named keyboard actions and town interaction UX are current; schema 9 and gameplay
-remain unchanged. See the [controls reference](docs/controls/CONTROLS.md).
+Named keyboard actions and town interaction UX are current; schema 10 progression rules
+apply. See the [controls reference](docs/controls/CONTROLS.md).
+
+Phase 1 extends progression while preserving the frozen v0.3.0 release. See
+[progression rules](docs/gameplay/PROGRESSION.md) and the
+[Phase 1 report](docs/development/v0.4/PHASE1_REPORT.md). Development saves are
+not backward compatible with v0.3; use a copied data directory for testing.

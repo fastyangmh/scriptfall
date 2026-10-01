@@ -46,6 +46,7 @@ def configuration(target, output_override=None):
     for name in ('LICENSE', 'README.md', 'API_REFERENCE.md', 'SCRIPTING.md', 'docs/controls/CONTROLS.md', 'CREDITS.md', 'THIRD_PARTY_LICENSES.md', 'docs/releases/v0.2.0/RELEASE_NOTES.md', 'LGPL_DISTRIBUTION.md', 'RELINKING.md'):
         args += ['--add-data', f'{ROOT / name}:scriptfall/resources']
     args += ['--add-data', f'{ROOT / "docs/releases/v0.3.0/RELEASE_NOTES.md"}:scriptfall/resources/releases/v0.3.0']
+    args += ['--add-data', f'{ROOT / "docs/gameplay/PROGRESSION.md"}:scriptfall/resources/gameplay']
     args += ['--add-data', f'{ROOT / "build" / "licenses"}:scriptfall/resources/licenses']
     if target == 'macos':
         args += ['--osx-bundle-identifier', 'org.scriptfall.game']
@@ -129,6 +130,7 @@ def main():
     for name in ('LICENSE', 'README.md', 'CREDITS.md', 'THIRD_PARTY_LICENSES.md', 'LGPL_DISTRIBUTION.md', 'RELINKING.md'):
         shutil.copy2(ROOT / name, output / Path(name).name)
     shutil.copy2(ROOT / 'docs/releases/v0.3.0/RELEASE_NOTES.md', output / 'RELEASE_NOTES.md')
+    shutil.copy2(ROOT / 'docs/gameplay/PROGRESSION.md', output / 'PROGRESSION.md')
     print(output)
 
 

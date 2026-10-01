@@ -1,4 +1,4 @@
-"""Extend detached-window acceptance with declared level-20 content fixtures."""
+"""Extend detached-window acceptance with declared initialized content fixtures."""
 from pathlib import Path
 import os
 exec(Path(os.environ['SCRIPTFALL_PROGRAMMING_CONTROLLER']).read_text())
@@ -40,7 +40,14 @@ def events():
     ui = shell.ui
     if frame == 190:
         class_id = game.class_definition.id
-        assert game.progression.level == 20
+        fixture_level = int(os.environ.get('SCRIPTFALL_CONTENT_FIXTURE_LEVEL','20'))
+        assert game.progression.level == fixture_level
+        if fixture_level == 40:
+            assert scriptfall.world.available_dungeon_tiers() == tuple(range(1,11))
+            assert scriptfall.player.xp_to_next_level == 0
+            assert scriptfall.player.progress_to_next_level == 1
+        facts['progression_fixture'] = dict(level=fixture_level, tiers=list(scriptfall.world.available_dungeon_tiers()),
+                                          xp=scriptfall.player.xp, cap=40, initialized=True)
         slots = CLASS_ACTIVES[class_id]
         slots += ('shadowstep','poison_trap') if class_id == 'rogue' else ('counter','spirit_burst') if class_id == 'martial_artist' else ()
         for index, id in enumerate(slots):
@@ -68,6 +75,9 @@ def events():
         facts['content_build'] = dict(slots=list(game.skills.slots),ranks=dict(game.skills.ranks),points=game.skills.skill_points)
         facts['content_assets_decoded'] = True
         native('b',11) # close build panel
+        if game.progression.level == 40:
+            for _ in range(9):
+                native(']',30) # existing Next Tier binding through native events
         scriptfall.world.start_training()
     if frame == 193:
         dummy = scriptfall.world.training_dummy()
@@ -91,8 +101,20 @@ def events():
             assert game.training.view.hits > 0
             facts['content_manual_python_combat'] = True
             facts['content_successful_casts'] = list(_content_casts)
+            if game.progression.level == 40:
+                assert facts.get('content_native_selected_tier') == 10
+                pygame.image.save(pygame.display.get_surface(),str(ui.editor.path.with_name('game.png')))
             _content_done = True
     return result
 
 
 pygame.event.get = events
+
+# Observe the renderer's factual selection after native events are routed.
+_content_draw = _host.draw
+def content_draw(*args, **kwargs):
+    result = _content_draw(*args, **kwargs)
+    if args[1].progression.level == 40 and args[6] == 10:
+        facts['content_native_selected_tier'] = 10
+    return result
+_host.draw = content_draw

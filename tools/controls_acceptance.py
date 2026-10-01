@@ -1,4 +1,5 @@
 """Isolated native controls NSEvent/clipboard acceptance launcher."""
+from scriptfall.persistence.migrations import CURRENT_VERSION
 import argparse
 from dataclasses import replace
 import json
@@ -66,7 +67,7 @@ def main():
         assert loaded.simulation.economy.wallet.gold == 1000
         assert tuple(loaded.simulation.skills.slots) == ('slash', 'whirlwind', 'war_cry', 'bulwark')
         with sqlite3.connect(data/'scriptfall.db') as connection:
-            assert connection.execute('SELECT version FROM schema_version WHERE id = 1').fetchone()[0] == 9
+            assert connection.execute('SELECT version FROM schema_version WHERE id = 1').fetchone()[0] == CURRENT_VERSION
         loaded.close()
         evidence = json.loads(result.read_text()); evidence.update(fullscreen=args.fullscreen, foreign_cwd=True,
             potion_persisted=True, gold_unchanged=True, skill_loadout_unchanged=True)

@@ -1,4 +1,5 @@
 """Frozen release clean-data dungeon, economy services, save and relaunch."""
+from scriptfall.persistence.migrations import CURRENT_VERSION
 import argparse
 import json
 import os
@@ -102,7 +103,7 @@ def update():
         _checks.add('blacksmith_enhancement')
         Path(OUTPUT_PATH).write_text(json.dumps(dict(checks=sorted(_checks),
             gold=player.gold, materials=dict(player.materials()), potion=player.potion_count(),
-            completed_runs=world.completed_runs, schema=9)))
+            completed_runs=world.completed_runs, schema=CURRENT_VERSION)))
         pygame.event.post(pygame.event.Event(pygame.QUIT))
         _stage = 7
 
@@ -165,7 +166,7 @@ def main():
             before = {table: database.execute(f'SELECT * FROM {table} ORDER BY 1,2').fetchall()
                       for table in ('item_instances', 'inventory_slots', 'material_balances')}
             before['character'] = database.execute('SELECT id,name,class_id,entered_runs,completed_runs,level,experience,skill_build_json,gold,economy_sequence,consumables_json,crafting_sequence FROM characters').fetchall()
-            assert database.execute('SELECT version FROM schema_version').fetchone()[0] == 9
+            assert database.execute('SELECT version FROM schema_version').fetchone()[0] == CURRENT_VERSION
             assert database.execute('SELECT gold FROM characters').fetchone()[0] == facts['gold']
         launch('--play', '--frames', '3')
         with sqlite3.connect(data / 'scriptfall.db') as database:

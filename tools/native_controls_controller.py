@@ -3,6 +3,7 @@
 Declared fixture/temporary script only; no physical keyboard or human claim.
 The launcher supplies OUTPUT_PATH, SCREENSHOT_DIR, NATIVE_HELPER.
 """
+from scriptfall.persistence.migrations import CURRENT_VERSION
 import ctypes as C
 import gc
 import json
@@ -209,7 +210,7 @@ def events():
         assert game.ticks > checks.pop('pause_tick')
         checks['pause_back_resume'] = True
         evidence = dict(driver='cocoa', frozen=bool(__import__('sys').frozen) if hasattr(__import__('sys'), 'frozen') else False,
-                        frames=frame, schema=9, checks=checks, native_nsevents=True,
+                        frames=frame, schema=CURRENT_VERSION, checks=checks, native_nsevents=True,
                         physical_keyboard_test=False)
         Path(OUTPUT_PATH).write_text(json.dumps(evidence, indent=2)+'\n')
         pygame.event.post(pygame.event.Event(pygame.QUIT))

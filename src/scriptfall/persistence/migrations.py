@@ -96,7 +96,28 @@ def version_nine(connection: Connection) -> None:
     connection.exec_driver_sql('ALTER TABLE item_instances ADD COLUMN set_piece_id VARCHAR')
 
 
-MIGRATIONS = (version_one, version_two, version_three, version_four, version_five, version_six, version_seven, version_eight, version_nine)
+def version_ten(connection: Connection) -> None:
+    """Widen inline progression checks without rebuilding ownership tables.
+
+    SQLite 3.35+ supports DROP COLUMN. Renaming, copying and dropping only the
+    constrained column retains parent IDs, foreign keys and every unrelated
+    value. The surrounding migration transaction rolls back all DDL on failure.
+    Historical migrations remain frozen; limits here describe schema 10.
+    """
+    for table, column, declaration in (
+        ('characters', 'level', 'INTEGER NOT NULL DEFAULT 1 CHECK(level BETWEEN 1 AND 40)'),
+        ('dungeon_runs', 'tier', 'INTEGER NOT NULL DEFAULT 1 CHECK(tier BETWEEN 1 AND 10)'),
+        ('dungeon_runs', 'level_at_start', 'INTEGER NOT NULL DEFAULT 1 CHECK(level_at_start BETWEEN 1 AND 40)'),
+        ('dungeon_runs', 'level_at_completion', 'INTEGER CHECK(level_at_completion BETWEEN 1 AND 40)'),
+    ):
+        previous = f'{column}_schema9'
+        connection.exec_driver_sql(f'ALTER TABLE {table} RENAME COLUMN {column} TO {previous}')
+        connection.exec_driver_sql(f'ALTER TABLE {table} ADD COLUMN {column} {declaration}')
+        connection.exec_driver_sql(f'UPDATE {table} SET {column}={previous}')
+        connection.exec_driver_sql(f'ALTER TABLE {table} DROP COLUMN {previous}')
+
+
+MIGRATIONS = (version_one, version_two, version_three, version_four, version_five, version_six, version_seven, version_eight, version_nine, version_ten)
 CURRENT_VERSION = len(MIGRATIONS)
 
 

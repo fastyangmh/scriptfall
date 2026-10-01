@@ -1,18 +1,20 @@
 # Scriptfall roadmap
 
-## v0.3.0 stable preparation
+## v0.4 Phase 1 development
 
-The cleaned stable candidate is **0.3.0**, scripting API **1.0**, save schema **9**.
-Town NPCs, Merchant, Blacksmith, Gold, Health Potions, guaranteed +5 enhancement,
-five Equipment Sets and named controls are complete. Five classes and the
-Programming Window remain supported. Stable commit/tag awaits the final release
-gates in the [release report](docs/releases/v0.3.0/RELEASE_REPORT.md).
+Current source is **0.4.0.dev0**, API **1.0**, schema **10**. Phase 1 extends
+character levels to 40 and normal dungeon tiers to 10, with corresponding source
+levels and eight advanced affix tier extensions. See [progression rules](docs/gameplay/PROGRESSION.md)
+and the [Phase 1 report](docs/development/v0.4/PHASE1_REPORT.md).
+Balance is provisional; human playtesting remains deferred.
 
-Current rules live in [gameplay documentation](docs/gameplay/BUILDS.md),
-[the economy reference](docs/gameplay/ECONOMY.md) and
-[controls](docs/controls/CONTROLS.md). No level, monster, difficulty or dungeon
-cap increase is included. Dedicated human playtesting was deferred; balance
-remains provisional.
+## Completed v0.3.0
+
+The stable annotated `v0.3.0` tag points to commit
+`2f54ec51cbc7d90b967b0469735d4c7c8f782b64`. Its release records are frozen.
+Town NPCs, Merchant, Blacksmith, Gold, Health Potions, +5 enhancement, five Sets,
+named controls, five classes and the Programming Window shipped with schema 9.
+See the [stable report](docs/releases/v0.3.0/RELEASE_REPORT.md).
 
 ## Completed v0.2.0
 
@@ -20,10 +22,10 @@ Five classes, ranked skills and skill points, four shared active/passive slots,
 expanded builds and the detached Programming Window shipped with API 1.0 and
 schema 6. See the [stable release report](docs/releases/v0.2.0/RELEASE_REPORT.md).
 
-## v0.4 candidates
+## Phase 2 candidates
 
-Higher character/item/monster caps, more monster types, greater encounter density
-and higher difficulty/dungeon/endgame caps.
+More monster types and encounter-density work, informed by Phase 1 balance
+observations. Additional Abyss Trials and difficulty changes need their own scope.
 
 These are candidates, not committed release promises. Windows support requires
 separate platform investigation and native acceptance.

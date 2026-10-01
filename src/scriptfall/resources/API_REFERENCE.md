@@ -182,7 +182,7 @@ for trap in player.traps(): print(trap.position, trap.armed, trap.remaining)
 
 ### `player.level`
 
-Current level, capped at 20.
+Current level, capped at 40.
 
 Returns: `int`.
 

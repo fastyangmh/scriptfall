@@ -439,7 +439,7 @@ def test_previously_future_only_affix_tiers_are_now_reachable():
     reachable = max(t.monster_levels[1] for t in DUNGEON_TIERS.values()) + ITEM_LEVEL_VARIANCE
     assert all(t.min_item_level <= reachable for definition in AFFIXES.values() for t in definition.tiers)
     advanced = {'mighty', 'nimble', 'learned', 'reinforced', 'of_endurance', 'of_discipline', 'of_celerity', 'of_guarding'}
-    assert all([tier.min_item_level for tier in AFFIXES[name].tiers] == [10, 20, 30] for name in advanced)
+    assert all([tier.min_item_level for tier in AFFIXES[name].tiers] == [10, 20, 30, 40] for name in advanced)
 
 
 def test_imported_python_runaway_is_traced_without_posix_timer(script, monkeypatch):

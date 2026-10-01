@@ -22,6 +22,7 @@ from scriptfall.ui.presentation import Presentation
 from scriptfall.ui.display import DisplayTransform
 from scriptfall.ui.settings import SettingsPanel
 from scriptfall.persistence.mappers import Preferences
+from scriptfall.game.progression import LEVEL_CAP
 from scriptfall.game.difficulty import DUNGEON_TIERS
 from scriptfall.game.dungeon.themes import DEFAULT_THEME, DUNGEON_THEMES
 from scriptfall.paths import UserPaths
@@ -46,7 +47,8 @@ def draw(surface: pygame.Surface, simulation: Simulation, font: pygame.font.Font
     text(f'{KEYMAP.label("settings")} comfort/audio', 370, 136)
     text(f'{KEYMAP.label("pickup")} loot / {KEYMAP.label("inventory")} pack / {KEYMAP.label("build_panel")} build', 370, 152)
     text((f'Trial {selected_challenge} / {KEYMAP.label("interact")} use' if selected_challenge else f'Tier {selected_tier} / {KEYMAP.label("interact")} use') if state.map_kind == 'town' else (f'Trial {state.current_challenge}' if state.current_challenge else f'Tier {state.dungeon_tier}'), 370, 168)
-    text(f'Level {state.progression.level}', 370, 184)
+    progression = state.progression
+    text(f'Level {progression.level}/{LEVEL_CAP}' + (' MAX' if not progression.xp_required else ''), 370, 184)
     if state.map_kind == 'town':
         text(KEYMAP.label('theme') + ': ' + DUNGEON_THEMES[selected_theme].name[:17], 370, 200)
     else:

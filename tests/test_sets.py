@@ -394,7 +394,7 @@ def test_populated_historical_saves_forward_only_preserve_all_existing_state(tmp
     assert script.read_bytes() == b'# personal\r\ndef update(): pass\r\n'
     app.close()
     with sqlite3.connect(path) as db:
-        assert db.execute('SELECT version FROM schema_version').fetchone()[0] == 9
+        assert db.execute('SELECT version FROM schema_version').fetchone()[0] == 10
         assert not db.execute('PRAGMA foreign_key_check').fetchall()
 
 

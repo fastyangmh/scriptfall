@@ -27,7 +27,7 @@ from scriptfall.scripting.runtime import ScriptRuntime
 from scriptfall.ui.input import interact_nearest
 
 
-@pytest.mark.parametrize('bad', [(0,0),(21,0),(1,-1),(1,100),(20,1),(True,0),(1,False)])
+@pytest.mark.parametrize('bad', [(0,0),(41,0),(1,-1),(1,100),(40,1),(True,0),(1,False)])
 def test_invalid_progression_rejected(bad):
     with pytest.raises(ValueError):
         Progression(*bad)

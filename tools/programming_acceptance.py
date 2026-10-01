@@ -4,6 +4,7 @@ Creates isolated saves through the normal New Character flow, then enters throug
 Continue using a Quartz Return key. The trusted controller exercises the actual
 host event router; it never dispatches editor input directly.
 """
+from scriptfall.persistence.migrations import CURRENT_VERSION
 import argparse
 import ctypes as C
 import json
@@ -70,6 +71,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--executable', type=Path)
     parser.add_argument('--label', default='native')
+    parser.add_argument('--fixture-level', type=int, choices=range(1,41), default=20,
+                        help='Declared initialized level when using a content controller')
     parser.add_argument('--class', dest='class_id')
     parser.add_argument('--controller', type=Path)
     parser.add_argument('--output-dir', type=Path, default=ROOT/'build/validation')
@@ -79,7 +82,7 @@ def main():
     for class_id in classes:
         with tempfile.TemporaryDirectory(prefix='scriptfall-programming-') as directory:
             root = Path(directory)
-            env = dict(os.environ, SCRIPTFALL_NATIVE_HELPER=str(ROOT/'tools/native_editor_acceptance.py'))
+            env = dict(os.environ, SCRIPTFALL_CONTENT_FIXTURE_LEVEL=str(args.fixture_level), SCRIPTFALL_NATIVE_HELPER=str(ROOT/'tools/native_editor_acceptance.py'))
             env['SCRIPTFALL_PROGRAMMING_CONTROLLER'] = str(ROOT/'tools/native_programming_controller.py')
             env.pop('SDL_VIDEODRIVER', None)
             command = [str(args.executable.resolve())] if args.executable else [str(ROOT/'.venv/bin/python'), '-m', 'scriptfall']
@@ -97,7 +100,7 @@ def main():
                 from scriptfall.application import Application
                 from scriptfall.game.progression import XP_TABLE
                 application = Application.open(root/'data/scriptfall.db',log=lambda _:None)
-                application.simulation.grant_xp(sum(XP_TABLE[:19]), 'declared native content fixture')
+                application.simulation.grant_xp(sum(XP_TABLE[:args.fixture_level-1]), 'declared native content fixture')
                 application.close()
             script = root/'data/scripts'/identity/'player.py'
             script.write_text((args.controller or ROOT/'tools/native_programming_controller.py').read_text())
@@ -134,9 +137,9 @@ def main():
                 settings = {key: json.loads(value) for key, value in db.execute('SELECT key,value_json FROM settings')}
                 assert settings['programming_panel'] == 'Editor'
                 assert (settings['programming_width'], settings['programming_height']) == (800, 500)
-                assert db.execute('SELECT version FROM schema_version').fetchone()[0] == 9
+                assert db.execute('SELECT version FROM schema_version').fetchone()[0] == CURRENT_VERSION
                 assert db.execute('PRAGMA quick_check').fetchone()[0] == 'ok'
-            facts['saved_preferences_schema9_clean_quit'] = True
+            facts['saved_preferences_current_schema_clean_quit'] = True
             if args.controller:
                 application = Application.open(root/'data/scriptfall.db',log=lambda _:None)
                 assert list(application.simulation.skills.slots) == facts['content_build']['slots']

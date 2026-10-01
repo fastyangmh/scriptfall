@@ -68,7 +68,7 @@ assert app.close()
         assert process.returncode == 0, (process.stdout, process.stderr)
         with sqlite3.connect(data / 'scriptfall.db') as database:
             schema_after = database.execute('SELECT version FROM schema_version').fetchone()[0]
-            assert schema_after == CURRENT_VERSION == 9
+            assert schema_after == CURRENT_VERSION
             owned_after = {table: database.execute(f'SELECT * FROM {table} ORDER BY 1,2').fetchall()
                            for table in OWNED}
             assert not database.execute('PRAGMA foreign_key_check').fetchall()

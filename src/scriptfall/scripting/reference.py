@@ -111,7 +111,7 @@ DETAILS = {
     ),
     "player.resource": ("Current resource.", "print(player.resource)"),
     "player.max_resource": ("Maximum resource.", "print(player.max_resource)"),
-    "player.level": ("Current level, capped at 20.", "print(player.level)"),
+    "player.level": ("Current level, capped at 40.", "print(player.level)"),
     "player.xp": ("XP accumulated toward the next level.", "print(player.xp)"),
     "player.xp_to_next_level": (
         "XP still needed; zero at cap.",

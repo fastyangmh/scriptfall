@@ -1,10 +1,10 @@
 # Skill points, ranks and loadouts
 
-Current version `0.3.0`, API 1.0, schema 9. Five classes each have eight
+Current version `0.4.0.dev0`, API 1.0, schema 10. Five classes each have eight
 actives; passive counts are 8/8/8/10/10 for Warrior/Ranger/Mage/Rogue/Martial Artist.
 See the [complete roster](BUILDS.md) and [class mechanics](CLASS_MECHANICS.md).
 
-The earned point budget is **2 × character level**, up to 40 at level 20.
+The earned point budget is **2 × character level**, up to 80 at level 40.
 Original class starter skills receive rank 1 free. Learning another active or
 passive costs one point; each upgrade costs one point, up to rank 5. Level gates
 still apply. The budget invariant is:
@@ -38,3 +38,6 @@ They take effect on a later tick; views are immutable detached facts. See the
 Schema 6 persists explicit points, sorted ranks and exactly four slots. Migration
 from schema 5 supplies deterministic starter defaults while preserving previous
 ownership/progression/settings. Transient combat mechanics resume reset in town.
+
+Level-20/30/40 budgets, catalog saturation and representative loadout costs are
+recorded in [progression rules](PROGRESSION.md). Four slots and rank 5 remain fixed.

@@ -1,4 +1,5 @@
 """Integrated native town, Set, economy, dungeon and reload acceptance."""
+from scriptfall.persistence.migrations import CURRENT_VERSION
 import argparse
 import json
 from pathlib import Path
@@ -86,7 +87,7 @@ def main():
         assert len(loaded.state.equipment) == 2
         assert next(i for _, i in loaded.state.equipment if i.set_piece_id == 'stormforged:helmet').enhancement_level == 1
         loaded.close()
-        evidence = json.loads(result.read_text()); evidence.update(frames=frames, detached_programming=True, schema=9)
+        evidence = json.loads(result.read_text()); evidence.update(frames=frames, detached_programming=True, schema=CURRENT_VERSION)
         result.write_text(json.dumps(evidence, indent=2)+'\n'); print(json.dumps(evidence))
 
 

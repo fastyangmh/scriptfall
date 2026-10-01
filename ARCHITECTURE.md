@@ -1,7 +1,7 @@
 # Scriptfall architecture
 
 Scriptfall is an offline Python 3.12+ ARPG. The current application version is
-`0.3.0` in `src/scriptfall/version.py`; scripting API 1.0 is independent.
+`0.4.0.dev0` in `src/scriptfall/version.py`; scripting API 1.0 is independent.
 
 ## Simulation and command boundary
 
@@ -64,7 +64,7 @@ See the [build roster](docs/gameplay/BUILDS.md) and
 
 `application.py` owns simulation startup, durable capture/restore and autosave.
 `persistence/` owns SQLAlchemy/SQLite models, mapping, validation and transactional
-migrations; domain objects contain no ORM state. Current save schema is **9**,
+migrations; domain objects contain no ORM state. Current save schema is **10**,
 computed by the migration registry. It stores explicit points, ranks and four-slot
 loadouts along with characters, exact gear and Set identity, Gold, consumables,
 materials, unlocks, progression,
@@ -201,3 +201,14 @@ modifier shortcuts and coding keys cannot leak into gameplay. Native acceptance
 must establish actual Cocoa key-window status and record the input source.
 The embedded Programming Window fallback remains reachable when native window
 creation fails and is covered by `test_programming_window.py`.
+
+## Progression expansion
+
+`game/progression.py` retains the linear XP thresholds and additive class growth,
+now capped at 40. `game/difficulty.py` appends normal tiers 8–10 without changing
+tiers 1–7 or Trial definitions. All monster, elite, boss and chest sources use
+`progression_loot`; eight advanced affixes append a fourth tier at item level 40.
+Schema 10 widens historical SQLite level/tier checks transactionally by replacing
+only the constrained columns (SQLite 3.35+); ownership tables and IDs are retained.
+Migrations 1–9 are unchanged. Current HP/resource amounts remain unchanged on
+level-up, subject to ordinary maximum clamping. See [progression](docs/gameplay/PROGRESSION.md).

@@ -13,7 +13,7 @@ from scriptfall.game.items.slots import EquipmentSlot
 from scriptfall.game.simulation import Simulation
 from scriptfall.game.stats import StatModifier
 from scriptfall.persistence import PersistenceError
-from scriptfall.game.progression import Progression
+from scriptfall.game.progression import LEVEL_CAP, Progression
 from scriptfall.game.difficulty import DUNGEON_TIERS
 from scriptfall.game.dungeon.themes import DEFAULT_THEME, DUNGEON_THEMES
 from scriptfall.game.items.powers import LEGENDARY_POWERS
@@ -233,8 +233,8 @@ def validate(state: SaveState) -> None:
             if type(run.challenge) is not int or not 0 <= run.challenge <= 10 or (run.challenge and run.tier != 7):
                 raise PersistenceError('Invalid challenge history')
             if (type(run.tier) is not int or run.tier not in DUNGEON_TIERS or run.theme not in DUNGEON_THEMES
-                    or type(run.level_at_start) is not int or not 1 <= run.level_at_start <= 20
-                    or (run.level_at_completion is not None and (type(run.level_at_completion) is not int or not run.level_at_start <= run.level_at_completion <= 20))
+                    or type(run.level_at_start) is not int or not 1 <= run.level_at_start <= LEVEL_CAP
+                    or (run.level_at_completion is not None and (type(run.level_at_completion) is not int or not run.level_at_start <= run.level_at_completion <= LEVEL_CAP))
                     or type(run.failed) is not bool or (run.failed and run.returned_to_town)):
                 raise PersistenceError('Invalid dungeon progression history')
             if (type(run.number) is not int or not 1 <= run.number <= state.entered_runs
