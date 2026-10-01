@@ -117,7 +117,15 @@ def version_ten(connection: Connection) -> None:
         connection.exec_driver_sql(f'ALTER TABLE {table} DROP COLUMN {previous}')
 
 
-MIGRATIONS = (version_one, version_two, version_three, version_four, version_five, version_six, version_seven, version_eight, version_nine, version_ten)
+def version_eleven(connection: Connection) -> None:
+    """Preserve exact history while extending the finite Trial CHECK to 15."""
+    connection.exec_driver_sql('ALTER TABLE dungeon_runs RENAME COLUMN challenge TO challenge_schema10')
+    connection.exec_driver_sql('ALTER TABLE dungeon_runs ADD COLUMN challenge INTEGER NOT NULL DEFAULT 0 CHECK(challenge BETWEEN 0 AND 15)')
+    connection.exec_driver_sql('UPDATE dungeon_runs SET challenge=challenge_schema10')
+    connection.exec_driver_sql('ALTER TABLE dungeon_runs DROP COLUMN challenge_schema10')
+
+
+MIGRATIONS = (version_one, version_two, version_three, version_four, version_five, version_six, version_seven, version_eight, version_nine, version_ten, version_eleven)
 CURRENT_VERSION = len(MIGRATIONS)
 
 

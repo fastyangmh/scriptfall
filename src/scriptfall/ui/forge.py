@@ -158,8 +158,9 @@ class ForgePanel:
         if state.training.duration:
             t = state.training
             text(f'Dummy: {t.damage:.1f} dmg / {t.hits} hits / {t.criticals} crit / {t.duration:.2f}s / {t.dps:.1f} DPS', 10, 193)
-        progress = ' '.join(f'{c.level}{"+" if c.completed else ">" if c.available else "x"}' for c in state.challenges)
-        text('Trials: ' + progress + ' (+ done, > open, x locked)', 10, 210)
+        progress = [f'{c.level}{"+" if c.completed else ">" if c.available else "x"}' for c in state.challenges]
+        text('Trials (+done >open xlocked): ' + ' '.join(progress[:8]), 10, 202)
+        text('        ' + ' '.join(progress[8:]), 10, 214)
         text(self.error, 10, 225, (236, 152, 132))
         pygame.draw.rect(surface, (74, 53, 41) if self.confirmation else (39, 45, 54), (10, 240, 280, 20))
         pygame.draw.rect(surface, (39, 45, 54), (310, 240, 155, 20))

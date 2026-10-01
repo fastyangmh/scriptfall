@@ -113,7 +113,8 @@ def events():
         facts['phase2_haste_expired'] = True
         facts['phase2_fixture'] = 'Two isolated tier-3 room encounters, level-20 initialized character; production AI/rendering'
         _phase_stage = 4
-    assert game.ticks - _phase_start < 500, ('Phase 2 native fixture stalled', _phase_stage)
+    if _phase_stage < 4:
+        assert game.ticks - _phase_start < 500, ('Phase 2 native fixture stalled', _phase_stage)
     return result
 
 

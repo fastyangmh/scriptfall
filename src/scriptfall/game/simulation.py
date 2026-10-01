@@ -3,7 +3,7 @@ from collections import deque
 from math import ceil, hypot, isfinite
 from random import Random
 from scriptfall.game.crafting import Crafting
-from scriptfall.game.challenges import available_challenges, ChallengeView, modifier_labels
+from scriptfall.game.challenges import available_challenges, ChallengeView, modifier_labels, MAX_CHALLENGE
 from scriptfall.game.training import TrainingMeasurement
 from scriptfall.game.commands import CRAFT_COMMAND_TYPES, BUILD_COMMAND_TYPES
 from scriptfall.game.items.powers import LEGENDARY_POWERS
@@ -153,7 +153,7 @@ class Simulation:
         signature = (self.progression.level, frozenset(self.world.normal_completed), frozenset(self.world.challenges_completed))
         if signature != getattr(self, '_challenge_signature', None):
             available = available_challenges(*signature)
-            self._challenge_cache = tuple(ChallengeView(i, i in signature[2], i in available) for i in range(1, 11))
+            self._challenge_cache = tuple(ChallengeView(i, i in signature[2], i in available) for i in range(1, MAX_CHALLENGE + 1))
             self._challenge_signature = signature
         return self._challenge_cache
 

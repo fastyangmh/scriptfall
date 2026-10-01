@@ -657,7 +657,7 @@ world.enter_dungeon(tier=max(world.available_dungeon_tiers()))
 
 ### `world.available_challenges()`
 
-Unlocked levels 1–10; requires level 20 and completed normal Tier 7.
+Unlocked levels 1–15; requires level 20 and completed normal Tier 7.
 
 Returns: `tuple[int, ...]`.
 

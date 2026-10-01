@@ -4,8 +4,8 @@ from random import Random
 from scriptfall.game.stats import StatModifier
 from scriptfall.game.monsters.definitions import ELITE_DEFINITIONS, MONSTERS
 
-MAX_CHALLENGE = 10
-MAX_ITEM_LEVEL = 57
+MAX_CHALLENGE = 15
+MAX_ITEM_LEVEL = 67
 
 
 @dataclass(frozen=True)
@@ -24,7 +24,7 @@ def available_challenges(level, normal_completed, completed):
 
 def challenge_modifiers(level, boss=False):
     if type(level) is not int or not 1 <= level <= MAX_CHALLENGE:
-        raise ValueError('challenge must be between 1 and 10')
+        raise ValueError(f'challenge must be between 1 and {MAX_CHALLENGE}')
     return (StatModifier('max_health', percent=.08 * level + (.04 * level if boss else 0)),
             StatModifier('attack_power', percent=.04 * level + (.02 * level if boss else 0)))
 
@@ -33,12 +33,15 @@ def modify_layout(layout, level):
     if not level:
         return layout
     challenge_modifiers(level)
+    if level > 10:
+        from scriptfall.game.dungeon.density import expand_population
+        layout = expand_population(layout)
     rng = Random(layout.seed ^ 0xAB755 ^ (level << 24))
     monsters = []
     for placement in layout.monsters:
         elite = placement.elite_modifiers
         boss = MONSTERS[placement.monster_id].boss
-        if not boss and not elite and level >= 4 and rng.random() < .1 * (level - 3):
+        if not boss and not elite and level >= 4 and rng.random() < .1 * (min(level, 10) - 3):
             elite = (rng.choice(tuple(ELITE_DEFINITIONS)),)
         if elite:
             count = 2 if level >= 7 else 1

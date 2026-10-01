@@ -390,7 +390,7 @@ DETAILS.update(
             'player.apply_legendary_power(player.inventory()[0], "twin_flame")',
         ),
         "world.available_challenges": (
-            "Unlocked levels 1–10; requires level 20 and completed normal Tier 7.",
+            "Unlocked levels 1–15; requires level 20 and completed normal Tier 7.",
             "print(world.available_challenges())",
         ),
         "world.highest_completed_challenge": (

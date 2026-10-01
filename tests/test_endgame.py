@@ -25,11 +25,11 @@ def test_challenge_unlock_order_bounds():
     assert available_challenges(20, {6}, set()) == ()
     assert available_challenges(20, {7}, set()) == (1,)
     assert available_challenges(20, {7}, {1,2}) == (1,2,3)
-    assert available_challenges(20, {7}, set(range(1,11))) == tuple(range(1,11))
+    assert available_challenges(20, {7}, set(range(1,11))) == tuple(range(1,12))
     game = restore(benchmark_state('warrior'))
     scriptfall.bind(game)
     assert scriptfall.world.available_challenges() == (1,)
-    for level in (0, -1, 2, 11, 999999, True):
+    for level in (0, -1, 2, 16, 999999, True):
         if level == 2:
             scriptfall.world.enter_challenge(level)
             game.tick()

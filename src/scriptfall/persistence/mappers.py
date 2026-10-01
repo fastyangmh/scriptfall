@@ -1,4 +1,5 @@
 """Validated immutable save data and reconstruction without RNG or ORM entities."""
+from scriptfall.game.challenges import MAX_CHALLENGE
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from math import isfinite
@@ -230,7 +231,7 @@ def validate(state: SaveState) -> None:
             raise PersistenceError('Duplicate dungeon history')
         for run in state.runs:
             UUID(run.id)
-            if type(run.challenge) is not int or not 0 <= run.challenge <= 10 or (run.challenge and run.tier != 7):
+            if type(run.challenge) is not int or not 0 <= run.challenge <= MAX_CHALLENGE or (run.challenge and run.tier != 7):
                 raise PersistenceError('Invalid challenge history')
             if (type(run.tier) is not int or run.tier not in DUNGEON_TIERS or run.theme not in DUNGEON_THEMES
                     or type(run.level_at_start) is not int or not 1 <= run.level_at_start <= LEVEL_CAP

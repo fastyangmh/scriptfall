@@ -359,8 +359,9 @@ class WorldAPI:
     def enter_challenge(
         self, level: int, theme: str = "ashen_catacombs", seed: int | None = None
     ) -> None:
-        if type(level) is not int or not 1 <= level <= 10:
-            raise ValueError("challenge must be between 1 and 10")
+        from scriptfall.game.challenges import MAX_CHALLENGE
+        if type(level) is not int or not 1 <= level <= MAX_CHALLENGE:
+            raise ValueError(f"challenge must be between 1 and {MAX_CHALLENGE}")
         if self._submit is None:
             raise RuntimeError("World API has no command sink")
         self._submit(EnterDungeon(seed, 7, theme, level))

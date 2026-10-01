@@ -34,7 +34,8 @@ version; future balance changes can change results.
 
 Items retain exact rolled affixes, ownership and Legendary IDs. Inventory/equipment
 revision invalidates cached power effects. Normal enemy slam/chant preparation uses the existing small AI and simulation clock.
-Two-member encounter tables substitute roles within existing room budgets; warning
+Two-member encounter tables substitute roles; bounded density profiles add up to
+three ordinary melee enemies at tiers 8–10 and Trials 11–15; warning
 circles and observable effects feed both rendering and scripting. See
 [monster roles](docs/gameplay/MONSTERS.md). Maps own collision/discovery and seeded
 room/corridor content; navigation and interactions use domain geometry. Challenge,
@@ -67,7 +68,7 @@ See the [build roster](docs/gameplay/BUILDS.md) and
 
 `application.py` owns simulation startup, durable capture/restore and autosave.
 `persistence/` owns SQLAlchemy/SQLite models, mapping, validation and transactional
-migrations; domain objects contain no ORM state. Current save schema is **10**,
+migrations; domain objects contain no ORM state. Current save schema is **11**,
 computed by the migration registry. It stores explicit points, ranks and four-slot
 loadouts along with characters, exact gear and Set identity, Gold, consumables,
 materials, unlocks, progression,
@@ -209,9 +210,13 @@ creation fails and is covered by `test_programming_window.py`.
 
 `game/progression.py` retains the linear XP thresholds and additive class growth,
 now capped at 40. `game/difficulty.py` appends normal tiers 8–10 without changing
-tiers 1–7 or Trial definitions. All monster, elite, boss and chest sources use
+tiers 1–7. Trials now append levels 11–15 with capped elite promotion. All monster, elite, boss and chest sources use
 `progression_loot`; eight advanced affixes append a fourth tier at item level 40.
 Schema 10 widens historical SQLite level/tier checks transactionally by replacing
 only the constrained columns (SQLite 3.35+); ownership tables and IDs are retained.
 Migrations 1–9 are unchanged. Current HP/resource amounts remain unchanged on
 level-up, subject to ordinary maximum clamping. See [progression](docs/gameplay/PROGRESSION.md).
+
+Schema 11 widens only the Trial history CHECK from 10 to 15, preserving exact
+rows. Migrations 1–10 remain frozen. Normal density uses a separately owned RNG
+stream after complete layout generation; new Trials use the same bounded profile.

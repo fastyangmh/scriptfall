@@ -14,6 +14,9 @@ Native controllers are trusted host acceptance scripts, not public scripting API
 | 43 release headless flows | `tools.campaigns` (25), `tools.mobility_parity` (3), `tools.natural_economy_campaigns` (10), `tools.set_economy_scenarios` (5) |
 | Initialized high-level progression | `tools.progression_scenarios` (15 level-40 campaigns and five service/save flows; not natural 1→40) |
 | Monster/encounter variety | `tools.encounter_scenarios` (20 initialized tier-3 fixtures: five classes, two themes, two layout seeds; `--set --output …` runs two additional fixed Stormforged fixtures) |
+| Bounded density/Trials | `tools.density_scenarios --output …` (22 current cases, 12 paired baseline via archived source; `--set` runs two additional legal Trial-15 Set fixtures); `tools.density_soak --output …` (8 save/editor/runtime iterations) |
+| Dense native performance | `tools.native_density_performance --output …` (four 300-frame public-runtime probes; add `--executable …` for frozen); `tools.density_queries --output …` (four fog-limited observation fixtures) |
+| Native density/Trials | `tools.programming_acceptance --controller tools/native_density_controller.py --fixture-level 40 --completed-trial-fixture 14` (add `--executable …` for frozen; declared history and two four-enemy rooms per class) |
 | Economy and Set facts | `tools.economy_scenarios`, `tools.enhancement_scenarios`, `tools.set_measurements`, `tools.enhancement_measurements`, `tools.economy_soak` |
 | Saves and migrations | `tools.economy_migrations`, `tools.save_audit`, `tools.save_layouts`, `tools.build_migration_smoke`, `tools.catalog_audit` |
 | Script stress | `tools.script_reload_stress`, `tools.script_runtime_transitions`, `tools.release_soak` |

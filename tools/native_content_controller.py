@@ -83,7 +83,7 @@ def events():
         dummy = scriptfall.world.training_dummy()
         assert dummy
         native('1',18) # ordinary slot-one manual input through native host
-    if frame == 195:
+    if frame == 195 and not _content_done:
         successful = {e.data['skill_id'] for e in game.events.views() if e.type=='skill_cast'}
         if game.skills.slots[0] in successful and not _cast_submitted:
             dummy = scriptfall.world.training_dummy()

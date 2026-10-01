@@ -18,7 +18,7 @@ def update():
 ## Current state
 
 The current source version is **0.4.0.dev0**,
-with scripting API **1.0** and save schema **10**.
+with scripting API **1.0** and save schema **11**.
 
 Five classes are playable: **Warrior, Ranger, Mage, Rogue and Martial Artist**.
 Each has eight active skills; Warrior/Ranger/Mage have eight passives each,
@@ -57,7 +57,7 @@ full keymap and panel navigation. See [Python workflow and controls](SCRIPTING.m
 for the full workflow.
 
 There are two dungeon themes, normal tiers 1–10, a level-40 character cap, Legendary
-powers, salvage/material crafting, affix rerolls, a power library, ten finite
+powers, salvage/material crafting, affix rerolls, a power library, fifteen finite
 challenges and a permanent town training dummy. The Blacksmith owns existing
 salvage/reroll/Legendary crafting. The General Merchant offers fixed equipment and Health Potions
 and buys carried equipment for integer Gold. Merchant Left/Right selects Buy/Sell; E/C selects Equipment/Consumables;
@@ -69,7 +69,7 @@ and press E to reset metrics. It grants no XP, loot or Gold. The Python
 `world.start_training()` lesson retains its bounded ten-second measurement and
 now requires proximity to the dummy. `player.gold`, `world.gold_drops()`,
 `world.town_npcs()` and `world.merchant_offers()` expose read-only economy facts.
-Schema 5–9 saves migrate forward to schema 10. Existing gear and Gold are preserved;
+Schema 5–10 saves migrate forward to schema 11. Existing gear and Gold are preserved;
 older saves receive default +0 enhancement, empty potions and non-Set membership where needed.
 Guaranteed +5 Blacksmith enhancement and Merchant Health Potions are implemented.
 Five [Equipment Sets](docs/gameplay/SETS.md) add cumulative equipped 2/3/4-piece
@@ -157,7 +157,7 @@ provenance remain in the repository and release resources.
 Equipment supports guaranteed Blacksmith enhancement (+5 cap) and Merchant Health Potions.
 See [economy rules and controls](docs/gameplay/ECONOMY.md). Q uses a potion; Blacksmith H opens Enhance and V returns to Forge.
 
-Named keyboard actions and town interaction UX are current; schema 10 progression rules
+Named keyboard actions and town interaction UX are current; schema 11 progression rules
 apply. See the [controls reference](docs/controls/CONTROLS.md).
 
 Phase 1 extends progression while preserving the frozen v0.3.0 release. See
@@ -167,3 +167,7 @@ not backward compatible with v0.3; use a copied data directory for testing.
 
 Current [monster roles and encounter counterplay](docs/gameplay/MONSTERS.md) include
 normal warned melee and bounded support encounters from tiers 2 and 3.
+
+Phase 3 adds bounded density at normal tiers 8–10 and extends finite Abyss Trials
+through 15 with sequential unlocks. See the [Phase 3 report](docs/development/v0.4/PHASE3_REPORT.md)
+for reward/performance measurements, schema-11 history compatibility and provisional balance.

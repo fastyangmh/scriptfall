@@ -82,10 +82,12 @@ class DungeonLayout:
 
 
 class DungeonGenerator:
-    def __init__(self, seed: int, config: DungeonConfig = DungeonConfig(), tier: int = 1, *, theme: str = DEFAULT_THEME) -> None:
+    def __init__(self, seed: int, config: DungeonConfig = DungeonConfig(), tier: int = 1, *, theme: str = DEFAULT_THEME, density=None) -> None:
         self.seed, self.config = seed, config
         if type(tier) is not int or tier not in DUNGEON_TIERS:
             raise ValueError('Unknown dungeon tier')
+        from scriptfall.game.dungeon.density import BASE_DENSITY, HIGH_DENSITY
+        self.density = density if density is not None else (HIGH_DENSITY if tier >= 8 else BASE_DENSITY)
         self.tier = tier
         if theme not in DUNGEON_THEMES:
             raise ValueError('Unknown dungeon theme')
@@ -175,5 +177,7 @@ class DungeonGenerator:
                 monsters.append(MonsterPlacement(population.choice(types), room.center, room.id,
                                                   '+'.join(modifiers), difficulty.monster_levels[1], self.tier, modifiers))
         monsters.append(MonsterPlacement(self.theme.boss_id, boss.center, boss.id, level=difficulty.monster_levels[1], tier=self.tier))
-        return DungeonLayout(self.seed, terrain, tuple(rooms), 0, boss.id, start, exit_cell,
-                             tuple(objects), tuple(monsters), self.tier, self.theme.id)
+        layout = DungeonLayout(self.seed, terrain, tuple(rooms), 0, boss.id, start, exit_cell,
+                               tuple(objects), tuple(monsters), self.tier, self.theme.id)
+        from scriptfall.game.dungeon.density import expand_population
+        return expand_population(layout, self.density)

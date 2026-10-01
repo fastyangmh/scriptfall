@@ -1,8 +1,8 @@
 # Progression in 0.4.0.dev0
 
 These are initial development targets, not final balance claims. API remains 1.0;
-save schema is 10. Five classes, four shared active/passive slots, rank 5,
-+5 enhancement, two themes and ten Abyss Trials remain.
+save schema is 11. Five classes, four shared active/passive slots, rank 5,
++5 enhancement, two themes and fifteen finite Abyss Trials.
 
 ## Character experience and growth
 
@@ -84,9 +84,10 @@ Unlocks depend on character level; entry is not forced to the highest unlocked t
 | 10 | 35 | 49–51 | 51 | 48–52 | 50–52 | 80% |
 
 Guaranteed elite rooms remain, with two existing elite modifiers at tiers 6+.
-Room count, ordinary population, themes, boss IDs and RNG ownership are unchanged.
-Extra elite chance stays at tier 7's 80% for the appended tiers; this phase does
-not independently increase encounter density.
+Room count, themes, boss IDs and original RNG streams are unchanged. Tiers 8–10
+add at most three ordinary melee monsters across distinct nonspecial rooms;
+room limits rise from three to four. Extra elite chance stays at 80%. See the
+[density and composition limits](MONSTERS.md#bounded-density-profiles-phase-3).
 
 At monster level M and normal tier T, health uses the existing additive multiplier
 `1 + .07 × (M−1) + .12 × (T−1)`; damage uses
@@ -110,9 +111,9 @@ endpoint. All four loot profiles share item-level variance ±1 (minimum 1).
 Normal tiers collectively reach monster levels 1–51 and item levels 1–52,
 with gaps between tier bands. Trials still require level 20 plus completed normal
 Tier 7 and unlock sequentially; completing tiers 8–10 does not replace Tier 7 history.
-Trial N adds `2 × N` to tier-7 source levels: ordinary monsters 36–56 collectively,
-elite/boss/chest sources 38–56, ordinary items 35–57, elite/boss/chest items 37–57.
-Thus the overall dungeon maximum remains monster level 56 / item level 57.
+Trial N adds `2 × N` to tier-7 source levels: ordinary monsters 36–66 collectively,
+elite/boss/chest sources 38–66, ordinary items 35–67, elite/boss/chest items 37–67.
+Thus the overall dungeon maximum is monster level 66 / item level 67.
 Merchant equipment remains item level 1; training's old loot profile remains 1–12,
 and the permanent town dummy has no rewards. Legendary forging inherits the owned
 item's level; reroll/replacement/enhancement do not raise item level. No service
@@ -126,8 +127,8 @@ learned, reinforced, of_endurance, of_discipline, of_celerity and of_guarding.
 Their first three tiers and IDs remain unchanged; tier 4 has four times the
 rank-one roll range, compared with tier 3's three times. Other affixes retain
 three tiers. Strongest eligible tier selection consumes no extra RNG draw.
-New high-level Trial drops and explicit rerolls of item-level-40+ gear also qualify; Trial definitions are unchanged, but
-this is an intentional new-item reward difference at source levels 40+.
+New high-level Trial drops and explicit rerolls of item-level-40+ gear also qualify; no new affix tiers unlock above 40. Higher Trials reward additional combat, existing
+elite-profile drop quality/volume and higher sale values, rather than a new gear ecosystem.
 
 Schema 10 is necessary because schema 9's SQLite constraints cap characters/run
 levels at 20 and normal tiers at 7. A transactional forward migration replaces
@@ -139,14 +140,14 @@ no discarded XP is reconstructed and no level is granted during migration.
 Owned items keep exact IDs, affix rolls, enhancement, Sets and Legendary powers.
 Characters resume in town with the existing full-health restore policy.
 History, settings, scripts, currencies and consumables retain existing semantics.
-Forward migration does not imply backward compatibility: a schema-10 save cannot
+Forward migration does not imply backward compatibility: a schema-11 save cannot
 be opened by v0.3. Use copies of real save folders for development testing.
 
 ## Economy at higher levels
 
 No economy formula changed. At source level 51, ordinary Gold is 51–153 per kill,
-elites 102–306 and bosses 153–459. At the unchanged Trial maximum 56, ranges are
-56–168, 112–336 and 168–504. Scrap/Dust drop and salvage quantities are unchanged.
+elites 102–306 and bosses 153–459. At Trial 15 source maximum 66, ranges are
+66–198, 132–396 and 198–594. Scrap/Dust drop and salvage quantities are unchanged.
 For item levels 42/47/52/57, Rare sale values are 336/376/416/456 Gold; total Rare
 +0→+5 enhancement costs are 4,050/4,500/4,950/5,400 Gold, always 30 Scrap + 3 Dust.
 Legendary sale values are 672/752/832/912, with enhancement totals
@@ -160,3 +161,39 @@ Health Potions still cost 15 Gold and heal 30% of maximum HP: at unmodified leve
 same maximum-based healing; stack five and cooldown 30 seconds remain. No zero-cost
 or automatic high-level purchase path was introduced. Time to fund full enhancement
 and production level-1→40 pacing need further balance observation, not global retuning.
+
+## Trials 11–15 and schema 11
+
+All Trials require character level 20 and successful normal Tier 7 history, then
+sequential completion of the preceding Trial. Recorded Trial 10 completions
+immediately unlock 11; migration grants no completions. Entry commands, theme
+choice, town return, failure and loot generation remain shared with old Trials.
+New Trials use tier-7 geometry, up to three extra ordinary melee enemies, capped
+70% promotion of ordinary placements, two elite modifiers and one fewer shrine.
+There is no infinite scaling or additional difficulty mode.
+
+| Trial | Additional access requirement | Ordinary/source monster levels | Ordinary items | Boss/chest items | Added health / damage | Boss extra health / damage |
+| --- | --- | --- | --- | --- | --- | --- |
+| 11 | Completed 10 | 56–58 | 55–59 | 57–59 | 88% / 44% | 44% / 22% |
+| 12 | Completed 11 | 58–60 | 57–61 | 59–61 | 96% / 48% | 48% / 24% |
+| 13 | Completed 12 | 60–62 | 59–63 | 61–63 | 104% / 52% | 52% / 26% |
+| 14 | Completed 13 | 62–64 | 61–65 | 63–65 | 112% / 56% | 56% / 28% |
+| 15 | Completed 14 | 64–66 | 63–67 | 65–67 | 120% / 60% | 60% / 30% |
+
+Promoted ordinary elites retain their placement level; original room elites use
+the upper endpoint. Source level also controls XP, Gold and item level ±1. Trial
+health/damage percentages add in the existing shared stat system rather than
+multiply each other. At Trial 15 ordinary health is 7.33–7.47× base and damage
+4.285–4.355×; boss health/damage are 8.07×/4.655× before any unrelated effects.
+Existing elite modifiers remain additional shared modifiers. Drop probabilities,
+rarity weights, salvage and crafting rules are unchanged. Item-level 67 Rare
+sale is 536 Gold, +0→+5 costs 6,300 Gold plus 30 Scrap/3 Dust; Legendary sale
+is 1,072 and enhancement costs 8,400. No stronger affix than the existing level-40
+tier is promised merely from the displayed item level.
+
+Schema 10 restricted `dungeon_runs.challenge` to 0–10. The forward schema-11
+migration replaces only that CHECK with 0–15, copying exact history values/IDs
+inside the existing transaction. Historical migrations are unchanged. All owned
+rolls, loadouts, balances, settings and script bytes retain their existing storage.
+No transient entities or active dungeon resume are saved. Older applications
+cannot open schema 11. Balance remains provisional and human playtesting deferred.

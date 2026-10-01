@@ -82,3 +82,16 @@ retains its existing Blacksmith eligibility checks.
 Equipment Sets apply without changing these economy rules. Named controls use Q potion, E interaction, I Inventory and B Build. Local service
 keys remain in the Blacksmith modal; Merchant Left/Right chooses Buy/Sell.
 See the [authoritative controls reference](../controls/CONTROLS.md).
+
+## Phase 3 reward volume
+
+Tiers 8–10 and Trials 11–15 add at most three melee placements per dungeon.
+Per-source drop rates and rarity/material rules are unchanged. In twelve paired,
+fixed-gear level-40 runs, collected Gold rose from 36,780 to 40,204 (+9.3%),
+items from 281 to 298 (+6.0%), and total simulated time from 1,389.4 to 1,410.3
+seconds (+1.5%). Nominal kill XP rose 6.1%; capped characters retain zero XP.
+These initialized public-script fixtures collect currencies between fights and
+use no potions; they do not establish natural funding or human balance. See the
+[Phase 3 report](../development/v0.4/PHASE3_REPORT.md) for the complete measurements.
+No economy tuning or new transaction loop was introduced. Item levels now reach
+67, but affix strength still saturates at the existing item-level-40 thresholds.

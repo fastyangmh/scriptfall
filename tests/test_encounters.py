@@ -145,7 +145,7 @@ def test_encounter_population_eligibility_geometry_and_determinism(theme, tier, 
     rooms = [r for r in layout.rooms if r.id not in (layout.start_room, layout.boss_room)]
     for room in rooms:
         members = [m for m in layout.monsters if m.room_id == room.id]
-        assert 2 <= len(members) <= 3
+        assert 2 <= len(members) <= (4 if tier >= 8 else 3)
         assert len({m.cell for m in members}) == len(members)
         assert all(layout.terrain.can_stand(*layout.terrain.center(m.cell), frozenset()) for m in members)
         assert all(m.monster_id in allowed for m in members)

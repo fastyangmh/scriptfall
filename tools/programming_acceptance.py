@@ -75,6 +75,7 @@ def main():
                         help='Declared initialized level when using a content controller')
     parser.add_argument('--class', dest='class_id')
     parser.add_argument('--controller', type=Path)
+    parser.add_argument('--completed-trial-fixture', type=int, default=0, choices=range(15), help='Declared isolated completed history for finite Trial selection')
     parser.add_argument('--output-dir', type=Path, default=ROOT/'build/validation')
     args = parser.parse_args()
     args.output_dir.mkdir(parents=True, exist_ok=True)
@@ -102,11 +103,23 @@ def main():
                 application = Application.open(root/'data/scriptfall.db',log=lambda _:None)
                 application.simulation.grant_xp(sum(XP_TABLE[:args.fixture_level-1]), 'declared native content fixture')
                 application.close()
+                if args.completed_trial_fixture:
+                    from dataclasses import replace
+                    from uuid import uuid4
+                    from scriptfall.persistence.mappers import RunRecord, now
+                    application = Application.open(root/'data/scriptfall.db',log=lambda _:None)
+                    state = application.capture()
+                    stamp=now()
+                    history=tuple(RunRecord(str(uuid4()),n+1,123,class_id,stamp,stamp,True,True,
+                        tier=7,level_at_start=args.fixture_level,level_at_completion=args.fixture_level,
+                        challenge=n) for n in range(args.completed_trial_fixture+1))
+                    application.repository.save(replace(state,runs=history,entered_runs=len(history),completed_runs=len(history)))
+                    application.database.close()
             script = root/'data/scripts'/identity/'player.py'
             script.write_text((args.controller or ROOT/'tools/native_programming_controller.py').read_text())
             log = root/'data/logs/scriptfall.log'
             start = perf_counter()
-            process = subprocess.Popen(command + common + ['--frames', '600'], cwd=cwd, env=env,
+            process = subprocess.Popen(command + common + ['--frames', '1200' if args.completed_trial_fixture else '600'], cwd=cwd, env=env,
                                        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
             try:
                 deadline = perf_counter() + 10
@@ -148,6 +161,9 @@ def main():
                 application.close()
                 facts['content_build_reload'] = True
                 (args.output_dir/f'programming-{args.label}-{class_id}-build.png').write_bytes(script.with_name('build.png').read_bytes())
+            if facts.get('phase3_fixture'):
+                for name in ('dense-3','dense-4'):
+                    (args.output_dir/f'programming-{args.label}-{class_id}-{name}.png').write_bytes(script.with_name(name+'.png').read_bytes())
             if facts.get('phase2_fixture'):
                 for name in ('mauler', 'cantor', 'haste'):
                     (args.output_dir/f'programming-{args.label}-{class_id}-{name}.png').write_bytes(script.with_name(name+'.png').read_bytes())

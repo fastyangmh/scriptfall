@@ -72,7 +72,7 @@ elite placement**. The elite uses the original theme pool and probability, never
 a new role. Boss rooms and the empty entrance room are unchanged. Layout,
 placement coordinates, level draws and elite draws retain their owned RNG streams;
 a separate seeded composition stream selects roles. No extra waves or respawns.
-Trials inherit the existing tier-7 theme content without changing their rules.
+Trials inherit tier-7 theme content; the appended Trials use the bounded density profile below.
 Their existing promotion rule can turn either new normal type into an elite;
 normal dungeon elite slots continue to select only the original pool.
 
@@ -91,6 +91,26 @@ and label SLAM. Positions stay fixed. Reading views does not advance time.
 Haste's source is the generic `ember_chant` string, never a hidden Cantor ID.
 No new queries, future decisions, helper destinations, or event spam are added.
 
-Save schema **10** and application version **0.4.0.dev0** stay unchanged. Definitions
+Current save schema is **11**; application version remains **0.4.0.dev0**. Definitions
 and encounter tables are static; enemies, warnings and temporary effects are not
 serialized into town. Character caps, skills, equipment and economy are unchanged.
+
+## Bounded density profiles (Phase 3)
+
+Normal tiers 1–7 and Trials 1–10 keep two ordinary slots plus at most one room
+elite. Tiers 8–10 and Trials 11–15 add one melee monster to up to three ordinary
+rooms per dungeon. Introductory, special, entrance and boss rooms are excluded.
+The additional slot never introduces ranged pressure or a second Mauler/Cantor.
+Normal additions are not elite; new Trials use the existing promotion rules,
+capped at Trial 10's 70% ordinary promotion and two modifiers per elite.
+
+Room population is at most four (three ordinary slots plus the normal elite
+slot); default 8–10 rooms give a starting bound of 28, versus 25 previously.
+Grave Warden retains a lifetime maximum of six summons, including dead summons;
+there are no waves/respawns. Total spawned entities are bounded by 34 (28 in
+Infernal). The total bounds scale with an explicitly supplied room configuration:
+`3 × (rooms − 2) + 1 + at most 3`, plus six Catacombs summons.
+A single brain holds at most one special preparation and one boss blast. Existing
+nonstacking haste targets two ordinary allies; no buff multiplication is added.
+These are population bounds, not a new active-threat director. Existing sight,
+doors and acquisition determine how many enemies engage at once.

@@ -543,19 +543,19 @@ Off-class powers follow the existing rule: wearable eligible gear, inactive hook
 for a different class. Example `16_legendary_library.py` demonstrates Mage targeting.
 
 ```python
-print(world.challenge_progress())  # All ten frozen completed/available facts.
+print(world.challenge_progress())  # All fifteen frozen completed/available facts.
 print(world.available_challenges(), world.highest_completed_challenge())
 if 1 in world.available_challenges():
     world.enter_challenge(1, theme='infernal_crypt')  # Approach town portal first.
 ```
 
 Unlock requires level 20 plus successful normal Tier 7 return. Completing Challenge
-N unlocks N+1, capped at 10. Failure retains XP/items and returns to town; neither
+N unlocks N+1, capped at 15. Failure retains XP/items and returns to town; neither
 failure nor interrupted entry counts as completion. Challenge modifiers reuse
 normal monster/elite/boss/loot systems. `world.current_challenge()` is zero outside
 challenge mode; `world.challenge_modifiers()` returns factual current labels.
 Manual N/[ ]/T/E and example `17_challenge_runner.py` share entry rules. Edit its
-CHALLENGE/THEME choices yourself. Maximum monster/item levels are 56/57; all intended
+CHALLENGE/THEME choices yourself. Maximum monster/item levels are 66/67; all intended
 affix tiers are reachable, with the character cap 40 and normal tiers 1–10.
 
 ```python
@@ -679,7 +679,7 @@ same domain commands, including all location and ownership checks.
 Approach the Blacksmith before `player.salvage`, `player.reroll` or
 `player.apply_legendary_power`. Updated examples 14–16 navigate using NPC facts.
 Existing signatures and API version 1.0 remain intact. Character Gold and merchant
-transaction sequence persist in current schema 10; schema 5–9 saves migrate forward
+transaction sequence persist in current schema 11; schema 5–10 saves migrate forward
 without changing existing equipment or inventory. Gold gain/spend and buy/sell facts use bounded
 structured events (`gold_gained`, `gold_spent`, `item_bought`, `item_sold`);
 `gold_dropped` records newly observed currency. No economy events run per frame.
