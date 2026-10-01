@@ -1,8 +1,11 @@
 """Archive the final macOS app, LGPL kit and exact local tracked source snapshot.
 Run after acceptance/regression. Does not commit, tag or publish.
 """
+import argparse
 import hashlib
+import json
 from pathlib import Path
+import shutil
 import subprocess
 import tarfile
 import zipfile
@@ -12,28 +15,49 @@ DIST = ROOT / 'dist'
 
 def main():
     from scriptfall.version import __version__
-    assert __version__ == '0.2.0'
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--lgpl-kit', type=Path, required=True,
+                        help='Reviewed corresponding-source kit with sources and SOURCE_MANIFEST.json')
+    args = parser.parse_args()
+    version = __version__
+    input_kit = args.lgpl_kit.resolve()
+    assert (input_kit/'SOURCE_MANIFEST.json').is_file(), input_kit
     # ditto preserves macOS bundle symlinks and metadata.
-    binary = DIST / 'Scriptfall-macOS-0.2.0.zip'
+    binary = DIST / f'Scriptfall-macOS-{version}.zip'
     subprocess.run(['/usr/bin/ditto', '-c', '-k', '--sequesterRsrc', '--keepParent',
-                    str(DIST/'Scriptfall-macOS-0.2.0'), str(binary)], check=True)
-    lgpl = DIST/'Scriptfall-LGPL-Source-0.2.0.tar.gz'
+                    str(DIST/f'Scriptfall-macOS-{version}'), str(binary)], check=True)
+    kit = DIST/f'Scriptfall-LGPL-Source-{version}'
+    if input_kit != kit.resolve():
+        if kit.exists():
+            shutil.rmtree(kit)
+        shutil.copytree(input_kit, kit)
+    manifest = json.loads((kit/'SOURCE_MANIFEST.json').read_text())
+    for entry in manifest:
+        path = kit/'sources'/entry['name']
+        assert hashlib.sha256(path.read_bytes()).hexdigest() == entry['sha256'], path
+    (kit/'README.md').write_text(
+        f'Corresponding unmodified LGPL sources for Scriptfall v{version}. '
+        'SOURCE_MANIFEST.json records exact '
+        'upstream hashes and the pygame tag commit. See RELINKING.md for rebuild instructions.\n')
+    for name in ('LGPL_DISTRIBUTION.md', 'RELINKING.md'):
+        shutil.copy2(ROOT/name, kit/name)
+    lgpl = DIST/f'Scriptfall-LGPL-Source-{version}.tar.gz'
     with tarfile.open(lgpl, 'w:gz') as archive:
-        archive.add(DIST/'Scriptfall-LGPL-Source-0.2.0', arcname='Scriptfall-LGPL-Source-0.2.0')
+        archive.add(kit, arcname=kit.name)
     # Include tracked project material and new nonignored release documentation/tools.
     listing = subprocess.check_output(['git', 'ls-files', '-z', '--cached', '--others', '--exclude-standard'], cwd=ROOT)
     files = sorted({p.decode() for p in listing.split(b'\0') if p})
     assert all(not p.startswith(('saves/', 'dist/', '.venv/', 'build/')) for p in files)
-    source = DIST/'Scriptfall-0.2.0-source.zip'
+    source = DIST/f'Scriptfall-{version}-source.zip'
     manifest = []
     with zipfile.ZipFile(source, 'w', compression=zipfile.ZIP_DEFLATED) as archive:
         for relative in files:
             path = ROOT/relative
             if not path.is_file():
                 continue
-            archive.write(path, 'Scriptfall-0.2.0/'+relative)
+            archive.write(path, f'Scriptfall-{version}/'+relative)
             manifest.append(hashlib.sha256(path.read_bytes()).hexdigest()+'  '+relative)
-    (DIST/'Scriptfall-0.2.0-source-files.sha256').write_text('\n'.join(manifest)+'\n')
+    (DIST/f'Scriptfall-{version}-source-files.sha256').write_text('\n'.join(manifest)+'\n')
     sums = []
     for path in (binary, source, lgpl):
         sums.append(hashlib.sha256(path.read_bytes()).hexdigest()+'  '+path.name)

@@ -2,7 +2,7 @@
 from dataclasses import dataclass
 import pygame
 from scriptfall.ui.bindings import KEYMAP
-from scriptfall.game.commands import SalvageItem, RerollAffix, ApplyLegendaryPower, Interact
+from scriptfall.game.commands import SalvageItem, RerollAffix, ApplyLegendaryPower
 from scriptfall.game.crafting import reroll_options, salvage_yield, POWER_COST
 from scriptfall.game.items.definitions import BASE_ITEMS
 from scriptfall.game.items.powers import LEGENDARY_POWERS

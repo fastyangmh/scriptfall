@@ -2,7 +2,7 @@
 
 > Historical v0.2 development record; stable v0.2.0 is complete. Version and result claims below describe the original session.
 
-Historical Phase 5 measurements below were taken at `0.2.0.dev0`, API 1.0, schema 6. Current scope remains frozen for `0.2.0-rc1`; see [RC1 validation](RC1_REPORT.md). Automated validation complete; human playtesting deferred by release decision. Only the three empty movement Rank 2 cooldown steps have been corrected. Human-tested builds: **0**; human balance conclusions remain pending.
+Historical Phase 5 measurements below were taken at `0.2.0.dev0`, API 1.0, schema 6. Current scope remains frozen for `0.2.0-rc1`; see the RC1 validation report (superseded; retained in Git history). Automated validation complete; human playtesting deferred by release decision. Only the three empty movement Rank 2 cooldown steps have been corrected. Human-tested builds: **0**; human balance conclusions remain pending.
 
 ## Reproduction and measurement boundaries
 
@@ -36,7 +36,7 @@ Explicit generated resource is capped restoration and excludes continuous regene
 
 ## Equipment, ranks and statuses
 
-The JSON records every slot, learned rank, equipped rank, deduplicated fixture power and every item base/affix roll. Burn/poison/slow uptime, crits, hits and resource net depletion are retained. Normal damage and clear/fail are in each `normal` record. Human session records use the template in [the human report](HUMAN_PLAYTEST_REPORT.md); unavailable metrics remain unknown.
+The JSON records every slot, learned rank, equipped rank, deduplicated fixture power and every item base/affix roll. Burn/poison/slow uptime, crits, hits and resource net depletion are retained. Normal damage and clear/fail are in each `normal` record. Human session records use the template in the blank human report (removed; retained in Git history); unavailable metrics remain unknown.
 
 ## Within-class observations and investigations
 

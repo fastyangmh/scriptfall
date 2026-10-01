@@ -53,10 +53,11 @@ def measure(name):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--output',type=Path,default=Path('docs/v020-build-measurements.json'))
+    parser.add_argument('--output',type=Path,default=Path('build/validation/build-measurements.json'))
     args=parser.parse_args()
     measurements=[measure(name) for name in BUILDS]
     assert measurements == [measure(name) for name in BUILDS], 'Non-deterministic build replay'
+    args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(measurements,indent=2)+'\n')
     print(f'{len(measurements)} build fixtures and deterministic replays passed: {args.output}')
 

@@ -97,4 +97,4 @@ best-set or build-score API.
 Save schema **9** adds two nullable item identity columns through a forward-only
 migration. Schema 5/6/7/8 equipment defaults to non-Set membership, preserving
 enhancement, Gold, materials, potions, builds, Legendary libraries and scripts.
-Current version is **0.3.0-rc1**, scripting API **1.0**.
+Current version is **0.3.0**, scripting API **1.0**.

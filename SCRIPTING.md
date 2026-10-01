@@ -444,7 +444,7 @@ Existing deterministic campaigns and persistence/progression regressions remain.
 The editor supports system clipboard copy/paste, undo/redo and conflict-safe saving.
 It has no autocomplete, breakpoint debugger or isolated worker process. Sustained
 human usability and balance playtesting remain pending; see the
-[archived v0.2 checklist](docs/history/v0.2/PLAYTEST_CHECKLIST.md).
+[v0.2 validation record](docs/releases/v0.2.0/RELEASE_REPORT.md).
 
 ## Presentation workflow
 
@@ -649,7 +649,7 @@ edit either generated Markdown copy manually. Existing scripting/build tests and
 the documentation check reject divergence.
 
 
-## Town economy facts (v0.3 Phase 1)
+## Town economy facts
 
 `player.gold` is a read-only integer per-character balance. New and migrated
 characters start at zero. Nearby monster currency drops can be picked up with the
@@ -684,14 +684,14 @@ without changing existing equipment or inventory. Gold gain/spend and buy/sell f
 structured events (`gold_gained`, `gold_spent`, `item_bought`, `item_sold`);
 `gold_dropped` records newly observed currency. No economy events run per frame.
 
-## Phase 2 economy facts
+## Enhancement and consumable facts
 
 `world.material_drops()` and ordinary `player.pickup()` acquire Scrap/Arcane Dust
 without equipment filters. `player.consumables()`, `player.potion_count()` and
 `player.use_consumable("health_potion")` expose facts and queue the shared healing
 command. `item.enhancement_level`, enhanced `item.base_stats` and
 `player.enhancement_cost(item)` are factual; upgrades use the nearby manual
-Blacksmith service. See [rules](docs/development/v0.3/ECONOMY.md).
+Blacksmith service. See [rules](docs/gameplay/ECONOMY.md).
 
 Keyboard defaults and modal navigation are generated in the
 [controls reference](docs/controls/CONTROLS.md). Scripts continue to use domain

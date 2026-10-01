@@ -6,10 +6,7 @@ from scriptfall.game.skills import Targeting
 from scriptfall.game.items.models import ItemView
 from scriptfall.game.items.slots import EquipmentSlot
 
-
 from scriptfall.ui.bindings import KEYMAP
-
-GAMEPLAY_ACTIONS = {'use_health_potion': KEYMAP.bindings['use_health_potion'][0]}
 
 
 def gameplay_action(action: str):

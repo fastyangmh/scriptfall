@@ -1,4 +1,4 @@
-"""Reproduce the RC1 title/Continue/F4 text-input regression on macOS.
+"""Reproduce the historical title/Continue/F4 text-input regression on macOS.
 Run on an unfixed checkout. Native Cocoa events enter letters/punctuation and
 editing keys; the captured buffer and SDL events distinguish the failure.
 Uses an isolated generated character, never personal data.
@@ -30,7 +30,7 @@ from pathlib import Path
 from scriptfall.ui import app
 from scriptfall.ui.programming import ProgrammingUI
 from scriptfall.application import Application
-root=Path(tempfile.mkdtemp(prefix='rc2-reproduce-'))
+root=Path(tempfile.mkdtemp(prefix='scriptfall-editor-reproduction-'))
 a=Application.open(root/'scriptfall.db',log=lambda _:None); a.close()
 real_init=ProgrammingUI.__init__; real_get=pygame.event.get
 panels=[]; frame=0; seen=[]
@@ -52,7 +52,8 @@ def events():
             native('',51); native('',117); native('',123); native('',124)
         if frame==10:
             result={'driver':pygame.display.get_driver(),'attempted':snippet,'buffer':panels[0].editor.text,'events':seen}
-            Path('docs/rc2-native-reproduction.json').write_text(json.dumps(result,indent=2)+'\n')
+            Path('build/validation').mkdir(parents=True, exist_ok=True)
+            Path('build/validation/editor-reproduction.json').write_text(json.dumps(result,indent=2)+'\n')
             return [pygame.event.Event(pygame.QUIT)]
     result=real_get()
     if panels: seen.extend({'type':pygame.event.event_name(e.type),'text':getattr(e,'text',None),'key':getattr(e,'key',None)} for e in result)

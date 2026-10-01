@@ -21,7 +21,7 @@ from scriptfall.ui.release import Menu, title, recovery
 
 
 def test_version_separate_from_api():
-    assert scriptfall.__version__ == '0.3.0-rc1'
+    assert scriptfall.__version__ == '0.3.0'
     assert scriptfall.api_version == '1.0'
     import tomllib
     data = tomllib.loads(Path('pyproject.toml').read_text())
@@ -234,7 +234,7 @@ def test_build_configuration_has_native_entry_docs_and_no_player_script():
     import importlib.util
     spec=importlib.util.spec_from_file_location('release_builder',Path('tools/build_release.py'))
     module=importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
-    assert module.validate_assets()==115  # Phase 4 adds sixteen active icons.
+    assert module.validate_assets()==115  # All current content icons are required.
     for target in ('macos','windows'):
         output,command=module.configuration(target)
         assert scriptfall.__version__ in output.name

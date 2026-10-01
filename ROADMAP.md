@@ -1,34 +1,24 @@
 # Scriptfall roadmap
 
+## v0.3.0 stable preparation
+
+The cleaned stable candidate is **0.3.0**, scripting API **1.0**, save schema **9**.
+Town NPCs, Merchant, Blacksmith, Gold, Health Potions, guaranteed +5 enhancement,
+five Equipment Sets and named controls are complete. Five classes and the
+Programming Window remain supported. Stable commit/tag awaits the final release
+gates in the [release report](docs/releases/v0.3.0/RELEASE_REPORT.md).
+
+Current rules live in [gameplay documentation](docs/gameplay/BUILDS.md),
+[the economy reference](docs/gameplay/ECONOMY.md) and
+[controls](docs/controls/CONTROLS.md). No level, monster, difficulty or dungeon
+cap increase is included. Dedicated human playtesting was deferred; balance
+remains provisional.
+
 ## Completed v0.2.0
 
-The stable macOS Apple Silicon release is **0.2.0**, scripting API 1.0,
-save schema 6. Five classes, ranked skills and skill points, four shared
-active/passive slots, expanded builds and the detached Programming Window
-are complete. Manual input and Python share the authoritative simulation.
-
-Automated validation passed; dedicated external human playtesting was deferred.
-Balance remains provisional. See the [stable release report](docs/releases/v0.2.0/RELEASE_REPORT.md)
-and [archived human playtest record](docs/history/v0.2/HUMAN_PLAYTEST_REPORT.md).
-Current rules are in [gameplay documentation](docs/gameplay/BUILDS.md).
-
-## v0.3 release candidate
-
-Phase 1 town services, Gold and merchant transactions are complete. Phase 2 adds
-Health Potions and deterministic +5 Blacksmith enhancement using Scrap/Arcane Dust.
-See the [Phase 2 report](docs/development/v0.3/PHASE2_REPORT.md).
-
-Phase 3 adds five [Equipment Sets](docs/gameplay/SETS.md), deterministic loot and
-cumulative equipped thresholds; implementation and validation are complete in
-the [Phase 3 report](docs/development/v0.3/PHASE3_REPORT.md).
-Phase 4 introduces named keyboard actions, coherent combat/panel defaults and
-clearer town interaction UX; implementation and validation are complete.
-Save schema remains 9; see the
-[Phase 4 report](docs/development/v0.3/PHASE4_REPORT.md) and
-[controls reference](docs/controls/CONTROLS.md). Phase 5 technical integration,
-economy, stability and regression validation is complete; see the
-[Phase 5 report](docs/development/v0.3/PHASE5_REPORT.md). The first technical release candidate is **0.3.0-rc1**.
-No level, monster, difficulty or dungeon cap increases are part of these phases.
+Five classes, ranked skills and skill points, four shared active/passive slots,
+expanded builds and the detached Programming Window shipped with API 1.0 and
+schema 6. See the [stable release report](docs/releases/v0.2.0/RELEASE_REPORT.md).
 
 ## v0.4 candidates
 

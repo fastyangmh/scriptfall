@@ -66,7 +66,8 @@ def update(): pass
     assert evidence['frozen'] and evidence['driver'] == 'cocoa'
     evidence.update(environment_restored=True, rebuilt_with_existing_release_command=True,
                     scope='Modified libsndfile WAV decode; optional external codecs disabled for smoke only')
-    (ROOT/'docs/v010-lgpl-rebuild-smoke.json').write_text(json.dumps(evidence, indent=2)+'\n')
+    (ROOT/'build/validation').mkdir(parents=True, exist_ok=True)
+    (ROOT/'build/validation/lgpl-rebuild-smoke.json').write_text(json.dumps(evidence, indent=2)+'\n')
     print(json.dumps(evidence, indent=2))
 
 if __name__ == '__main__':

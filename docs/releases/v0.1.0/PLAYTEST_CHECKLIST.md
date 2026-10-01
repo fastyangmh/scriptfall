@@ -127,7 +127,7 @@ Shift/Caps modifier flags, Tab, Save/Run, syntax error/repair and gameplay respo
 Use `--scale 3` and `--fullscreen` for additional display checks and record actual
 window/effective integer scale if the OS clamps the requested size.
 
-Human keyboard follow-up: enter the exact snippet in RC2_REPORT.md's referenced
+Human keyboard follow-up: enter the exact snippet in the historical RC2 report’s referenced
 acceptance controller, including quotes, brackets, braces, underscore and colon.
 Verify held WASD does not move while focused; click gameplay/close F4 and check
 movement resumes. Check Command on macOS and Ctrl on Windows, Shift/Caps and

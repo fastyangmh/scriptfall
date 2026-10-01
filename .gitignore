@@ -227,7 +227,7 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-# Reproducible documentation validation output (compliance evidence is retained)
+# Reproducible validation output; unique compliance provenance is tracked explicitly
 docs/generated/
 docs/mvp*.json
 docs/mvp*.png
@@ -243,8 +243,7 @@ docs/v020-*.json
 docs/v020-*.png
 docs/v020-*.txt
 docs/macos-release-preparation-*.txt
-# Compliance records remain eligible for tracking.
-!docs/*notice*.json
+# Unique compliance provenance remains eligible for tracking.
+!docs/rc2-python-native-notices.json
 !docs/*lgpl*.json
 !docs/v010-source-rebuild.json
-!docs/v010-archive-layout.json

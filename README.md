@@ -17,7 +17,7 @@ def update():
 
 ## Current state
 
-The current technical release candidate is **0.3.0-rc1**,
+The current source version is **0.3.0**,
 with scripting API **1.0** and save schema **9**.
 
 Five classes are playable: **Warrior, Ranger, Mage, Rogue and Martial Artist**.
@@ -28,26 +28,23 @@ free respec take place in town. Ordinary attack remains available outside the sl
 The detached Programming Window shares the game runtime and retains unsaved
 editor state when hidden and reopened.
 
-Dedicated human playtesting of the complete v0.3 feature set was deferred. RC1 validation is based on automated, deterministic, headless, native Cocoa and frozen-package testing.
+Dedicated human playtesting of the complete v0.3 feature set was deferred. Release validation is based on automated, deterministic, headless, native Cocoa and frozen-package testing.
 Balance remains provisional. Stable acceptance is recorded in the
-[stable release report](docs/releases/v0.2.0/RELEASE_REPORT.md). See the
-[RC1 validation report](docs/history/v0.2/RC1_REPORT.md),
-[release notes](docs/releases/v0.2.0/RELEASE_NOTES.md) and
-[deferred human-session record](docs/history/v0.2/HUMAN_PLAYTEST_REPORT.md).
-Future candidates are in the [roadmap](ROADMAP.md).
-The current candidate has [v0.3 RC1 release notes](docs/releases/v0.3.0/RELEASE_NOTES.md)
-and an [RC1 technical report](docs/development/v0.3/RC1_REPORT.md).
+[v0.3 release report](docs/releases/v0.3.0/RELEASE_REPORT.md).
+Future work is in the [roadmap](ROADMAP.md).
+The current version has [v0.3 release notes](docs/releases/v0.3.0/RELEASE_NOTES.md)
+and the [stable release report](docs/releases/v0.3.0/RELEASE_REPORT.md).
 
 ## Play the stable build
 
-The v0.2.0 release target is **macOS on Apple Silicon only**. Windows has no
-supported v0.2.0 release. No public download is configured in this repository.
+The v0.3.0 release target is **macOS on Apple Silicon only**. Windows has no
+supported v0.3.0 release. No public download is configured in this repository.
 Open `Scriptfall.app`, create or continue a named character, and use Learn to Play,
 Controls and Settings from the title or Escape menu. Packaged players need no
 Python installation or terminal. The build uses an ad-hoc signature and is not
 Apple-notarized; distribution limitations are recorded in the
-[v0.2 release notes](docs/releases/v0.2.0/RELEASE_NOTES.md) and
-[release report](docs/releases/v0.2.0/RELEASE_REPORT.md).
+[v0.3 release notes](docs/releases/v0.3.0/RELEASE_NOTES.md) and
+[release report](docs/releases/v0.3.0/RELEASE_REPORT.md).
 The release includes all five classes listed above.
 
 In the development build, WASD/arrows move, Space attacks, 1–4 use equipped
@@ -77,7 +74,7 @@ older saves receive default +0 enhancement, empty potions and non-Set membership
 Guaranteed +5 Blacksmith enhancement and Merchant Health Potions are implemented.
 Five [Equipment Sets](docs/gameplay/SETS.md) add cumulative equipped 2/3/4-piece
 class bonuses, normal enhancement/reroll/salvage/sale and factual Python inspection.
-See the [Phase 3 report](docs/development/v0.3/PHASE3_REPORT.md). Visuals and audio remain placeholders.
+See the [Set reference](docs/gameplay/SETS.md). Visuals and audio remain placeholders.
 
 ## Saves and scripts
 
@@ -133,11 +130,11 @@ Build the current stable version on an Apple Silicon macOS host:
 .venv/bin/python tools/build_release.py --platform macos
 ```
 
-For an isolated cleanup validation build, add `--output-dir dist/Scriptfall-macOS-cleanup`.
-The application version stays 0.2.0.
+For an isolated validation build, add `--output-dir dist/Scriptfall-macOS-validation`.
+The application version stays 0.3.0.
 
 The version module determines the output directory, currently
-`dist/Scriptfall-macOS-0.2.0/`. Stable validation is recorded in the release report.
+`dist/Scriptfall-macOS-0.3.0/`. Stable validation is recorded in the release report.
 Reproduced validation output belongs in ignored `docs/generated/` or an isolated
 temporary directory; tools with historical default output paths are also ignored.
 
@@ -157,8 +154,8 @@ See [credits](CREDITS.md), [third-party notices](THIRD_PARTY_LICENSES.md),
 Bundled dependencies retain their own licenses; required notices and LGPL
 provenance remain in the repository and release resources.
 
-Phase 2 adds guaranteed Blacksmith enhancement (+5 cap) and Merchant Health Potions.
-See [economy rules and controls](docs/development/v0.3/ECONOMY.md). Q uses a potion; Blacksmith H opens Enhance and V returns to Forge.
+Equipment supports guaranteed Blacksmith enhancement (+5 cap) and Merchant Health Potions.
+See [economy rules and controls](docs/gameplay/ECONOMY.md). Q uses a potion; Blacksmith H opens Enhance and V returns to Forge.
 
-Phase 4 redesigns keyboard actions and town interaction UX; schema 9 and gameplay
-remain unchanged. See the [Phase 4 report](docs/development/v0.3/PHASE4_REPORT.md).
+Named keyboard actions and town interaction UX are current; schema 9 and gameplay
+remain unchanged. See the [controls reference](docs/controls/CONTROLS.md).

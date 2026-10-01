@@ -23,7 +23,7 @@ prefers Menlo, with discovered installed sans/fixed-width fallbacks.
 ## Native libraries actually bundled
 
 28 distinct dylib filenames are mapped to complete notice texts by
-`docs/macos-release-preparation-notice-review.json`. Names are ABI identifiers,
+`src/scriptfall/resources/licenses/README.md`. Names are ABI identifiers,
 not necessarily upstream versions. Notice paths below are relative to
 `Contents/Resources/scriptfall/resources/licenses/`.
 

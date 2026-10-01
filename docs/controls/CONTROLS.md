@@ -204,4 +204,4 @@ Console uses Page Up/Page Down to scroll. Native clipboard behavior is preserved
 
 Developer-only launch flags and acceptance controllers are documented separately;
 there are no cheat/spawn keys or keyboard simulation APIs. Controller support
-and a player remapping page are outside Phase 4.
+and a player remapping page are not available in v0.3.

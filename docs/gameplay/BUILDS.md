@@ -1,6 +1,6 @@
 # Current class builds and rank milestones
 
-All five classes retain their resources, level caps and exactly four equipped active/passive slots. Existing starter IDs are free rank-one grants; new actives and passives cost one point to learn. All upgrades cost one point. Respec in town is free and restores the historical starter build. Static definitions remain Python data; current development save schema is 9. [Equipment Sets](SETS.md) add class-specific equipped thresholds.
+All five classes retain their resources, level caps and exactly four equipped active/passive slots. Existing starter IDs are free rank-one grants; new actives and passives cost one point to learn. All upgrades cost one point. Respec in town is free and restores the historical starter build. Static definitions remain Python data; current save schema is 9. [Equipment Sets](SETS.md) add class-specific equipped thresholds.
 
 ## Active roster
 

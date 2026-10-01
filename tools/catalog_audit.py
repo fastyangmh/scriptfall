@@ -1,4 +1,5 @@
 """Persist every current affix and exercise every power's crafting/round trip."""
+import scriptfall
 from dataclasses import replace
 import json
 from pathlib import Path
@@ -12,6 +13,8 @@ from scriptfall.game.items.generation import generate_item, item_modifiers
 from scriptfall.game.items.models import Rarity, RolledAffix
 from scriptfall.game.items.powers import LEGENDARY_POWERS
 from scriptfall.game.skills import SKILLS
+from scriptfall.game.town import NPCS
+from tools.economy_scenarios import approach
 
 
 def main():
@@ -38,6 +41,8 @@ def main():
             path = Path(directory)/f'power-{key}.db'
             app = Application.open(path, class_id=definition.class_id, log=lambda _:None)
             game = app.simulation
+            scriptfall.bind(game)
+            approach(app, NPCS['town:blacksmith'])
             source = generate_item('copper_ring', Rarity.LEGENDARY, 37, Random(5), class_id=definition.class_id, power_weights=((key,1),))
             assert source.legendary_power_id == key
             game.items.inventory.add(source)

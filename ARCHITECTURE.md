@@ -1,7 +1,7 @@
 # Scriptfall architecture
 
 Scriptfall is an offline Python 3.12+ ARPG. The current application version is
-`0.2.0` in `src/scriptfall/version.py`; scripting API 1.0 is independent.
+`0.3.0` in `src/scriptfall/version.py`; scripting API 1.0 is independent.
 
 ## Simulation and command boundary
 
@@ -64,9 +64,10 @@ See the [build roster](docs/gameplay/BUILDS.md) and
 
 `application.py` owns simulation startup, durable capture/restore and autosave.
 `persistence/` owns SQLAlchemy/SQLite models, mapping, validation and transactional
-migrations; domain objects contain no ORM state. Current save schema is **7**,
+migrations; domain objects contain no ORM state. Current save schema is **9**,
 computed by the migration registry. It stores explicit points, ranks and four-slot
-loadouts along with characters, exact gear, materials, unlocks, progression,
+loadouts along with characters, exact gear and Set identity, Gold, consumables,
+materials, unlocks, progression,
 settings and run history. Final stats are recomputed after restore.
 
 Active dungeon and transient combat/editor-runtime state are not durable saves;
@@ -110,8 +111,7 @@ the main game. Initialization failure logs a warning and uses the embedded fallb
 
 Window-aware routing precedes gameplay handlers. Held movement requires game focus;
 programming focus consumes coding keys. SDL text input follows the focused editor.
-F4 opens/focuses programming. F5 runs the saved file; F6 with programming focus
-pauses/resumes scripts, while game focus opens Skills/Build. F9 stops automation.
+F4 opens/focuses programming. F5 runs the saved file; F6 pauses/resumes scripts; B opens Skills/Build with game focus. F9 stops automation.
 F7/F8 pause/step simulation independently.
 
 Hiding programming retains unsaved buffer, undo/redo, scroll and runtime state.
@@ -159,7 +159,7 @@ package collection. Permanent and fixed-window dummy tests share combat and
 `TrainingMeasurement`; the permanent town target uses reserved ID -1 so dungeon
 entity allocation remains unchanged.
 
-Phase 2 extends `Economy.execute` with enhancement and consumable purchases.
+The economy supports `Economy.execute` with enhancement and consumable purchases.
 The same sequence and repository callback protect Gold, resources and ownership.
 `enhancement.py` centralizes bounded step costs and original-base stat scaling;
 rerolls reconstruct enhanced bases and preserve identity. `consumables.py` owns
@@ -168,9 +168,9 @@ and Python. Successful use rolls back HP and stack on save failure. Shared groun
 material loot feeds the existing crafting balances without equipment filters or
 new RNG engines. Schema 8 adds enhancement and consumable state; earlier
 migrations remain unchanged. Rules are in
-[the economy documentation](docs/development/v0.3/ECONOMY.md).
+[the economy documentation](docs/gameplay/ECONOMY.md).
 
-## Named input actions (v0.3 Phase 4)
+## Named input actions
 
 `ui/bindings.py` owns the fixed default keymap, validated internal overrides and
 explicit modal/editor contexts. SDL events resolve to named UI/game intentions,
@@ -181,5 +181,23 @@ window identity and focus; editor typing cannot enter the game command path.
 
 Major panels switch directly and NPC confirmations are canceled on close or
 switch. Binding labels drive contextual prompts and the generated
-[controls reference](docs/controls/CONTROLS.md). This phase adds no domain/save
+[controls reference](docs/controls/CONTROLS.md). Named input adds no domain/save
 fields, persisted binding preferences, keypress scripting or gameplay systems.
+
+
+## Transaction and native input invariants
+
+Blacksmith salvage, reroll and Legendary replacement save synchronously through
+`Application.save`, just as enhancement and Merchant transactions do. A failed
+callback or SQL transaction restores the exact live ownership, materials,
+library and sequence state; transaction events follow successful persistence.
+The ownership fingerprint refreshes after an explicit successful save. Deferring
+these mutations until a later tick previously left unsaved mutations active in
+memory after a database failure.
+
+Window focus transitions must be processed in event order, including transitions
+and typing in the same SDL event batch. Held movement is cleared at transitions;
+modifier shortcuts and coding keys cannot leak into gameplay. Native acceptance
+must establish actual Cocoa key-window status and record the input source.
+The embedded Programming Window fallback remains reachable when native window
+creation fails and is covered by `test_programming_window.py`.

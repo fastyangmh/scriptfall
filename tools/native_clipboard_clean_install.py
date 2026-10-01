@@ -24,7 +24,7 @@ def main():
     env = dict(os.environ)
     for name in ('PYTHONPATH', 'VIRTUAL_ENV', 'SCRIPTFALL_USER_DATA'):
         env.pop(name, None)
-    with tempfile.TemporaryDirectory(prefix='scriptfall-rc3-clean-') as directory:
+    with tempfile.TemporaryDirectory(prefix='scriptfall-clipboard-clean-') as directory:
         root = Path(directory)
         def launch(*options):
             subprocess.run([str(executable), '--user-data', str(root), '--no-audio', *options],

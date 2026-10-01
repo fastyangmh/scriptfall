@@ -16,7 +16,7 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     executable = args.executable.resolve()
-    with tempfile.TemporaryDirectory(prefix='rc2-scripts-') as directory:
+    with tempfile.TemporaryDirectory(prefix='scriptfall-script-preservation-') as directory:
         root = Path(directory); paths = UserPaths(root / 'data')
         originals = {}; identities = []
         for index, class_id in enumerate(('warrior', 'ranger', 'mage', 'rogue', 'martial_artist')):

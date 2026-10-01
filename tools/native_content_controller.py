@@ -55,7 +55,7 @@ def events():
         game.items.inventory.add(item)
         scriptfall.player.equip(item.id,'ring_1')
         shell.main.focus()
-        native('',97) # F6 in the game: build panel
+        native('b',11) # B in the game: build panel
         for _ in range(game.skills.catalog.index(slots[0])):
             native('',125) # Scroll to a newly learned active, through native input.
     if frame == 192:
@@ -67,7 +67,7 @@ def events():
         facts['content_catalog'] = dict(active=len(game.class_definition.active_skills),passive=len(game.class_definition.passives))
         facts['content_build'] = dict(slots=list(game.skills.slots),ranks=dict(game.skills.ranks),points=game.skills.skill_points)
         facts['content_assets_decoded'] = True
-        native('',97) # close build panel
+        native('b',11) # close build panel
         scriptfall.world.start_training()
     if frame == 193:
         dummy = scriptfall.world.training_dummy()

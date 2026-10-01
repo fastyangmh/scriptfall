@@ -1,4 +1,4 @@
-"""Phase 5: paid mobility ranks change authoritative cooldowns, not geometry."""
+"""Paid mobility ranks change authoritative cooldowns, not geometry."""
 from dataclasses import replace
 import pytest
 from scriptfall.game.commands import CastSkill, UpgradeSkill

@@ -1,4 +1,4 @@
-"""Phase 3 identity, actual combat transitions, economy and historical saves."""
+"""Set identity, actual combat transitions, economy and historical saves."""
 from dataclasses import replace, FrozenInstanceError
 from random import Random
 import sqlite3

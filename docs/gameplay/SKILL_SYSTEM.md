@@ -1,6 +1,6 @@
 # Skill points, ranks and loadouts
 
-Current version `0.2.0`, API 1.0, schema 6. Five classes each have eight
+Current version `0.3.0`, API 1.0, schema 9. Five classes each have eight
 actives; passive counts are 8/8/8/10/10 for Warrior/Ranger/Mage/Rogue/Martial Artist.
 See the [complete roster](BUILDS.md) and [class mechanics](CLASS_MECHANICS.md).
 

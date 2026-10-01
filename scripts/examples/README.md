@@ -41,3 +41,12 @@ command rules; starter here describes the policy, not a guaranteed level-1 loado
 All 42 Python examples are checked by `tools.check_docs` and executed on matching
 classes by `tools.validate_examples`. Retained scripts are independently copyable;
 shared boilerplate in full strategies keeps that property.
+
+## Helpers and legacy strategy
+
+`scripts/build_strategy.py` is the supported shared policy builder for examples
+09–12. `scripts/loot_filter.py` is an editable keep/salvage policy used by example
+14 and the scripting guide. `scripts/player.py` is the retained legacy three-class
+combat/loot strategy for compatibility; fresh characters use the minimal starter
+from `scriptfall.scripting.templates`. The maintained complete tutorial bot is
+`08_full_bot.py`. None of these repository files is a developer's local save script.

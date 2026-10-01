@@ -1,4 +1,4 @@
-"""Phase 4 action, modal, edge and real-host input regressions."""
+"""Named action, modal, edge and real-host input regressions."""
 import pygame
 import pytest
 from scriptfall.game.simulation import Simulation

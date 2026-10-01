@@ -1,4 +1,4 @@
-"""Reproducible MVP-8 native host smoke, accelerated fixed simulation ticks.
+"""Reproducible native host smoke, accelerated fixed simulation ticks.
 
 Uses isolated temporary saves and real input/rendering; no live gameplay mutation.
 Six public-controller runs cover classes/themes and both boss encounters. Optional

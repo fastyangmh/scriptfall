@@ -1,0 +1,40 @@
+# Maintained validation tools
+
+Run modules from the repository root with the locked `.venv/bin/python`.
+The legacy `forge_smoke` and `release_soak` drivers use file entry points:
+`python tools/forge_smoke.py` and `python tools/release_soak.py --output …`.
+Generated results belong under ignored `build/validation/` or `build/cleanup/`.
+Native controllers are trusted host acceptance scripts, not public scripting APIs.
+
+| Purpose | Entry points |
+| --- | --- |
+| Complete tests | `python -m pytest -q`; `python -m tools.run_tests` provides isolated groups |
+| Public scripting and docs | `tools.check_docs`, `tools.controls_docs --check`, `tools.validate_examples` |
+| Deterministic builds and skills | `tools.build_audit`, `tools.rank_audit`, `tools.strategy_measurements`, `tools.build_measurements`, `tools.starter_measurements` |
+| 43 release headless flows | `tools.campaigns` (25), `tools.mobility_parity` (3), `tools.natural_economy_campaigns` (10), `tools.set_economy_scenarios` (5) |
+| Economy and Set facts | `tools.economy_scenarios`, `tools.enhancement_scenarios`, `tools.set_measurements`, `tools.enhancement_measurements`, `tools.economy_soak` |
+| Saves and migrations | `tools.economy_migrations`, `tools.save_audit`, `tools.save_layouts`, `tools.build_migration_smoke`, `tools.catalog_audit` |
+| Script stress | `tools.script_reload_stress`, `tools.script_runtime_transitions`, `tools.release_soak` |
+| Native controls | `tools.controls_acceptance` (source or `--executable`; optional `--fullscreen`) |
+| Native Set/economy loop | `tools.set_economy_cocoa`; `tools.set_economy_packaged --executable …` |
+| Five-class editor/content | `tools.programming_acceptance --controller tools/native_content_controller.py` (add `--executable …` for frozen validation) |
+| Clean frozen economy/relaunch | `tools.clean_install_economy --executable … --class warrior --output …` (repeat for all five classes) |
+| Frozen upgrades/scripts | `tools.stable_save_upgrade`, `tools.release_upgrade`, `tools.script_preservation_smoke` (`--executable … --output …`) |
+| Packaging/compliance | `tools.build_release --platform macos`; `tools.review_notice_artifact --bundle … --output …`; `tools.prepare_release_assets --lgpl-kit …` |
+
+The remaining native/editor/clipboard, forge, mobility, rendering, performance,
+font and visual probes exercise distinct host paths. Asset generation and the
+PyInstaller hook remain build inputs. `balance_report` and `build_fixtures` supply
+shared deterministic setup; reports measure facts without tuning gameplay.
+
+Use ABC/U.S. for focused native editor automation and record the input source.
+The historical reversible input-source helper remains in `docs/history/`.
+The accepted scripting deadline remains 0.1 seconds; run timing-sensitive sanity
+repetitions without other heavy validation. Native checks use temporary user data.
+
+Release archives require a reviewed corresponding-source kit with `sources/`
+and `SOURCE_MANIFEST.json`; packaging verifies every source hash. Obtain the
+unchanged upstream inputs and exact pygame tag from the retained provenance
+manifest and recipes. The full-tag archive container can differ on reconstruction;
+record its new hash and the exact pinned commit. Do not commit generated archives
+or validation output, and do not commit/tag as part of running these tools.
