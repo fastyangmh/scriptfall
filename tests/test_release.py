@@ -234,13 +234,18 @@ def test_build_configuration_has_native_entry_docs_and_no_player_script():
     import importlib.util
     spec=importlib.util.spec_from_file_location('release_builder',Path('tools/build_release.py'))
     module=importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
-    assert module.validate_assets()==115  # All current content icons are required.
+    assert module.validate_assets()==117  # Includes two new role aliases.
+    manifest = json.loads(Path('src/scriptfall/assets/manifest.json').read_text())
+    for role, base in (('crypt_mauler', 'zombie'), ('ember_cantor', 'pyromancer')):
+        assert manifest['sprites'][role] == manifest['sprites'][base]
+        assert manifest['actors'][role] == manifest['actors'][base]
     for target in ('macos','windows'):
         output,command=module.configuration(target)
         assert scriptfall.__version__ in output.name
         assert '--windowed' in command and '--onedir' in command
         assert not any('player.py' in str(a) for a in command)
         assert any('API_REFERENCE.md' in str(a) for a in command)
+        assert any('MONSTERS.md' in str(a) for a in command)
     for path in Path('src/scriptfall').rglob('*.py'):
         assert '/Users/' not in path.read_text()
 

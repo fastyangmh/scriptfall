@@ -277,7 +277,10 @@ class Simulation:
     def _move(self, entity: Entity, dx: float, dy: float, dt: float) -> None:
         length = hypot(dx, dy)
         if length:
-            slow = min((e.movement_multiplier for e in entity.effects), default=1)
+            # Neutral statuses (poison, burn, chants) must not cancel haste.
+            # The minimum non-neutral multiplier still gives slows precedence.
+            slow = min((e.movement_multiplier for e in entity.effects
+                        if e.movement_multiplier != 1), default=1)
             distance = min(length, entity.speed * slow * dt)
             terrain = self.world.terrain
             if terrain is None:

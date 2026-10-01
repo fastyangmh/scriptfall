@@ -1,4 +1,4 @@
-"""Five normal types, composable elite modifiers and the Grave Warden boss."""
+"""Normal roles, composable elite modifiers and the two existing bosses."""
 from dataclasses import dataclass
 from types import MappingProxyType
 from scriptfall.game.skills import DamageType
@@ -22,9 +22,13 @@ class MonsterDefinition:
     reposition_period: float = 0
     ground_period: float = 0
     ground_radius: float = 0
+    slam_period: float = 0
+    support_period: float = 0
 
 
 MONSTERS = MappingProxyType({
+    'crypt_mauler': MonsterDefinition('crypt_mauler', 'Crypt Mauler', Stats(max_health=32, armor=3, attack_power=2, movement_speed=17), 26, 112, slam_period=4),
+    'ember_cantor': MonsterDefinition('ember_cantor', 'Ember Cantor', Stats(max_health=20, attack_power=1.5, movement_speed=22), 64, 112, DamageType.FIRE, True, 48, support_period=6),
     'skeleton': MonsterDefinition('skeleton', 'Skeleton', Stats(max_health=20, attack_power=1.5, movement_speed=25), 18, 112),
     'fallen': MonsterDefinition('fallen', 'Fallen', Stats(max_health=16, attack_power=1, movement_speed=38), 18, 112),
     'zombie': MonsterDefinition('zombie', 'Zombie', Stats(max_health=32, armor=3, attack_power=2, movement_speed=17), 18, 112),

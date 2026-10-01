@@ -229,7 +229,7 @@ class Presentation:
                 if source and source.id != 0:
                     self.actors[source.id].face(tuple(a - b for a, b in zip(position, source.position)))
                     self.actors[source.id].react('attack', event.tick)
-                    if source.monster_id in ('skeleton_archer', 'cultist', 'pyromancer', 'wraith', 'ash_tyrant'):
+                    if source.monster_id in ('skeleton_archer', 'cultist', 'pyromancer', 'ember_cantor', 'wraith', 'ash_tyrant'):
                         kind = 'arrow' if source.monster_id == 'skeleton_archer' else 'cold' if source.monster_id == 'wraith' else 'enemy_fire'
                         self.spawn(kind, event.tick, source.position, position, (246, 134, 90), duration=24)
                     if 'vampiric' in source.elite_modifiers:

@@ -33,7 +33,10 @@ Deterministic tests compare identical commands and seeds within the same content
 version; future balance changes can change results.
 
 Items retain exact rolled affixes, ownership and Legendary IDs. Inventory/equipment
-revision invalidates cached power effects. Maps own collision/discovery and seeded
+revision invalidates cached power effects. Normal enemy slam/chant preparation uses the existing small AI and simulation clock.
+Two-member encounter tables substitute roles within existing room budgets; warning
+circles and observable effects feed both rendering and scripting. See
+[monster roles](docs/gameplay/MONSTERS.md). Maps own collision/discovery and seeded
 room/corridor content; navigation and interactions use domain geometry. Challenge,
 progression, crafting and training components compose the same simulation.
 

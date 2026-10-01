@@ -4,7 +4,7 @@ from random import Random
 from scriptfall.game.dungeon.maps import Cell, Tile, TileMap
 from scriptfall.game.dungeon.pathfinding import find_path
 from scriptfall.game.difficulty import DUNGEON_TIERS
-from scriptfall.game.dungeon.themes import DEFAULT_THEME, DUNGEON_THEMES
+from scriptfall.game.dungeon.themes import DEFAULT_THEME, DUNGEON_THEMES, ENCOUNTERS
 from scriptfall.game.monsters.definitions import ELITE_DEFINITIONS
 
 
@@ -152,13 +152,21 @@ class DungeonGenerator:
         types = self.theme.monster_pool
         elite_rng = Random(self.seed ^ 0xE117E ^ (self.tier << 16))
         offset = population.randrange(len(types))
+        encounters = tuple(e for e in ENCOUNTERS if e.theme == self.theme.id and e.minimum_tier <= self.tier)
+        composition = Random(self.seed ^ 0xEC02 ^ (self.tier << 16))
+        encounter_offset = composition.randrange(len(encounters)) if encounters else 0
         monsters = []
         for index, room in enumerate(normal_rooms):
             # Room encounters, not corridor scatter. Cycling guarantees all five
             # normal definitions appear while RNG chooses the group's offset.
             cells = [(room.x + 2, room.y + room.height - 2), (room.x + room.width - 2, room.y + room.height - 2)]
+            members = encounters[(encounter_offset + index) % len(encounters)].members if encounters else tuple(
+                types[(offset + index * 2 + member) % len(types)] for member in range(2))
+            # The first room teaches ordinary roles; specials appear in later rooms.
+            if index == 0 and any(id in ('crypt_mauler', 'ember_cantor') for id in members):
+                members = encounters[0].members
             for member, cell in enumerate(cells):
-                monsters.append(MonsterPlacement(types[(offset + index * 2 + member) % len(types)], cell, room.id,
+                monsters.append(MonsterPlacement(members[member], cell, room.id,
                                                   level=levels.randint(*difficulty.monster_levels), tier=self.tier))
             if index in (1, len(normal_rooms) - 1) or levels.random() < difficulty.extra_elite_chance:
                 modifiers = ('fast' if index == 1 else 'armored',)

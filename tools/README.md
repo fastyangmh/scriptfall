@@ -13,12 +13,14 @@ Native controllers are trusted host acceptance scripts, not public scripting API
 | Deterministic builds and skills | `tools.build_audit`, `tools.rank_audit`, `tools.strategy_measurements`, `tools.build_measurements`, `tools.starter_measurements` |
 | 43 release headless flows | `tools.campaigns` (25), `tools.mobility_parity` (3), `tools.natural_economy_campaigns` (10), `tools.set_economy_scenarios` (5) |
 | Initialized high-level progression | `tools.progression_scenarios` (15 level-40 campaigns and five service/save flows; not natural 1→40) |
+| Monster/encounter variety | `tools.encounter_scenarios` (20 initialized tier-3 fixtures: five classes, two themes, two layout seeds; `--set --output …` runs two additional fixed Stormforged fixtures) |
 | Economy and Set facts | `tools.economy_scenarios`, `tools.enhancement_scenarios`, `tools.set_measurements`, `tools.enhancement_measurements`, `tools.economy_soak` |
 | Saves and migrations | `tools.economy_migrations`, `tools.save_audit`, `tools.save_layouts`, `tools.build_migration_smoke`, `tools.catalog_audit` |
 | Script stress | `tools.script_reload_stress`, `tools.script_runtime_transitions`, `tools.release_soak` |
 | Native controls | `tools.controls_acceptance` (source or `--executable`; optional `--fullscreen`) |
 | Native Set/economy loop | `tools.set_economy_cocoa`; `tools.set_economy_packaged --executable …` |
 | Five-class editor/content | `tools.programming_acceptance --controller tools/native_content_controller.py` (add `--executable …` for frozen validation) |
+| Native encounter/editor acceptance | `tools.programming_acceptance --controller tools/native_encounter_controller.py` (two isolated theme rooms per class, initialized level 20; add `--executable …` for the final package) |
 | Clean frozen economy/relaunch | `tools.clean_install_economy --executable … --class warrior --output …` (repeat for all five classes) |
 | Frozen upgrades/scripts | `tools.stable_save_upgrade`, `tools.release_upgrade`, `tools.script_preservation_smoke` (`--executable … --output …`) |
 | Packaging/compliance | `tools.build_release --platform macos`; `tools.review_notice_artifact --bundle … --output …`; `tools.prepare_release_assets --lgpl-kit …` |

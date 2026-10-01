@@ -98,7 +98,9 @@
     "item_shield": "items/item_shield.png",
     "item_focus": "items/item_focus.png",
     "item_amulet": "items/item_amulet.png",
-    "item_ring": "items/item_ring.png"
+    "item_ring": "items/item_ring.png",
+    "crypt_mauler": "monsters/zombie.png",
+    "ember_cantor": "monsters/pyromancer.png"
   },
   "actors": {
     "warrior": {
@@ -457,6 +459,50 @@
       "size": [
         24,
         32
+      ],
+      "states": [
+        "idle",
+        "walk",
+        "attack",
+        "cast",
+        "hit",
+        "death",
+        "dash",
+        "charge"
+      ],
+      "directions": [
+        "down",
+        "up",
+        "left",
+        "right"
+      ]
+    },
+    "crypt_mauler": {
+      "size": [
+        16,
+        24
+      ],
+      "states": [
+        "idle",
+        "walk",
+        "attack",
+        "cast",
+        "hit",
+        "death",
+        "dash",
+        "charge"
+      ],
+      "directions": [
+        "down",
+        "up",
+        "left",
+        "right"
+      ]
+    },
+    "ember_cantor": {
+      "size": [
+        16,
+        24
       ],
       "states": [
         "idle",

@@ -208,5 +208,9 @@ for index, name in enumerate(('town', 'ashen_catacombs', 'infernal_crypt', 'boss
         wav.writeframes(b''.join(struct.pack('<h', int(900 * math.sin(2 * math.pi * (55 + index * 11) * i / 22050)
             + 350 * math.sin(2 * math.pi * (110 + index * 22) * i / 22050))) for i in range(44100)))
     manifest['sounds'][name] = path
+# New normal roles reuse sheets; original runtime indicators distinguish them.
+for name, base in (('crypt_mauler', 'zombie'), ('ember_cantor', 'pyromancer')):
+    for category in ('sprites', 'actors'):
+        manifest[category][name] = manifest[category][base]
 (ROOT / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
 print(f'Generated {len(manifest["sprites"])} sprites and {len(manifest["sounds"])} sounds')

@@ -47,6 +47,7 @@ def configuration(target, output_override=None):
         args += ['--add-data', f'{ROOT / name}:scriptfall/resources']
     args += ['--add-data', f'{ROOT / "docs/releases/v0.3.0/RELEASE_NOTES.md"}:scriptfall/resources/releases/v0.3.0']
     args += ['--add-data', f'{ROOT / "docs/gameplay/PROGRESSION.md"}:scriptfall/resources/gameplay']
+    args += ['--add-data', f'{ROOT / "docs/gameplay/MONSTERS.md"}:scriptfall/resources/gameplay']
     args += ['--add-data', f'{ROOT / "build" / "licenses"}:scriptfall/resources/licenses']
     if target == 'macos':
         args += ['--osx-bundle-identifier', 'org.scriptfall.game']
@@ -131,6 +132,7 @@ def main():
         shutil.copy2(ROOT / name, output / Path(name).name)
     shutil.copy2(ROOT / 'docs/releases/v0.3.0/RELEASE_NOTES.md', output / 'RELEASE_NOTES.md')
     shutil.copy2(ROOT / 'docs/gameplay/PROGRESSION.md', output / 'PROGRESSION.md')
+    shutil.copy2(ROOT / 'docs/gameplay/MONSTERS.md', output / 'MONSTERS.md')
     print(output)
 
 

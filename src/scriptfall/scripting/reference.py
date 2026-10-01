@@ -317,7 +317,7 @@ DETAILS = {
         "print(world.current_dungeon_theme())",
     ),
     "world.hazards": (
-        "Visible ground warnings: frozen position, radius, remaining seconds and damage type. No hidden boss state.",
+        "Visible attack warnings: frozen position, radius, remaining simulation seconds, damage type, duration and label (BLAST/SLAM). No hidden enemy state.",
         "for hazard in world.hazards(): print(hazard.position, hazard.radius, hazard.remaining)",
     ),
     "world.enter_dungeon": (

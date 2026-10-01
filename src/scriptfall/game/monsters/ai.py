@@ -8,6 +8,13 @@ from scriptfall.game.monsters.spawning import spawn_monster
 from scriptfall.game.models import HazardView
 from scriptfall.game.skills import DamageType
 from math import dist
+from scriptfall.game.combat.effects import StatusEffect
+from scriptfall.game.monsters.elite import on_hit
+
+SLAM_WARNING = 1.2
+SUPPORT_WARNING = 1.0
+SUPPORT_RANGE = 64
+SUPPORT_DURATION = 3
 
 if TYPE_CHECKING:
     from scriptfall.game.simulation import Simulation
@@ -23,6 +30,9 @@ class Brain:
     ground_timer: float = 3
     blast_position: tuple[float, float] | None = None
     blast_remaining: float = 0
+    special_position: tuple[float, float] | None = None
+    special_remaining: float = 0
+    special_cooldown: float = 0
 
 
 class MonsterAI:
@@ -30,10 +40,59 @@ class MonsterAI:
         self.brains: dict[int, Brain] = {}
 
     def hazards(self, game: 'Simulation') -> tuple[HazardView, ...]:
-        return tuple(HazardView(brain.blast_position, MONSTERS[enemy.monster_id].ground_radius,
+        blasts = tuple(HazardView(brain.blast_position, MONSTERS[enemy.monster_id].ground_radius,
             brain.blast_remaining, DamageType.FIRE) for enemy in game.enemies
             if enemy.hp > 0 and enemy.id in self.brains for brain in (self.brains[enemy.id],)
             if brain.blast_position is not None and game.world.visible((game.player.x, game.player.y), brain.blast_position))
+        slams = tuple(HazardView(brain.special_position, enemy.reach, brain.special_remaining,
+            enemy.damage_type, SLAM_WARNING, 'SLAM') for enemy in game.enemies if enemy.hp > 0 and enemy.id in self.brains
+            for brain in (self.brains[enemy.id],) if MONSTERS[enemy.monster_id].slam_period
+            and brain.special_position is not None
+            and game.world.visible((game.player.x, game.player.y), brain.special_position))
+        return blasts + slams
+
+    def special(self, game, enemy, brain, definition, dt, clear, distance):
+        """Two bounded abilities; acquire only in perception, never chase a hidden aim."""
+        brain.special_cooldown = max(0, brain.special_cooldown - dt)
+        terrain = game.world.terrain
+        if brain.special_position is not None:
+            brain.special_remaining = max(0, brain.special_remaining - dt)
+            if brain.special_remaining > 1e-9:
+                return True
+            origin = brain.special_position
+            brain.special_position = None
+            brain.state = 'recovery'
+            brain.special_cooldown = definition.slam_period or definition.support_period
+            if definition.slam_period:
+                if (dist(origin, (game.player.x, game.player.y)) <= enemy.reach
+                        and terrain.line_clear(terrain.cell(*origin), terrain.cell(game.player.x, game.player.y), game.world.closed_doors)
+                        and terrain.line_clear(terrain.cell(enemy.x, enemy.y), terrain.cell(*origin), game.world.closed_doors)):
+                    on_hit(game, enemy, game.enemy_damage(enemy, enemy.damage_type, 2))
+            else:
+                allies = sorted((e for e in game.enemies if e.hp > 0 and e.id != enemy.id
+                    and not e.is_boss and not e.elite and not MONSTERS[e.monster_id].support_period
+                    and dist(origin, (e.x, e.y)) <= SUPPORT_RANGE
+                    and terrain.line_clear(terrain.cell(*origin), terrain.cell(e.x, e.y), game.world.closed_doors)),
+                    key=lambda e: (dist(origin, (e.x, e.y)), e.id))[:2]
+                for ally in allies:
+                    # One shared effect ID: refreshing never stacks or mutates base stats.
+                    ally.effects[:] = [e for e in ally.effects if e.id != 'ember_haste']
+                    ally.effects.append(StatusEffect('ember_haste', SUPPORT_DURATION, 'ember_chant',
+                                                    SUPPORT_DURATION, 1.25))
+            return True
+        if brain.special_cooldown <= 1e-9 and clear and distance <= enemy.detection_range:
+            if definition.slam_period and distance > enemy.reach:
+                return False
+            brain.special_position = enemy.x, enemy.y
+            brain.special_remaining = SLAM_WARNING if definition.slam_period else SUPPORT_WARNING
+            brain.state = 'preparing'
+            game.navigator.clear(enemy.id)
+            # The preparation is an ordinary observable effect, shared with the UI.
+            if definition.support_period:
+                enemy.effects.append(StatusEffect('ember_chant', SUPPORT_WARNING, enemy.id,
+                                                  SUPPORT_WARNING, 1))
+            return True
+        return False
 
     @staticmethod
     def reposition(game, enemy) -> bool:
@@ -61,12 +120,22 @@ class MonsterAI:
             brain = self.brains.setdefault(enemy.id, Brain((enemy.x, enemy.y)))
             if enemy.hp <= 0:
                 brain.state = 'dead'
+                brain.special_position = None
+                brain.blast_position = None
                 continue
             if game.player.hp <= 0:
                 break
             definition = MONSTERS[enemy.monster_id]
             distance = enemy.distance(game.player)
             clear = terrain.line_clear(terrain.cell(enemy.x, enemy.y), terrain.cell(game.player.x, game.player.y), game.world.closed_doors)
+            if definition.slam_period or definition.support_period:
+                if self.special(game, enemy, brain, definition, dt, clear, distance):
+                    continue
+                # New roles do not receive the legacy AI's live hidden-player pursuit.
+                if not clear or distance > enemy.detection_range:
+                    brain.state = 'return'
+                    game.navigator.advance(enemy, brain.home, dt, game.world, game._move)
+                    continue
             if distance > enemy.detection_range and brain.state == 'idle':
                 continue
             if distance > 240:
@@ -113,7 +182,7 @@ class MonsterAI:
                 game.navigator.advance(enemy, (game.player.x, game.player.y), dt, game.world, game._move, chase=True)
             else:
                 brain.state = 'attack'
-            if clear and enemy.distance(game.player) <= enemy.reach:
+            if clear and enemy.distance(game.player) <= enemy.reach and not definition.slam_period:
                 game._enemy_attack(enemy)
             if definition.summon_id:
                 brain.summon_timer -= dt

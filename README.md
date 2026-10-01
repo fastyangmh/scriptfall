@@ -164,3 +164,6 @@ Phase 1 extends progression while preserving the frozen v0.3.0 release. See
 [progression rules](docs/gameplay/PROGRESSION.md) and the
 [Phase 1 report](docs/development/v0.4/PHASE1_REPORT.md). Development saves are
 not backward compatible with v0.3; use a copied data directory for testing.
+
+Current [monster roles and encounter counterplay](docs/gameplay/MONSTERS.md) include
+normal warned melee and bounded support encounters from tiers 2 and 3.

@@ -60,10 +60,10 @@ def draw_world(surface: pygame.Surface, state: Snapshot, font: pygame.font.Font,
         pos = round(hazard.position[0] - ox), round(hazard.position[1] - oy)
         radius = round(hazard.radius)
         pygame.draw.circle(surface, (247, 159, 77), pos, radius, 2)
-        pygame.draw.circle(surface, (150, 67, 46), pos, max(1, round(radius * (1 - hazard.remaining))), 1)
+        pygame.draw.circle(surface, (150, 67, 46), pos, max(1, round(radius * (1 - hazard.remaining / hazard.duration))), 1)
         pygame.draw.line(surface, (247, 159, 77), (pos[0] - 4, pos[1]), (pos[0] + 4, pos[1]))
         pygame.draw.line(surface, (247, 159, 77), (pos[0], pos[1] - 4), (pos[0], pos[1] + 4))
-        surface.blit(font.render('BLAST', False, (255, 211, 147)), (pos[0] - 12, pos[1] - 5))
+        surface.blit(font.render(hazard.label, False, (255, 211, 147)), (pos[0] - 12, pos[1] - 5))
     live_ids = {e.id for e in state.enemies}
     for tick, entity in presentation.corpses:
         if entity.id in live_ids:
@@ -91,6 +91,14 @@ def draw_world(surface: pygame.Surface, state: Snapshot, font: pygame.font.Font,
                 else: pygame.draw.rect(surface, color, (px, py, 2, 2))
         sprite = presentation.actor_sprite(entity, state)
         surface.blit(sprite, (x - sprite.get_width() // 2, y - sprite.get_height() + 3))
+        if entity.monster_id == 'crypt_mauler':
+            pygame.draw.rect(surface, (210, 180, 140), (x + 5, y - 18, 7, 8), 2)
+        if entity.monster_id == 'ember_cantor':
+            pygame.draw.circle(surface, (255, 189, 87), (x, y - 19), 6, 2)
+        for effect in entity.effects:
+            if effect.id in ('ember_chant', 'ember_haste'):
+                text = 'CHANT' if effect.id == 'ember_chant' else 'HASTE'
+                surface.blit(font.render(text, False, (255, 189, 87)), (x - 12, y - 32))
         if entity.alive and entity.id != 0:
             pygame.draw.rect(surface, (75, 38, 44), (x - 9, y - 24, 18, 2))
             pygame.draw.rect(surface, (144, 191, 135), (x - 9, y - 24, round(18 * entity.hp / entity.max_hp), 2))

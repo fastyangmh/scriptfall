@@ -93,6 +93,8 @@ class HazardView:
     radius: float
     remaining: float
     damage_type: DamageType
+    duration: float = 1
+    label: str = 'BLAST'
 
 
 @dataclass(frozen=True)

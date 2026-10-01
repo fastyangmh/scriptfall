@@ -148,6 +148,22 @@ def main():
                 application.close()
                 facts['content_build_reload'] = True
                 (args.output_dir/f'programming-{args.label}-{class_id}-build.png').write_bytes(script.with_name('build.png').read_bytes())
+            if facts.get('phase2_fixture'):
+                for name in ('mauler', 'cantor', 'haste'):
+                    (args.output_dir/f'programming-{args.label}-{class_id}-{name}.png').write_bytes(script.with_name(name+'.png').read_bytes())
+                # A new application process must load the actual saved character.
+                continuation = subprocess.run(command + common + ['--auto', '--frames', '1'],
+                    cwd=cwd, env=env, capture_output=True, text=True, timeout=20)
+                assert continuation.returncode == 0, continuation.stderr
+                application = Application.open(root/'data/scriptfall.db', log=lambda _:None)
+                restored = application.simulation
+                assert restored.world.kind == 'town' and not restored.ai.brains
+                assert not restored.snapshot().hazards
+                assert not any(e.monster_id in ('crypt_mauler', 'ember_cantor') for e in restored.enemies)
+                assert list(restored.skills.slots) == facts['content_build']['slots']
+                assert restored.skills.ranks == facts['content_build']['ranks']
+                application.close()
+                facts['phase2_fresh_process_town_continuation'] = True
             for name in ('game', 'programming', 'programming-editor'):
                 (args.output_dir/f'programming-{args.label}-{class_id}-{name}.png').write_bytes(script.with_name(name+'.png').read_bytes())
             target = args.output_dir/f'programming-{args.label}-{class_id}.json'
