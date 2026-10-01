@@ -46,6 +46,7 @@ def configuration(target, output_override=None):
     for name in ('LICENSE', 'README.md', 'API_REFERENCE.md', 'SCRIPTING.md', 'docs/controls/CONTROLS.md', 'CREDITS.md', 'THIRD_PARTY_LICENSES.md', 'docs/releases/v0.2.0/RELEASE_NOTES.md', 'LGPL_DISTRIBUTION.md', 'RELINKING.md'):
         args += ['--add-data', f'{ROOT / name}:scriptfall/resources']
     args += ['--add-data', f'{ROOT / "docs/releases/v0.3.0/RELEASE_NOTES.md"}:scriptfall/resources/releases/v0.3.0']
+    args += ['--add-data', f'{ROOT / "docs/releases/v0.4.0/RELEASE_NOTES.md"}:scriptfall/resources/releases/v0.4.0']
     args += ['--add-data', f'{ROOT / "docs/gameplay/PROGRESSION.md"}:scriptfall/resources/gameplay']
     args += ['--add-data', f'{ROOT / "docs/gameplay/MONSTERS.md"}:scriptfall/resources/gameplay']
     args += ['--add-data', f'{ROOT / "build" / "licenses"}:scriptfall/resources/licenses']
@@ -107,7 +108,9 @@ def main():
     subprocess.run(command, cwd=ROOT, check=True)
     # --collect-all can copy editable-install metadata into both the onedir
     # payload and macOS bundle; it is not needed at runtime or in a release.
-    for metadata_dir in output.rglob('*.egg-info'):
+    # Explicit example data directories can also carry local bytecode caches.
+    # Remove these generated inputs before the final bundle metadata/signature.
+    for metadata_dir in (*output.rglob('*.egg-info'), *output.rglob('__pycache__')):
         if metadata_dir.is_symlink():
             metadata_dir.unlink()
         elif metadata_dir.is_dir():
@@ -130,7 +133,7 @@ def main():
     shutil.copy2(ROOT / 'uv.lock', output / 'uv.lock')
     for name in ('LICENSE', 'README.md', 'CREDITS.md', 'THIRD_PARTY_LICENSES.md', 'LGPL_DISTRIBUTION.md', 'RELINKING.md'):
         shutil.copy2(ROOT / name, output / Path(name).name)
-    shutil.copy2(ROOT / 'docs/releases/v0.3.0/RELEASE_NOTES.md', output / 'RELEASE_NOTES.md')
+    shutil.copy2(ROOT / 'docs/releases/v0.4.0/RELEASE_NOTES.md', output / 'RELEASE_NOTES.md')
     shutil.copy2(ROOT / 'docs/gameplay/PROGRESSION.md', output / 'PROGRESSION.md')
     shutil.copy2(ROOT / 'docs/gameplay/MONSTERS.md', output / 'MONSTERS.md')
     print(output)

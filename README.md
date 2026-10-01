@@ -17,7 +17,7 @@ def update():
 
 ## Current state
 
-The current source version is **0.4.0.dev0**,
+The current source version is **0.4.0-rc1**,
 with scripting API **1.0** and save schema **11**.
 
 Five classes are playable: **Warrior, Ranger, Mage, Rogue and Martial Artist**.
@@ -31,6 +31,7 @@ editor state when hidden and reopened.
 Dedicated human playtesting of the complete v0.3 feature set was deferred. Release validation is based on automated, deterministic, headless, native Cocoa and frozen-package testing.
 Balance remains provisional. Stable acceptance is recorded in the
 [v0.3 release report](docs/releases/v0.3.0/RELEASE_REPORT.md).
+Dedicated human playtesting of the complete v0.4 feature set was deferred. RC validation is based on automated, deterministic, headless, native macOS and frozen-package acceptance. Balance remains provisional. See the [RC1 release notes](docs/releases/v0.4.0/RELEASE_NOTES.md) and [RC1 report](docs/development/v0.4/RC1_REPORT.md).
 Future work is in the [roadmap](ROADMAP.md).
 The frozen stable version has [v0.3 release notes](docs/releases/v0.3.0/RELEASE_NOTES.md)
 and the [stable release report](docs/releases/v0.3.0/RELEASE_REPORT.md).
@@ -124,17 +125,17 @@ frozen build. These checks use temporary saves and require native desktop access
 is nonpersistent. Run an example with
 `--new --class mage --script scripts/examples/mage_fire.py --auto` after
 reviewing its policy; choose the matching character class for class-specific scripts.
-Build the current development version on an Apple Silicon macOS host:
+Build the current release candidate on an Apple Silicon macOS host:
 
 ```sh
 .venv/bin/python tools/build_release.py --platform macos
 ```
 
 For an isolated validation build, add `--output-dir dist/Scriptfall-macOS-validation`.
-The application version stays 0.4.0.dev0.
+The application version is 0.4.0-rc1 (release candidate; not stable).
 
 The version module determines the output directory, currently
-`dist/Scriptfall-macOS-0.4.0.dev0/`. Stable validation is recorded in the release report.
+`dist/Scriptfall-macOS-0.4.0-rc1/`. Stable validation is recorded in the release report.
 Reproduced validation output belongs in ignored `docs/generated/` or an isolated
 temporary directory; tools with historical default output paths are also ignored.
 

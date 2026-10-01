@@ -1,6 +1,6 @@
-# Progression in 0.4.0.dev0
+# Progression in 0.4.0-rc1
 
-These are initial development targets, not final balance claims. API remains 1.0;
+These are release-candidate rules, not final balance claims. API remains 1.0;
 save schema is 11. Five classes, four shared active/passive slots, rank 5,
 +5 enhancement, two themes and fifteen finite Abyss Trials.
 

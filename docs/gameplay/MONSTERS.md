@@ -1,6 +1,6 @@
 # Monsters and encounters
 
-Scriptfall 0.4.0.dev0 retains two themes, the existing density and reward rules,
+Scriptfall 0.4.0-rc1 retains two themes, the existing density and reward rules,
 and scripting API 1.0. Tuning below is provisional; human playtesting is deferred.
 
 ## Existing role audit
@@ -91,7 +91,7 @@ and label SLAM. Positions stay fixed. Reading views does not advance time.
 Haste's source is the generic `ember_chant` string, never a hidden Cantor ID.
 No new queries, future decisions, helper destinations, or event spam are added.
 
-Current save schema is **11**; application version remains **0.4.0.dev0**. Definitions
+Current save schema is **11**; application version remains **0.4.0-rc1**. Definitions
 and encounter tables are static; enemies, warnings and temporary effects are not
 serialized into town. Character caps, skills, equipment and economy are unchanged.
 
