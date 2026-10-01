@@ -8,7 +8,8 @@ from tempfile import TemporaryDirectory
 from scriptfall.persistence.database import Database
 from scriptfall.persistence.repositories import SaveRepository
 from scriptfall.persistence.mappers import restore
-from tools.build_migration_smoke import audit
+from tools.build_migration_smoke import audit, quote
+from scriptfall.persistence.migrations import CURRENT_VERSION
 
 
 def digest(path):return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -16,13 +17,15 @@ def digest(path):return hashlib.sha256(path.read_bytes()).hexdigest()
 
 def copied_audit(source):
     original=digest(source)
+    scripts={p:digest(p) for p in (source.parent/'scripts').rglob('*.py')}
     with sqlite3.connect(source.resolve().as_uri()+'?mode=ro',uri=True) as old:
         version=old.execute('SELECT version FROM schema_version').fetchone()[0]
         if version==5:
             return audit(source)
-        assert version==6
-        tables=[r[0] for r in old.execute("SELECT name FROM sqlite_master WHERE type='table'")]
-        before={t:old.execute('SELECT * FROM "'+t+'"').fetchall() for t in tables}
+        assert 6 <= version <= CURRENT_VERSION
+        tables=[r[0] for r in old.execute("SELECT name FROM sqlite_master WHERE type='table' AND name!='schema_version'")]
+        columns={t:[r[1] for r in old.execute(f'PRAGMA table_info({quote(t)})')] for t in tables}
+        before={t:sorted(old.execute(f'SELECT * FROM {quote(t)}').fetchall(),key=repr) for t in tables}
         with TemporaryDirectory(prefix='scriptfall-build-save-') as directory:
             copy=Path(directory)/'game.db'
             with sqlite3.connect(copy) as target:old.backup(target)
@@ -35,13 +38,18 @@ def copied_audit(source):
                     assert tuple(game.skills.slots)==state.skill_slots
                     assert game.skills.ranks==dict(state.skill_ranks)
                     assert game.skills.skill_points==state.skill_points
+                    assert game.progression.level==state.level and game.progression.xp==state.experience
                     characters.append(dict(class_id=state.class_id,level=state.level,build_preserved=True))
             finally:database.close()
             with sqlite3.connect(copy) as after:
-                assert before=={t:after.execute('SELECT * FROM "'+t+'"').fetchall() for t in tables}
+                assert after.execute('SELECT version FROM schema_version').fetchone()[0]==CURRENT_VERSION
+                assert not after.execute('PRAGMA foreign_key_check').fetchall()
+                assert after.execute('PRAGMA quick_check').fetchone()[0]=='ok'
+                assert before=={t:sorted(after.execute(f'SELECT {",".join(map(quote,columns[t]))} FROM {quote(t)}').fetchall(),key=repr) for t in tables}
     assert digest(source)==original
-    return dict(source=str(source),source_schema=version,result_schema=6,characters=characters,
-                source_bytes_preserved=True,all_database_rows_preserved=True)
+    assert all(digest(p)==expected for p,expected in scripts.items())
+    return dict(source=str(source),source_sha256=original,source_schema=version,result_schema=CURRENT_VERSION,characters=characters,
+                source_bytes_preserved=True,source_scripts_preserved=True,scripts_checked=len(scripts),all_original_named_fields_preserved=True)
 
 
 def main():

@@ -37,14 +37,18 @@ def summary(values):
                 p99_ms=values[int((len(values)-1)*.99)]*1000, max_ms=values[-1]*1000)
 
 
-def initialize(name, trial=0):
+def initialize(name, trial=0, level=40):
+    assert level in (20, 40) and (not trial or level == 40)
     game, _, state = prepare(name)
     if trial:
         history = tuple(replace(state.runs[0], id=f'00000000-0000-4000-8000-{n+100:012d}',
                                number=n+1, challenge=n) for n in range(1, trial))
         state = replace(state, runs=state.runs+history, entered_runs=trial, completed_runs=trial)
         game = restore(state)
-    game.grant_xp(sum(XP_TABLE), 'declared level-40 density fixture')
+    if level == 40:
+        game.grant_xp(sum(XP_TABLE), 'declared level-40 density fixture')
+    else:
+        assert game.progression.level == 20 and game.progression.xp == 0
     for skill in game.skills.slots:
         for _ in range(5-game.skills.ranks[skill]):
             game.commands.submit(UpgradeSkill(skill))
@@ -94,8 +98,8 @@ def update():
 '''
 
 
-def scenario(name, theme, seed, tier=10, trial=0, equipment_set=None):
-    game = initialize(name, trial)
+def scenario(name, theme, seed, tier=10, trial=0, equipment_set=None, level=40):
+    game = initialize(name, trial, level)
     if equipment_set:
         from scriptfall.game.items.sets import EQUIPMENT_SETS, generate_set_piece
         for index,piece in enumerate(EQUIPMENT_SETS[equipment_set].pieces):
@@ -115,8 +119,11 @@ def scenario(name, theme, seed, tier=10, trial=0, equipment_set=None):
                  for slot, item in game.items.equipment.items()]
     initial_runs = game.world.completed_runs
     initial_gold = game.economy.wallet.gold
+    initial_xp = sum(XP_TABLE[:game.progression.level-1])+game.progression.xp
     last_id = game.events.views()[-1].id if game.events.views() else 0
     gold = nominal_xp = deaths = potion_uses = kills = 0
+    damage_dealt = damage_received = resource_decreases = 0
+    previous_resource = game.player.stats.resource
     materials = {}
     rarities = {}
     levels = []
@@ -131,6 +138,8 @@ def scenario(name, theme, seed, tier=10, trial=0, equipment_set=None):
             if tick % 6 == 0:
                 before = perf_counter(); runtime.update(); callbacks.append(perf_counter()-before)
             before = perf_counter(); game.tick(); updates.append(perf_counter()-before)
+            resource_decreases += max(0, previous_resource-game.player.stats.resource)
+            previous_resource = game.player.stats.resource
             if game.world.layout and initial_population is None:
                 initial_population = len(game.world.layout.monsters)
             peaks['enemies'] = max(peaks['enemies'], len(game.enemies))
@@ -155,20 +164,24 @@ def scenario(name, theme, seed, tier=10, trial=0, equipment_set=None):
                     rarities[rarity] = rarities.get(rarity, 0)+1
                 elif event.type == 'consumable_used': potion_uses += 1
                 elif event.type == 'player_died': deaths += 1
+                elif event.type == 'enemy_damaged': damage_dealt += event.data['amount']
+                elif event.type == 'player_damaged': damage_received += event.data['amount']
             if game.world.completed_runs > initial_runs or game.world.failed_run_number or runtime.last_error:
                 break
     simulated = (tick+1)/60
     wallet_income = game.economy.wallet.gold - initial_gold
     return dict(build=name, class_id=game.class_definition.id, theme=theme, seed=seed, tier=7 if trial else tier,
-        trial=trial, equipment_set=equipment_set, active_set_thresholds=[b.pieces for b in scriptfall.player.active_set_bonuses()], initialized_level=40, legal_initialized_fixture=True, equipment=equipment,
+        trial=trial, equipment_set=equipment_set, active_set_thresholds=[b.pieces for b in scriptfall.player.active_set_bonuses()], initialized_level=level, legal_initialized_fixture=True, equipment=equipment,
         ranks=dict(game.skills.ranks), slots=list(game.skills.slots), unspent_points=game.skills.skill_points,
         consumable_policy='No potions; fixed equipment, currency pickup between fights',
         completed=game.world.completed_runs > initial_runs, deaths=deaths, kills=kills,
-        nominal_xp=nominal_xp, retained_xp=0, gold_available=gold, wallet_income=wallet_income,
+        nominal_xp=nominal_xp, retained_xp=sum(XP_TABLE[:game.progression.level-1])+game.progression.xp-initial_xp, gold_available=gold, wallet_income=wallet_income,
         gold_available_per_minute=gold*60/simulated, wallet_income_per_minute=wallet_income*60/simulated,
         materials_available=materials, materials_collected=dict(game.crafting.balances),
         items=len(levels), rarities=rarities, item_level_range=[min(levels),max(levels)] if levels else None,
         potion_usage=potion_uses,potion_cost=potion_uses*15, simulation_seconds=simulated,
+        damage_dealt=damage_dealt,damage_received=damage_received,
+        observed_resource_decreases=resource_decreases,
         initial_population=initial_population, peaks=peaks, simulation_update=summary(updates),
         script_callback=summary(callbacks), script_error=runtime.last_error, script_deadline_seconds=.1,
         wall_seconds=perf_counter()-started, hp=game.player.hp, town_cleanup=dict(
@@ -180,6 +193,7 @@ def main():
     parser.add_argument('--baseline', action='store_true')
     parser.add_argument('--smoke', action='store_true')
     parser.add_argument('--set', action='store_true',help='Two additional legal Stormforged Trial-15 fixtures')
+    parser.add_argument('--lower',action='store_true',help='Five legal level-20 tier-3 economy/build samples')
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     tasks = [(n,t,123,10,0) for n in SELECTED for t in THEMES]
@@ -189,6 +203,9 @@ def main():
                   for trial in (11,15) for i,n in enumerate(SELECTED)]
     if args.set: tasks=[(SELECTED[0],theme,123,7,15,'stormforged') for theme in THEMES]
     if args.smoke: tasks = [(SELECTED[0],THEMES[0],123,7,15)]
+    if args.lower:
+        assert not (args.baseline or args.smoke or args.set)
+        tasks=[(name,THEMES[i%2],123,3,0,None,20) for i,name in enumerate(SELECTED)]
     results = []
     args.output.parent.mkdir(parents=True, exist_ok=True)
     for task in tasks:

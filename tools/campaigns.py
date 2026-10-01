@@ -27,6 +27,7 @@ def campaign(task):
             source = source.replace('world.enter_dungeon(tier=max(world.available_dungeon_tiers()))',
                                     'world.enter_challenge(1)')
     damage = received = deaths = 0
+    reached_tiers = set()
     mechanics = {}
     last_id = game.events.views()[-1].id if game.events.views() else 0
     with TemporaryDirectory(prefix='scriptfall-build-campaign-') as directory:
@@ -37,6 +38,8 @@ def campaign(task):
             if tick % 6 == 0:
                 runtime.update()
             game.tick()
+            if game.world.layout:
+                reached_tiers.add(game.world.layout.tier)
             for event in game.events.views():
                 if event.id <= last_id:
                     continue
@@ -53,6 +56,7 @@ def campaign(task):
         completed=game.world.completed_runs >= target_runs,ticks=tick+1,duration=(tick+1)/60,
         damage=damage,damage_taken=received,deaths=deaths,mechanic_events=mechanics,
         level=game.progression.level,hp=game.player.hp,script_error=runtime.last_error,
+        initialized=scenario!='fresh three-run',reached_tiers=sorted(reached_tiers),
         wall_seconds=time.perf_counter()-started)
     if not result['completed']:
         result['recent_logs'] = list(game.logs)[-20:]

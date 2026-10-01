@@ -14,7 +14,7 @@ Native controllers are trusted host acceptance scripts, not public scripting API
 | 43 release headless flows | `tools.campaigns` (25), `tools.mobility_parity` (3), `tools.natural_economy_campaigns` (10), `tools.set_economy_scenarios` (5) |
 | Initialized high-level progression | `tools.progression_scenarios` (15 level-40 campaigns and five service/save flows; not natural 1→40) |
 | Monster/encounter variety | `tools.encounter_scenarios` (20 initialized tier-3 fixtures: five classes, two themes, two layout seeds; `--set --output …` runs two additional fixed Stormforged fixtures) |
-| Bounded density/Trials | `tools.density_scenarios --output …` (22 current cases, 12 paired baseline via archived source; `--set` runs two additional legal Trial-15 Set fixtures); `tools.density_soak --output …` (8 save/editor/runtime iterations) |
+| Bounded density/Trials | `tools.density_scenarios --output …` (22 current cases, 12 paired baseline via archived source; `--set` runs two additional legal Trial-15 Set fixtures); `tools.density_soak --output …` (8 save/editor/runtime iterations by default; `--iterations 20 --services` adds earned-reward buy/enhance/sell between runs) |
 | Dense native performance | `tools.native_density_performance --output …` (four 300-frame public-runtime probes; add `--executable …` for frozen); `tools.density_queries --output …` (four fog-limited observation fixtures) |
 | Native density/Trials | `tools.programming_acceptance --controller tools/native_density_controller.py --fixture-level 40 --completed-trial-fixture 14` (add `--executable …` for frozen; declared history and two four-enemy rooms per class) |
 | Economy and Set facts | `tools.economy_scenarios`, `tools.enhancement_scenarios`, `tools.set_measurements`, `tools.enhancement_measurements`, `tools.economy_soak` |
@@ -37,6 +37,22 @@ Use ABC/U.S. for focused native editor automation and record the input source.
 The historical reversible input-source helper remains in `docs/history/`.
 The accepted scripting deadline remains 0.1 seconds; run timing-sensitive sanity
 repetitions without other heavy validation. Native checks use temporary user data.
+
+`tools.save_audit SAVE.db …` audits historical schemas 5 through the current
+schema using temporary database copies. It compares original fields by column
+name (forward migrations can reorder columns), validates restored builds and
+integrity, and checks original database/script hashes. It never saves to the
+supplied paths. `tools.build_migration_smoke` retains the specialized schema-5
+starter-allocation checks and derives its target from the current schema.
+
+Campaign receipts distinguish fresh three-run samples from initialized builds
+and record the tiers reached. Density receipts include damage dealt/received
+and observed net resource decreases per tick; the latter can undercount gross
+spending when regeneration occurs in the same tick.
+`tools.density_scenarios --lower --output …` adds five explicitly initialized
+level-20, tier-3 samples using the same legal four-slot builds and measurement
+fields. Their retained XP is measured across level-ups; high-end capped fixtures
+retain zero XP. This mode does not change the maintained 22-case default matrix.
 
 Release archives require a reviewed corresponding-source kit with `sources/`
 and `SOURCE_MANIFEST.json`; packaging verifies every source hash. Obtain the

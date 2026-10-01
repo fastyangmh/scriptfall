@@ -16,6 +16,39 @@ from scriptfall.scripting.runtime import ScriptRuntime
 from scriptfall.ui.editor import CodeEditor
 from scriptfall.ui.presentation import Presentation
 from tools.density_scenarios import initialize, strategy, THEMES
+from tools.economy_scenarios import approach
+from scriptfall.game.commands import BuyItem, SellItem, EnhanceItem
+from scriptfall.game.economy import sell_price
+from scriptfall.game.town import NPCS
+
+
+def town_transactions(app):
+    """Spend earned rewards using production services; no balance grants."""
+    game = app.simulation
+    scriptfall.bind(game)
+    approach(app, NPCS['town:merchant'])
+    sold = 0
+    if len(game.items.inventory.items()) >= game.items.inventory.capacity:
+        item = game.items.inventory.items()[0]
+        sold = sell_price(item)
+        game.commands.submit(SellItem(item.id, game.economy.sequence)); app.tick()
+        assert all(i.id != item.id for i in game.items.inventory.items())
+    before = game.economy.wallet.gold
+    ids = {i.id for i in game.items.inventory.items()}
+    game.commands.submit(BuyItem('iron_helmet', game.economy.sequence)); app.tick()
+    bought = next(i for i in game.items.inventory.items() if i.id not in ids)
+    assert game.economy.wallet.gold == before-30
+    approach(app, NPCS['town:blacksmith'])
+    scrap = game.crafting.balances['scrap']
+    game.commands.submit(EnhanceItem(bought.id, game.economy.sequence)); app.tick()
+    assert game.items.inventory.get(bought.id).enhancement_level == 1
+    assert game.crafting.balances['scrap'] == scrap-2
+    approach(app, NPCS['town:merchant'])
+    game.commands.submit(SellItem(bought.id, game.economy.sequence)); app.tick()
+    assert all(i.id != bought.id for i in game.items.inventory.items())
+    assert game.economy.wallet.gold == before-38  # 30 buy + 10 enhance - 2 sale
+    return dict(bought=1,enhanced=1,sold=1,net_gold_cost=38,scrap_cost=2,
+                inventory_capacity_sale=sold,fixture_currency_grants=False)
 
 
 def initialized_state(app, name='warrior_whirlwind', trial=15):
@@ -34,6 +67,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--iterations',type=int,default=8)
     parser.add_argument('--output',type=Path,required=True)
+    parser.add_argument('--services',action='store_true',help='Buy/enhance/sell using earned rewards between combat runs')
     args=parser.parse_args()
     assert 2 <= args.iterations <= 20
     started=perf_counter(); records=[]
@@ -47,6 +81,7 @@ def main():
         script=Path(directory)/'strategy.py'
         for index in range(args.iterations):
             game=app.simulation; scriptfall.bind(game)
+            starting_tick=game.ticks
             theme=THEMES[index%2]
             trial=15 if index%4>=2 else 0
             source=strategy('warrior_whirlwind',10,trial,theme,7 if index%2 else 123)
@@ -80,19 +115,22 @@ def main():
             for _ in range(60):
                 app.tick(); scene.update(game.snapshot(),False)
             assert not scene.effects and not scene.corpses
+            services = town_transactions(app) if args.services else None
             assert app.save()
             saved=app.capture()
+            iteration_ticks=game.ticks-starting_tick
             app.close(); app=Application.open(path,log=lambda _:None)
             assert replace(app.state,last_played_at=saved.last_played_at)==saved
             assert script.read_bytes()==exact_bytes
             scene.update(app.simulation.snapshot(),False)
             gc.collect()
             current=int(subprocess.check_output(['ps','-o','rss=','-p',str(os.getpid())]))*1024
-            record=dict(iteration=index+1,theme=theme,trial=trial,death=death,ticks=tick+61,
+            record=dict(iteration=index+1,theme=theme,trial=trial,death=death,ticks=iteration_ticks,
                 current_rss_bytes=current,peak_rss_bytes=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
                 peaks=peaks,cleanup=dict(brains=len(app.simulation.ai.brains),hazards=len(app.simulation.snapshot().hazards),
                     effects=len(scene.effects),corpses=len(scene.corpses),actors=len(scene.actors)),
                 exact_save_reload=True,script_bytes_preserved=True)
+            record['services'] = services
             assert peaks['events']<=512 and peaks['logs']<=100 and peaks['effects']<=128 and peaks['corpses']<=32
             records.append(record); print(json.dumps(record),flush=True)
         app.close()

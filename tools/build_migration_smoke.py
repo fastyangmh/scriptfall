@@ -9,6 +9,7 @@ from scriptfall.game.classes import CLASSES
 from scriptfall.persistence.database import Database
 from scriptfall.persistence.repositories import SaveRepository
 from scriptfall.persistence.mappers import restore
+from scriptfall.persistence.migrations import CURRENT_VERSION
 
 
 def digest(path):
@@ -49,7 +50,7 @@ def audit(source):
                     legendary_unlocks=len(state.legendary_library), history=len(state.runs),
                     trials=sum(bool(r.challenge) for r in state.runs), points=state.skill_points))
             with sqlite3.connect(copy) as migrated:
-                assert migrated.execute('SELECT version FROM schema_version').fetchone()[0] == 6
+                assert migrated.execute('SELECT version FROM schema_version').fetchone()[0] == CURRENT_VERSION
                 after = {t: sorted(migrated.execute(f'SELECT {",".join(map(quote, columns[t]))} FROM {quote(t)}').fetchall(), key=repr)
                          for t in tables}
                 assert after == before, 'Pre-existing save fields changed'
@@ -58,7 +59,7 @@ def audit(source):
             database.close()
     assert digest(source) == original_digest, 'Source database bytes changed'
     assert all(digest(p) == expected for p, expected in scripts.items()), 'Source script bytes changed'
-    return dict(source=str(source), source_schema=5, migrated_schema=6, characters=characters,
+    return dict(source=str(source), source_schema=5, migrated_schema=CURRENT_VERSION, characters=characters,
         old_columns_preserved=True, source_database_preserved=True,
         source_scripts_preserved=True, scripts_checked=len(scripts), backup_created=True)
 
