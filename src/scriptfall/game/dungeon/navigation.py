@@ -54,40 +54,75 @@ class Navigator:
 
 
 def exploration_goal(world: WorldState, position: tuple[float, float]) -> tuple[float, float] | None:
-    if world.terrain is None:
+    terrain = world.terrain
+    if terrain is None:
         return None
-    signature = (world.terrain.cell(*position), world.revision, len(world.discovered))
-    if getattr(world, '_explore_signature', None) != signature:
-        world._explore_signature = signature
-        world._explore_goal = _exploration_goal(world, position)
+    # Actual knowledge and ordered closed doors are the complete mutable inputs
+    # to the search. Equal-size discovery edits must not reuse an old answer.
+    previous = getattr(world, '_explore_context', None)
+    known = previous[0] if previous is not None and world.discovered == previous[0] else frozenset(world.discovered)
+    context = (known, tuple(o.cell for o in world.objects.values()
+                if o.kind == 'door' and o.state == 'closed'))
+    cache = getattr(world, '_explore_cache', None)
+    if (cache is None or getattr(world, '_explore_terrain', None) is not terrain
+            or context != previous):
+        cache = world._explore_cache = {}
+        world._explore_components = []
+        world._explore_terrain, world._explore_context = terrain, context
+    cell = terrain.cell(*position)
+    if cell not in cache:
+        if len(cache) >= 512:
+            cache.clear()
+        cache[cell] = _exploration_goal(world, position, world._explore_components)
+    world._explore_signature = (cell, world.revision, len(world.discovered))
+    world._explore_goal = cache[cell]
     return world._explore_goal
 
 
-def _exploration_goal(world: WorldState, position: tuple[float, float]) -> tuple[float, float] | None:
+def _exploration_goal(world: WorldState, position: tuple[float, float], components=None) -> tuple[float, float] | None:
     terrain = world.terrain
     if terrain is None:
         return None
     start = terrain.cell(*position)
     closed = world.closed_doors
+    if components is not None:
+        for cells, goal in components:
+            if start in cells:
+                return goal
     # Flood only known traversable cells. Frontier tiles border unknown terrain.
     queue = deque([start])
     seen = {start}
     while queue:
         cell = queue.popleft()
-        if cell != start and any((cell[0] + dx, cell[1] + dy) not in world.discovered
-                                 for dx, dy in NEIGHBORS):
+        x, y = cell
+        # Four fixed neighbors avoid allocating a generator at every BFS node.
+        if cell != start and ((x, y - 1) not in world.discovered or
+                              (x - 1, y) not in world.discovered or
+                              (x + 1, y) not in world.discovered or
+                              (x, y + 1) not in world.discovered):
             return terrain.center(cell)
-        for dx, dy in NEIGHBORS:
-            neighbor = cell[0] + dx, cell[1] + dy
-            if neighbor not in seen and neighbor in world.discovered and terrain.walkable(neighbor, closed):
+        for neighbor in terrain.walkable_neighbors(cell):
+            if neighbor not in seen and neighbor in world.discovered and neighbor not in closed:
                 seen.add(neighbor)
                 queue.append(neighbor)
     # A closed door is not traversable. Approach a reachable adjacent tile;
     # interaction remains a separate command and never auto-opens doors.
+    goal = None
     for door in world.objects.values():
         if door.kind == 'door' and door.state == 'closed' and door.cell in world.discovered:
             for dx, dy in NEIGHBORS:
                 neighbor = door.cell[0] + dx, door.cell[1] + dy
                 if neighbor in seen:
-                    return terrain.center(neighbor)
-    return None
+                    goal = terrain.center(neighbor)
+                    break
+            if goal is not None:
+                break
+    # BFS excludes its origin as a frontier. Certify the component only when
+    # that origin is also a known traversable non-frontier; then every other
+    # origin in this component has the same exhausted search and door fallback.
+    if (components is not None and start in world.discovered and terrain.walkable(start, closed)
+            and all((start[0] + dx, start[1] + dy) in world.discovered for dx, dy in NEIGHBORS)):
+        if len(components) >= 8:
+            components.clear()
+        components.append((frozenset(seen), goal))
+    return goal

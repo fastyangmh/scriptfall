@@ -121,7 +121,7 @@ def scenario(name, theme, seed, tier=10, trial=0, equipment_set=None, level=40):
     initial_gold = game.economy.wallet.gold
     initial_xp = sum(XP_TABLE[:game.progression.level-1])+game.progression.xp
     last_id = game.events.views()[-1].id if game.events.views() else 0
-    gold = nominal_xp = deaths = potion_uses = kills = 0
+    gold = nominal_xp = potion_uses = kills = 0
     damage_dealt = damage_received = resource_decreases = 0
     previous_resource = game.player.stats.resource
     materials = {}
@@ -163,7 +163,6 @@ def scenario(name, theme, seed, tier=10, trial=0, equipment_set=None, level=40):
                     rarity = 'Set' if item.set_id else item.rarity
                     rarities[rarity] = rarities.get(rarity, 0)+1
                 elif event.type == 'consumable_used': potion_uses += 1
-                elif event.type == 'player_died': deaths += 1
                 elif event.type == 'enemy_damaged': damage_dealt += event.data['amount']
                 elif event.type == 'player_damaged': damage_received += event.data['amount']
             if game.world.completed_runs > initial_runs or game.world.failed_run_number or runtime.last_error:
@@ -174,7 +173,7 @@ def scenario(name, theme, seed, tier=10, trial=0, equipment_set=None, level=40):
         trial=trial, equipment_set=equipment_set, active_set_thresholds=[b.pieces for b in scriptfall.player.active_set_bonuses()], initialized_level=level, legal_initialized_fixture=True, equipment=equipment,
         ranks=dict(game.skills.ranks), slots=list(game.skills.slots), unspent_points=game.skills.skill_points,
         consumable_policy='No potions; fixed equipment, currency pickup between fights',
-        completed=game.world.completed_runs > initial_runs, deaths=deaths, kills=kills,
+        completed=game.world.completed_runs > initial_runs, deaths=game.events.count('player_died'), kills=kills,
         nominal_xp=nominal_xp, retained_xp=sum(XP_TABLE[:game.progression.level-1])+game.progression.xp-initial_xp, gold_available=gold, wallet_income=wallet_income,
         gold_available_per_minute=gold*60/simulated, wallet_income_per_minute=wallet_income*60/simulated,
         materials_available=materials, materials_collected=dict(game.crafting.balances),

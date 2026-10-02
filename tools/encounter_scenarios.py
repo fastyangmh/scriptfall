@@ -34,7 +34,7 @@ def scenario(name, theme, seed, *, equipment_set=None):
     if equipment_set:
         source = source.replace('if equip_upgrade():', 'if False:  # Retain the declared Set fixture equipment.')
     target_runs = game.world.completed_runs + 1
-    damage = received = deaths = gold = scrap = dust = kills = 0
+    damage = received = gold = scrap = dust = kills = 0
     item_levels = []
     mechanics = {}
     roles = set()
@@ -73,7 +73,6 @@ def scenario(name, theme, seed, *, equipment_set=None):
                 kind = event.type
                 if kind == 'enemy_damaged': damage += event.data['amount']
                 if kind == 'player_damaged': received += event.data['amount']
-                if kind == 'player_died': deaths += 1
                 if kind == 'enemy_died': kills += 1
                 if kind == 'gold_dropped': gold += event.data['item'].amount
                 if kind == 'item_dropped': item_levels.append(event.data['item'].item_level)
@@ -88,7 +87,7 @@ def scenario(name, theme, seed, *, equipment_set=None):
                 break
     result = dict(build=name, theme=theme, layout_seed=seed, tier=3, initialized_level=20,
         equipment_item_level=37, fixture=True, completed=game.world.completed_runs >= target_runs,
-        ticks=tick+1, damage=damage, damage_received=received, deaths=deaths, kills=kills,
+        ticks=tick+1, damage=damage, damage_received=received, deaths=game.events.count('player_died'), kills=kills,
         resource_minimum=minimum_resource, net_resource_spent=resource_spent,
         mechanics=mechanics, preparations=preparations, roles=sorted(roles),
         gold_dropped=gold, gold_picked_up=game.economy.wallet.gold,

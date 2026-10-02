@@ -237,7 +237,13 @@ def test_minimap_and_tile_variation_are_fog_safe(display):
     x, y = next((x, y) for y in range(state.map_view.height) for x in range(state.map_view.width)
                 if (x, y) not in state.map_view.discovered and x > 1 and y > 1)
     assert state.map_view.tiles[y][x] is None
-    assert tile_variant(10, 4) == tile_variant(10, 4)
+    import random
+    rng = (random.getstate(), game.rng.getstate(), game.items.rng.getstate())
+    coordinates = ((10, 4), (11, 4), (10, 5), (11, 5))
+    variants = [tile_variant(*cell) for cell in coordinates]
+    assert variants == [2, 3, 1, 0]
+    assert [tile_variant(*cell) for cell in reversed(coordinates)] == list(reversed(variants))
+    assert (random.getstate(), game.rng.getstate(), game.items.rng.getstate()) == rng
 
 
 def test_focus_click_restores_gameplay_then_captures_typing(display, tmp_path):

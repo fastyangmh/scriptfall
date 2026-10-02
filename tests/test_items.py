@@ -27,10 +27,64 @@ def common(base_id: str = 'iron_sword', seed: int = 1) -> ItemInstance:
     return generate_item(base_id, Rarity.COMMON, 1, Random(seed))
 
 
+def test_frozen_hashes_survive_copy_and_cross_process_serialization():
+    import base64
+    import os
+    import pickle
+    import subprocess
+    import sys
+    from copy import deepcopy
+    from scriptfall.game.items.models import EquipmentView
+    from scriptfall.game.stats import Stats
+    view = item_view(common())
+    values = (Stats(strength=17), StatModifier('armor', flat=3), common(), strong_sword(), view,
+              EquipmentView(Slot.WEAPON, view))
+    for value in values:
+        saved = {value: 'retained'}
+        assert saved[replace(value)] == 'retained'
+        assert saved[deepcopy(value)] == 'retained'
+    payload = base64.b64encode(pickle.dumps(values)).decode('ascii')
+    code = ('import base64,pickle,sys\nfrom dataclasses import replace\n'
+            'values=pickle.loads(base64.b64decode(sys.argv[1]))\n'
+            'assert all(hash(v)==hash(replace(v)) for v in values)\n')
+    for seed in ('9173', '6172'):
+        result = subprocess.run([sys.executable, '-c', code, payload],
+            env=dict(os.environ, PYTHONHASHSEED=seed), capture_output=True, text=True)
+        assert result.returncode == 0, result.stderr
+
+
 def strong_sword() -> ItemInstance:
     base = BASE_ITEMS['iron_sword']
     return ItemInstance('strength-sword', base.id, Rarity.MAGIC, 20,
                         (RolledAffix('strong', 3, 10),), base.base_stats + (StatModifier('strength', flat=10),))
+
+
+def test_inventory_views_follow_replacement_gaps_restore_and_failed_transactions():
+    system = ItemSystem(Random(1), lambda message: None)
+    inventory = system.inventory
+    first, second = common(seed=1), common(seed=2)
+    inventory.add(first, position=4)
+    inventory.add(second, position=1)
+    old = system.inventory_views()
+    assert tuple(v.id for v in old) == (second.id, first.id)
+    saved = inventory.slots()
+    changed = replace(first, enhancement_level=2)
+    inventory.replace(changed)
+    assert inventory.slots() == ((1, second), (4, changed))
+    assert system.inventory_views()[1].enhancement_level == 2
+    assert old[1].enhancement_level == 0
+    inventory.remove(second.id)
+    assert tuple(v.id for v in system.inventory_views()) == (first.id,)
+    inventory.restore_slots(saved)
+    assert system.inventory_views() == old
+    with pytest.raises(ItemError, match='occupied'):
+        inventory.restore_slots(((1, first), (1, second)))
+    assert inventory.slots() == saved and system.inventory_views() == old
+    with pytest.raises(ItemError, match='duplicate'):
+        inventory.add(first)
+    assert system.inventory_views() == old
+    system.inventory = Inventory()
+    assert system.inventory_views() == ()
 
 
 def test_catalog_definitions_and_slots():
@@ -310,6 +364,8 @@ def test_pickup_distance_capacity_drop_and_identity():
     item = common()
     game.items = ItemSystem(Random(0), game.logs.append, inventory_capacity=1)
     game.items.place(item, (game.player.x + 25, game.player.y))
+    placed = game.items.ground_views()
+    assert placed[0].id == item.id and placed[0].position == (game.player.x + 25, game.player.y)
     game.commands.submit(PickupItem(item.id))
     game.tick()
     assert 'out of pickup range' in game.logs[-1]
@@ -319,6 +375,7 @@ def test_pickup_distance_capacity_drop_and_identity():
     game.tick()
     assert game.items.inventory.items() == (item,)
     assert not game.items.ground
+    assert game.items.ground_views() == ()
     second = common(seed=2)
     game.items.place(second, (game.player.x, game.player.y))
     game.commands.submit(PickupItem(second.id))
@@ -331,6 +388,9 @@ def test_pickup_distance_capacity_drop_and_identity():
     assert game.items.ground[item.id].position == (game.player.x, game.player.y)
     assert game.items.ground[item.id].item is item
     assert game.items.ground[item.id].id == 3
+    dropped = next(view for view in game.items.ground_views() if view.id == item.id)
+    assert dropped.position == (game.player.x, game.player.y) and dropped.ground_id == 3
+    assert placed[0].ground_id == 1 and placed[0].position != dropped.position
     game.commands.submit(PickupItem(item.id))
     game.tick()
     assert game.items.inventory.items() == (item,)
@@ -455,6 +515,7 @@ def test_example_kills_collects_and_equips_all_classes(class_id):
     assert not WorldAPI(game.snapshot).items()
     assert WorldAPI(game.snapshot).gold_drops()
     assert game.player.damage == 23
+
     assert len(game.snapshot().inventory) == 2
     assert next(view.item for view in game.snapshot().equipment if view.slot == Slot.WEAPON).base_id == 'iron_sword'
     assert not any('rejected' in message or 'Error:' in message for message in game.logs)
@@ -510,6 +571,44 @@ def test_comparison_and_equip_resolve_ids_instead_of_trusting_supplied_view():
     player.equip(forged)
     game.tick()
     assert game.player.damage == 23
+
+    # A later snapshot must replace the ID index even within the same tick.
+    game.items.equipment.unequip(game.items.inventory, Slot.WEAPON)
+    game.items.inventory.remove(item.id)
+    with pytest.raises(ValueError, match='Unknown, stale'):
+        player.compare(original)
+    replacement = replace(item, modifiers=(StatModifier('attack_power', flat=11),))
+    game.items.inventory.add(replacement)
+    assert player.compare(original) == {'attack_power': 11}
+
+
+def test_comparison_cache_follows_base_primary_effects_and_equipment():
+    game = Simulation('warrior', start='town')
+    player = PlayerAPI(game.snapshot, game.commands.submit)
+    sword, axe = common(), common('battle_axe', seed=2)
+    percent = replace(sword, id='percentage-sword',
+                      modifiers=(StatModifier('attack_power', percent=.2),))
+    for item in (sword, axe, percent):
+        game.items.inventory.add(item)
+    original = player.compare(sword.id)
+    assert original == {'attack_power': 8}
+    assert player.compare(axe.id) == {'attack_power': 10}
+    assert player.compare(percent.id)['attack_power'] == pytest.approx(3)
+    game.player.stats.base = replace(game.player.stats.base, attack_power=30)
+    game.player.stats.recalculate(())
+    assert player.compare(percent.id)['attack_power'] == pytest.approx(7)
+    game.player.stats.primary = 'dexterity'
+    game.player.stats.recalculate(())
+    assert player.compare(percent.id)['attack_power'] == pytest.approx(6)
+    game.player.stats.set_effect_modifiers((StatModifier('attack_power', percent=.5),))
+    assert player.compare(sword.id) == {'attack_power': 12}
+    assert original == {'attack_power': 8}
+    game.items.equipment.equip(game.items.inventory, sword.id)
+    game.player.stats.set_equipment_modifiers(game.items.equipment.modifiers())
+    assert player.compare(sword.id) == {}
+    assert player.compare(axe.id) == {'attack_power': 3}
+    game.player.stats.set_effect_modifiers(())
+    assert player.compare(axe.id) == {'attack_power': 2}
 
 
 def test_failed_unequip_full_inventory_preserves_stats_and_item_ownership():

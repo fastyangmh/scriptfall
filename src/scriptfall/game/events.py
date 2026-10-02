@@ -1,5 +1,5 @@
 """Bounded historical facts, detached from mutable game state."""
-from collections import deque
+from collections import Counter, deque
 from dataclasses import dataclass, fields, is_dataclass, replace
 from types import MappingProxyType
 from typing import Mapping
@@ -40,6 +40,7 @@ class EventBuffer:
             raise ValueError('Event capacity must be positive')
         self._events: deque[EventView] = deque(maxlen=capacity)
         self._next_id = 1
+        self._counts = Counter()
 
     def emit(self, type: str, tick: int, source_id=None, target_id=None, **data) -> EventView:
         if any(value is not None and not isinstance(value, (str, int)) for value in (source_id, target_id)):
@@ -47,7 +48,12 @@ class EventBuffer:
         event = EventView(self._next_id, type, tick, source_id, target_id, freeze(data))
         self._next_id += 1
         self._events.append(event)
+        self._counts[type] += 1
         return event
 
     def views(self) -> tuple[EventView, ...]:
         return tuple(self._events)
+
+    def count(self, type: str) -> int:
+        """Lifetime count survives bounded detail eviction; reset with simulation."""
+        return self._counts[type]

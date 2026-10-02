@@ -29,6 +29,47 @@ def setup_arena(class_id: str, positions: tuple[tuple[float, float], ...]) -> Si
     return game
 
 
+def test_skill_views_stay_fresh_after_build_level_and_cooldown_changes():
+    from scriptfall.game.commands import UpgradeSkill, UnequipSkill, EquipSkill, RespecSkills
+    from scriptfall.game.skills import SkillView
+
+    for class_id in CLASSES:
+        book = Simulation(class_id, start='town').skills
+
+        def check():
+            expected = tuple(SkillView(book.definition(s), book.cooldowns.get(s, 0),
+                book.level >= SKILLS[s].unlock_level, book.ranks.get(s, 0),
+                book.slots.index(s) if s in book.slots else None,
+                book._rank_definition(s, book.ranks.get(s, 0) + 1)
+                if book.ranks.get(s, 0) < SKILLS[s].max_rank else None)
+                for s in book.catalog)
+            assert book.catalog_views() == expected
+            assert book.views() == tuple(next(v for v in expected if v.id == s)
+                for s in book.slots if s is not None)
+
+        old = book.catalog_views()
+        check()
+        first = book.skill_ids[0]
+        book.cooldowns[first] = 1.25
+        check()
+        book.advance(.25)
+        check()
+        assert old[0].remaining_cooldown == 0
+        book.execute(UpgradeSkill(first), in_town=True)
+        check()
+        assert old[0].rank == 1
+        book.execute(UnequipSkill(0), in_town=True)
+        check()
+        book.execute(EquipSkill(first, 3), in_town=True)
+        check()
+        book.execute(RespecSkills(), in_town=True)
+        check()
+        book.level = 10
+        check()
+        book.cooldowns.clear()
+        check()
+
+
 @pytest.mark.parametrize('class_id,health,resource,speed,primary,skills', [
     ('warrior', 100, 60, 85, 'strength', ('slash', 'whirlwind')),
     ('ranger', 85, 80, 100, 'dexterity', ('basic_shot', 'multishot')),
@@ -56,6 +97,19 @@ def test_stat_derivation_and_future_modifiers():
     assert result.attack_power == 36  # (10 + 5 + 30 * 0.5) * 1.2
     assert result.movement_speed == 88
     assert base.attack_power == 10
+
+
+def test_stat_cache_distinguishes_base_primary_and_modifiers():
+    base = Stats(strength=10, dexterity=20)
+    modifiers = (StatModifier('strength', flat=4),)
+    assert calculate_stats(base, 'strength', modifiers).attack_power == 12
+    assert calculate_stats(base, 'dexterity', modifiers).attack_power == 15
+    assert calculate_stats(base, 'strength', (StatModifier('strength', flat=8),)).attack_power == 14
+    assert calculate_stats(Stats(strength=20), 'strength', modifiers).attack_power == 17
+    assert calculate_stats(base, 'strength', modifiers).attack_power == 12
+    for _ in range(2):
+        with pytest.raises(ValueError, match='Unknown stat'):
+            calculate_stats(base, 'strength', (StatModifier('unknown'),))
 
 
 def test_vitals_clamp_after_recalculation():

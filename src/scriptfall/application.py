@@ -14,7 +14,7 @@ class Application:
         self.repository = SaveRepository(database)
         self.state = state
         self.simulation = restore(state)
-        self.simulation.economy.persist = self.save
+        self.simulation.economy.persist = lambda: self.save(transaction=True)
         self.preferences = state.preferences
         self.runs = list(state.runs)
         self.waypoints = state.waypoints
@@ -22,6 +22,14 @@ class Application:
         self._observed_completed = state.completed_runs
         self._observed_level = state.level
         self._fingerprint = self._ownership()
+        self._observed_ownership = self._fingerprint
+        self._revision = self._persisted_revision = 0
+        self._retry_at = 0
+        self._last_save_error = None
+
+    @property
+    def pending_save(self) -> bool:
+        return self._revision != self._persisted_revision
 
     @classmethod
     def open(cls, path: Path | str = DEFAULT_DATABASE, *, class_id: str | None = None,
@@ -81,6 +89,8 @@ class Application:
         if game.world.failed_run_number and self.runs and self.runs[-1].number == game.world.failed_run_number and not self.runs[-1].failed:
             self.runs[-1] = replace(self.runs[-1], failed=True, completed_at=now(), level_at_completion=game.progression.level)
             changed = True
+        if changed:
+            self._revision += 1
         return changed
 
     def capture(self) -> SaveState:
@@ -97,27 +107,40 @@ class Application:
                        skill_slots=tuple(game.skills.slots), gold=game.economy.wallet.gold, economy_sequence=game.economy.sequence,
                        consumables=tuple((v.definition.id, v.quantity, v.remaining_cooldown) for v in game.consumables.views()))
 
-    def save(self) -> bool:
+    def save(self, *, transaction: bool = False) -> bool:
+        # Economy owns rollback of its provisional state. Never queue that state
+        # for retry; normal retries always capture the latest live state.
+        if not transaction and not self.pending_save:
+            self._revision += 1
         try:
             state = self.capture()
             self.repository.save(state)
             self.state = state
-            self._fingerprint = self._ownership()
+            self._fingerprint = self._observed_ownership = self._ownership()
+            self._observed_level = self.simulation.progression.level
+            self._persisted_revision = self._revision
+            self._retry_at = 0
+            self._last_save_error = None
             self.simulation.logs.append('[Save] Character saved')
             return True
         except PersistenceError as error:
-            self.simulation.logs.append(f'[Save] Failed: {error}')
+            self._retry_at = self.simulation.ticks + 60
+            if str(error) != self._last_save_error:
+                self.simulation.logs.append(f'[Save] Failed: {error}')
+                self._last_save_error = str(error)
             return False
 
     def tick(self) -> None:
         self.simulation.tick()
-        history_changed = self._observe()
-        level_changed = self._observed_level != self.simulation.progression.level
-        self._observed_level = self.simulation.progression.level
+        self._observe()
         fingerprint = self._ownership()
-        if fingerprint != self._fingerprint or history_changed or level_changed:
-            if self.save():
-                self._fingerprint = fingerprint
+        if (fingerprint != self._observed_ownership or
+                self._observed_level != self.simulation.progression.level):
+            self._revision += 1
+            self._observed_ownership = fingerprint
+            self._observed_level = self.simulation.progression.level
+        if self.pending_save and self.simulation.ticks >= self._retry_at:
+            self.save()
 
     def set_preferences(self, *, automation: bool | None = None, show_log: bool | None = None,
                         editor_visible: bool | None = None, console_visible: bool | None = None,
@@ -132,7 +155,7 @@ class Application:
         if not self.save():
             raise PersistenceError('Cannot restart: save failed')
         self.simulation = restore(self.state)
-        self.simulation.economy.persist = self.save
+        self.simulation.economy.persist = lambda: self.save(transaction=True)
         self._fingerprint = self._ownership()
         self.simulation.logs.append('[Load] Restarted in town with saved equipment')
 

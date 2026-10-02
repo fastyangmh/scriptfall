@@ -511,20 +511,34 @@ def test_invalid_saved_power_refused(power, rarity, base):
 
 @pytest.mark.parametrize('class_id', tuple(CLASSES))
 @pytest.mark.parametrize('seed', [7, 123, 12345])
-def test_public_all_classes_three_seeds_complete_infernal_crypt(tmp_path, class_id, seed):
-    # Start from a valid level-10 save to meet the ordinary derived theme lock.
-    source = Path('scripts/examples/08_full_bot.py').read_text().replace(
-        'world.enter_dungeon(tier=max(world.available_dungeon_tiers()))',
-        "world.enter_dungeon(tier=1, theme='infernal_crypt')")
-    script = tmp_path / 'infernal.py'
-    script.write_text(source)
-    result = run_dungeon(class_id, seed, script=script, starting_state=starting_save(class_id, seed))
+def test_public_all_classes_three_seeds_complete_infernal_crypt(infernal_runs, class_id, seed):
+    result = infernal_runs(class_id, seed)
     assert result.completed, result.events[-20:]
     assert any('Ash Tyrant defeated' in line for line in result.events)
     assert any('Infernal Crypt' in line for line in result.events)
     assert not any('Traceback' in line for line in result.events)
     print(json.dumps({'scenario': 'theme', 'theme': 'infernal_crypt', 'class': class_id, 'seed': seed,
                       'ticks': result.ticks, 'hp': result.health, 'completed': result.completed}))
+
+
+@pytest.fixture(scope='module')
+def infernal_runs(tmp_path_factory):
+    # Start from a valid level-10 save to meet the ordinary derived theme lock.
+    source = Path('scripts/examples/08_full_bot.py').read_text().replace(
+        'world.enter_dungeon(tier=max(world.available_dungeon_tiers()))',
+        "world.enter_dungeon(tier=1, theme='infernal_crypt')")
+    script = tmp_path_factory.mktemp('infernal-campaign') / 'infernal.py'
+    script.write_text(source)
+    results = {}
+    def run(class_id, seed, *, replay=False):
+        key = (class_id, seed)
+        if key not in results:
+            state = starting_save(class_id, seed)
+            results[key] = (state, run_dungeon(class_id, seed, script=script, starting_state=state))
+        state, first = results[key]
+        # Replay always constructs a fresh Simulation and ScriptRuntime.
+        return run_dungeon(class_id, seed, script=script, starting_state=state) if replay else first
+    return run
 
 
 @pytest.mark.parametrize('class_id,power,path', [
@@ -556,13 +570,7 @@ def test_public_find_equip_detect_build_and_clear_higher_tier(class_id, power, p
         'crit': result.stats.critical_chance, 'attack_speed': result.stats.attack_speed, 'completed': result.completed}))
 
 
-def test_infernal_public_combat_loot_replay(tmp_path):
-    source = Path('scripts/examples/08_full_bot.py').read_text().replace(
-        'world.enter_dungeon(tier=max(world.available_dungeon_tiers()))',
-        "world.enter_dungeon(tier=1, theme='infernal_crypt')")
-    script = tmp_path / 'infernal.py'
-    script.write_text(source)
-    state = starting_save('mage')
-    first = run_dungeon('mage', 123, script=script, starting_state=state)
+def test_infernal_public_combat_loot_replay(infernal_runs):
+    first = infernal_runs('mage', 123)
     assert first.completed
-    assert first == run_dungeon('mage', 123, script=script, starting_state=state)
+    assert first == infernal_runs('mage', 123, replay=True)

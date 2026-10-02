@@ -31,6 +31,8 @@ class StatusView:
 
 def advance_effects(entity, dt):
     """Expire effects and resolve fixed periodic ticks, including the final tick."""
+    if not entity.effects:
+        return ()
     from scriptfall.game.combat.damage import DamageRequest
     from scriptfall.game.skills import DamageType
     requests = []

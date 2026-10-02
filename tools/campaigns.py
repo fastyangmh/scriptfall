@@ -26,7 +26,7 @@ def campaign(task):
         if scenario == 'Trial 1':
             source = source.replace('world.enter_dungeon(tier=max(world.available_dungeon_tiers()))',
                                     'world.enter_challenge(1)')
-    damage = received = deaths = 0
+    damage = received = 0
     reached_tiers = set()
     mechanics = {}
     last_id = game.events.views()[-1].id if game.events.views() else 0
@@ -46,7 +46,6 @@ def campaign(task):
                 last_id = event.id
                 if event.type == 'enemy_damaged': damage += event.data['amount']
                 if event.type == 'player_damaged': received += event.data['amount']
-                if event.type == 'player_died': deaths += 1
                 if event.type in ('combo_point_gained','combo_finisher','flow_changed','counter_triggered',
                                   'trap_triggered','poison_applied','burn_applied','retaliation_triggered','passive_triggered'):
                     mechanics[event.type] = mechanics.get(event.type,0) + 1
@@ -54,12 +53,14 @@ def campaign(task):
                 break
     result = dict(build=name,scenario=scenario,class_id=game.class_definition.id,seed=123,
         completed=game.world.completed_runs >= target_runs,ticks=tick+1,duration=(tick+1)/60,
-        damage=damage,damage_taken=received,deaths=deaths,mechanic_events=mechanics,
+        damage=damage,damage_taken=received,deaths=game.events.count('player_died'),mechanic_events=mechanics,
         level=game.progression.level,hp=game.player.hp,script_error=runtime.last_error,
         initialized=scenario!='fresh three-run',reached_tiers=sorted(reached_tiers),
         wall_seconds=time.perf_counter()-started)
     if not result['completed']:
         result['recent_logs'] = list(game.logs)[-20:]
+        from tools.failure_context import failure_context
+        result['failure_context'] = failure_context(game, runtime)
     return result
 
 

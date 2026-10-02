@@ -11,6 +11,7 @@ from types import ModuleType
 import traceback
 from typing import Callable
 from scriptfall.game.commands import command_batch
+from scriptfall.scripting.observations import observation_batch
 
 
 class ScriptState(StrEnum):
@@ -97,15 +98,25 @@ class ScriptRuntime:
         self._revision: tuple[int, int] | None = None
         self._module: ModuleType | None = None
         self._healthy_module: ModuleType | None = None
+        # Keep the compiled filename with its module, independent of writable
+        # script metadata such as __file__, including healthy-module rollback.
+        self._module_filename: str | None = None
+        self._healthy_filename: str | None = None
         self.last_error = ''
         self.last_execution_tick: int | None = None
         self.last_execution_ms = 0.0
         self.executions = 0
+        self.last_callback = None
+        self.limit_diagnostic = None
 
-    def _execute(self, function):
+    def _execute(self, function, *, filename: str | None = None):
+        self.last_callback = getattr(function, '__name__', type(function).__name__)
         console, started = Console(self.log), monotonic()
         try:
-            with redirect_stdout(console), command_batch(), execution_budget(str(self.path.resolve()), self.seconds, self.lines):
+            with (
+                redirect_stdout(console), command_batch(), observation_batch(),
+                execution_budget(filename if filename is not None else str(self.path.resolve()), self.seconds, self.lines),
+            ):
                 return function()
         finally:
             console.flush()
@@ -113,6 +124,13 @@ class ScriptRuntime:
 
     def _error(self, error: BaseException) -> None:
         self.state = ScriptState.ERROR
+        if isinstance(error, ExecutionLimit):
+            # Coordinates/function names only: never copy a player's source buffer.
+            frames = traceback.extract_tb(error.__traceback__)[-8:]
+            self.limit_diagnostic = dict(error=str(error), callback=self.last_callback,
+                tick=self.last_execution_tick, elapsed_ms=self.last_execution_ms,
+                seconds=self.seconds, lines=self.lines,
+                frames=[dict(file=Path(f.filename).name, line=f.lineno, function=f.name) for f in frames])
         message = str(self.path) + '\n' + ''.join(traceback.format_exception(error))[-8192:]
         if message != self.last_error:
             self.log('[Script Error]\n' + message)
@@ -125,15 +143,17 @@ class ScriptRuntime:
             self._revision = (stat.st_mtime_ns, stat.st_size)
             if stat.st_size > 262144:
                 raise ValueError('Script exceeds 256 KiB')
-            code = compile(self.path.read_text(encoding='utf-8'), str(self.path.resolve()), 'exec')
+            filename = str(self.path.resolve())
+            code = compile(self.path.read_text(encoding='utf-8'), filename, 'exec')
             module = ModuleType('_scriptfall_player')
-            module.__file__ = str(self.path.resolve())
+            module.__file__ = filename
             def load():
                 exec(code, module.__dict__)
                 if not callable(getattr(module, 'update', None)):
                     raise ValueError('Script must define update()')
-            self._execute(load)
+            self._execute(load, filename=filename)
             self._module = module
+            self._module_filename = filename
             self.last_error = ''
             if self.state == ScriptState.ERROR:
                 self.state = ScriptState.PAUSED
@@ -176,8 +196,10 @@ class ScriptRuntime:
                 return
             self.last_execution_tick = tick
             self.executions += 1
-            self._execute(self._module.update)
+            self._execute(self._module.update, filename=self._module_filename)
             self._healthy_module = self._module
+            self._healthy_filename = self._module_filename
         except (Exception, ExecutionLimit, SystemExit) as error:
             self._module = self._healthy_module
+            self._module_filename = self._healthy_filename
             self._error(error)

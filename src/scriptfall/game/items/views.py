@@ -1,10 +1,12 @@
 """Resolve definition IDs into immutable, detached scripting/rendering values."""
+from functools import lru_cache
 from scriptfall.game.items.affixes import AFFIXES, AffixKind
 from scriptfall.game.items.definitions import BASE_ITEMS
 from scriptfall.game.items.models import AffixView, ItemInstance, ItemView
 from scriptfall.game.items.powers import LEGENDARY_POWERS
 
 
+@lru_cache(maxsize=2048)
 def item_view(item: ItemInstance, position: tuple[float, float] | None = None,
               ground_id: int | None = None) -> ItemView:
     from scriptfall.game.items.currency import Gold, GoldView

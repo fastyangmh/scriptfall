@@ -297,7 +297,19 @@ def campaign(class_id,seed):
 @pytest.mark.parametrize('seed',[7,123,12345])
 def test_three_run_progression_campaign(class_id,seed):
     result = campaign(class_id,seed)
-    assert result.completed, result.events[-12:]
+    # Preserve the standalone first-dungeon contract at its original boundary;
+    # later dungeons must not satisfy missing first-dungeon interactions.
+    first = result.first_run
+    assert first is not None, '\n'.join(result.events[-20:])
+    assert first.completed and first.health > 0 and first.ticks <= 30000
+    for marker in ('Entered Ashen Catacombs', 'Opened door', 'Opened chest', '[World] Activated',
+                   '[Item] Picked up', '[Item] Equipped', '[Stats]', 'exit unlocked', 'Returned to Town'):
+        assert any(marker in e for e in first.events), marker
+    assert any('Fast ' in e and 'died' in e for e in first.events)
+    assert any('Armored ' in e and 'died' in e for e in first.events)
+    assert any('Skeleton #' in e and 'died' in e for e in first.events)
+    assert not any('Error:' in e or 'rejected' in e for e in first.events)
+    assert result.completed, '\n'.join(result.events[-12:])
     assert result.tiers[:2] == (1,2) and result.tiers[-1] >= 3
     assert result.level >= 10
     assert any('Unlocked' in event for event in result.events)

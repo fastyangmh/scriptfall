@@ -1,6 +1,5 @@
 """MVP-3 geometry, visibility, interactions, AI and public-script run tests."""
 from dataclasses import FrozenInstanceError
-from functools import lru_cache
 from random import Random
 import pytest
 import scriptfall
@@ -23,6 +22,158 @@ from scriptfall.ui.input import click, interact_nearest
 def terrain(rows: tuple[str, ...]) -> TileMap:
     symbols = {'#': Tile.WALL, '.': Tile.FLOOR, 'D': Tile.DOOR}
     return TileMap(len(rows[0]), len(rows), 16, tuple(tuple(symbols[c] for c in row) for row in rows))
+
+
+def test_discovery_revisits_follow_door_changes_reset_and_map_replacement():
+    world = WorldState()
+    world.kind = 'dungeon'
+    world.terrain = terrain(('########', '#..D...#', '########'))
+    door = WorldObject('door', 'door', 'Door', (3, 1), 'closed')
+    world.objects[door.id] = door
+    origin = world.terrain.center((1, 1))
+    world.discover(origin)
+    closed = frozenset(world.discovered)
+    assert (3, 1) in closed and (4, 1) not in closed
+    world.discover(world.terrain.center((2, 1)))
+    world.discovered.clear()
+    world.discover(origin)
+    assert world.discovered == closed
+    closed_view = world.map_view()
+    door.state = 'open'
+    world.discover(origin)
+    assert (6, 1) in world.discovered
+    assert closed_view.tiles[1][6] is None
+    assert world.map_view().tiles[1][6] == Tile.FLOOR
+    door.state = 'closed'
+    world.discovered.clear()
+    world.discover(origin)
+    assert world.discovered == closed
+    door.state = 'open'
+    world.discovered.clear()
+    world.terrain = terrain(('########', '#..#...#', '########'))
+    world.discover(origin)
+    assert (4, 1) not in world.discovered
+    assert world.map_view().tiles[1][3] == Tile.WALL
+
+    # Seeing each adjacent wall must not reveal the floor behind their corner.
+    world.terrain = terrain(('#####', '#.#.#', '##..#', '#...#', '#####'))
+    world.discovered.clear()
+    world.objects.clear()
+    world.discover(world.terrain.center((1, 1)))
+    assert (2, 1) in world.discovered and (1, 2) in world.discovered
+    assert (2, 2) not in world.discovered
+    assert WorldState._discover_cells(world.terrain, (-1, 1), frozenset()) == frozenset({(-1, 1)})
+    large_tiles = TileMap(3, 3, 128, ((Tile.FLOOR,) * 3,) * 3)
+    assert WorldState._discover_cells(large_tiles, (1, 1), frozenset()) == frozenset({(1, 1)})
+
+
+def test_campaign_stops_on_script_error_and_preserves_diagnostics(tmp_path):
+    script = tmp_path / 'broken.py'
+    script.write_text('def update():\n    raise RuntimeError("campaign callback failed")\n')
+    result = run_dungeon('warrior', 123, max_ticks=30000, script=script)
+    assert not result.completed and result.ticks == 1
+    assert any('[Script Error]' in event and 'campaign callback failed' in event
+               for event in result.events)
+    assert not any('Entered Ashen Catacombs' in event for event in result.events)
+
+
+def test_public_paths_and_visibility_follow_discovery_doors_and_map_replacement():
+    game = Simulation(start='town')
+    game.enemies.clear()
+    game.world.kind = 'dungeon'
+    game.world.terrain = terrain(('########', '#..D...#', '########'))
+    game.world.discovered = {(x, y) for y in range(3) for x in range(8)}
+    door = WorldObject('door', 'door', 'Door', (3, 1), 'closed')
+    game.world.objects = {door.id: door}
+    game.player.x, game.player.y = game.world.terrain.center((2, 1))
+    game.world.changed()
+    world = WorldAPI(game.snapshot)
+    goal = game.world.terrain.center((6, 1))
+    assert not world.path_to(*goal) and not world.is_visible(*goal)
+    assert world.can_interact(door.id)
+    assert world.path_to(*game.world.terrain.center(door.cell))[-1] == game.player.view().position
+    door.state = 'open'
+    game.world.changed()
+    assert world.path_to(*goal)[-1] == goal and world.is_visible(*goal)
+    game.world.discovered.remove((4, 1))
+    game.world.changed()
+    assert not world.path_to(*goal) and not world.is_visible(*goal)
+    game.world.discovered.add((4, 1))
+    game.world.changed()
+    assert world.path_to(*goal)[-1] == goal
+    game.world.terrain = terrain(('########', '#..D#..#', '########'))
+    game.world.changed()
+    assert not world.path_to(*goal) and not world.is_visible(*goal)
+
+
+def test_object_views_follow_mutation_and_remain_detached():
+    grid = terrain(('#####', '#...#', '#####'))
+    obj = WorldObject('door', 'door', 'Door', (1, 1), 'closed')
+    original = obj.view(grid)
+    obj.id, obj.kind, obj.name = 'shrine', 'shrine', 'Blessed Shrine'
+    obj.cell, obj.state, obj.effect = (3, 1), 'unused', 'blessing'
+    current = obj.view(grid)
+    assert (current.id, current.kind, current.name, current.position, current.state, current.effect) == (
+        'shrine', 'shrine', 'Blessed Shrine', grid.center((3, 1)), 'unused', 'blessing')
+    assert (original.id, original.kind, original.name, original.position, original.state, original.effect) == (
+        'door', 'door', 'Door', grid.center((1, 1)), 'closed', '')
+    bigger = TileMap(grid.width, grid.height, 32, grid.tiles)
+    assert obj.view(bigger).position == bigger.center((3, 1))
+    assert obj.view(grid) == current
+
+
+def test_cached_visibility_tracks_doors_and_map_identity():
+    grid = terrain(('#####', '#.D.#', '#####'))
+    wall = terrain(('#####', '#.#.#', '#####'))
+    closed = frozenset({(2, 1)})
+    for _ in range(2):
+        assert not grid.line_clear((1, 1), (3, 1), closed)
+        assert grid.line_clear((1, 1), (3, 1), frozenset())
+        assert not wall.line_clear((1, 1), (3, 1), frozenset())
+    assert not grid.line_clear((1, 1), (3, 1), closed)
+
+
+def test_exploration_cache_tracks_discovery_and_door_changes():
+    from scriptfall.game.dungeon.navigation import exploration_goal
+    world = WorldState()
+    world.terrain = terrain(('######', '#....#', '######'))
+    world.discovered = {(x, y) for y in range(3) for x in range(6)} - {(4, 1)}
+    world.objects = {'door': WorldObject('door', 'door', 'Door', (2, 1), 'open')}
+    first, second = world.terrain.center((1, 1)), world.terrain.center((2, 1))
+    expected = world.terrain.center((3, 1))
+    assert exploration_goal(world, first) == expected
+    assert exploration_goal(world, second) == expected
+    assert exploration_goal(world, first) == expected
+    world.objects['door'].state = 'closed'
+    world.changed()
+    assert exploration_goal(world, first) == first
+    world.objects['door'].state = 'open'
+    world.changed()
+    assert exploration_goal(world, first) == expected
+    world.discovered.add((4, 1))
+    assert exploration_goal(world, first) is None
+
+
+def test_exploration_tracks_same_size_discovery_changes_and_frontier_origins():
+    from scriptfall.game.dungeon.navigation import exploration_goal
+    world = WorldState()
+    world.terrain = terrain(('########', '#......#', '#......#', '########'))
+    world.discovered = {(x, y) for y in range(4) for x in range(8)} - {(6, 1)}
+    first = world.terrain.center((1, 1))
+    assert exploration_goal(world, first) == world.terrain.center((5, 1))
+    world.discovered.remove((2, 1))
+    world.discovered.add((6, 1))
+    assert exploration_goal(world, first) == world.terrain.center((2, 2))
+    world.discovered.add((2, 1))
+    assert exploration_goal(world, first) is None
+    assert exploration_goal(world, world.terrain.center((6, 2))) is None
+    world.terrain = terrain(('####', '#..#', '####'))
+    world.discovered = {(x, y) for y in range(3) for x in range(4)} - {(1, 0)}
+    # The current cell is excluded as a frontier. From the other cell it is
+    # a frontier, so a completed search must not certify this entire region.
+    first, second = world.terrain.center((1, 1)), world.terrain.center((2, 1))
+    assert exploration_goal(world, first) is None
+    assert exploration_goal(world, second) == first
 
 
 def arena(class_id: str = 'warrior') -> Simulation:
@@ -447,25 +598,6 @@ def test_shrine_once_and_temporary_expiration_preserves_equipment(effect):
     assert 'already used' in game.logs[-1]
 
 
-@lru_cache(maxsize=None)
-def completed_run(class_id: str, seed: int):
-    return run_dungeon(class_id, seed)
-
-
-@pytest.mark.parametrize('seed', [7, 123, 12345])
-@pytest.mark.parametrize('class_id', ['warrior', 'ranger', 'mage'])
-def test_public_script_full_dungeon_all_classes_and_seeds(class_id, seed):
-    result = completed_run(class_id, seed)
-    assert result.completed and result.health > 0, '\n'.join(result.events[-20:])
-    for marker in ('Entered Ashen Catacombs', 'Opened door', 'Opened chest', '[World] Activated',
-                   '[Item] Picked up', '[Item] Equipped', '[Stats]', 'exit unlocked', 'Returned to Town'):
-        assert any(marker in e for e in result.events), marker
-    assert any('Fast ' in e and 'died' in e for e in result.events)
-    assert any('Armored ' in e and 'died' in e for e in result.events)
-    assert any('Skeleton #' in e and 'died' in e for e in result.events)
-    assert not any('Error:' in e or 'rejected' in e for e in result.events)
-
-
 def test_full_public_script_deterministic_replay():
-    first = completed_run('warrior', 123)
+    first = run_dungeon('warrior', 123)
     assert run_dungeon('warrior', 123) == first

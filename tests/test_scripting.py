@@ -52,6 +52,65 @@ def test_lifecycle_stdout_and_scoped_host_stream(script):
     assert runtime.executions == 3
 
 
+def test_callback_observations_are_shared_and_refresh_after_tick(script, monkeypatch):
+    game, path, runtime = script
+    snapshots = []
+    original = game.snapshot
+    def read():
+        state = original()
+        snapshots.append(state)
+        return state
+    monkeypatch.setattr(game, 'snapshot', read)
+    scriptfall.bind(game)
+    path.write_text('from scriptfall import player, world, events\n'
+                    'def update():\n'
+                    '    assert player.hp > 0\n'
+                    '    assert world.enemies()\n'
+                    '    assert events.tick >= 0\n'
+                    '    player.move("east")\n')
+    runtime.update()
+    assert not runtime.last_error and len(snapshots) == 1
+    before = snapshots[0].player.position
+    game.tick()
+    runtime.update()
+    assert not runtime.last_error and len(snapshots) == 2
+    assert snapshots[0].player.position == before
+    assert snapshots[1].player.position[0] > before[0]
+    game.player.hp = 1
+    assert scriptfall.player.hp == 1
+    game.player.hp = 2
+    assert scriptfall.player.hp == 2
+
+
+def test_failed_callback_clears_observations_and_staged_commands(script):
+    game, path, runtime = script
+    path.write_text('from scriptfall import player\n'
+                    'def update():\n'
+                    '    assert player.hp > 0\n'
+                    '    player.move("east")\n'
+                    '    raise RuntimeError("failed callback")\n')
+    runtime.update()
+    assert runtime.state == ScriptState.ERROR and not game.commands.pending()
+    game.player.hp = 1
+    assert scriptfall.player.hp == 1
+
+
+def test_observations_follow_rebinding_and_restore_nested_scope():
+    from scriptfall.scripting.observations import observation_batch
+    first, second = Simulation('warrior'), Simulation('mage')
+    scriptfall.bind(first)
+    with observation_batch():
+        frozen = scriptfall.player.hp
+        first.player.hp = 1
+        with observation_batch():
+            assert scriptfall.player.hp == 1
+        assert scriptfall.player.hp == frozen
+        scriptfall.bind(second)
+        assert scriptfall.player.hp == second.player.hp
+    second.player.hp = 2
+    assert scriptfall.player.hp == 2
+
+
 @pytest.mark.parametrize('source,kind', [
     ('def update(:\n', 'SyntaxError'),
     ('def update():\n    unknown_name\n', 'NameError'),
@@ -448,7 +507,8 @@ def test_imported_python_runaway_is_traced_without_posix_timer(script, monkeypat
     helper = path.parent / 'runaway_helper.py'
     helper.write_text('def spin():\n    while True:\n        pass\n')
     monkeypatch.syspath_prepend(str(path.parent))
-    path.write_text('from runaway_helper import spin\ndef update():\n    spin()\n')
+    path.write_text('__file__ = "script_modified_metadata.py"\n'
+                    'from runaway_helper import spin\ndef update():\n    spin()\n')
     # A non-main-thread host deliberately exercises the portable trace fallback.
     thread = Thread(target=runtime.update, daemon=True)
     thread.start()
@@ -470,6 +530,19 @@ def test_automatic_reload_first_callback_failure_can_resume_previous_strategy(sc
     runtime.update()
     assert game.logs[-1] == '[Python] healthy 2'
     assert runtime.state == ScriptState.RUNNING
+
+    replacement = path.with_name('replacement.py')
+    replacement.write_text('def update():\n    missing_from_replacement\n')
+    runtime.path = replacement
+    runtime.update()
+    assert runtime.state == ScriptState.ERROR and 'NameError' in runtime.last_error
+    assert runtime.resume()
+    # Resuming the older strategy must trace its compiled filename, even though
+    # the watched file now has a different name and the newer callback failed.
+    runtime.lines = 1
+    runtime.update()
+    assert runtime.state == ScriptState.ERROR
+    assert 'execution budget exceeded (1 lines' in runtime.last_error
 
 
 @pytest.mark.parametrize('call', [

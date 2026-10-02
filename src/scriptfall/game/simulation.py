@@ -59,6 +59,7 @@ class Simulation:
         self.progression = progression or Progression()
         self._rewarded_monsters: set[int] = set()
         self._processed_deaths: set[int] = set()
+        self._player_death_recorded = False
         self.level_notice, self._notice_remaining = '', 0.0
         self.rng = Random(seed)
         self.width, self.height = 360, 210
@@ -257,9 +258,34 @@ class Simulation:
             self.world.discover((self.player.x, self.player.y))
         return move
 
+    def _record_player_death(self, damage=None) -> None:
+        if self.player.hp > 0 or self._player_death_recorded:
+            return
+        self._player_death_recorded = True
+        layout = self.world.layout
+        context = dict(run=self.world.run, map_kind=self.world.kind,
+                       position=(self.player.x, self.player.y))
+        if layout:
+            context.update(seed=layout.seed, tier=layout.tier, theme=layout.theme,
+                           challenge=layout.challenge)
+        if damage is not None:
+            context['damage_type'] = str(damage.damage_type)
+        source = None
+        if damage is not None:
+            attacker = next((e for e in self.enemies if e.id == damage.source_id), None)
+            if damage.source_id == self.player.id or (attacker and self.world.visible(
+                    (self.player.x, self.player.y), (attacker.x, attacker.y))):
+                source = damage.source_id
+        if damage is not None:
+            self.logs.append(f'[Combat] {self.player.name} #{self.player.id} died')
+        self.emit('player_died', source, self.player.id, **context)
+        if self.world.kind == 'dungeon':
+            self.emit('run_failed', self.player.id, **context)
+
     def recover_from_death(self) -> None:
         if self.world.kind != 'dungeon' or self.player.hp > 0:
             return
+        self._record_player_death()
         self.world.failed_run_number = self.world.run
         self.player.x, self.player.y = self.world.town()
         self.width, self.height = 384, 256
@@ -270,6 +296,7 @@ class Simulation:
         self.reset_mechanics()
         self.sync_effect_stats()
         self.player.hp = self.player.max_hp
+        self._player_death_recorded = False
         self.player.stats.resource = self.player.stats.derived.max_resource
         self.commands.drain()
         self.logs.append('[Death] Dungeon failed; returned to town with XP and items retained')
@@ -320,7 +347,9 @@ class Simulation:
             self.emit('player_damaged' if target.id == 0 else 'enemy_damaged', source, target.id,
                       amount=event.amount, critical=event.critical, damage_type=str(event.damage_type), position=(target.x, target.y),
                       legendary_power_id=event.legendary_power_id)
-        if target.hp == 0 and (target.id == self.player.id or target.id not in self._processed_deaths):
+        if target.id == self.player.id and target.hp == 0:
+            self._record_player_death(event)
+        if target.hp == 0 and target.id != self.player.id and target.id not in self._processed_deaths:
             if target.id != self.player.id:
                 self._processed_deaths.add(target.id)
             self.logs.append(f'[Combat] {target.name} #{target.id} died')
@@ -534,11 +563,12 @@ class Simulation:
             self.level_notice = ''
         self.skills.advance(dt)
         self.consumables.advance(dt)
-        for status, metric in (('poison', 'poison_seconds'), ('burn', 'burn_seconds'), ('frost_slow', 'slow_seconds')):
-            remaining = max((effect.remaining for e in self.enemies if e.monster_id == 'training_dummy'
-                for effect in e.effects if effect.id == status), default=0)
-            if self.training.view.active and remaining:
-                self.training.mechanic(metric, (min(dt, remaining) if self.training.permanent else min(dt, remaining, 10 - self.training.view.duration)))
+        if self.training.view.active:
+            for status, metric in (('poison', 'poison_seconds'), ('burn', 'burn_seconds'), ('frost_slow', 'slow_seconds')):
+                remaining = max((effect.remaining for e in self.enemies if e.monster_id == 'training_dummy'
+                    for effect in e.effects if effect.id == status), default=0)
+                if remaining:
+                    self.training.mechanic(metric, (min(dt, remaining) if self.training.permanent else min(dt, remaining, 10 - self.training.view.duration)))
         for entity in [self.player, *self.enemies]:
             entity.cooldown = max(0, entity.cooldown - dt)
             for request in advance_effects(entity, dt):
@@ -553,13 +583,14 @@ class Simulation:
         for command in self.commands.drain():
             self._command(command)
         if self.player.hp <= 0:
+            self._record_player_death()
             self.recover_from_death()
             self.observe()
             return
         if self._exploring and self._visible_enemies():
             self._destination, self._exploring = None, False
             self.navigator.clear(self.player.id)
-        target = next((e for e in self._visible_enemies() if e.id == self._target), None)
+        target = next((e for e in self._visible_enemies() if e.id == self._target), None) if self._target is not None else None
         if target:
             primary = SKILLS[self.skills.skill_ids[0]]
             if self.player.distance(target) > primary.range:

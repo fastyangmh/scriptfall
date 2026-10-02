@@ -90,9 +90,12 @@ camera, world coordinates or viewport.
 
 The programming close button and Escape hide the window. Reopening retains unsaved
 text, cursor/selection, undo/redo, scrolling and runtime state within the session.
-Main-window close quits the application and closes both windows. Save code with
-Command/Ctrl+S before quitting: application shutdown does not implicitly save
-unsaved script buffers. F5 reads the saved file; external edits retain conflict-safe
+Main-window close, Quit and Return to Title prompt **Save / Discard / Cancel**
+when code is dirty. Save continues only after the existing atomic save succeeds;
+external-edit conflicts and write failures retain the buffer. Cancel retains the
+session and windows. Discard is an explicit choice. The confirmation blocks input
+in both windows. Forced termination and developer `--frames` shutdown do not
+guarantee preservation. F5 reads the saved file; external edits retain conflict-safe
 atomic write protection and a clean buffer refreshes on reopening.
 
 Open state, size, selected tab and safely validated position persist in existing
@@ -221,6 +224,7 @@ inventory, dictionary or list leaks through the payloads.
 | enemy_spotted, boss_spawned | target ID, frozen enemy view; boss_spawned is published at first visible discovery, never at hidden generation |
 | enemy_damaged, player_damaged | amount, critical, damage_type, observed impact position, nullable legendary_power_id; an unseen incoming source has ID None |
 | enemy_died, boss_killed | target ID, frozen dead enemy view |
+| player_died, run_failed | preceding run, map_kind, position; seed/tier/theme/challenge when a layout exists; death damage_type only when known, unseen/unknown source ID None; run_failed only for dungeon deaths |
 | player_healed | amount; source shrine/exit ID |
 | item_dropped | target ID and frozen ground item at first discovery |
 | item_dropped_by_player | source player ID, target ID and item |

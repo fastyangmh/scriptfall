@@ -33,6 +33,17 @@ font and visual probes exercise distinct host paths. Asset generation and the
 PyInstaller hook remain build inputs. `balance_report` and `build_fixtures` supply
 shared deterministic setup; reports measure facts without tuning gameplay.
 
+`python -m tools.run_tests --workers 14` runs every collected test in separate
+pytest processes, with independent temporary directories and pytest caches.
+The default is at most eight workers. Use `--timings previous-full.xml` to balance
+groups using a previous JUnit receipt; this never filters the collection.
+Known campaign/replay pairs stay in the same worker so they share the first
+immutable result; the replay still runs a fresh simulation and runtime.
+Use `--output build/validation/parallel-tests` to choose the receipt directory.
+The merged `full.xml` and `summary.json` verify every collected case was reported
+exactly once. Missing, duplicate, failed, errored or skipped cases fail the command.
+Script execution budgets and simulation tick counts remain unchanged.
+
 Use ABC/U.S. for focused native editor automation and record the input source.
 The historical reversible helper is `tools/macos_acceptance_latin_input.py`;
 import it only for an explicitly requested input-source switch. It restores the
@@ -80,3 +91,13 @@ Historical frozen-upgrade tools require the existing local version tags as read-
 source inputs. `release_upgrade` produces schema 5 with the actual v0.1 writer;
 `stable_save_upgrade` produces schema 6 with the v0.2 writer. Their receipts record
 the peeled source commit. These are declared generated fixtures, not owned saves.
+
+Death measurements in campaigns, balance, density and encounter reports use the
+simulation EventBuffer lifetime count, surviving eviction of the 512 detailed
+facts. Counts reset on load/restart; historical reports that relied on missing
+`player_died` events cannot establish zero deaths and are not retroactively fixed.
+Campaign failures include bounded world/run/pending-command/action context and a
+source digest. Runtime execution-limit diagnostics retain callback and traceback
+coordinates, budgets and elapsed time without complete player script contents.
+Keep original receipts and at most one separately labelled retry for investigation;
+a passing retry does not establish the cause. Snapshot cost remains a hypothesis.

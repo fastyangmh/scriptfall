@@ -310,3 +310,64 @@ def test_fresh_movement_press_in_focus_gain_batch_is_not_lost(monkeypatch, tmp_p
         return [pygame.event.Event(pygame.WINDOWFOCUSGAINED, window=shell.main), key(pygame.K_w)]
     frames = host(monkeypatch, tmp_path, game, [[], focus_and_press, []])
     assert frames[-1].player.position[1] < initial[1]
+
+
+@pytest.mark.parametrize('exit_event', ['quit', 'close', 'title'])
+def test_host_dirty_exit_cancel_blocks_other_window(monkeypatch, tmp_path, exit_event):
+    game = Simulation()
+    shells = []
+    buffer = 'def update():\n    pass\n'
+    def dirty(shell):
+        shells.append(shell)
+        shell.ui.editor.insert(buffer)
+        if exit_event == 'title':
+            return tap(pygame.K_ESCAPE) + [key(pygame.K_DOWN) for _ in range(7)] + tap(pygame.K_RETURN)
+        return [pygame.event.Event(pygame.QUIT)] if exit_event == 'quit' else [pygame.event.Event(pygame.WINDOWCLOSE, window=shell.main)]
+    def blocked(shell):
+        return [pygame.event.Event(pygame.KEYDOWN, key=pygame.K_q, mod=0, window=shell.window)] if shell.window else [key(pygame.K_q)]
+    frames = host(monkeypatch, tmp_path, game, [dirty, blocked, tap(pygame.K_ESCAPE), []])
+    assert len(frames) == 4
+    assert frames[0].tick == frames[1].tick
+    assert not any(e.type == 'consumable_used' for e in frames[-1].events)
+    assert shells[0].ui.editor.dirty and shells[0].ui.editor.text.startswith(buffer)
+
+
+def test_host_dirty_exit_save_typed_and_pasted_code(monkeypatch, tmp_path):
+    game = Simulation()
+    retained = []
+    def type_code(shell):
+        retained.append(shell.ui.editor)
+        shell.ui.editor.handle(pygame.event.Event(pygame.TEXTINPUT, text='def update():'))
+        shell.ui.editor.handle(key(pygame.K_RETURN))
+        monkeypatch.setattr(pygame.scrap, 'get_text', lambda: '    pass\n# pasted\n')
+        shell.ui.editor.handle(key(pygame.K_v, pygame.KMOD_CTRL))
+        return [pygame.event.Event(pygame.WINDOWCLOSE, window=shell.main)]
+    frames = host(monkeypatch, tmp_path, game, [type_code, tap(pygame.K_RETURN), []])
+    assert len(frames) == 2
+    assert not retained[0].dirty
+    assert retained[0].path.read_text() == retained[0].text
+    assert '# pasted\n' in retained[0].text
+
+
+def test_host_pointer_single_target_uses_screen_conversion(monkeypatch, tmp_path):
+    game = Simulation('ranger')
+    game.enemies[0].x, game.enemies[0].y = 75, 105
+    game.enemies[1].x, game.enemies[1].y = 100, 105
+    # Default 2x host window: B's world position appears at (200, 210).
+    monkeypatch.setattr(pygame.mouse, 'get_pos', lambda: (200, 210))
+    frames = host(monkeypatch, tmp_path, game, [tap(pygame.K_1), []])
+    hits = [e for e in frames[-1].events if e.type == 'enemy_damaged']
+    assert hits and hits[0].target_id == game.enemies[1].id
+
+
+def test_host_exit_save_failure_keeps_window_and_buffer(monkeypatch, tmp_path):
+    game = Simulation(); editors = []
+    def request(shell):
+        editors.append(shell.ui.editor)
+        shell.ui.editor.insert('print(1)\nprint(2)\n')
+        def fail(): raise OSError('injected script save failure')
+        monkeypatch.setattr(shell.ui.editor, 'save', fail)
+        return [pygame.event.Event(pygame.QUIT)]
+    frames = host(monkeypatch, tmp_path, game, [request, tap(pygame.K_RETURN), tap(pygame.K_ESCAPE), []])
+    assert len(frames) == 4 and frames[0].tick == frames[1].tick
+    assert editors[0].dirty and editors[0].text.startswith('print(1)\nprint(2)\n')

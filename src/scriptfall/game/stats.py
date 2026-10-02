@@ -1,13 +1,17 @@
 """Base values, modifier calculation and current character vitals."""
 from dataclasses import dataclass, field, fields
+from functools import lru_cache
 from math import isfinite
 from typing import Literal
+from scriptfall.game.immutable import value_hash, value_state
 
 PrimaryStat = Literal['strength', 'dexterity', 'intelligence']
 
 
 @dataclass(frozen=True)
 class Stats:
+    __hash__ = value_hash
+    __getstate__ = value_state
     max_health: float = 40
     max_resource: float = 0
     strength: float = 0
@@ -32,11 +36,14 @@ class Stats:
 
 @dataclass(frozen=True)
 class StatModifier:
+    __hash__ = value_hash
+    __getstate__ = value_state
     stat: str
     flat: float = 0
     percent: float = 0
 
 
+@lru_cache(maxsize=2048)
 def calculate_stats(base: Stats, primary: PrimaryStat,
                     modifiers: tuple[StatModifier, ...] = ()) -> Stats:
     """(Base + flat + primary bonus for attack power) * (1 + percent sum)."""

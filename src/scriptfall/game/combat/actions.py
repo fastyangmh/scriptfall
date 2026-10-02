@@ -24,6 +24,7 @@ class SkillBook:
     class_id: str = ''
     mechanics: CombatMechanics = field(init=False, repr=False)
     _definitions: dict = field(default_factory=dict, init=False, repr=False)
+    _views: dict = field(default_factory=dict, init=False, repr=False, compare=False)
 
     def __post_init__(self):
         self.mechanics = CombatMechanics(self.class_id)
@@ -109,9 +110,16 @@ class SkillBook:
 
     def _view(self, s):
         rank = self.ranks.get(s, 0)
-        return SkillView(self.definition(s), self.cooldowns.get(s, 0), self.level >= SKILLS[s].unlock_level,
-            rank, self.slots.index(s) if s in self.slots else None,
-            self._rank_definition(s, rank + 1) if rank < SKILLS[s].max_rank else None)
+        cooldown = self.cooldowns.get(s, 0)
+        unlocked = self.level >= SKILLS[s].unlock_level
+        slot = self.slots.index(s) if s in self.slots else None
+        signature = (rank, cooldown, unlocked, slot, SKILLS[s].max_rank)
+        previous = self._views.get(s)
+        if previous is None or previous[0] != signature:
+            view = SkillView(self.definition(s), cooldown, unlocked, rank, slot,
+                self._rank_definition(s, rank + 1) if rank < SKILLS[s].max_rank else None)
+            self._views[s] = (signature, view)
+        return self._views[s][1]
 
     def advance(self, dt: float) -> None:
         for skill_id in self.cooldowns:

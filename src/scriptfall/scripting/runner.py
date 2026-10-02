@@ -22,6 +22,7 @@ class RunResult:
     level: int = 1
     xp: int = 0
     tiers: tuple[int, ...] = ()
+    first_run: 'RunResult | None' = None
 
 
 def run_dungeon(class_id: str, seed: int, max_ticks: int = 30000,
@@ -45,18 +46,25 @@ def run_dungeon(class_id: str, seed: int, max_ticks: int = 30000,
     tick = -1
     tiers = []
     observed_run = game.world.run
+    first_run = None
+    initial_completed = game.world.completed_runs
     for tick in range(max_ticks):
         if tick % 6 == 0:
-            runtime.update()
+            runtime.update(game.ticks)
         game.tick()
         if game.world.run != observed_run:
             observed_run = game.world.run
             tiers.append(game.world.layout.tier)
-        if game.world.completed_runs >= target_runs or game.world.failed_run_number or game.player.hp <= 0:
+        if runs > 1 and first_run is None and game.world.completed_runs > initial_completed:
+            first_run = RunResult(class_id, seed, tick + 1, True,
+                game.player.hp, game.player.stats.derived, tuple(game.logs),
+                game.progression.level, game.progression.xp, tuple(tiers))
+        if (runtime.last_error or game.world.completed_runs >= target_runs
+                or game.world.failed_run_number or game.player.hp <= 0):
             break
     return RunResult(class_id, seed, tick + 1, game.world.completed_runs >= target_runs,
                      game.player.hp, game.player.stats.derived, tuple(game.logs),
-                     game.progression.level, game.progression.xp, tuple(tiers))
+                     game.progression.level, game.progression.xp, tuple(tiers), first_run)
 
 
 def main() -> None:

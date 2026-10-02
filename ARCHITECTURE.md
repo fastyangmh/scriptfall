@@ -240,3 +240,43 @@ OS defaults when bounds APIs are unavailable. Close hides the shared buffer; Qui
 closes the application. Native initialization failure retains the live embedded
 editor fallback. Physical multi-monitor movement and full IME composition remain
 unverified; the current release report records actual measured display conditions.
+
+## Stabilization Batch A contracts
+
+Application observation revisions are separate from the last successfully
+persisted revision. Normal failed autosaves keep a pending revision and retry the
+latest live state after 60 simulation ticks, with repeated identical errors
+suppressed. The HUD shows pending persistence. Idle ticks do not save. Economy
+persistence explicitly uses the transaction path: its existing synchronous rollback
+owns provisional purchases/payments/upgrades; failed provisional ownership is
+never queued for replay. Pending normal history remains eligible for retry.
+
+Manual single-target slot/basic actions hit-test the current pointer in world
+coordinates after integer scaling/letterboxing and camera conversion. Live visible
+hits within 12 world units win, with distance then entity ID breaking ties. There
+is no persistent selected-target UI. Nearest-player fallback applies only when no
+live visible pointer hit exists. Explicit hits retain their ID through authoritative
+validation: a slot cast logs invalid/out-of-range rejection; basic attacks retain
+the existing chase behavior. Position/direction/Shift alternate casts are unchanged.
+Panels, programming focus and exit confirmation consume gameplay input.
+
+Pickup candidates follow current sight/geometry, range and existing balance/capacity
+rules. Distance is primary; at equal distance currency/materials precede equipment,
+then item ID breaks ties. Clicks apply the same eligibility at the pointer and may
+move toward visible eligible loot outside pickup range. Domain commands remain the
+final authority and stale/rejected pickups do not credit rewards.
+
+The death transition emits one `player_died` and, in dungeons, one `run_failed`
+before town cleanup. Context captures the preceding run, position and available
+layout facts. Damage type/source appear only when known; unseen attacker IDs remain
+hidden. EventBuffer lifetime type counts survive bounded detail eviction and reset
+with a new simulation. Report tools use these counts for deaths; the public event
+history remains bounded and is not a durable death ledger.
+
+Normal Quit/Return to Title/main-window-close requests share a dirty-buffer
+Save/Discard/Cancel guard. Save uses CodeEditor's existing conflict-safe atomic
+writer; failure/conflict keeps the modal and buffer. Cancel keeps the session;
+Discard explicitly authorizes exit. Hiding Programming retains its buffer as
+before. Character selection occurs only after guarded Return to Title. Diagnostic
+`--frames` termination and exceptional/forced process termination are not normal
+interactive exits and do not guarantee dirty-buffer preservation.

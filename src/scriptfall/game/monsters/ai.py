@@ -117,7 +117,9 @@ class MonsterAI:
         terrain = game.world.terrain
         assert terrain is not None
         for enemy in tuple(game.enemies):
-            brain = self.brains.setdefault(enemy.id, Brain((enemy.x, enemy.y)))
+            brain = self.brains.get(enemy.id)
+            if brain is None:
+                brain = self.brains[enemy.id] = Brain((enemy.x, enemy.y))
             if enemy.hp <= 0:
                 brain.state = 'dead'
                 brain.special_position = None
@@ -127,6 +129,9 @@ class MonsterAI:
                 break
             definition = MONSTERS[enemy.monster_id]
             distance = enemy.distance(game.player)
+            if (not (definition.slam_period or definition.support_period)
+                    and distance > enemy.detection_range and brain.state == 'idle'):
+                continue
             clear = terrain.line_clear(terrain.cell(enemy.x, enemy.y), terrain.cell(game.player.x, game.player.y), game.world.closed_doors)
             if definition.slam_period or definition.support_period:
                 if self.special(game, enemy, brain, definition, dt, clear, distance):
@@ -136,8 +141,6 @@ class MonsterAI:
                     brain.state = 'return'
                     game.navigator.advance(enemy, brain.home, dt, game.world, game._move)
                     continue
-            if distance > enemy.detection_range and brain.state == 'idle':
-                continue
             if distance > 240:
                 brain.state = 'return'
                 game.navigator.advance(enemy, brain.home, dt, game.world, game._move)

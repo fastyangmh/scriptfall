@@ -33,12 +33,19 @@ class ItemSystem:
         self.emit: Callable[..., None] = lambda *args, **kwargs: None
 
     def ground_views(self) -> tuple[ItemView | GoldView | MaterialView, ...]:
-        from scriptfall.game.items.currency import Gold, GoldView
-        return tuple(GoldView(g.item.id, g.item.amount, g.position, g.id) if isinstance(g.item, Gold)
-                     else item_view(g.item, g.position, g.id) for g in self.ground.values())
+        ground = tuple(self.ground.values())
+        if ground != getattr(self, '_ground_items', None):
+            self._ground_views = tuple(GoldView(g.item.id, g.item.amount, g.position, g.id) if isinstance(g.item, Gold)
+                                      else item_view(g.item, g.position, g.id) for g in ground)
+            self._ground_items = ground
+        return self._ground_views
 
     def inventory_views(self) -> tuple[ItemView, ...]:
-        return tuple(item_view(item) for item in self.inventory.items())
+        items = self.inventory.items()
+        if items is not getattr(self, '_inventory_items', None):
+            self._inventory_views = tuple(item_view(item) for item in items)
+            self._inventory_items = items
+        return self._inventory_views
 
     def place(self, item: ItemInstance | Gold | MaterialDrop, position: tuple[float, float]) -> None:
         if item.id in self.ground:

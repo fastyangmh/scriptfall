@@ -33,7 +33,9 @@ def run(app, tmp_path, entry):
     target=game.world.completed_runs+1
     last=0;drops=[];powers=set()
     for tick in range(30000):
-        if tick%6==0:runtime.update(game.ticks)
+        if tick%6==0:
+            runtime.update(game.ticks)
+            assert not runtime.last_error, runtime.last_error
         app.tick()
         for event in scriptfall.events.after(last):
             last=event.id
@@ -43,6 +45,20 @@ def run(app, tmp_path, entry):
         assert not game.world.failed_run_number,tuple(game.logs)
     assert game.world.completed_runs==target,tuple(game.logs)
     return drops,powers
+
+
+def test_loot_campaign_reports_script_failure_before_advancing(tmp_path, monkeypatch):
+    app = application(tmp_path / 'failure.db', 'warrior')
+    def fail(runtime, tick):
+        runtime.last_error = 'fixture script failure'
+    monkeypatch.setattr(ScriptRuntime, 'update', fail)
+    ticks = app.simulation.ticks
+    try:
+        with pytest.raises(AssertionError, match='fixture script failure'):
+            run(app, tmp_path, 'world.enter_dungeon(tier=7)')
+        assert app.simulation.ticks == ticks
+    finally:
+        app.close()
 
 
 def test_full_loot_chase_dungeon_salvage_reroll_equip_challenge_reload(tmp_path):

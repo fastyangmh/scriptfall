@@ -94,7 +94,7 @@ def campaign(class_id, theme='ashen_catacombs', challenge=1, max_ticks=40000, *,
         runtime = ScriptRuntime(path, game.logs.append)
         last_event = 0
         dungeon_seed = None
-        damage = received = deaths = 0
+        damage = received = 0
         drops = {'Rare':0, 'Legendary':0}
         levels = []
         for tick in range(max_ticks):
@@ -108,7 +108,6 @@ def campaign(class_id, theme='ashen_catacombs', challenge=1, max_ticks=40000, *,
                 if e.type == 'dungeon_entered': dungeon_seed = e.data['seed']
                 if e.type == 'enemy_damaged': damage += e.data['amount']
                 if e.type == 'player_damaged': received += e.data['amount']
-                if e.type == 'player_died': deaths += 1
                 if e.type == 'item_dropped':
                     if e.item.rarity in drops: drops[e.item.rarity] += 1
                     levels.append(e.item.item_level)
@@ -128,7 +127,7 @@ def campaign(class_id, theme='ashen_catacombs', challenge=1, max_ticks=40000, *,
     material_income = {m: game.crafting.balances[m] - material_before[m] for m in material_before}
     return dict(class_id=class_id, theme=theme, challenge=challenge, seed=dungeon_seed, completed=game.world.completed_runs > state.completed_runs,
                 ticks=clear_ticks, salvage_ticks=game.ticks-clear_ticks, damage=round(damage,4), damage_received=round(received,4),
-                deaths=int(bool(game.world.failed_run_number)), rare_drops=drops['Rare'], legendary_drops=drops['Legendary'],
+                deaths=game.events.count('player_died'), rare_drops=drops['Rare'], legendary_drops=drops['Legendary'],
                 item_levels=levels, potential_salvage_income=income, material_income=material_income), game
 
 

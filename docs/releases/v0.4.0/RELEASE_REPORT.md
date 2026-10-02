@@ -6,6 +6,157 @@ Cleanup validation and refreshed artifact identity are reported separately here;
 old hashes/results do not certify rebuilt cleanup artifacts. Risk acceptance,
 review, commit, tag and publication remain the owner's decisions.
 
+## Stabilization Batch A — 2026-10-02
+
+This source stabilization work begins at clean HEAD
+`9b342e9b0a6203c0dc5ccd8f80db2e1c12263515`. Version **0.4.0** and schema **11**
+remain unchanged; no release status is inferred or promoted. The owner retains all
+Git/release operations. No original saves or player scripts were modified.
+Final Python-source identities, collection lists and ordinary receipts are in
+ignored `build/validation/batch-a/`; these are source observations, not package
+certification or a human playthrough.
+
+| Issue | Current-snapshot reproduction and cause | Minimal correction |
+| --- | --- | --- |
+| A: lost autosave retry | Original entry-failure regression fails: run observation advances before a successful save, with no later ownership change to trigger retry | Separate observed/pending/persisted revisions; recapture current live state for retry after 60 simulation ticks; identical failure messages are suppressed and pending persistence is visible in the HUD |
+| B: manual target substitution | Original two-enemy regression chooses closer A despite a pointer hit on B | World-coordinate hit testing for single-target slots and basic attacks; pointer hits beat nearest fallback, ties use distance then ID; authoritative range/sight/combat rules remain unchanged |
+| C: overlapping eligible loot blocked | Original zero-capacity regression repeatedly selects equipment over overlapping Gold | Filter candidates through range/sight/capacity/balance eligibility; equally close currency/materials precede equipment, then ID; both click and F pickup use the rule |
+| D: deaths missing from measurements | Original death regression observes zero player_died events | Emit one player_died/run_failed at the death transition before cleanup, preserving real preceding run context; report tools use lifetime type counts that survive event eviction |
+| E: dirty buffers lost on exit | Original HEAD host replay fails all Quit/main-close/Return-to-Title cancellation cases; exit branches bypass the editor | Shared Save/Discard/Cancel modal; existing conflict-safe atomic editor save; block input across windows until resolved |
+
+A–D were reproduced with four intentionally red regressions before implementation.
+E was first confirmed by source inspection; its three red original-host replays
+were run after implementation using the HEAD host module and unchanged
+editor/window dependencies. They do not certify a complete archived checkout or
+native human interaction.
+
+Autosave coverage includes failed dungeon entry, level change, completion/failure
+history, no new ownership, repeated failures, a newer normal change, clearing
+pending state, idle ticks and visible retained live state. Transaction failures
+roll back their purchase/payment/upgrade using existing authority. Tests prove a
+cancelled purchase is not replayed, both with and without a simultaneous pending
+normal level change. Retries capture the latest state, never a cached old snapshot.
+
+Manual checks include closer A/pointer B, out-of-range B rejecting without damage
+to A, Python/manual command equality, camera offsets and 1x/2x/3x letterboxing,
+and the actual host loop's 2x conversion. There is no persistent selected-target
+UI; a live visible pointer hit within 12 world units wins. Only a missing hit
+allows nearest fallback. Invalid slot targets use existing rejection logs; basic
+attacks retain chase behavior. Direction/position/Shift alternate skills and
+panel/focus input barriers remain unchanged.
+
+Loot checks cover full/near-full capacity, overlapping Gold/Scrap/Arcane Dust,
+stale duplicate commands, range and balance overflow. Currency/materials never
+consume equipment capacity. Distant visible eligible clicked loot still requests
+movement rather than collection. Domain validation remains final authority.
+
+Death tests cover duplicate damage recording, direct-death recovery, consecutive
+runs and event eviction. An end-to-end maintained campaign-report test applies
+lethal damage, records death/run failure, evicts the detailed event, returns to
+town and still reports exactly one death. Fresh simulations start at zero;
+completion/reward code is untouched. Source/cause is included only when known,
+and hidden attacker IDs stay hidden. Historical report death fields derived from
+missing events cannot establish zero deaths; original values are preserved,
+without fabricated corrections.
+
+Dirty-script coverage includes multiline typing and pasted multiline text through
+the existing editor, Save/Discard/Cancel, write failure/external conflict, normal
+exit and host-loop Cancel/save-failure retention with input blocking. Programming
+window hiding still retains its buffer. Character switching occurs after guarded
+Return to Title; it cannot replace a dirty buffer silently. Forced/exceptional
+termination and the developer's bounded `--frames` exit remain outside normal
+interactive exit guarantees.
+
+The added 34 collected cases are in `tests/test_stabilization.py` and
+`tests/test_controls.py`. No existing golden assertion, test or skip was changed.
+Focused validation: initial A–D reproduction **4 failed** as intended; original
+host E replay **3 failed** as intended; first focused implementation run **145
+passed in 29.98s**; intermediate paste fixture **67 passed / 1 failed** due solely
+to a nonexistent clipboard-module import, corrected to the existing
+`pygame.scrap.get_text`; subsequent focused tests **225 passed in 14.03s**,
+**173 passed in 31.70s**, and latest **77 passed in 0.77s**. These overlapping
+runs are not summed. API/local-link/snippet checks, controls generation checks and
+all **42 matching-class public-runtime examples** pass.
+
+The single full suite collected **1,547**: **1,540 passed / seven failed / zero
+skipped / zero errors**, **1,795.18s** pytest duration (**1,795.38s** runner wall
+time). There was **one full-suite attempt, no full-suite retry**. Six failures
+were a Batch A death-text-log placement regression: combat dead-actor rejection,
+dungeon-entry dead-actor rejection and four item-command dead-actor rejections
+expected their existing rejection to remain the latest feedback. The generic death
+helper's extra text log hid it. After the suite, the log was restricted to known
+damage; structured death/run-failure events remain unchanged. Original assertions
+were retained. Focused combat/items/entry/controls/Batch A verification then passed
+**171/171 in 3.15s**, including all six failed cases. This post-suite correction is
+identified separately in `source-manifest-final.json`; the complete full suite
+was not repeated and **a clean full-suite result on final source is not claimed**.
+
+The seventh failure was
+`tests/test_progression.py::test_three_run_progression_campaign[7-ranger]`:
+`ExecutionLimit: execution budget exceeded (20000 lines / 0.1s)`. The original
+run remained incomplete at **45,000 ticks**, **level 6 / XP 2**,
+**134.14545454545456 HP**, tiers **1/2**. The combined budget error does not
+establish whether its time or line predicate fired. Original terminal/JUnit
+output and the exact full-run Python manifest are preserved. The original
+assertion output does not retain pointer position, last command sequence or the
+full callback stack; those missing details are not fabricated.
+
+One bounded isolated replay of that exact test on the corrected source passes
+**1/1 in 83.60s**, completing at simulation tick **21,199**. Its sidecar retains source and
+script hashes, class/seed/run facts, HP/level/XP/resource, last eight commands,
+pending commands and callback context. No runtime error occurred in the replay.
+The original failure remains a real unresolved execution-limit observation;
+the passing replay establishes neither root cause nor a performance repair.
+No further retries were made.
+
+Baseline collection was **1,513**; final collection is **1,547**, independent of
+the supplied assessment's 1,509 passed/four failed and the older release's
+1,512-case totals. Environment: CPython 3.13.2,
+pygame-ce 2.5.8 / SDL 2.32.10, SQLAlchemy 2.1.1, macOS 26.6.2 arm64.
+
+Bounded interim-source public full-bot probes at seed 123 completed three fresh
+runs for warrior (**23,035 ticks**), mage (**20,497**) and rogue (**18,139**),
+with no script errors or retries. This process loaded source before the final
+failure-log/HUD/death-log refinements, so these receipts are not exact final-source
+certification. They are additional bounded observations, not a reproduction or
+repair of the three unspecified historical automation failures.
+
+Native source entry was attempted through `.venv/bin/python -m scriptfall` with
+the supported `--user-data` isolation flag and temporary data. The native driver
+failed with **The video driver did not add any displays**. An independently
+labelled SDL-dummy entry smoke passed, three frames with a fresh isolated
+character. Native interaction is **not verified**; no GUI interaction tool is
+available. Packaged builds were **not validated** in this batch. No source-only
+result certifies a preexisting package.
+
+The user-provided assessment summary remains separate: **1,509 passed / four
+failed**, three normal execution-limit scenarios, one incomplete
+loot/crafting/challenge/reload scenario, and an independent passing retry with
+unconfirmed cause. Exact test IDs, classes/builds/seeds, original exception text,
+source manifest and receipt paths for that assessment were not supplied. Earlier
+Phase-3 Mage/RC1 Ranger/stable Mage deadlines and Warrior persistence continuation
+remain documented below; their original failures and bounded retries are not
+reclassified. A copy of the available summary/context is preserved in the ignored
+batch evidence area.
+
+Only small diagnostics were added: execution-limit callback, tick, budgets,
+elapsed time and traceback coordinates; failed campaign source digest, world/run
+state, recent observed actions and up to eight pending commands. Complete player
+script contents are not captured by these diagnostics. No timeout increase,
+budget disablement, hidden skip, pathfinding/runtime rewrite or coefficient change
+was made. Repeated snapshot construction remains a suspected cost, not a confirmed
+cause; none of the historical ordinary-workload failures is declared repaired.
+
+Next-batch inputs should include the original four assessment receipts and exact
+source/environment/test IDs, class/build/seed and original/retry context; use a
+bounded profile of the failing callbacks to separate snapshot cost from other
+work. Native two-window Save/Discard/Cancel, clipboard/IME, focus and targeting
+acceptance with isolated data, then separately identified packaged-build checks,
+remain useful acceptance work. No Batch B, feature expansion or stable promotion
+has been started. Damage/HP/XP/loot/economy coefficients, skill/class content,
+schema/migrations, public command APIs/examples, synchronous persistence and
+pathfinding contracts intentionally remain unchanged.
+
 ## Repository cleanup — 2026-10-01
 
 Starting HEAD and peeled `v0.4.0-rc1` are

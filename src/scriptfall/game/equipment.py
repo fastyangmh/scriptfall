@@ -1,5 +1,6 @@
 """Slot transactions and objective final-stat comparison using the stat system."""
 from dataclasses import fields
+from functools import lru_cache
 from types import MappingProxyType
 from typing import Mapping
 from scriptfall.game.inventory import Inventory, ItemError
@@ -38,8 +39,13 @@ class Equipment:
         return tuple((slot, self._slots[slot]) for slot in EquipmentSlot if slot in self._slots)
 
     def views(self) -> tuple[EquipmentView, ...]:
-        return tuple(EquipmentView(slot, item_view(self._slots[slot]) if slot in self._slots else None)
-                     for slot in EquipmentSlot)
+        items = self.items()
+        # Compare actual contents: economy rollback can restore a prior revision.
+        if items != getattr(self, '_view_items', None):
+            self._view_cache = tuple(EquipmentView(slot, item_view(self._slots[slot]) if slot in self._slots else None)
+                                     for slot in EquipmentSlot)
+            self._view_items = items
+        return self._view_cache
 
     def modifiers(self) -> tuple[StatModifier, ...]:
         from scriptfall.game.items.sets import set_modifiers
@@ -83,6 +89,7 @@ class Equipment:
         return item
 
 
+@lru_cache(maxsize=1024)
 def compare_item(base: Stats, primary: PrimaryStat, intrinsic: tuple[StatModifier, ...],
                  equipment: tuple[EquipmentView, ...], candidate: ItemView,
                  requested: EquipmentSlot | str | None = None, *, class_id: str | None = None) -> Mapping[str, float]:

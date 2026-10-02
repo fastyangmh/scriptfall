@@ -2,6 +2,7 @@
 from typing import TYPE_CHECKING
 from scriptfall.version import __version__
 from scriptfall.scripting.api import PlayerAPI, WorldAPI, EventsAPI
+from scriptfall.scripting.observations import observed_read
 
 if TYPE_CHECKING:
     from scriptfall.game.simulation import Simulation
@@ -27,8 +28,9 @@ api_version = '1.0'
 
 def bind(simulation: "Simulation") -> None:
     """Host-only wiring; never returned through the gameplay API."""
-    player._read = simulation.snapshot
+    read = observed_read(simulation.snapshot)
+    player._read = read
     player._submit = simulation.commands.submit
-    world._read = simulation.snapshot
+    world._read = read
     world._submit = simulation.commands.submit
-    events._read = simulation.snapshot
+    events._read = read

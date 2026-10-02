@@ -11,6 +11,7 @@ from typing import Mapping
 from scriptfall.game.items.slots import EquipmentSlot, ItemType, RING_SLOTS, SLOT_TYPES
 from scriptfall.game.stats import StatModifier
 from scriptfall.game.items.powers import LegendaryPowerView
+from scriptfall.game.immutable import value_hash, value_state
 
 
 class Rarity(StrEnum):
@@ -49,6 +50,8 @@ class RolledAffix:
 
 @dataclass(frozen=True)
 class ItemInstance:
+    __hash__ = value_hash
+    __getstate__ = value_state
     id: str
     base_id: str
     rarity: Rarity
@@ -78,6 +81,8 @@ class AffixView:
 
 @dataclass(frozen=True)
 class ItemView:
+    __hash__ = value_hash
+    __getstate__ = value_state
     id: str
     base_id: str
     name: str
@@ -123,5 +128,7 @@ class GroundItem:
 
 @dataclass(frozen=True)
 class EquipmentView:
+    __hash__ = value_hash
+    __getstate__ = value_state
     slot: EquipmentSlot
     item: ItemView | None

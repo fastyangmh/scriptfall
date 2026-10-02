@@ -21,12 +21,14 @@ def movement(left: bool, right: bool, up: bool, down: bool) -> Move:
 
 
 def click(state: Snapshot, x: float, y: float, tier: int | None = None, theme: str = 'ashen_catacombs', challenge: int = 0) -> Attack | PickupItem | Interact | MoveTo | EnterDungeon:
-    enemy = min(state.enemies, key=lambda e: hypot(e.position[0] - x, e.position[1] - y), default=None)
-    if enemy and hypot(enemy.position[0] - x, enemy.position[1] - y) <= 12:
+    enemy = pointer_target(state, (x, y))
+    if enemy:
         return Attack(enemy.id)
-    loot = min(state.ground_items, key=lambda item: hypot(item.position[0] - x, item.position[1] - y)
-               if item.position else float('inf'), default=None)
-    if loot and loot.position and hypot(loot.position[0] - x, loot.position[1] - y) <= 8:
+    candidates = [item for item in eligible_loot(state, within_range=False)
+                  if hypot(item.position[0] - x, item.position[1] - y) <= 8]
+    loot = min(candidates, key=lambda item: (hypot(item.position[0] - x, item.position[1] - y),
+               isinstance(item, ItemView), item.id), default=None)
+    if loot:
         if hypot(loot.position[0] - state.player.position[0], loot.position[1] - state.player.position[1]) <= state.pickup_range:
             return PickupItem(loot.id)
         return MoveTo(*loot.position)
@@ -41,7 +43,8 @@ def click(state: Snapshot, x: float, y: float, tier: int | None = None, theme: s
 
 
 def skill_slot(state: Snapshot, slot: int,
-               aim: tuple[float, float] | None = None) -> CastSkill | None:
+               aim: tuple[float, float] | None = None, *,
+               pointer: tuple[float, float] | None = None) -> CastSkill | None:
     """Four active slots cast; empty/passive slots have no command."""
     selected = next((s for s in state.skills if s.slot == slot), None)
     if selected is None or selected.category == 'passive':
@@ -55,14 +58,59 @@ def skill_slot(state: Snapshot, slot: int,
                                                  aim[1] - state.player.position[1]))
         if skill.targeting == Targeting.POSITION or Targeting.POSITION in skill.alternate_targeting:
             return CastSkill(skill.id, position=aim)
-    enemy = min(state.enemies, key=lambda e: hypot(e.position[0] - state.player.position[0],
-                e.position[1] - state.player.position[1]), default=None)
+    enemy = manual_target(state, pointer if pointer is not None else aim)
     return CastSkill(skill.id, target_id=enemy.id if enemy else None)
 
 
+def pointer_target(state: Snapshot, aim: tuple[float, float]):
+    return min((e for e in state.enemies if e.hp > 0 and
+                hypot(e.position[0] - aim[0], e.position[1] - aim[1]) <= 12),
+               key=lambda e: (hypot(e.position[0] - aim[0], e.position[1] - aim[1]), e.id), default=None)
+
+
+def manual_target(state: Snapshot, aim=None):
+    # There is no persistent selected-target UI. A pointer hit is explicit;
+    # nearest fallback is allowed only when the pointer hits no live enemy.
+    indicated = pointer_target(state, aim) if aim is not None else None
+    return indicated or min((e for e in state.enemies if e.hp > 0),
+        key=lambda e: (hypot(e.position[0] - state.player.position[0],
+                            e.position[1] - state.player.position[1]), e.id), default=None)
+
+
+def eligible_loot(state: Snapshot, *, within_range=True):
+    from scriptfall.game.items.currency import GoldView
+    from scriptfall.game.items.materials import MaterialView, MAX_MATERIAL
+    from scriptfall.game.economy import MAX_GOLD
+    from scriptfall.game.dungeon.maps import TileMap
+    from scriptfall.game.dungeon.world import PERCEPTION_RANGE
+    if state.player.hp <= 0:
+        return []
+    balances = dict(state.materials)
+    view = state.map_view
+    terrain = TileMap(view.width, view.height, view.tile_size, view.tiles) if view else None
+    result = []
+    for item in state.ground_items:
+        if not item.position or hypot(item.position[0] - state.player.position[0],
+                                     item.position[1] - state.player.position[1]) > (state.pickup_range if within_range else PERCEPTION_RANGE):
+            continue
+        if terrain and not terrain.line_clear(terrain.cell(*state.player.position),
+                                               terrain.cell(*item.position), view.closed_doors):
+            continue
+        if isinstance(item, GoldView):
+            eligible = state.gold + item.amount <= MAX_GOLD
+        elif isinstance(item, MaterialView):
+            eligible = balances.get(item.material_id, 0) + item.quantity <= MAX_MATERIAL
+        else:
+            eligible = len(state.inventory) < state.inventory_capacity
+        if eligible:
+            result.append(item)
+    return result
+
+
 def pickup_nearest(state: Snapshot) -> PickupItem | None:
-    item = min(state.ground_items, key=lambda i: hypot(i.position[0] - state.player.position[0],
-               i.position[1] - state.player.position[1]) if i.position else float('inf'), default=None)
+    item = min(eligible_loot(state), key=lambda i: (
+        hypot(i.position[0] - state.player.position[0], i.position[1] - state.player.position[1]),
+        isinstance(i, ItemView), i.id), default=None)
     return PickupItem(item.id) if item else None
 
 
@@ -89,6 +137,7 @@ def nearby_object(state):
     """Mirror factual proximity/geometry for hints; domain still authorizes use."""
     from math import dist
     from scriptfall.game.dungeon.maps import TileMap
+    from scriptfall.game.dungeon.world import PERCEPTION_RANGE
     if state.player.hp <= 0:
         return None
     obj = min((o for o in state.objects if o.state not in ('open', 'used')),

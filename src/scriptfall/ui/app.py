@@ -7,7 +7,7 @@ import scriptfall
 from scriptfall.game.commands import Attack, Stop
 from scriptfall.game.simulation import STEP, Simulation
 from scriptfall.scripting.runtime import ScriptRuntime
-from scriptfall.ui.input import click, movement, pickup_nearest, skill_slot, interact_nearest, gameplay_action, nearby_object, interaction_prompt
+from scriptfall.ui.input import click, movement, pickup_nearest, skill_slot, interact_nearest, gameplay_action, nearby_object, interaction_prompt, manual_target
 from scriptfall.ui.bindings import KEYMAP, GameKeys, controls_lines
 from scriptfall.ui.items import ItemPanel
 from scriptfall.ui.services import TownServicePanel
@@ -28,6 +28,7 @@ from scriptfall.game.dungeon.themes import DEFAULT_THEME, DUNGEON_THEMES
 from scriptfall.paths import UserPaths
 from scriptfall.diagnostics import configure_logging, log_crash, diagnostics
 from scriptfall.ui.release import title, recovery, Menu, LEARN
+from scriptfall.ui.exit_guard import ExitGuard
 
 
 def draw(surface: pygame.Surface, simulation: Simulation, font: pygame.font.Font,
@@ -222,6 +223,33 @@ def _launch(paths, logger, force_title=False) -> bool:
         running = True
         return_to_title = False
         pause = None
+        exit_guard = ExitGuard(programming.editor)
+        previous_pause = None
+
+        def finish_exit(action):
+            nonlocal running, return_to_title, pause
+            if not application or application.save():
+                runtime.stop()
+                return_to_title = action == 'Return to Title'
+                running = False
+            else:
+                pause = Menu('Could not save. Previous save retained.', ('Back',))
+
+        def request_exit(action):
+            nonlocal pause, previous_pause, was_moving
+            if exit_guard.request(action):
+                finish_exit(action)
+            else:
+                if pause is not exit_guard.menu:
+                    previous_pause = pause
+                pause = exit_guard.menu
+                game_keys.clear()
+                simulation.commands.drain()
+                simulation.commands.submit(Stop())
+                was_moving = False
+                if programming_window.main:
+                    programming_window.main.focus()
+
         menu_settings = False
         pause_home = Menu('Game paused (simulation and Python)',
             ('Resume', 'Programming', 'API Reference', 'Settings', 'Controls', 'Learn to Play', 'Save', 'Return to Title', 'Quit'))
@@ -254,10 +282,29 @@ def _launch(paths, logger, force_title=False) -> bool:
                         simulation.commands.submit(Stop())
                     was_moving = False
                 game_keys.release(event)
+                if exit_guard.action is not None:
+                    # Modal owns input across both windows. Keep focus bookkeeping
+                    # but never route editor/game commands while the decision is open.
+                    if event.type in (pygame.WINDOWFOCUSGAINED, pygame.WINDOWFOCUSLOST):
+                        identity = getattr(event, 'window', None)
+                        identity = getattr(identity, 'id', identity)
+                        programming_window.focused_id = identity if event.type == pygame.WINDOWFOCUSGAINED else None
+                    identity = getattr(event, 'window', None)
+                    identity = getattr(identity, 'id', identity)
+                    if identity is None or (programming_window.main and identity == programming_window.main.id):
+                        choice = exit_guard.menu.handle(event, transform)
+                        action = exit_guard.choose(choice)
+                        if action:
+                            finish_exit(action)
+                        elif exit_guard.action is None:
+                            pause = previous_pause
+                        else:
+                            pause = exit_guard.menu
+                    continue
                 previously_game_focused = programming_window.game_focused
                 destination = programming_window.route(event, runtime, simulation, application)
                 if destination == 'quit':
-                    running = False
+                    request_exit('Quit')
                     continue
                 if destination != 'game':
                     if previously_game_focused and not programming_window.game_focused:
@@ -274,7 +321,7 @@ def _launch(paths, logger, force_title=False) -> bool:
                     continue
                 action_name = KEYMAP.action(event)
                 if event.type == pygame.QUIT:
-                    running = False
+                    request_exit('Quit')
                 elif programming_window.fallback and (programming.captures_keyboard or action_name == 'programming_window') and programming.handle(event, runtime, simulation, application):
                     panel.open = builds.open = settings.open = False
                     forge.close()
@@ -318,12 +365,7 @@ def _launch(paths, logger, force_title=False) -> bool:
                     elif action == 'Save' and application:
                         application.save()
                     elif action in ('Return to Title', 'Quit'):
-                        if not application or application.save():
-                            runtime.stop()
-                            return_to_title = action == 'Return to Title'
-                            running = False
-                        else:
-                            pause = Menu('Could not save. Previous save retained.', ('Back',))
+                        request_exit(action)
                 elif action_name == 'back' and not settings.open and not forge.open and not builds.open and not panel.open and not programming.captures_keyboard:
                     pause = pause_home
                     simulation.commands.drain()
@@ -424,16 +466,23 @@ def _launch(paths, logger, force_title=False) -> bool:
                         if selected is None or selected.category == 'passive':
                             continue
                         aim = None
-                        if event.mod & pygame.KMOD_SHIFT or selected.definition.targeting == 'position':
+                        pointer_aim = None
+                        if selected.definition.targeting == 'single' or event.mod & pygame.KMOD_SHIFT or selected.definition.targeting == 'position':
                             pointer = transform.point(pygame.mouse.get_pos())
                             if pointer is None or pointer[0] >= VIEWPORT[0] or pointer[1] >= VIEWPORT[1]:
                                 continue
                             ox, oy = presentation.offset
-                            aim = (pointer[0] + ox, pointer[1] + oy)
+                            pointer_aim = (pointer[0] + ox, pointer[1] + oy)
+                            if event.mod & pygame.KMOD_SHIFT or selected.definition.targeting == 'position':
+                                aim = pointer_aim
                         simulation.commands.submit(skill_slot(simulation.snapshot(),
-                            slot, aim))
+                            slot, aim, pointer=pointer_aim))
                     elif action_name == 'basic_attack':
-                        enemy = scriptfall.world.nearest_enemy()
+                        pointer = transform.point(pygame.mouse.get_pos())
+                        if pointer is None or pointer[0] >= VIEWPORT[0] or pointer[1] >= VIEWPORT[1]:
+                            continue
+                        ox, oy = presentation.offset
+                        enemy = manual_target(simulation.snapshot(), (pointer[0] + ox, pointer[1] + oy))
                         if enemy:
                             simulation.commands.submit(Attack(enemy.id))
                 elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
@@ -496,6 +545,8 @@ def _launch(paths, logger, force_title=False) -> bool:
             automation = runtime.state.value == 'Running'
             presentation.update(simulation.snapshot(), programming.simulation_paused)
             draw(surface, simulation, font, automation, show_log, panel, selected_tier, selected_theme, presentation, selected_challenge)
+            if application and application.pending_save:
+                surface.blit(font.render('Save pending; retrying', False, (255, 220, 90)), (12, 28))
             if simulation.world.kind == 'town' and not panel.open and not forge.open and not builds.open:
                 pygame.draw.rect(surface, (20, 22, 30), (8, 176, 350, 18))
                 surface.blit(font.render(f'{KEYMAP.label("use_health_potion")} Potion {simulation.consumables.quantities["health_potion"]} / {simulation.economy.wallet.gold} Gold', False, (231, 202, 145)), (8, 180))

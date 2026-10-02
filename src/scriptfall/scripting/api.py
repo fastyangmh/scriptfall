@@ -31,7 +31,7 @@ from scriptfall.game.crafting import (
     reroll_options,
     salvage_yield,
 )
-from scriptfall.game.dungeon.maps import Tile, TileMap
+from scriptfall.game.dungeon.maps import MapView, Tile, TileMap
 from scriptfall.game.dungeon.pathfinding import NEIGHBORS, find_path
 from scriptfall.game.dungeon.world import PERCEPTION_RANGE, ObjectView
 from scriptfall.game.economy import MerchantOffer
@@ -82,6 +82,13 @@ class WorldAPI:
         submit: Callable[[Command], None] | None = None,
     ) -> None:
         self._read, self._submit = read, submit
+
+    def _terrain_for(self, view: MapView) -> TileMap:
+        if view is not getattr(self, '_terrain_view', None):
+            self._terrain_cache = TileMap(view.width, view.height, view.tile_size,
+                tuple(tuple(tile or Tile.WALL for tile in row) for row in view.tiles))
+            self._terrain_view = view
+        return self._terrain_cache
 
     def enemies(self) -> tuple[EntityView, ...]:
         return self._read().enemies
@@ -241,12 +248,7 @@ class WorldAPI:
         view = state.map_view
         if view is None:
             return True
-        terrain = TileMap(
-            view.width,
-            view.height,
-            view.tile_size,
-            tuple(tuple(tile or Tile.WALL for tile in row) for row in view.tiles),
-        )
+        terrain = self._terrain_for(view)
         return hypot(
             x - state.player.position[0], y - state.player.position[1]
         ) <= PERCEPTION_RANGE and terrain.line_clear(
@@ -270,12 +272,7 @@ class WorldAPI:
         view = state.map_view
         if view is None:
             return False
-        terrain = TileMap(
-            view.width,
-            view.height,
-            view.tile_size,
-            tuple(tuple(tile or Tile.WALL for tile in row) for row in view.tiles),
-        )
+        terrain = self._terrain_for(view)
         closed = (
             view.closed_doors - {terrain.cell(*obj.position)}
             if obj.kind == "door"
@@ -297,12 +294,7 @@ class WorldAPI:
 
         if not all(isfinite(v) for v in (x, y)):
             return ()
-        terrain = TileMap(
-            view.width,
-            view.height,
-            view.tile_size,
-            tuple(tuple(tile or Tile.WALL for tile in row) for row in view.tiles),
-        )
+        terrain = self._terrain_for(view)
         start, goal = terrain.cell(*state.player.position), terrain.cell(x, y)
         goals = (
             [(goal[0] + dx, goal[1] + dy) for dx, dy in NEIGHBORS]
@@ -708,15 +700,32 @@ class PlayerAPI:
     ) -> Mapping[str, float]:
         state = self._read()
         item_id = item.id if isinstance(item, ItemView) else item
-        known = (
-            *state.ground_items,
-            *state.inventory,
-            *(view.item for view in state.equipment if view.item is not None),
-        )
-        candidate = next((view for view in known if view.id == item_id), None)
+        if state is not getattr(self, '_comparison_state', None):
+            parts = (state.ground_items, state.inventory, state.equipment)
+            if parts != getattr(self, '_comparison_parts', None):
+                known = {}
+                for views in (state.ground_items, state.inventory,
+                              (view.item for view in state.equipment if view.item is not None)):
+                    for view in views:
+                        known.setdefault(view.id, view)
+                self._comparison_items = known
+                self._comparison_parts = parts
+            self._comparison_state = state
+            context = (state.base_stats, state.primary_stat, state.intrinsic_modifiers,
+                       state.equipment, state.class_id)
+            if context != getattr(self, '_comparison_context', None):
+                self._comparison_results = {}
+                self._comparison_context = context
+        try:
+            candidate = self._comparison_items.get(item_id)
+        except TypeError:
+            candidate = None
         if not isinstance(candidate, ItemView):
             raise ValueError("Unknown, stale or non-equipment item")
-        return compare_item(
+        key = (candidate, slot)
+        if key in self._comparison_results:
+            return self._comparison_results[key]
+        result = compare_item(
             state.base_stats,
             state.primary_stat,
             state.intrinsic_modifiers,
@@ -725,6 +734,10 @@ class PlayerAPI:
             slot,
             class_id=state.class_id,
         )
+        if len(self._comparison_results) >= 512:
+            self._comparison_results.clear()
+        self._comparison_results[key] = result
+        return result
 
     @property
     def interaction_range(self) -> float:
