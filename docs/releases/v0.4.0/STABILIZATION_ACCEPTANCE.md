@@ -72,8 +72,7 @@ Required source entry point, from `/Users/austin_yang/Desktop/scriptfall`:
 ```
 
 The bare command can select developer/legacy data and must not be used for this
-acceptance. The exact supported isolated alternative needing owner approval
-before interactive launch is:
+acceptance. The exact supported isolated alternative (owner approved on 2026-10-03 solely for this acceptance run) is:
 
 ```sh
 .venv/bin/python -m scriptfall --user-data "$PWD/build/validation/integration-1e72512651d1/desktop-source"
@@ -83,8 +82,8 @@ before interactive launch is:
 database-backed preferences/window settings and logs/diagnostics under that
 root. Explicit isolation disables automatic working-directory legacy imports;
 omit `--legacy-root` and external `--database`/`--script` paths. No invented flags
-or variables. Approval is needed because the requested safety boundary explicitly
-requires approval of additional launch arguments; no launch has occurred.
+or variables. The owner explicitly approved this exact isolation argument on 2026-10-03.
+No interactive launch has occurred.
 
 Prepared small isolated fixtures (see `fixture-results.json`): Warrior level 1
 **new character**, Mage and Summoner level 40 **initialized high-level fixtures**.
@@ -170,7 +169,7 @@ no balance/assertion/budget changes were made. Scope excludes additional classes
 skills, powers, Sets, Paragon content, events/objectives, density/tier changes,
 preset import/export, tuning, redesign or cleanup.
 
-Owner decisions remaining: approve isolated launch arguments, execute/record the
+Owner decisions remaining: execute/record the
 combined native and frozen/extracted acceptance, compare an existing save copy,
 review human pacing and inherited observations, select any eventual release
 version/signing/notarization and perform Git/release operations manually. No user
@@ -209,3 +208,115 @@ Affected release/docs checks were rerun. The static helper's initial invocation
 also failed to import repository `tools` from `/tmp`; the corrected repository
 invocation and original broken-link receipt are retained, without passing them
 off as product runtime failures.
+
+## Resumed owner-operated desktop handoff — 2026-10-03
+
+**TOOL_OBSERVED, static only:** before this handoff edit, all 502 files match
+`candidate-inputs.json`, definitive snapshot
+`68783dad5140cdc90397613e95133bfc206780d6fc95fda0b80ea339a3d95a3e`.
+Initial snapshot remains
+`1e72512651d11ca0b94165c775f84052167d0d3f342a42f02ec1c00c333e130c`.
+Current HEAD is `fec5ceec2dc0ca797031337533d67e2ec4676891`; initial status was
+clean. The two differences from the initial manifest are the documented packaging
+correction and handoff. The definitive candidate inputs are unchanged; no rebuild
+or full-suite rerun is warranted. This acceptance text update is outside the
+preserved package; do not refresh bundle documentation during acceptance.
+
+Actual ZIP SHA-256:
+`a6e84799f34dc26a79351b6b93731af15a9ac53619109c320a80fd42afac6fbd`.
+All 498 recorded bundle files match in the built app, extracted app and archive.
+The ZIP actually contains `frozen/Scriptfall.app`; existing extracted executable
+is `extracted/frozen/Scriptfall.app/Contents/MacOS/Scriptfall`.
+Both bundles pass current strict/deep signature verification. Signing is ad-hoc,
+TeamIdentifier unset; existing record says notarization was not performed.
+Version/schema/API remain 0.4.0/14/1.0. Raw verification is retained in
+`build/validation/integration-1e72512651d1/acceptance-resume-verification.json`.
+
+No agent GUI-control tool is available and no new usable interactive session has
+been established. The prior zero-display condition was not reprobed; no app was
+launched and no native input, permission or OS setting was changed. Use the local
+Mac desktop commands below. This is the existing checklist's executable handoff,
+not another validation phase. Source, built-frozen and extracted-frozen rows 1–12
+are all **UNTESTED**. There are no USER_REPORTED results in this resumed run.
+
+Isolation is verified by source inspection: explicit `--user-data` is resolved
+before logging, overrides environment/default root selection, and suppresses
+working-directory legacy save AND script imports when `--legacy-root` is omitted.
+Database is `<root>/scriptfall.db`, upgrade backup is adjacent `.db.bak`, settings
+are database-backed, scripts are `<root>/scripts/<UUID>/player.py`, logs and their
+rotations are `<root>/logs/`. The frozen entry imports the same `ui.app.main`;
+retained frozen runtime byte evidence matches the source, so this is verified
+shared argument handling, not an assumption from source CLI behavior. Actual
+frozen parsing/desktop launch remains UNTESTED. Omit all other launch arguments.
+Normal user data was not read or changed. Existing-save migration comparison is
+UNTESTED; owner approval here does not authorize reading normal saves to create it.
+
+On the interactive Mac, run this setup once from the repository. It refuses any
+existing acceptance destination, preserves prepared fixtures, rejects symlinks,
+and creates independent data roots without accessing normal saves:
+
+```sh
+cd /Users/austin_yang/Desktop/scriptfall
+.venv/bin/python - <<'PYSETUP'
+from pathlib import Path
+import shutil
+base = Path('build/validation/integration-1e72512651d1')
+roots = [base / name for name in ('desktop-source', 'desktop-frozen', 'desktop-extracted')]
+fixtures = [base / 'fixtures' / name for name in ('mage-level-40', 'summoner-level-40')]
+assert all(p.is_dir() for p in fixtures), 'Missing verified fixture; stop'
+assert not any(p.is_symlink() for root in fixtures for p in [root, *root.rglob('*')]), 'Symlink; stop'
+assert not any(p.exists() or p.is_symlink() for p in roots), 'Existing acceptance data; preserve it and stop'
+for root in roots:
+    root.mkdir()
+    for fixture in fixtures:
+        shutil.copytree(fixture, root / fixture.name)
+PYSETUP
+```
+
+Exact fresh-root source command (row 1):
+
+```sh
+.venv/bin/python -m scriptfall --user-data "$PWD/build/validation/integration-1e72512651d1/desktop-source"
+```
+
+Exact built frozen command, after quitting source normally:
+
+```sh
+"$PWD/build/validation/integration-1e72512651d1/frozen/Scriptfall.app/Contents/MacOS/Scriptfall" --user-data "$PWD/build/validation/integration-1e72512651d1/desktop-frozen"
+```
+
+Exact extracted candidate command, after quitting the built app normally:
+
+```sh
+"$PWD/build/validation/integration-1e72512651d1/extracted/frozen/Scriptfall.app/Contents/MacOS/Scriptfall" --user-data "$PWD/build/validation/integration-1e72512651d1/desktop-extracted"
+```
+
+For rows 2–3, quit normally and use the same executable/argument form with
+`/mage-level-40` appended to its corresponding data root. For rows 4–9 use
+`/summoner-level-40`. These are initialized level-40 fixtures with initialized
+Paragon, not natural progression. Paste the existing `fixtures/enter-*.py` through
+the Programming Window for the matching objective rows. Never recopy a fixture
+over an exercised root. For fresh-process Continue, rerun the SAME command/data
+root after normal quit; do not repeat setup or restore fixtures.
+
+Begin with row 1: create/select Warrior, Ranger, Mage, Martial Artist, Rogue and Summoner
+at smoke depth through the title UI; inspect each class's names, resources and
+starter skills. Select Summoner, save and quit normally, rerun the same source
+command, then Continue. Expected: intended selection persists and resumes in town.
+Record actual observations before proceeding. Follow the existing rows in order
+with their expected observations; repeat separately for built and extracted apps.
+Record display/scale, input source/IME and physical input alongside each run.
+Owner reports must be labeled USER_REPORTED; only directly inspected evidence is
+TOOL_OBSERVED. Unperformed subchecks remain UNTESTED. If no usable desktop is
+available, stop here without attempting a launch.
+
+Original verification-helper failures: one summary helper treated the fixture
+JSON list as an object; one archive helper assumed the wrong ZIP prefix. Bounded
+corrections used the observed JSON shape and archive layout and completed static
+checks. These are test-controller errors, not product failures; no runtime retry
+occurred. Historical failures/retries above remain intact. No new product defect
+was observed. Interactive save/script preservation, pacing, focus, clipboard,
+error recovery and migration acceptance remain UNTESTED. The candidate is ready
+for owner-operated acceptance, **not ready for a stable-release decision** while
+required interactions remain unperformed. No source/package changes, Git writes,
+release actions or automatic repairs were performed.
