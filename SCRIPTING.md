@@ -925,12 +925,13 @@ They inspect equipped slots, readiness and immutable minion counts, back off on
 failed placement, and replace deaths with ordinary paid casts. They never learn
 skills or reallocate the player's build.
 
-## Optional dungeon events (F5.1)
+## Optional dungeon events (F5.1 / F5.2)
 
 `world.dungeon_events()` returns only discovered events. Each immutable
 `ObjectView` includes `effect` (event ID), `description`, and `choices`, a tuple
-of `(choice_id, label)` pairs. Choices are `accept` and `leave` while the event
-is `unused`; resolved events have no choices. `player.interact(event)` only
+of `(choice_id, label)` pairs. Choices are `accept` and `leave` while a F5.1 event
+is `unused` or a dangerous encounter is `available`; resolved events have no
+choices. `player.interact(event)` only
 inspects an event. It never accepts its risk.
 
 ```python
@@ -939,7 +940,7 @@ from scriptfall import player, world
 # Conservative automation explicitly declines optional risks.
 def update():
     for event in world.dungeon_events():
-        if event.state == "unused" and world.can_interact(event):
+        if event.state in ("unused", "available") and world.can_interact(event):
             player.choose_event(event, "leave")
             return
 ```
@@ -948,7 +949,16 @@ def update():
 the in-game choice panel. The simulation checks discovery, distance, geometry,
 alive state, event state, and costs. Invalid or repeated decisions do not consume
 resources. Accepted cursed caches become `active` until their guardians die;
-all other accepted or declined events become `used` immediately.
+other F5.1 accepted or declined events become `used` immediately.
+Elite Hunt and Trial Chamber become `active` on acceptance, `expired` on refusal,
+`completed` on success, or `failed` on death/abandonment. Their `wave` field is
+zero before activation and one/two during the chamber. Only discovered objects
+appear in this API; encounter enemy IDs and hidden reward rolls are not view fields.
+Elite Hunt requires both elites defeated. Trial Chamber requires two waves of
+two enemies while staying in its room; leaving the room fails, even on a final-kill
+tick. Success releases 10 Gold per tier and two/three existing elite loot rolls
+on the ground. Equipment drops retain their usual chances. Boss defeat alone
+controls the exit, so ignoring every optional encounter is valid.
 
 Historical facts are `dungeon_event_started`, `dungeon_event_declined`, and
 `dungeon_event_completed`. Their `target_id` is the object ID and their data
@@ -956,3 +966,7 @@ includes `event_id`. Started facts include `outcome` and the applicable
 `health_cost`, `gold_cost`/`gold_reward`, or `guardian_ids`. Completion outcomes
 are `rewarded`, `won`, `lost`, or `guardians_defeated`. Rejected commands appear
 in the world log and emit no success fact.
+
+F5.2 also emits `dungeon_event_wave` (public `wave`) and
+`dungeon_event_failed` (public `reason`). Run-local encounter state is discarded
+on return/death/load; saves restore in town and retain acquired resources/items.

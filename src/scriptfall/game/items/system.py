@@ -83,9 +83,9 @@ class ItemSystem:
             if quantity:
                 self.place(MaterialDrop(str(UUID(int=rng.getrandbits(128), version=4)), material, quantity), (monster.x, monster.y))
 
-    def drop_from_table(self, table: LootTable, rolls: int, position: tuple[float, float], source: str) -> None:
+    def drop_from_table(self, table: LootTable, rolls: int, position: tuple[float, float], source: str, *, rng: Random | None = None) -> None:
         for _ in range(rolls):
-            item = roll_loot(table, self.rng, class_id=self.class_id)
+            item = roll_loot(table, self.rng if rng is None else rng, class_id=self.class_id)
             if item:
                 self.place(item, position)
                 view = item_view(item)

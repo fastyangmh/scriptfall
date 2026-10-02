@@ -29,6 +29,7 @@ class ObjectView:
     effect: str = ''
     description: str = ''
     choices: tuple[tuple[str, str], ...] = ()
+    wave: int = 0
 
 
 @dataclass
@@ -41,16 +42,17 @@ class WorldObject:
     effect: str = ''
 
     guardian_ids: tuple[int, ...] = ()
+    wave: int = 0
 
     def view(self, terrain: TileMap) -> ObjectView:
-        values = (self.id, self.kind, self.name, self.cell, self.state, self.effect)
+        values = (self.id, self.kind, self.name, self.cell, self.state, self.effect, self.wave)
         if (terrain is not getattr(self, '_view_terrain', None)
                 or values != getattr(self, '_view_values', None)):
             from scriptfall.game.dungeon.events import DUNGEON_EVENTS
             definition = DUNGEON_EVENTS.get(self.effect) if self.kind == 'event' else None
             self._view_cache = ObjectView(self.id, self.kind, self.name, terrain.center(self.cell), self.state, self.effect,
                 definition.description if definition else '',
-                (('accept', definition.accept_label), ('leave', 'Leave')) if definition and self.state == 'unused' else ())
+                (('accept', definition.accept_label), ('leave', 'Leave')) if definition and self.state in ('unused', 'available') else (), self.wave)
             self._view_values, self._view_terrain = values, terrain
         return self._view_cache
 
@@ -115,6 +117,8 @@ class WorldState:
                 from scriptfall.game.dungeon.events import DUNGEON_EVENTS
                 name = DUNGEON_EVENTS[placement.effect].name
             state = 'closed' if kind == 'door' else 'locked' if kind == 'exit' else 'unused'
+            if kind == 'event' and placement.effect in ('elite_hunt', 'trial_chamber'):
+                state = 'available'
             key = f'run{self.run}:{kind}:{index}'
             self.objects[key] = WorldObject(key, kind, name, placement.cell, state, placement.effect)
         self.discovered = set()

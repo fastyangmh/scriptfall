@@ -21,7 +21,14 @@ DUNGEON_EVENTS = MappingProxyType({
         'Fight 3 guardians; defeat all for 3 elite loot rolls.', 'Break seal'),
     'gold_wager': DungeonEventDefinition('gold_wager', 'Forgotten Wager',
         'Pay 20 Gold per tier; 50% chance to receive triple the stake.', 'Wager Gold'),
+    'elite_hunt': DungeonEventDefinition('elite_hunt', 'Elite Hunt',
+        'Optional: fight an armored frontline and ranged pressure; clear both for 10 Gold/tier and 2 elite loot rolls.', 'Start hunt'),
+    'trial_chamber': DungeonEventDefinition('trial_chamber', 'Trial Chamber',
+        'Optional: stay in this room and clear 2 waves of 2 enemies for 10 Gold/tier and 3 elite loot rolls; leaving fails.', 'Start chamber'),
 })
+
+DANGEROUS_EVENTS = ('elite_hunt', 'trial_chamber')
+LEGACY_EVENTS = ('blood_altar', 'cursed_cache', 'gold_wager')
 
 
 def add_events(layout):
@@ -38,15 +45,36 @@ def add_events(layout):
                  if (x, y) not in occupied and layout.terrain.can_stand(*layout.terrain.center((x, y)), frozenset())]
         if cells:
             cell = rng.choice(cells)
-            additions.append(ObjectPlacement('event', cell, rng.choice(tuple(DUNGEON_EVENTS))))
+            additions.append(ObjectPlacement('event', cell, rng.choice(LEGACY_EVENTS)))
             occupied.add(cell)
-    return replace(layout, objects=layout.objects + tuple(additions))
+    layout = replace(layout, objects=layout.objects + tuple(additions))
+    # One independent 40% roll, at most one dangerous room; no geometry edits.
+    rng = Random(layout.seed ^ 0xF502 ^ (layout.tier << 16) ^ (layout.challenge << 24))
+    if rng.random() >= .4:
+        return layout
+    rng.shuffle(rooms)
+    event_rooms = {r.id for r in rooms for o in layout.objects
+                   if o.kind == 'event' and r.contains(o.cell)}
+    for room in rooms:
+        if room.id in event_rooms:
+            continue
+        cells = [(x, y) for y in range(room.y + 1, room.y + room.height - 1)
+                 for x in range(room.x + 1, room.x + room.width - 1)
+                 if (x, y) not in occupied and layout.terrain.can_stand(*layout.terrain.center((x, y)), frozenset())]
+        if len(cells) >= 4:
+            obj = ObjectPlacement('event', rng.choice(cells), rng.choice(DANGEROUS_EVENTS))
+            return replace(layout, objects=layout.objects + (obj,))
+    return layout
 
 
-def event_rng(game, obj):
+def event_rng(game, obj, purpose='content'):
     # Avoid Python's process-dependent hash and keep combat/loot RNG untouched.
     layout = game.world.layout
     key = f'{layout.seed}:{layout.tier}:{layout.challenge}:{obj.cell}:{obj.effect}:F5.1'
+    if obj.effect in DANGEROUS_EVENTS:
+        key = f'{layout.seed}:{layout.tier}:{layout.challenge}:{obj.cell}:{obj.effect}:F5.2:{purpose}'
+        if purpose.startswith('reward'):
+            key += f':{game.world.run}:{game.loot_namespace}'
     return Random(int.from_bytes(sha256(key.encode()).digest(), 'big'))
 
 
@@ -56,7 +84,14 @@ def reward(game, obj, profile, rolls):
     table, _ = game.loot_profiles[profile]
     level = DUNGEON_TIERS[layout.tier].monster_levels[1] + 2 * layout.challenge
     game.items.drop_from_table(progression_loot(table, level), rolls,
-                               game.world.terrain.center(obj.cell), obj.name)
+                               game.world.terrain.center(obj.cell), obj.name,
+                               rng=event_rng(game, obj, 'reward') if obj.effect in DANGEROUS_EVENTS else None)
+    if obj.effect in DANGEROUS_EVENTS:
+        from scriptfall.game.items.currency import Gold
+        from uuid import UUID
+        rng = event_rng(game, obj, 'reward_gold')
+        game.items.place(Gold(str(UUID(int=rng.getrandbits(128), version=4)), 10 * layout.tier),
+                         game.world.terrain.center(obj.cell))
 
 
 def choose_event(game, obj, choice):
@@ -64,12 +99,12 @@ def choose_event(game, obj, choice):
     from scriptfall.game.stats import StatModifier
     if game.world.kind != 'dungeon' or game.world.layout is None or obj.kind != 'event':
         raise ValueError('not a dungeon event')
-    if obj.state != 'unused':
+    if obj.state not in ('unused', 'available'):
         raise ValueError('event already decided')
     if choice not in ('accept', 'leave'):
         raise ValueError('event choice must be accept or leave')
     if choice == 'leave':
-        obj.state = 'used'
+        obj.state = 'expired' if obj.effect in DANGEROUS_EVENTS else 'used'
         game.emit('dungeon_event_declined', 0, obj.id, event_id=obj.effect)
         game.logs.append(f'[Event] Left {obj.name}')
         return
@@ -100,6 +135,13 @@ def choose_event(game, obj, choice):
             wallet.gain(3 * cost)
         outcome = 'won' if won else 'lost'
         details.update(gold_cost=cost, gold_reward=3 * cost if won else 0)
+    elif obj.effect in DANGEROUS_EVENTS:
+        guardians = prepare_guardians(game, obj, wave=1)
+        game.enemies.extend(guardians)
+        obj.guardian_ids = tuple(e.id for e in guardians)
+        obj.wave = 1
+        outcome = 'ambush'
+        details.update(guardian_ids=obj.guardian_ids, wave=1)
     elif obj.effect == 'cursed_cache':
         guardians = prepare_guardians(game, obj)
         game.enemies.extend(guardians)
@@ -115,7 +157,7 @@ def choose_event(game, obj, choice):
         game.emit('dungeon_event_completed', 0, obj.id, event_id=obj.effect, outcome=outcome)
 
 
-def prepare_guardians(game, obj):
+def prepare_guardians(game, obj, wave=0):
     from scriptfall.game.dungeon.generation import MonsterPlacement
     from scriptfall.game.difficulty import DUNGEON_TIERS
     from scriptfall.game.dungeon.themes import DUNGEON_THEMES
@@ -128,22 +170,80 @@ def prepare_guardians(game, obj):
              for x in range(room.x + 1, room.x + room.width - 1)
              if (x, y) not in occupied and terrain.can_stand(*terrain.center((x, y)), game.world.closed_doors)]
     cells.sort(key=lambda c: (-dist(terrain.center(c), (game.player.x, game.player.y)), c))
-    if len(cells) < 3:
+    count = 2 if obj.effect in DANGEROUS_EVENTS else 3
+    if len(cells) < count:
         raise ValueError('not enough room for guardians')
     rng = event_rng(game, obj)
     level = DUNGEON_TIERS[layout.tier].monster_levels[1] + 2 * layout.challenge
     pool = DUNGEON_THEMES[layout.theme].monster_pool
-    return [spawn_monster(game.next_enemy_id(), MonsterPlacement(rng.choice(pool), cell,
-        room.id, level=level, tier=layout.tier, challenge=layout.challenge), terrain) for cell in cells[:3]]
+    if obj.effect in DANGEROUS_EVENTS:
+        infernal = layout.theme == 'infernal_crypt'
+        if obj.effect == 'elite_hunt':
+            members = (('bone_knight', 'armored'), ('pyromancer', 'fire_enchanted')) if infernal else (
+                ('crypt_mauler', 'armored'), ('skeleton_archer', 'fast'))
+        elif wave == 1:
+            members = (('bone_knight', ''), ('pyromancer', '')) if infernal else (
+                ('zombie', ''), ('skeleton_archer', ''))
+        else:
+            members = (('hellhound', 'fast'), ('wraith', '')) if infernal else (
+                ('fallen', 'fast'), ('cultist', ''))
+    else:
+        members = tuple((rng.choice(pool), '') for _ in range(count))
+    return [spawn_monster(game.next_enemy_id(), MonsterPlacement(monster, cell,
+        room.id, elite=elite, level=level, tier=layout.tier, challenge=layout.challenge), terrain)
+        for (monster, elite), cell in zip(members, cells[:count])]
+
+
+def fail_event(game, obj, reason):
+    """No completion reward; ordinary drops already earned remain on the ground."""
+    obj.state = 'failed'
+    ids = set(obj.guardian_ids)
+    game.enemies[:] = [e for e in game.enemies if e.id not in ids or e.hp <= 0]
+    game.prune_enemy_bookkeeping()
+    game.emit('dungeon_event_failed', 0, obj.id, event_id=obj.effect, reason=reason)
+    game.logs.append(f'[Event] {obj.name} failed: {reason}; no completion reward')
+
+
+def expire_encounters(game, reason):
+    for obj in game.world.objects.values():
+        if obj.effect in DANGEROUS_EVENTS and obj.state == 'active':
+            fail_event(game, obj, reason)
 
 
 def update_events(game):
-    if game.world.kind != 'dungeon' or game.player.hp <= 0:
+    if game.world.kind != 'dungeon':
         return
-    alive = {e.id for e in game.enemies if e.hp > 0}
+    if game.player.hp <= 0:
+        expire_encounters(game, 'player died')
+        return
+    enemies = {e.id: e for e in game.enemies}
     for obj in game.world.objects.values():
-        if obj.kind == 'event' and obj.state == 'active' and not alive.intersection(obj.guardian_ids):
-            reward(game, obj, 'elite', 3)
-            obj.state = 'used'
-            game.emit('dungeon_event_completed', 0, obj.id, event_id=obj.effect, outcome='guardians_defeated')
-            game.logs.append('[Event] Cursed Cache cleared; reward released')
+        if obj.kind != 'event' or obj.state != 'active':
+            continue
+        if obj.effect == 'trial_chamber':
+            room = next(r for r in game.world.layout.rooms if r.contains(obj.cell))
+            if not room.contains(game.world.terrain.cell(game.player.x, game.player.y)):
+                fail_event(game, obj, 'left chamber room')
+                continue
+        # Missing enemies are never evidence of a kill.
+        if obj.effect in DANGEROUS_EVENTS and any(id not in enemies for id in obj.guardian_ids):
+            fail_event(game, obj, 'encounter enemies unavailable')
+            continue
+        if any(enemies[id].hp > 0 for id in obj.guardian_ids if id in enemies):
+            continue
+        if obj.effect == 'trial_chamber' and obj.wave == 1:
+            try:
+                guardians = prepare_guardians(game, obj, wave=2)
+            except ValueError:
+                fail_event(game, obj, 'second wave space unavailable')
+                continue
+            game.enemies.extend(guardians)
+            obj.guardian_ids = tuple(e.id for e in guardians)
+            obj.wave = 2
+            game.emit('dungeon_event_wave', 0, obj.id, event_id=obj.effect, wave=2)
+            game.logs.append('[Event] Trial Chamber: wave 2 of 2')
+            continue
+        obj.state = 'completed' if obj.effect in DANGEROUS_EVENTS else 'used'
+        reward(game, obj, 'elite', 2 if obj.effect == 'elite_hunt' else 3)
+        game.emit('dungeon_event_completed', 0, obj.id, event_id=obj.effect, outcome='guardians_defeated')
+        game.logs.append(f'[Event] {obj.name} cleared; completion reward released')

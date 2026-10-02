@@ -637,12 +637,12 @@ unused = [c for c in world.chests() if c.state == "unused"]
 
 ### `world.dungeon_events()`
 
-Discovered immutable dungeon events with descriptions and accept/leave choices.
+Discovered immutable optional events: state, wave, public requirements and accept/leave choices.
 
 Returns: `tuple[scriptfall.game.dungeon.world.ObjectView, ...]`.
 
 ```python
-optional = [e for e in world.dungeon_events() if e.state == "unused"]
+optional = [e for e in world.dungeon_events() if e.state in ("unused", "available")]
 ```
 
 ### `world.shrines()`

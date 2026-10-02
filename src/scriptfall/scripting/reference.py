@@ -296,8 +296,8 @@ DETAILS = {
         'unused = [c for c in world.chests() if c.state == "unused"]',
     ),
     "world.dungeon_events": (
-        "Discovered immutable dungeon events with descriptions and accept/leave choices.",
-        'optional = [e for e in world.dungeon_events() if e.state == "unused"]',
+        "Discovered immutable optional events: state, wave, public requirements and accept/leave choices.",
+        'optional = [e for e in world.dungeon_events() if e.state in ("unused", "available")]',
     ),
     "player.choose_event": (
         "Choose accept or leave at a discovered nearby dungeon event; validates costs and single use.",

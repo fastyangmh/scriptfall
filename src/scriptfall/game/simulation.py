@@ -339,6 +339,8 @@ class Simulation:
         if self.world.kind != 'dungeon' or self.player.hp > 0:
             return
         self._record_player_death()
+        from scriptfall.game.dungeon.events import expire_encounters
+        expire_encounters(self, 'player died')
         self.world.failed_run_number = self.world.run
         self.player.x, self.player.y = self.world.town()
         self.width, self.height = 384, 256

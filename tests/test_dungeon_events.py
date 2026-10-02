@@ -34,7 +34,8 @@ def test_seeded_placement_is_bounded_safe_varied_and_repeatable():
         other, _ = event_game(seed=seed)
         layout = game.world.layout
         events = [o for o in layout.objects if o.kind == 'event']
-        assert 1 <= len(events) <= 2
+        assert 1 <= len([o for o in events if o.effect not in ('elite_hunt', 'trial_chamber')]) <= 2
+        assert len([o for o in events if o.effect in ('elite_hunt', 'trial_chamber')]) <= 1
         assert layout == other.world.layout
         occupied = {o.cell for o in layout.objects if o.kind != 'event'} | {m.cell for m in layout.monsters}
         for obj in events:

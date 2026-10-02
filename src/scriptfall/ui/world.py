@@ -46,9 +46,9 @@ def draw_world(surface: pygame.Surface, state: Snapshot, font: pygame.font.Font,
             'shrine_used' if obj.state == 'used' else 'shrine_' + obj.effect) if obj.kind == 'shrine' else (
             'portal_active' if obj.state == 'active' else 'portal_locked')
         if obj.kind == 'event':
-            color = (110, 100, 110) if obj.state == 'used' else (220, 140, 210)
+            color = (110, 100, 110) if obj.state in ('used', 'completed', 'failed', 'expired') else (220, 140, 210)
             pygame.draw.polygon(surface, color, ((x, y-18), (x+7, y-8), (x, y), (x-7, y-8)), 2)
-            surface.blit(font.render('!' if obj.state == 'unused' else '*', False, color), (x-2, y-12))
+            surface.blit(font.render('!' if obj.state in ('unused', 'available') else '*', False, color), (x-2, y-12))
         elif obj.kind == 'npc':
             pygame.draw.rect(surface, (208, 175, 99), (x - 5, y - 13, 10, 14))
             surface.blit(font.render(obj.name, False, (231, 202, 145)), (x - 25, y + 4))

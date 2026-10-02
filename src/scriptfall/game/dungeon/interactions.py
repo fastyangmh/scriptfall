@@ -114,6 +114,8 @@ class WorldActions:
             elif obj.kind == 'exit':
                 if obj.state != 'active':
                     raise ValueError('exit locked until boss defeat')
+                from scriptfall.game.dungeon.events import expire_encounters
+                expire_encounters(game, 'returned to town')
                 world.completed_runs += 1
                 if world.layout and world.layout.challenge:
                     world.challenges_completed.add(world.layout.challenge)

@@ -130,3 +130,8 @@ These are initialized fixtures, not natural progression or native certification.
 Focused `pytest tests/test_paragon.py` is a fast feature check; it is not the full
 suite. The complete maintained test command remains `tools.run_tests`, followed by
 all four headless-flow tools, examples, save layouts, build audit and docs checks.
+
+F5.2 optional encounter facts: `python -m tools.f5_2_measurements` runs twelve
+initialized six-class public-runtime room fights and 1,000 completion reward samples.
+It uses temporary scripts, no player saves, unchanged runtime budgets, and refuses
+an existing output receipt. Default output: `build/validation/batch-f5-2/measurements.json`.
