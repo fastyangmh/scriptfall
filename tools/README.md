@@ -20,6 +20,7 @@ Native controllers are trusted host acceptance scripts, not public scripting API
 | Economy and Set facts | `tools.economy_scenarios`, `tools.enhancement_scenarios`, `tools.set_measurements`, `tools.enhancement_measurements`, `tools.economy_soak` |
 | Saves and migrations | `tools.economy_migrations`, `tools.save_audit`, `tools.save_layouts`, `tools.build_migration_smoke`, `tools.catalog_audit` |
 | Script stress | `tools.script_reload_stress`, `tools.script_runtime_transitions`, `tools.release_soak` |
+| Callback observation profiling | `tools.observation_profile --output build/validation/batch-b1/profile` (sequential timing, snapshot counts and separate instrumented probes; disables existing reuse only in a diagnostic process) |
 | Native controls | `tools.controls_acceptance` (source or `--executable`; optional `--fullscreen`) |
 | Native Set/economy loop | `tools.set_economy_cocoa`; `tools.set_economy_packaged --executable …` |
 | Five-class editor/content | `tools.programming_acceptance --controller tools/native_content_controller.py` (add `--executable …` for frozen validation) |
@@ -101,3 +102,12 @@ source digest. Runtime execution-limit diagnostics retain callback and traceback
 coordinates, budgets and elapsed time without complete player script contents.
 Keep original receipts and at most one separately labelled retry for investigation;
 a passing retry does not establish the cause. Snapshot cost remains a hypothesis.
+
+### Bounded session and save-cost probe
+
+`python -m tools.session_save_profile --output build/validation/batch-b2/new-probe`
+creates isolated current-schema fixtures, runs 40 accelerated lifecycle cycles
+and measures 20 warm saves each at 0/100/1,000 history rows with 24 fixed seeded
+items. SQL/cProfile instrumentation is separate from timing; lifecycle fixtures
+are initialized, not natural progression. It refuses existing database fixtures.
+See `docs/releases/v0.4.0/STABILIZATION_B2_REPORT.md` for boundaries and results.

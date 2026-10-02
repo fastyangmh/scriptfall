@@ -111,6 +111,7 @@ class Simulation:
 
     def observe(self) -> None:
         """Publish discoveries only when the public observation rules allow them."""
+        self.prune_enemy_bookkeeping()
         self._spotted.intersection_update(enemy.id for enemy in self.enemies)
         for enemy in self.enemies:
             if (enemy.id not in self._spotted and enemy.hp > 0
@@ -126,6 +127,17 @@ class Simulation:
                 from scriptfall.game.items.materials import MaterialDrop
                 self.emit('gold_dropped' if isinstance(ground.item, Gold) else 'material_dropped' if isinstance(ground.item, MaterialDrop) else 'item_dropped', target_id=ground.item.id, item=item_view(ground.item, ground.position, ground.id))
         self._observed_items.intersection_update(self.items.ground)
+
+    def prune_enemy_bookkeeping(self) -> None:
+        """Deduplicate deaths only while the corresponding roster is owned.
+
+        Damage, effects and summons are processed synchronously against this
+        roster; historical events contain detached views, not delayed damage.
+        Enemy IDs remain monotonic for the lifetime of the simulation.
+        """
+        owned = {enemy.id for enemy in self.enemies}
+        self._processed_deaths.intersection_update(owned)
+        self._rewarded_monsters.intersection_update(owned)
 
     def clear_navigation(self) -> None:
         self._destination, self._direction, self._target, self._exploring = None, (0, 0), None, False
@@ -290,6 +302,7 @@ class Simulation:
         self.player.x, self.player.y = self.world.town()
         self.width, self.height = 384, 256
         self.enemies.clear()
+        self.prune_enemy_bookkeeping()
         self.items.ground.clear()
         self.clear_navigation()
         self.player.effects.clear()
@@ -477,6 +490,7 @@ class Simulation:
         self.training.start(permanent=permanent)
         self.enemies = [Entity(-1 if permanent else self.next_enemy_id(), 'Training Dummy', self.player.x + 16, self.player.y,
             CharacterStats(Stats(max_health=1e9, attack_power=0, movement_speed=0, armor=0)), monster_id='training_dummy')]
+        self.prune_enemy_bookkeeping()
         if permanent:
             from scriptfall.game.town import NPCS
             self.enemies[0].x, self.enemies[0].y = self.world.terrain.center(NPCS['town:dummy'].cell)

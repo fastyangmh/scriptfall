@@ -127,7 +127,6 @@ class SaveRepository:
                 # Deleting instances cascades to their rolls and ownership rows.
                 session.execute(delete(Item).where(Item.character_id == state.character_id))
                 session.execute(delete(Waypoint).where(Waypoint.character_id == state.character_id))
-                session.execute(delete(DungeonRun).where(DungeonRun.character_id == state.character_id))
                 for _, item in state.inventory + state.equipment:
                     session.add(Item(id=item.id, character_id=state.character_id, base_id=item.base_id,
                                      rarity=item.rarity.value, item_level=item.item_level, legendary_power_id=item.legendary_power_id,
@@ -144,11 +143,7 @@ class SaveRepository:
                     session.add(EquipmentSlotRow(character_id=state.character_id, slot=slot.value, item_id=item.id))
                 for waypoint in state.waypoints:
                     session.add(Waypoint(character_id=state.character_id, waypoint_id=waypoint))
-                for run in state.runs:
-                    session.add(DungeonRun(id=run.id, character_id=state.character_id, run_number=run.number,
-                        seed=run.seed, class_id=run.class_id, started_at=run.started_at, completed_at=run.completed_at,
-                        boss_defeated=run.boss_defeated, returned_to_town=run.returned_to_town,
-                        tier=run.tier, level_at_start=run.level_at_start, level_at_completion=run.level_at_completion, failed=run.failed, theme=run.theme, challenge=run.challenge))
+                self._save_runs(session, state)
                 session.execute(delete(MaterialBalance).where(MaterialBalance.character_id == state.character_id))
                 session.execute(delete(LegendaryUnlock).where(LegendaryUnlock.character_id == state.character_id))
                 for material, quantity in state.materials:
@@ -161,3 +156,33 @@ class SaveRepository:
                 session.flush()
         except (SQLAlchemyError, PersistenceError, OverflowError) as error:
             raise PersistenceError(f'Cannot save character: {error}') from error
+
+    @staticmethod
+    def _save_runs(session, state: SaveState) -> None:
+        """Compare committed history in this transaction; retain unchanged rows.
+
+        No process-local checkpoint is acknowledged before commit. A new reader,
+        failure/retry and character switch all use the database as the baseline.
+        The detached state remains authoritative, including supported removals.
+        """
+        existing = {row.id: row for row in session.scalars(
+            select(DungeonRun).where(DungeonRun.character_id == state.character_id))}
+        desired = {run.id: run for run in state.runs}
+        # Release number uniqueness before inserts or renumbering, including swaps.
+        for id, row in tuple(existing.items()):
+            if id not in desired or row.run_number != desired[id].number:
+                session.delete(row)
+                del existing[id]
+        session.flush()
+        for run in state.runs:
+            values = {field.name: getattr(run, field.name) for field in fields(RunRecord)
+                      if field.name != 'number'}
+            values['run_number'] = run.number
+            values['character_id'] = state.character_id
+            row = existing.get(run.id)
+            if row is None:
+                session.add(DungeonRun(**values))
+            else:
+                for name, value in values.items():
+                    if getattr(row, name) != value:
+                        setattr(row, name, value)

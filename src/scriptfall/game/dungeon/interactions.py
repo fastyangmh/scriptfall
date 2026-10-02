@@ -93,6 +93,7 @@ class WorldActions:
                 game.player.x, game.player.y = position
                 game.width, game.height = world.terrain.width * world.terrain.tile_size, world.terrain.height * world.terrain.tile_size
                 game.enemies = [spawn_monster(game.next_enemy_id(), placement, world.terrain) for placement in world.layout.monsters]
+                game.prune_enemy_bookkeeping()
                 game.items.ground.clear()
                 game.active_service = None
                 game.items.gold_seed = seed ^ (world.run << 32) ^ game.loot_namespace
@@ -118,6 +119,7 @@ class WorldActions:
                 game.player.x, game.player.y = world.town()
                 game.width, game.height = 384, 256
                 game.enemies.clear()
+                game.prune_enemy_bookkeeping()
                 game.items.ground.clear()
                 game.clear_navigation()
                 game.reset_mechanics()

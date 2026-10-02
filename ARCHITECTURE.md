@@ -95,6 +95,15 @@ command batches; failures discard them. Failed reloads retain the healthy module
 for explicit recovery, while errors suspend execution. Simulation pause and script
 pause are separate controls.
 
+`scripting/observations.py` lazily reuses one detached snapshot per bound read
+provider during each module-load or update callback. The scope starts inside
+`ScriptRuntime._execute` and is reset in `finally`, including errors and deadlines.
+Reads after queued commands still see pre-command state. Simulation ticks and
+host mutations occur outside this scope; even same-tick host reads are fresh.
+Rebinding uses a new provider, nested callbacks use a separate scope and restore
+their parent, and no snapshot survives in the cache across callbacks. UI snapshot
+reads outside the public facade do not share this cache.
+
 Execution, source, output and queue budgets bound common mistakes. Python remains
 trusted local code with ordinary process permissions; this is not a security
 sandbox. Trace/POSIX timer guards do not isolate arbitrary native code or processes.
