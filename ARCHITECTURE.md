@@ -356,3 +356,24 @@ and stable IDs. Filtered/removed selections clear; character changes reset contr
 Cached stash views join Snapshot and the existing observation-batch cache, avoiding
 per-rendered-item snapshots. Public API 1.0 adds stash inspection/capacity and
 single-ID transfer commands; no live mutable collections or automatic bulk policy.
+
+
+## Item protection and bounded destructive batches (F6.2)
+
+Schema 16 adds deterministic `item_instances.protected` (false for old items).
+Canonical immutable instances/views and repository reconstruction retain the flag
+in every owned location. It affects only sale/salvage authority, never stat resolution.
+`game/item_safety.py` shares pure preview calculations over immutable observations
+with manual and Python callers; existing sale/yield helpers remain authoritative.
+Snapshot includes current destructive service availability. Explicit ID payloads
+are bounded by the supported 30 carried slots and validated at transport and live
+execution. Frozen quote equality checks item facts and existing economy/crafting
+sequences, without history scans or a new deduplication service.
+
+One outer batch transaction uses the established economy persistence callback.
+Original canonical instances, inventory positions, balances, power library and
+sequences are restored on failure; Application retains its existing pending-save
+contract. Only post-persistence receipts acknowledge success. Protection management
+uses the same callback and replaces immutable metadata in the existing location.
+`ui/item_safety.py` reuses ItemPanel/Organization for stable IDs and distinguishes
+filtered results from the viewport; controllers contain no reward formulas.

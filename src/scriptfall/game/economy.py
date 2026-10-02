@@ -95,6 +95,8 @@ class Economy:
                 event, currency_event, source = 'item_bought', 'gold_spent', 'merchant'
             else:
                 item = inventory.get(command.item_id)
+                if item.protected:
+                    raise ItemError("Protected from sale/salvage")
                 amount = sell_price(item)
                 self.wallet.validate_gain(amount)
                 event, currency_event, source = 'item_sold', 'gold_gained', 'merchant'

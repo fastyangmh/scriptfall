@@ -261,6 +261,12 @@ class ItemPanel:
         if KEYMAP.matches(event, 'back'):
             self.open = False
         elif event.type == pygame.KEYDOWN:
+            if event.key == pygame.K_l:
+                item = self.selected(state)
+                if item:
+                    from scriptfall.game.commands import SetItemProtected
+                    submit(SetItemProtected(item.id, not bool(getattr(event, "mod", 0) & pygame.KMOD_SHIFT), state.character_id))
+                return True
             action = KEYMAP.action(event, 'inventory')
             if action in ('previous', 'next'):
                 self.navigate(state, -1 if action == 'previous' else 1)
@@ -320,7 +326,7 @@ class ItemPanel:
                 pygame.draw.rect(surface, (48, 44, 58), (10, y, 230, ROW_HEIGHT))
             old_clip = surface.get_clip()
             surface.set_clip((12, y, 226, ROW_HEIGHT))
-            text(f'{entry.rarity} L{entry.item_level} {entry.name}', 12, y, RARITY_COLORS[entry.rarity])
+            text(f'{"LOCK " if entry.protected else ""}{entry.rarity} L{entry.item_level} {entry.name}', 12, y, RARITY_COLORS[entry.rarity])
             surface.set_clip(old_clip)
         for row, view in enumerate(state.equipment):
             y = LIST_Y + row * ROW_HEIGHT
@@ -369,6 +375,6 @@ class ItemPanel:
             for index, line in enumerate(set_tooltip_lines(state, item)):
                 text(line, 12, 224 + index * 10, (140, 215, 168))
         else:
-            text(KEYMAP.hint('{equip} equip | {drop} drop | {unequip} off | {stats} stats | {compare} compare | {back} back', 'inventory'), 12, 258)
+            text('L protect / Shift+L unprotect sale/salvage | ' + KEYMAP.hint('{equip} equip | {back} back', 'inventory'), 12, 258)
 
         self.organization.draw(surface, font)

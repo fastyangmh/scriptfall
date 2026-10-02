@@ -18,7 +18,7 @@ def update():
 ## Current state
 
 The current source version is **0.4.0**,
-with scripting API **1.0** and save schema **15**.
+with scripting API **1.0** and save schema **16**.
 
 Six classes are playable: **Warrior, Ranger, Mage, Rogue, Martial Artist and Summoner**.
 Summoner is a bounded core with four actives, three passives and two transient
@@ -78,17 +78,26 @@ and press E to reset metrics. It grants no XP, loot or Gold. The Python
 `world.start_training()` lesson retains its bounded ten-second measurement and
 now requires proximity to the dummy. `player.gold`, `world.gold_drops()`,
 `world.town_npcs()` and `world.merchant_offers()` expose read-only economy facts.
-Schema 5–14 saves migrate forward to schema 15. Existing gear and Gold are preserved;
+Schema 5–15 saves migrate forward to schema 16. Existing gear and Gold are preserved;
 older saves receive default +0 enhancement, empty potions and non-Set membership where needed.
 Character Stash holds 60 equipment items per character; carried inventory remains
 30 slots. Approach the town chest and interact normally. Select one item, then
 Enter or the labeled transfer button deposits/withdraws it without auto-equipping.
 Tab switches inventory/stash; Escape closes. Both lists offer name/rarity/level
 sorting and text/rarity/slot filtering. See [scripting and organization rules](SCRIPTING.md#inventory-organization-and-character-stash).
+Sale/salvage protection follows each item through inventory, equipment and stash.
+L protects and Shift+L unprotects the inspected item while alive in town (stored items
+require chest access). Protection covers sale/salvage only. Merchant Sell and
+Blacksmith Salvage use explicit Space/click multi-selection; sorting/scrolling
+preserve IDs, filtering clears hidden IDs. Enter opens an exact paged preview,
+then confirms; Escape cancels. Legendary, Set and enhanced items show warnings.
+Both manual and Python batch actions revalidate service access and unchanged
+quotes, persist once, and roll back the whole batch on failure. See
+[the F6.2 contract](SCRIPTING.md#item-protection-and-bulk-salesalvage).
 Guaranteed +5 Blacksmith enhancement and Merchant Health Potions are implemented.
 Five [Equipment Sets](docs/gameplay/SETS.md) add cumulative equipped 2/3/4-piece
 class bonuses, normal enhancement/reroll/salvage/sale and factual Python inspection.
-Blacksmith H opens Enhance and V returns to Forge; see
+Blacksmith H opens Enhance (Shift+H from bulk Salvage; H there filters slots) and V returns to Forge; see
 [economy rules and controls](docs/gameplay/ECONOMY.md). Visuals and audio remain placeholders.
 Current [progression rules](docs/gameplay/PROGRESSION.md) cover finite Trials 1–15.
 Schema-14 saves cannot be opened by v0.3; use copied data for compatibility testing.

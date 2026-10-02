@@ -79,7 +79,7 @@ class SaveRepository:
                     if [a.position for a in affixes] != list(range(len(affixes))):
                         raise PersistenceError(f'Invalid affix ordering for {row.id}')
                     items[row.id] = reconstruct_item(row.id, row.base_id, row.rarity, row.item_level,
-                                                    tuple(RolledAffix(a.definition_id, a.tier, a.value) for a in affixes), row.legendary_power_id, row.reroll_slot, row.reroll_count, row.power_changed, row.enhancement_level, row.set_id, row.set_piece_id)
+                                                    tuple(RolledAffix(a.definition_id, a.tier, a.value) for a in affixes), row.legendary_power_id, row.reroll_slot, row.reroll_count, row.power_changed, row.enhancement_level, row.set_id, row.set_piece_id, row.protected)
                 def owned_item(item_id):
                     if item_id not in items:
                         raise PersistenceError(f'Ownership references missing or foreign item: {item_id}')
@@ -181,7 +181,7 @@ class SaveRepository:
                     session.add(Item(id=item.id, character_id=state.character_id, base_id=item.base_id,
                                      rarity=item.rarity.value, item_level=item.item_level, legendary_power_id=item.legendary_power_id,
                                      reroll_slot=item.reroll_slot, reroll_count=item.reroll_count, power_changed=item.power_changed, enhancement_level=item.enhancement_level,
-                                     set_id=item.set_id, set_piece_id=item.set_piece_id))
+                                     set_id=item.set_id, set_piece_id=item.set_piece_id, protected=item.protected))
                 session.flush()
                 for _, item in state.inventory + state.equipment + state.stash:
                     for position, roll in enumerate(item.affixes):

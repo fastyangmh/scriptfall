@@ -4,7 +4,7 @@ from random import Random
 import pygame
 import pytest
 import scriptfall
-from scriptfall.game.commands import SalvageItem, RerollAffix, ApplyLegendaryPower
+from scriptfall.game.commands import ExecuteItemBatch, SalvageItem, RerollAffix, ApplyLegendaryPower
 from scriptfall.game.items.generation import generate_item
 from scriptfall.game.items.models import Rarity
 from scriptfall.game.simulation import Simulation
@@ -19,20 +19,24 @@ def fixture():
     game=Simulation(start='town')
     item=generate_item('iron_sword',Rarity.RARE,30,Random(1))
     game.items.inventory.add(item)
+    from scriptfall.game.town import NPCS
+    game.player.x,game.player.y=NPCS["town:blacksmith"].position
     game.crafting.balances.update(scrap=20,arcane_dust=20)
     return game,item,ForgePanel(open=True)
 
 
 def test_salvage_confirmation_cancel_and_command_parity():
     game,item,panel=fixture();scriptfall.bind(game)
+    panel.handle(key(pygame.K_DOWN),game.snapshot(),game.commands.submit)
+    panel.handle(key(pygame.K_SPACE),game.snapshot(),game.commands.submit)
     panel.handle(key(pygame.K_RETURN),game.snapshot(),game.commands.submit)
     assert not game.commands.pending()
-    assert panel.confirmation==SalvageItem(item.id)
+    assert panel.bulk.confirmation.ids==(item.id,)
     panel.handle(key(pygame.K_ESCAPE),game.snapshot(),game.commands.submit)
-    assert not panel.confirmation and panel.open
+    assert not panel.bulk.confirmation and panel.open
     for _ in range(2):panel.handle(key(pygame.K_RETURN),game.snapshot(),game.commands.submit)
     command=game.commands.drain()[0]
-    scriptfall.player.salvage(item.id)
+    scriptfall.player.salvage_batch(scriptfall.player.preview_salvage((item.id,)))
     assert game.commands.drain()==(command,)
 
 
@@ -52,14 +56,15 @@ def test_reroll_preview_and_confirm_matches_python():
 def test_mouse_confirmation_scales_through_shared_transform():
     game,item,panel=fixture()
     transform=DisplayTransform((480,270),(960,540))
-    for x, expected in ((700,2),(380,1),(60,0)):
-        event=pygame.event.Event(pygame.MOUSEBUTTONDOWN,button=1,pos=(x,90))
-        panel.handle(event,game.snapshot(),game.commands.submit,transform)
-        assert panel.tab==expected
+    # Scaled pointer selects the same stable ID shown in the salvage list.
+    event=pygame.event.Event(pygame.MOUSEBUTTONDOWN,button=1,pos=(60,80))
+    panel.handle(event,game.snapshot(),game.commands.submit,transform)
+    assert panel.bulk.selected_ids=={item.id}
     for _ in range(2):
         event=pygame.event.Event(pygame.MOUSEBUTTONDOWN,button=1,pos=(100,500))
         panel.handle(event,game.snapshot(),game.commands.submit,transform)
-    assert game.commands.drain()==(SalvageItem(item.id),)
+    from scriptfall.game.item_safety import preview_batch
+    assert game.commands.drain()==(ExecuteItemBatch(preview_batch(game.snapshot(),"salvage",(item.id,))),)
 
 
 def test_forge_and_training_dummy_render_without_mutating_snapshot():

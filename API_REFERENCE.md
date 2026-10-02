@@ -432,6 +432,58 @@ Returns: `None`.
 player.apply_legendary_power(player.inventory()[0], "twin_flame")
 ```
 
+### `player.set_protected(item_id: str, protected: bool)`
+
+Set sale/salvage protection explicitly by owned stable ID. Living town character required; stashed items also require chest proximity. Persists before item_protection_changed; failure emits item_protection_rejected. ItemView.protected is immutable. Does not protect dropping, modification or other item loss.
+
+Returns: `None`.
+
+```python
+player.set_protected(player.inventory()[0].id, True)
+```
+
+### `player.preview_sell(item_ids: tuple[str, ...])`
+
+Pure immutable explicit-ID Merchant quote (1–30 unique carried IDs). Exact item views, rejection reasons, Legendary/Set/enhancement warnings and aggregate Gold. No mutation/save/RNG/events. executable is false if any item or service is invalid.
+
+Returns: `scriptfall.game.item_safety.BatchPreview`.
+
+```python
+print(player.preview_sell((player.inventory()[0].id,)))
+```
+
+### `player.preview_salvage(item_ids: tuple[str, ...])`
+
+Pure immutable explicit-ID Blacksmith quote (1–30 unique carried IDs). Exact views, per-item materials/rejections, warnings and totals. Protection, ownership/location, living town service proximity and balance limits apply.
+
+Returns: `scriptfall.game.item_safety.BatchPreview`.
+
+```python
+print(player.preview_salvage((player.inventory()[0].id,)))
+```
+
+### `player.sell_batch(preview: scriptfall.game.item_safety.BatchPreview)`
+
+Explicitly confirm a sell preview. Shared manual/Python authority revalidates exact character, IDs, item facts and transaction sequences. Stale or invalid quotes reject the whole batch; repreview. One save, all-or-nothing rollback. item_batch_completed/rejected carries immutable factual receipt (success, action, ids, Gold, materials, unlocked powers, message). Replay cannot reward twice.
+
+Returns: `None`.
+
+```python
+quote = player.preview_sell((player.inventory()[0].id,))
+if quote.executable: player.sell_batch(quote)
+```
+
+### `player.salvage_batch(preview: scriptfall.game.item_safety.BatchPreview)`
+
+Explicitly confirm a salvage preview under the same exact-intent, carried-only, protection, service, stale rejection and atomic save contract. Receipt reports exact aggregate materials and newly unlocked powers only after persistence succeeds.
+
+Returns: `None`.
+
+```python
+quote = player.preview_salvage((player.inventory()[0].id,))
+if quote.executable: player.salvage_batch(quote)
+```
+
 ### `player.interaction_range`
 
 Maximum object interaction distance.
@@ -1109,6 +1161,16 @@ Returns: `scriptfall.game.items.models.ItemView | None`.
 
 ```python
 item = world.nearest_item()
+```
+
+### `item.protected`
+
+Protected from single/bulk sale and salvage only. Persistent canonical metadata; dropping, enhancement and reroll remain allowed. Old items default false.
+
+Returns: `bool`.
+
+```python
+for item in player.inventory(): print(item.id, item.protected)
 ```
 
 ### `item.set_id / item.set_piece_id / item.set_name / item.set_piece_name`

@@ -77,7 +77,7 @@ assert app.close()
             before, after = owned_before[table], owned_after[table]
             if table == 'item_instances':
                 assert [row[:len(before[0])] for row in after] == before
-                assert all(row[-3:] == (0, None, None) for row in after)
+                assert all(row[-4:] == (0, None, None, 0) for row in after)
             else:
                 assert after == before, table
         assert strategy.read_bytes() == source

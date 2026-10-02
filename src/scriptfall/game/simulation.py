@@ -189,6 +189,7 @@ class Simulation:
         presets = preset_views(self.presets.records, self.character_id, self.class_definition.id,
                                self.progression.level, self.attributes.allocations,
                                tuple(self.skills.ranks.items()), tuple(self.skills.slots))
+        from scriptfall.game.item_safety import available_services
         return Snapshot(self.player.view(), tuple(e.view() for e in self._visible_enemies()),
                         self.width, self.height, self.class_definition.name,
                         self.class_definition.resource_name, self.player.stats.resource,
@@ -226,7 +227,7 @@ class Simulation:
                         minions=self.minions.views(self), minion_order=self.minions.order,
                         minion_focus=self.minions.focus if any(e.id == self.minions.focus for e in self._visible_enemies()) else None,
                         objective=self.world.objective.view() if self.world.objective else None,
-                        stash=self.items.stash_views(), stash_capacity=self.items.stash.capacity)
+                        stash=self.items.stash_views(), stash_capacity=self.items.stash.capacity, destructive_services=available_services(self))
 
     def grant_xp(self, amount: int, source: str) -> None:
         old_level = self.progression.level
@@ -577,6 +578,10 @@ class Simulation:
         self.emit('training_started', 0)
 
     def _command(self, command: Command) -> None:
+        from scriptfall.game.commands import SAFETY_COMMAND_TYPES, SetItemProtected
+        if isinstance(command, SAFETY_COMMAND_TYPES):
+            from scriptfall.game.item_safety import set_protected, execute_batch
+            return set_protected(self, command) if isinstance(command, SetItemProtected) else execute_batch(self, command)
         from scriptfall.game.commands import STASH_COMMAND_TYPES
         if isinstance(command, STASH_COMMAND_TYPES):
             self.items.transfer(self, command)

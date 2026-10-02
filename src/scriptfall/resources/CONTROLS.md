@@ -110,6 +110,13 @@ O cycles slot/name/rarity/level sort; M changes direction; P/H filter rarity/slo
 / focuses text search; X clears filters. Search consumes gameplay and global keys;
 Enter/Esc ends search, and Esc then closes. Scroll does not change item identity.
 
+Inventory, stash and carried services: L protects; Shift+L unprotects from sale/salvage.
+Inventory U retains unequip. Merchant Sell / Blacksmith Salvage: Space or row click
+selects explicit IDs; Enter previews then confirms; Esc cancels. Up/Down or wheel
+pages the exact preview. Sort/scroll preserve selections; filters clear hidden IDs.
+Left returns to Merchant Buy; Tab/R opens reroll and Shift+H opens Enhance from
+bulk Salvage (H filters slots). / search consumes typing before window shortcuts.
+
 Build Tab cycles Skills → Attributes → Presets → Paragon. Presets use N to name/save,
 F2 rename, Enter preview/confirm, O overwrite confirmation and Delete deletion
 confirmation. Esc cancels name entry or a pending operation before closing.

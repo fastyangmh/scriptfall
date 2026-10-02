@@ -83,6 +83,8 @@ class Crafting:
                 raise ItemError('unequip the item before crafting or salvage')
             item = game.items.inventory.get(command.item_id)
             if isinstance(command, SalvageItem):
+                if item.protected:
+                    raise ItemError("Protected from sale/salvage")
                 gains = salvage_yield(item)
                 from scriptfall.game.items.materials import MAX_MATERIAL
                 if any(self.balances[m] + q > MAX_MATERIAL for m, q in gains.items()):

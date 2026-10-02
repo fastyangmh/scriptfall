@@ -148,7 +148,13 @@ def version_fifteen(connection: Connection) -> None:
     StashSlot.__table__.create(connection)
 
 
-MIGRATIONS = (version_one, version_two, version_three, version_four, version_five, version_six, version_seven, version_eight, version_nine, version_ten, version_eleven, version_twelve, version_thirteen, version_fourteen, version_fifteen)
+def version_sixteen(connection: Connection) -> None:
+    columns = {c["name"] for c in inspect(connection).get_columns("item_instances")}
+    if "protected" not in columns:
+        connection.exec_driver_sql("ALTER TABLE item_instances ADD COLUMN protected BOOLEAN NOT NULL DEFAULT 0 CHECK(protected IN (0, 1))")
+
+
+MIGRATIONS = (version_one, version_two, version_three, version_four, version_five, version_six, version_seven, version_eight, version_nine, version_ten, version_eleven, version_twelve, version_thirteen, version_fourteen, version_fifteen, version_sixteen)
 CURRENT_VERSION = len(MIGRATIONS)
 
 

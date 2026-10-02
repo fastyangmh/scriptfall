@@ -9,6 +9,12 @@ from scriptfall.scripting.api import EventsAPI, PlayerAPI, WorldAPI
 
 # Descriptions/examples belong here; signatures and return types come from Python.
 DETAILS = {
+    "player.set_protected": ('Set sale/salvage protection explicitly by owned stable ID. Living town character required; stashed items also require chest proximity. Persists before item_protection_changed; failure emits item_protection_rejected. ItemView.protected is immutable. Does not protect dropping, modification or other item loss.', 'player.set_protected(player.inventory()[0].id, True)'),
+    "player.preview_sell": ('Pure immutable explicit-ID Merchant quote (1–30 unique carried IDs). Exact item views, rejection reasons, Legendary/Set/enhancement warnings and aggregate Gold. No mutation/save/RNG/events. executable is false if any item or service is invalid.', 'print(player.preview_sell((player.inventory()[0].id,)))'),
+    "player.preview_salvage": ('Pure immutable explicit-ID Blacksmith quote (1–30 unique carried IDs). Exact views, per-item materials/rejections, warnings and totals. Protection, ownership/location, living town service proximity and balance limits apply.', 'print(player.preview_salvage((player.inventory()[0].id,)))'),
+    "player.sell_batch": ('Explicitly confirm a sell preview. Shared manual/Python authority revalidates exact character, IDs, item facts and transaction sequences. Stale or invalid quotes reject the whole batch; repreview. One save, all-or-nothing rollback. item_batch_completed/rejected carries immutable factual receipt (success, action, ids, Gold, materials, unlocked powers, message). Replay cannot reward twice.', 'quote = player.preview_sell((player.inventory()[0].id,))\nif quote.executable: player.sell_batch(quote)'),
+    "player.salvage_batch": ('Explicitly confirm a salvage preview under the same exact-intent, carried-only, protection, service, stale rejection and atomic save contract. Receipt reports exact aggregate materials and newly unlocked powers only after persistence succeeds.', 'quote = player.preview_salvage((player.inventory()[0].id,))\nif quote.executable: player.salvage_batch(quote)'),
+
     "player.stash_capacity": (
         "Current character equipment stash limit: 60, separate from the unchanged 30 carried slots.",
         "print(len(player.stash()), player.stash_capacity)",
@@ -629,6 +635,9 @@ def entries() -> tuple[APIEntry, ...]:
             )
     result.extend(
         (
+            APIEntry("items", "item.protected", "item.protected", "bool",
+                     "Protected from single/bulk sale and salvage only. Persistent canonical metadata; dropping, enhancement and reroll remain allowed. Old items default false.",
+                     "for item in player.inventory(): print(item.id, item.protected)"),
             APIEntry(
                 "items", "item.set_id", "item.set_id / item.set_piece_id / item.set_name / item.set_piece_name",
                 "str | None", "Frozen explicit Set and piece identity, or None for ordinary items. Set pieces use Rare affixes and cannot receive Legendary powers.",

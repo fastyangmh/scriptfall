@@ -109,7 +109,7 @@ def test_service_escape_cancels_confirmation_before_closing(service):
     if service == 'merchant':
         panel.confirmation = object()
     else:
-        panel.forge.confirmation = object()
+        panel.forge.bulk.confirmation = object()
     panel.handle(key(pygame.K_ESCAPE), game.snapshot(), game.commands.submit)
     assert panel.open
     panel.handle(key(pygame.K_ESCAPE), game.snapshot(), game.commands.submit)

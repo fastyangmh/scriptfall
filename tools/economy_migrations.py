@@ -56,7 +56,7 @@ assert app.close()
                 after = {table: database.execute(f'SELECT * FROM {table} ORDER BY 1,2').fetchall() for table in before}
                 assert all(([row[:len(before[table][0])] for row in after[table]]
                     if table == 'item_instances' else after[table]) == before[table] for table in before)
-                assert all(row[-3:] == (0, None, None) for row in after['item_instances'])
+                assert all(row[-4:] == (0, None, None, 0) for row in after['item_instances'])
                 from scriptfall.persistence.migrations import CURRENT_VERSION
                 assert database.execute('SELECT version FROM schema_version').fetchone()[0] == CURRENT_VERSION
                 assert not database.execute('PRAGMA foreign_key_check').fetchall()

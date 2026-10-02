@@ -295,7 +295,7 @@ def _launch(paths, logger, force_title=False) -> bool:
                 preferences = application.preferences
                 presentation.configure(preferences)
             transform = DisplayTransform(surface.get_size(), window.get_size())
-            programming.sync_text_input(external_active=(builds.naming or (panel.open and panel.organization.searching) or (forge.service == 'stash' and forge.stash.searching)) and programming_window.game_focused and pause is None and not settings.open and exit_guard.action is None, suspended=(pause is not None or settings.open or forge.open or builds.open or not programming_window.game_focused) if programming_window.fallback else not programming.focused)
+            programming.sync_text_input(external_active=(builds.naming or (panel.open and panel.organization.searching) or forge.searching) and programming_window.game_focused and pause is None and not settings.open and exit_guard.action is None, suspended=(pause is not None or settings.open or forge.open or builds.open or not programming_window.game_focused) if programming_window.fallback else not programming.focused)
             for event in pygame.event.get():
                 game_keys.observe(event)
                 if event.type in (pygame.WINDOWFOCUSLOST, pygame.WINDOWFOCUSGAINED):
@@ -327,7 +327,7 @@ def _launch(paths, logger, force_title=False) -> bool:
                 # Search owns main-window text and shortcuts before Programming Window routing.
                 search_target = getattr(getattr(event, 'window', None), 'id', getattr(event, 'window', None))
                 main_target = programming_window.main.id if programming_window.main else None
-                if programming_window.game_focused and search_target in (None, main_target) and pause is None and not settings.open and ((panel.open and panel.organization.searching) or (forge.service == 'stash' and forge.stash.searching)) and event.type in (pygame.KEYDOWN, pygame.KEYUP, pygame.TEXTINPUT, pygame.TEXTEDITING):
+                if programming_window.game_focused and search_target in (None, main_target) and pause is None and not settings.open and ((panel.open and panel.organization.searching) or forge.searching) and event.type in (pygame.KEYDOWN, pygame.KEYUP, pygame.TEXTINPUT, pygame.TEXTEDITING):
                     (panel if panel.open else forge).handle(event, simulation.snapshot(), simulation.commands.submit, transform)
                     game_keys.clear()
                     continue
@@ -587,7 +587,7 @@ def _launch(paths, logger, force_title=False) -> bool:
                     size = tuple(v * preferences.ui_scale for v in programming.size)
                     window = pygame.display.set_mode(size, flags)
                     programming_window.refresh_main()
-                    programming.sync_text_input(external_active=(builds.naming or (panel.open and panel.organization.searching) or (forge.service == 'stash' and forge.stash.searching)) and programming_window.game_focused and pause is None and not settings.open, suspended=pause is not None or settings.open or forge.open or builds.open, reset=True)
+                    programming.sync_text_input(external_active=(builds.naming or (panel.open and panel.organization.searching) or forge.searching) and programming_window.game_focused and pause is None and not settings.open, suspended=pause is not None or settings.open or forge.open or builds.open, reset=True)
             automation = runtime.state.value == 'Running'
             presentation.update(simulation.snapshot(), programming.simulation_paused)
             draw(surface, simulation, font, automation, show_log, panel, selected_tier, selected_theme, presentation, selected_challenge)

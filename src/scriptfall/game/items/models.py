@@ -65,6 +65,7 @@ class ItemInstance:
     enhancement_level: int = 0
     set_id: str | None = None
     set_piece_id: str | None = None
+    protected: bool = False
 
 
 @dataclass(frozen=True)
@@ -105,6 +106,7 @@ class ItemView:
     set_piece_id: str | None = None
     set_name: str | None = None
     set_piece_name: str | None = None
+    protected: bool = False
 
     @property
     def stats(self) -> Mapping[str, float]:

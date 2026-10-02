@@ -36,4 +36,4 @@ def item_view(item: ItemInstance, position: tuple[float, float] | None = None,
                     item.reroll_slot, item.reroll_count, item.power_changed, item.enhancement_level,
                     item.set_id, item.set_piece_id,
                     membership[0].name if membership else None,
-                    membership[1].name if membership else None)
+                    membership[1].name if membership else None, item.protected)

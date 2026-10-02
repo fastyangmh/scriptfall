@@ -35,6 +35,12 @@ class StashPanel:
             return True
         point = transform.point(event.pos) if transform and hasattr(event, 'pos') else getattr(event, 'pos', None)
         if event.type == pygame.KEYDOWN:
+            if event.key == pygame.K_l:
+                item = panel.selected(view)
+                if item:
+                    from scriptfall.game.commands import SetItemProtected
+                    submit(SetItemProtected(item.id, not bool(getattr(event, "mod", 0) & pygame.KMOD_SHIFT), state.character_id))
+                return True
             if KEYMAP.matches(event, 'switch', 'stash'):
                 self.storing = not self.storing
             elif KEYMAP.action(event, 'stash') in ('previous', 'next'):
@@ -89,7 +95,7 @@ class StashPanel:
             surface.set_clip(clip)
 
         pygame.draw.rect(surface, (18, 18, 28), (0, 224, 480, 46))
-        surface.blit(font.render(f'{len(panel.rows(view))} visible / Tab switches / Esc closes', False, (200, 205, 220)), (12, 224))
+        surface.blit(font.render(f'{len(panel.rows(view))} visible / Tab switches / L protect / Shift+L unprotect', False, (200, 205, 220)), (12, 224))
         surface.blit(font.render(self.error[:72], False, (255, 155, 140)), (12, 235))
         surface.blit(font.render('Enter: ' + ('DEPOSIT' if self.storing else 'WITHDRAW') + ' selected item', False, (240, 215, 150)), (12, 246))
         surface.blit(font.render('Close', False, (200, 205, 220)), (360, 246))

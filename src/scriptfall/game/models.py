@@ -174,3 +174,4 @@ class Snapshot:
     objective: 'ObjectiveView | None' = None
     stash: tuple[ItemView, ...] = ()
     stash_capacity: int = 60
+    destructive_services: tuple[str, ...] = ()

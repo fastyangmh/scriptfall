@@ -1,5 +1,6 @@
 """Small factual town forge. Confirmed actions submit ordinary domain commands."""
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from scriptfall.ui.item_safety import SafeBatchPanel
 import pygame
 from scriptfall.ui.bindings import KEYMAP
 from scriptfall.game.commands import SalvageItem, RerollAffix, ApplyLegendaryPower
@@ -12,6 +13,7 @@ from scriptfall.ui.items import modifier_label
 
 @dataclass
 class ForgePanel:
+    bulk: SafeBatchPanel = field(default_factory=lambda: SafeBatchPanel(action="salvage"))
     open: bool = False
     item_index: int = 0
     tab: int = 0
@@ -69,6 +71,12 @@ class ForgePanel:
         if state.map_kind != 'town':
             self.open = False
             return False
+        if self.tab == 0:
+            switching = event.type == pygame.KEYDOWN and event.key in (KEYMAP.key('reroll', 'forge'), KEYMAP.key('next_service', 'forge')) and not self.bulk.searching
+            if switching:
+                self.bulk.reset()
+            else:
+                return self.bulk.handle(event, state, submit, transform)
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             pointer = transform.point(event.pos) if transform else event.pos
             if pointer is None:
@@ -132,6 +140,9 @@ class ForgePanel:
         return True
 
     def draw(self, surface, state, font):
+        if self.tab == 0:
+            self.bulk.draw(surface, state, font)
+            return
         surface.fill((21, 22, 30))
         def text(message, x, y, color=(216, 208, 187)):
             surface.blit(font.render(message[:98], False, color), (x, y))

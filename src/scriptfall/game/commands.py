@@ -196,6 +196,18 @@ class WithdrawItem:
     item_id: str
     character_id: str
 
+@dataclass(frozen=True)
+class SetItemProtected:
+    item_id: str
+    protected: bool
+    character_id: str
+
+@dataclass(frozen=True)
+class ExecuteItemBatch:
+    preview: object
+
+SAFETY_COMMAND_TYPES = (SetItemProtected, ExecuteItemBatch)
+
 STASH_COMMAND_TYPES = (DepositItem, WithdrawItem)
 
 ItemCommand = PickupItem | DropItem | EquipItem | UnequipItem
@@ -246,7 +258,7 @@ class ResetParagon:
 PARAGON_COMMAND_TYPES = (AllocateParagon, ResetParagon)
 
 WORLD_COMMAND_TYPES = (ChooseDungeonEvent, Interact, EnterDungeon, ExitDungeon, Explore, StartTraining)
-Command = DepositItem | WithdrawItem | ChooseDungeonEvent | FocusMinions | RegroupMinions | AllocateParagon | ResetParagon | SaveBuildPreset | RenameBuildPreset | OverwriteBuildPreset | ApplyBuildPreset | DeleteBuildPreset | AllocateAttribute | ResetAttributes | UseConsumable | EnhanceItem | BuyItem | SellItem | BuildCommand | MoveTo | Move | Stop | Attack | CastSkill | ItemCommand | SalvageItem | RerollAffix | ApplyLegendaryPower | StartTraining | Interact | EnterDungeon | ExitDungeon | Explore
+Command = SetItemProtected | ExecuteItemBatch | DepositItem | WithdrawItem | ChooseDungeonEvent | FocusMinions | RegroupMinions | AllocateParagon | ResetParagon | SaveBuildPreset | RenameBuildPreset | OverwriteBuildPreset | ApplyBuildPreset | DeleteBuildPreset | AllocateAttribute | ResetAttributes | UseConsumable | EnhanceItem | BuyItem | SellItem | BuildCommand | MoveTo | Move | Stop | Attack | CastSkill | ItemCommand | SalvageItem | RerollAffix | ApplyLegendaryPower | StartTraining | Interact | EnterDungeon | ExitDungeon | Explore
 
 
 def checked_command(command: Command) -> Command:
@@ -270,7 +282,15 @@ def checked_command(command: Command) -> Command:
         if not isinstance(value, str):
             raise TypeError(f'{name} must be a string')
 
-    if isinstance(command, FocusMinions):
+    if isinstance(command, SetItemProtected):
+        text(command.item_id, 'Item ID')
+        text(command.character_id, 'Character ID')
+        if type(command.protected) is not bool:
+            raise TypeError('protected must be a bool')
+    elif isinstance(command, ExecuteItemBatch):
+        from scriptfall.game.item_safety import validate_preview
+        validate_preview(command.preview)
+    elif isinstance(command, FocusMinions):
         if type(command.target_id) is not int:
             raise TypeError('Target ID must be an integer')
     elif isinstance(command, (Move, MoveTo)):
@@ -366,7 +386,7 @@ class CommandQueue:
         self.capacity = capacity
 
     def submit(self, command: Command) -> None:
-        if not isinstance(command, (*STASH_COMMAND_TYPES, *MINION_COMMAND_TYPES, MoveTo, Move, Stop, Attack, CastSkill, UseConsumable, *ECONOMY_COMMAND_TYPES, *ITEM_COMMAND_TYPES, *CRAFT_COMMAND_TYPES, *WORLD_COMMAND_TYPES, *BUILD_COMMAND_TYPES, *ATTRIBUTE_COMMAND_TYPES, *PRESET_COMMAND_TYPES, *PARAGON_COMMAND_TYPES)):
+        if not isinstance(command, (*SAFETY_COMMAND_TYPES, *STASH_COMMAND_TYPES, *MINION_COMMAND_TYPES, MoveTo, Move, Stop, Attack, CastSkill, UseConsumable, *ECONOMY_COMMAND_TYPES, *ITEM_COMMAND_TYPES, *CRAFT_COMMAND_TYPES, *WORLD_COMMAND_TYPES, *BUILD_COMMAND_TYPES, *ATTRIBUTE_COMMAND_TYPES, *PRESET_COMMAND_TYPES, *PARAGON_COMMAND_TYPES)):
             raise TypeError('Unknown command')
         command = checked_command(command)
         batch = _script_batch.get()

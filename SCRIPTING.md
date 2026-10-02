@@ -299,7 +299,7 @@ than gameplay API actions.
 | Finite challenge selection | Both | N, [ ], T, E/click | world.enter_challenge |
 | Dummy measurement | Both | Approach dummy; E resets, ordinary attack/cast | world.start_training/training_dummy/training_results |
 | Learn/upgrade/equip/respec skills | Both | B Skills/Build with game focus | player.learn_skill/upgrade_skill/equip_skill/unequip_skill/respec_skills |
-| Merchant buy/sell | Manual only | E near Merchant; Left/Right Buy/Sell; Enter preview/confirm | Read-only world.merchant_offers(); no buy/sell API |
+| Merchant buy/sell | Buy manual; batch sell both | E near Merchant; Left/Right Buy/Sell; select explicit IDs, Enter preview/confirm | preview_sell() / sell_batch(); read-only merchant_offers() |
 | Change tier in an active dungeon | Not currently supported | None | Tier is fixed on validated entry |
 
 ## Six short lessons
@@ -680,7 +680,7 @@ be picked up, and duplicate pickup grants nothing. Gold uses no inventory slots.
 `world.town_npcs()` exposes frozen identity, display name, role, position,
 interaction range and services in town. `world.merchant_offers()` exposes fixed
 base-item IDs and integer prices in town. Neither chooses purchases or sales.
-Merchant buy/sell remains a manual service action; Python exposes its offers
+Merchant buying remains a manual service action; Python also supports explicit batch sale and exposes its offers
 as facts. Both manual and Python interaction/pickup/crafting use the
 same domain commands, including all location and ownership checks.
 
@@ -1057,3 +1057,55 @@ Missing/foreign/duplicate locations, invalid slots and over-capacity data follow
 the existing explicit corruption refusal policy: no truncation or silent discarding.
 Native/frozen F6.1 interaction remains pending; the previous integration candidate
 is pre-F6.1 evidence. See the [feature report](docs/releases/v0.4.0/FEATURE_F6_1_REPORT.md).
+
+
+## Item protection and bulk sale/salvage
+
+`ItemView.protected` means **Protected from sale/salvage**. It blocks both single
+and bulk sale/salvage; it does not prevent dropping, enhancement, reroll, script
+modification commands or every possible item-loss mechanism. Only the owning
+living character in town may call `player.set_protected(item_id, True/False)`.
+Stored items also require the existing chest proximity/geometry rules. The flag
+persists on the canonical item through equip, unequip, deposit and withdrawal;
+old items default unprotected. No rarity-based protection or stat changes occur.
+Manual inventory/stash/service inspection uses L to protect and Shift+L to unprotect.
+
+Merchant Sell and Blacksmith Salvage use Space or a row click to explicitly
+select stable IDs. Up/Down inspects; wheel scrolls. O/M sort/direction, P/H
+rarity/slot filters, / search and X clear reuse organization controls. Sorting
+preserves selected IDs; scrolling preserves off-screen selections. Filtering
+clears IDs absent from the complete filtered result; clearing filters never
+selects items. Character/service changes clear selections and confirmation;
+removals/transfers/item changes refresh selection and invalidate pending previews.
+Counts show selected, eligible filtered and eligible carried items. No automatic
+selection, ranking, unequip or withdrawal occurs. Left returns to Merchant Buy;
+Tab/R opens reroll, and Shift+H opens enhancement from bulk Salvage.
+
+`player.preview_sell(item_ids)` and `player.preview_salvage(item_ids)` require
+1–30 unique explicit string IDs in a list/tuple. They return immutable quotes:
+action, exact IDs and character, transaction sequences, per-item immutable views
+(names/rarity/Set/enhancement), Gold/material results, rejection reasons and
+high-value warnings, aggregate totals, and `executable`. Missing, foreign,
+equipped, stashed and protected items reject the complete batch. Living town
+Merchant/Blacksmith proximity and geometry are required. Repeated previews do
+not mutate, save, emit committed events or consume RNG. Existing authoritative
+pricing, salvage yields and Legendary power extraction remain unchanged.
+
+Manual Enter previews; a second Enter explicitly confirms the exact batch.
+Escape cancels; Up/Down or wheel pages through every previewed ID and result.
+Invalid previews show their reasons and cannot confirm; cancel and correct the
+selection. Python confirms by passing that exact quote to `player.sell_batch`
+or `player.salvage_batch`, without an OS dialog. Both paths share live authority:
+character, access, location, protection, exact item facts, quote outputs and
+transaction sequences are revalidated. Changed quotes reject the whole batch
+with refresh/repreview feedback. New loot never joins a frozen ID list.
+
+Execution validates everything, removes the requested carried canonical items,
+applies aggregate rewards and persists once. Save failure restores original
+instances, slots/order, balances, power library and sequences, preserving unrelated
+pending autosave work. No success is acknowledged before persistence. Successful
+replay rejects rather than awarding again. `item_batch_completed` or
+`item_batch_rejected` carries a frozen `receipt` with `success`, `action`, `ids`,
+`gold`, `materials`, `unlocked` power IDs and `message`; failure reports zero
+committed rewards. Protection success/failure emits `item_protection_changed` /
+`item_protection_rejected`. Default inventory iteration remains slot order.

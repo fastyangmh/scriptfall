@@ -251,8 +251,12 @@ def test_merchant_panel_confirmation_routes_authoritative_commands():
     game.economy.wallet.gain(100)
     execute(game, BuyItem(OFFERS[0].id, 0))
     panel.handle(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RIGHT), game.snapshot(), game.commands.submit)
+    panel.handle(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_DOWN), game.snapshot(), game.commands.submit)
+    panel.handle(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_SPACE), game.snapshot(), game.commands.submit)
     for _ in range(2): panel.handle(enter, game.snapshot(), game.commands.submit)
-    assert game.commands.drain() == (SellItem(game.items.inventory.items()[0].id, 1),)
+    from scriptfall.game.commands import ExecuteItemBatch
+    from scriptfall.game.item_safety import preview_batch
+    assert game.commands.drain() == (ExecuteItemBatch(preview_batch(game.snapshot(), 'sell', (game.items.inventory.items()[0].id,))),)
     panel.handle(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE), game.snapshot(), game.commands.submit)
     panel.sync(game.snapshot())
     assert not panel.open

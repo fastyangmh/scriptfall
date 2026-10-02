@@ -164,3 +164,24 @@ countdown or unavailable reason. Cooldown completion alone does not mean usable:
 living, owned and injured checks still apply. Readiness is an observed fact, and
 the command revalidates it. `player.consumables()` includes `ready` and
 `rejection_reason`; reading these facts never consumes or saves a Potion.
+
+
+## F6.2 protected items and explicit batches
+
+Protection blocks single/bulk sale and salvage only; dropping, equip/unequip,
+stash transfers, enhancement and reroll remain allowed. Owned items can be
+explicitly protected/unprotected while alive in town; stored items require chest
+access. Schema 16 retains the flag with the canonical item ID and defaults old
+items to false without rarity-based rewrites.
+
+Merchant sale and Blacksmith salvage accept only 1–30 unique explicit carried
+IDs. Their current pricing/yields and Legendary extraction rules are unchanged.
+Manual Space/click selection never selects through filters automatically.
+Sort/scroll preserve valid IDs; filters clear hidden IDs. Pure previews list exact
+IDs, names, rarity/Set/enhancement warnings, per-item output/rejection and aggregate
+rewards. One invalid member blocks the complete batch. Explicit confirmation
+revalidates living town service proximity, owner/location/protection, item facts
+and transaction sequences. Stale intent requires repreview; new loot cannot join.
+One synchronous save commits aggregate rewards or restores the entire batch.
+Receipts acknowledge success only after persistence and failed replay grants
+nothing. See [the scripting contract](../../SCRIPTING.md#item-protection-and-bulk-salesalvage).

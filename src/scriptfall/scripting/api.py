@@ -45,6 +45,7 @@ from scriptfall.game.equipment import compare_item
 from scriptfall.game.events import EventView
 from scriptfall.game.items.currency import GoldView
 from scriptfall.game.items.materials import MaterialView
+from scriptfall.game.item_safety import BatchPreview
 from scriptfall.game.items.models import ItemView
 from scriptfall.game.items.sets import EquipmentSetView, SetBonusView, equipped_sets
 from scriptfall.game.items.powers import LegendaryPowerView
@@ -759,6 +760,34 @@ class PlayerAPI:
         self._submit(
             ApplyLegendaryPower(item if isinstance(item, str) else item.id, power_id)
         )
+
+    def set_protected(self, item_id: str, protected: bool) -> None:
+        from scriptfall.game.commands import SetItemProtected
+        self._submit(SetItemProtected(item_id, protected, self._read().character_id))
+
+    def preview_sell(self, item_ids: tuple[str, ...]) -> BatchPreview:
+        from scriptfall.game.item_safety import preview_batch
+        return preview_batch(self._read(), 'sell', item_ids)
+
+    def preview_salvage(self, item_ids: tuple[str, ...]) -> BatchPreview:
+        from scriptfall.game.item_safety import preview_batch
+        return preview_batch(self._read(), 'salvage', item_ids)
+
+    def sell_batch(self, preview: BatchPreview) -> None:
+        from scriptfall.game.commands import ExecuteItemBatch
+        from scriptfall.game.item_safety import validate_preview
+        validate_preview(preview)
+        if preview.action != 'sell':
+            raise ValueError('Expected sell preview')
+        self._submit(ExecuteItemBatch(preview))
+
+    def salvage_batch(self, preview: BatchPreview) -> None:
+        from scriptfall.game.commands import ExecuteItemBatch
+        from scriptfall.game.item_safety import validate_preview
+        validate_preview(preview)
+        if preview.action != 'salvage':
+            raise ValueError('Expected salvage preview')
+        self._submit(ExecuteItemBatch(preview))
 
     @property
     def stash_capacity(self) -> int:

@@ -6,9 +6,11 @@ from scriptfall.game.economy import OFFERS, sell_price
 from scriptfall.ui.forge import ForgePanel
 from scriptfall.ui.bindings import KEYMAP
 from scriptfall.ui.stash import StashPanel
+from scriptfall.ui.item_safety import SafeBatchPanel
 
 @dataclass
 class TownServicePanel:
+    bulk: SafeBatchPanel = field(default_factory=SafeBatchPanel)
     forge: ForgePanel = field(default_factory=ForgePanel)
     stash: StashPanel = field(default_factory=StashPanel)
     service: str | None = None
@@ -22,11 +24,17 @@ class TownServicePanel:
     error: str = ''
 
     @property
+    def searching(self):
+        return (self.service == 'stash' and self.stash.searching) or (self.service == 'merchant' and self.selling and self.bulk.searching) or (self.service == 'forge' and not self.enhancing and self.forge.tab == 0 and self.forge.bulk.searching)
+
+    @property
     def open(self):
         return self.service is not None
 
     def close(self):
         self.service = None
+        self.bulk.reset()
+        self.forge.bulk.reset()
         self.stash.panes[0].organization.searching = self.stash.panes[1].organization.searching = False
         self.confirmation = self.forge.confirmation = None
         self.forge.open = False
@@ -40,6 +48,8 @@ class TownServicePanel:
             if event.id > self.seen_event and event.type == 'service_opened':
                 self.service = event.data['service'] if event.data['service'] in ('forge', 'merchant', 'stash') else None
                 self.index = 0
+                self.bulk.reset()
+                self.forge.bulk.reset()
                 self.confirmation = self.forge.confirmation = None
                 if self.enhancement:
                     self.enhancement.confirmation = None
@@ -51,6 +61,8 @@ class TownServicePanel:
                 self.stash.error = event.data['message']
             elif event.id > self.seen_event and event.type in ('item_deposited', 'item_withdrawn'):
                 self.stash.error = ''
+            elif event.id > self.seen_event and event.type in ('item_batch_rejected', 'item_protection_rejected'):
+                self.bulk.error = self.forge.bulk.error = self.error = event.data['message']
             elif event.id > self.seen_event and event.type == 'economy_rejected':
                 self.error = event.data['message']
             elif event.id > self.seen_event and event.type in ('item_bought', 'item_sold', 'item_enhanced'):
@@ -70,10 +82,15 @@ class TownServicePanel:
             point = transform.point(event.pos) if transform else event.pos
             if point and 300 <= point[0] < 480 and 240 <= point[1] < 270:
                 event = pygame.event.Event(pygame.KEYDOWN, key=KEYMAP.key('back'))
+        if self.searching:
+            if self.service == 'merchant':
+                return self.bulk.handle(event, state, submit, transform)
+            if self.service == 'forge':
+                return self.forge.bulk.handle(event, state, submit, transform)
         if self.service == 'stash' and self.stash.searching:
             return self.stash.handle(event, state, submit, transform)
         if KEYMAP.matches(event, 'back'):
-            current = self.enhancement if self.enhancing else self.forge if self.service == 'forge' else self
+            current = self.enhancement if self.enhancing else self.forge.bulk if self.service == 'forge' and self.forge.tab == 0 else self.forge if self.service == 'forge' else self.bulk if self.service == 'merchant' and self.selling else self
             if current and current.confirmation:
                 current.confirmation = None
             else:
@@ -87,22 +104,41 @@ class TownServicePanel:
                 self.enhancement = EnhancementPanel()
             if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                 point = transform.point(event.pos) if transform else event.pos
-                if point and point[1] < 36:
+                if point and point[1] < 22:
                     if point[0] < 340:
                         return True
-                    event = pygame.event.Event(pygame.KEYDOWN, key=KEYMAP.key('forge', 'blacksmith') if self.enhancing else KEYMAP.key('enhance', 'blacksmith'))
-            if event.type == pygame.KEYDOWN and event.key in (KEYMAP.key('enhance', 'blacksmith'), KEYMAP.key('forge', 'blacksmith')):
+                    event = pygame.event.Event(pygame.KEYDOWN, key=KEYMAP.key('forge', 'blacksmith') if self.enhancing else KEYMAP.key('enhance', 'blacksmith'), mod=pygame.KMOD_SHIFT)
+            if event.type == pygame.KEYDOWN and event.key in (KEYMAP.key('enhance', 'blacksmith'), KEYMAP.key('forge', 'blacksmith')) and (self.enhancing or self.forge.tab != 0 or event.key == KEYMAP.key('forge', 'blacksmith') or getattr(event, 'mod', 0) & pygame.KMOD_SHIFT):
                 self.enhancing = event.key == KEYMAP.key('enhance', 'blacksmith')
                 self.enhancement.confirmation = None
                 self.forge.confirmation = None
+                self.forge.bulk.reset()
                 return True
             if self.enhancing:
                 self.enhancement.handle(event, state, submit, transform)
                 return True
+            if self.forge.tab == 0 and event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                point = transform.point(event.pos) if transform else event.pos
+                if point and 208 <= point[1] < 224 and self.forge.bulk.confirmation is None:
+                    if point[0] >= 240:
+                        self.enhancing = True
+                        self.forge.bulk.reset()
+                        return True
+                    event = pygame.event.Event(pygame.KEYDOWN, key=KEYMAP.key('reroll', 'forge'))
             self.forge.handle(event, state, submit, transform)
             if not self.forge.open:
                 self.service = None
             return True
+        if self.service == 'merchant' and self.selling:
+            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                point = transform.point(event.pos) if transform else event.pos
+                if point and 208 <= point[1] < 224 and point[0] < 240:
+                    event = pygame.event.Event(pygame.KEYDOWN, key=KEYMAP.key('buy', 'merchant'))
+            switching = event.type == pygame.KEYDOWN and KEYMAP.action(event, 'merchant') in ('buy', 'equipment', 'consumables')
+            if switching:
+                self.bulk.reset()
+            else:
+                return self.bulk.handle(event, state, submit, transform)
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             point = transform.point(event.pos) if transform else event.pos
             if point is None:
@@ -124,10 +160,14 @@ class TownServicePanel:
                 self.category = 'consumables' if event.key == KEYMAP.key('consumables', 'merchant') else 'equipment'
                 self.selling = False
                 self.index = 0
+                self.bulk.reset()
+                self.forge.bulk.reset()
                 self.confirmation = None
             elif KEYMAP.action(event, 'merchant') in ('buy', 'sell'):
                 self.selling = KEYMAP.matches(event, 'sell', 'merchant')
                 self.index = 0
+                self.bulk.reset()
+                self.forge.bulk.reset()
                 self.confirmation = None
             elif event.key in (KEYMAP.key('previous', 'merchant'), KEYMAP.key('next', 'merchant')):
                 self.index += -1 if event.key == KEYMAP.key('previous', 'merchant') else 1
@@ -161,6 +201,9 @@ class TownServicePanel:
             if self.error:
                 surface.blit(font.render(self.error[:68], False, (255, 150, 130)), (12, 228))
         elif self.service == 'merchant':
+            if self.selling:
+                self.bulk.draw(surface, state, font)
+                return
             from scriptfall.game.items.definitions import BASE_ITEMS
             from scriptfall.game.consumables import CONSUMABLES
             pygame.draw.rect(surface, (20, 22, 30), (0, 0, 480, 270))
