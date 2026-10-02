@@ -110,6 +110,13 @@ class CharacterStats:
             self.allocation_modifiers = old
             raise
 
+    def set_build_modifiers(self, allocations: tuple[StatModifier, ...], effects: tuple[StatModifier, ...]) -> None:
+        derived = calculate_stats(self.base, self.primary, self.modifiers + self.level_modifiers +
+                                  self.equipment_modifiers + effects + allocations)
+        self.allocation_modifiers, self.effect_modifiers, self.derived = allocations, effects, derived
+        self.health = max(0, min(self.health, derived.max_health))
+        self.resource = max(0, min(self.resource, derived.max_resource))
+
     def _recalculate(self, intrinsic: tuple[StatModifier, ...],
                      equipment: tuple[StatModifier, ...],
                      effects: tuple[StatModifier, ...] | None = None,

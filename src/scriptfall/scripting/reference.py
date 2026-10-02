@@ -93,6 +93,13 @@ DETAILS = {
         "Queue clearing a slot in town; learned ranks remain.",
         "player.unequip_skill(3)",
     ),
+    "player.build_presets": ("Immutable owned recipes with valid/reason and matches_current; at most three per character. Recipes include ID/name/owner/class, allocations, all learned ranks, four slots and format_version.", "print(player.build_presets())"),
+    "player.save_build_preset": ("Queue saving the current complete build under a unique NFC/casefold name (1–24 characters, no controls). Living town only; active build unchanged.", 'player.save_build_preset("Durable")'),
+    "player.rename_build_preset": ("Queue renaming by stable owned preset ID in town; does not change active build.", 'player.rename_build_preset(player.build_presets()[0].id, "防禦")'),
+    "player.overwrite_build_preset": ("Explicitly queue replacing the selected owned recipe with the current complete build; name and ID stay. Living town only.", 'player.overwrite_build_preset(player.build_presets()[0].id)'),
+    "player.preview_build_preset": ("Pure preview using current gear: valid/reason, allocation/rank/slot differences, remaining budgets and before/after Stats. Unknown IDs raise ValueError; inapplicable recipes return a reason and no proposed stats.", 'print(player.preview_build_preset(player.build_presets()[0].id))'),
+    "player.apply_build_preset": ("Queue validated atomic free reallocation in town; includes unequipped investments. Preserve cooldowns/effects and clamp current vitals. Required save must succeed before preset_changed; failures roll back.", 'player.apply_build_preset(player.build_presets()[0].id)'),
+    "player.delete_build_preset": ("Explicitly queue deleting an owned recipe by ID in living town; active build unchanged.", 'player.delete_build_preset(player.build_presets()[0].id)'),
     "player.attribute_points": ("Unspent level-derived attribute points, separate from Skill Points.", "print(player.attribute_points)"),
     "player.attributes": ("Immutable Strength/Dexterity/Intelligence allocation views with per-point common and additional class modifiers.", "print(player.attributes())"),
     "player.preview_attribute": ("Pure current-observation preview: cost, remaining budget, common/additional modifiers, before/after Stats, changes and capped/no-gain fields. Raises ValueError for invalid requests; does not spend or save.", 'print(player.preview_attribute("strength", 1))'),
@@ -482,6 +489,8 @@ ITEMS = {
     "pickup_range",
 }
 SKILLS = {
+    "build_presets", "save_build_preset", "rename_build_preset", "overwrite_build_preset",
+    "preview_build_preset", "apply_build_preset", "delete_build_preset",
     "skills",
     "unlocked_skills",
     "skill_ready",

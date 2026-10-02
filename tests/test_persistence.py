@@ -63,7 +63,7 @@ def test_database_initialization_foreign_keys_and_idempotence(tmp_path):
         assert set(inspect(connection).get_table_names()) == {
             'schema_version', 'characters', 'item_instances', 'item_affixes',
             'inventory_slots', 'equipment_slots', 'waypoints', 'dungeon_runs', 'settings',
-            'material_balances', 'legendary_unlocks'}
+            'material_balances', 'legendary_unlocks', 'build_presets'}
     assert logs == [f'[Database] Migrated schema {v} → {v+1}' for v in range(migrations.CURRENT_VERSION)]
     before = dump(path)
     database.close()

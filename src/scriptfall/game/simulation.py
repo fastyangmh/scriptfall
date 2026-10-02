@@ -47,6 +47,10 @@ class Simulation:
         self.crafting = Crafting(loot_namespace)
         from scriptfall.game.attributes import Attributes
         self.attributes = Attributes()
+        from uuid import UUID
+        from scriptfall.game.presets import BuildPresets
+        self.character_id, self.character_name = str(UUID(int=loot_namespace)), "Player"
+        self.presets = BuildPresets()
         self.training = TrainingMeasurement()
         from scriptfall.game.economy import Economy
         self.economy = Economy()
@@ -176,6 +180,10 @@ class Simulation:
         catalog = self.skills.catalog_views(self.player, self.powers, self.sets)
         equipped = tuple(v for slot in self.skills.slots if slot is not None
                          for v in catalog if v.id == slot)
+        from scriptfall.game.presets import preset_views
+        presets = preset_views(self.presets.records, self.character_id, self.class_definition.id,
+                               self.progression.level, self.attributes.allocations,
+                               tuple(self.skills.ranks.items()), tuple(self.skills.slots))
         return Snapshot(self.player.view(), tuple(e.view() for e in self._visible_enemies()),
                         self.width, self.height, self.class_definition.name,
                         self.class_definition.resource_name, self.player.stats.resource,
@@ -204,7 +212,10 @@ class Simulation:
                         tuple(t.view() for t in self.skills.mechanics.traps if self.world.known(t.position)),
                         self.economy.wallet.gold, self.economy.sequence, self.consumables.views(self.player), self.class_definition.id,
                         self.attributes.allocations, self.player.stats.modifiers + self.player.stats.level_modifiers +
-                        self.player.stats.equipment_modifiers + self.player.stats.effect_modifiers)
+                        self.player.stats.equipment_modifiers + self.player.stats.effect_modifiers,
+                        self.character_id, self.character_name, presets,
+                        self.player.stats.modifiers + self.player.stats.level_modifiers + self.player.stats.equipment_modifiers,
+                        tuple(m for e in self.player.effects for m in e.stat_modifiers))
 
     def grant_xp(self, amount: int, source: str) -> None:
         old_level = self.progression.level
@@ -511,6 +522,10 @@ class Simulation:
             return
         if isinstance(command, ECONOMY_COMMAND_TYPES):
             self.economy.execute(self, command)
+            return
+        from scriptfall.game.commands import PRESET_COMMAND_TYPES
+        if isinstance(command, PRESET_COMMAND_TYPES):
+            self.presets.execute(self, command)
             return
         from scriptfall.game.commands import ATTRIBUTE_COMMAND_TYPES
         if isinstance(command, ATTRIBUTE_COMMAND_TYPES):

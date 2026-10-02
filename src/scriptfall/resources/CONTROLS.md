@@ -100,6 +100,11 @@ Blacksmith V/H selects Forge/Enhance. Salvage, Reroll and Powers have distinct
 tabs with selected item, cost, effect and confirmation. Equipment Set details
 show names, worn contribution, piece counts and ACTIVE/LOCKED thresholds.
 
+Build Tab cycles Skills → Attributes → Presets. Presets use N to name/save,
+F2 rename, Enter preview/confirm, O overwrite confirmation and Delete deletion
+confirmation. Esc cancels name entry or a pending operation before closing.
+Up/Down scrolls full pending differences. All mutations require living town.
+
 ### Inventory
 
 | Action | Binding |
@@ -128,6 +133,10 @@ show names, worn contribution, piece counts and ACTIVE/LOCKED thresholds.
 | Select Slot 2 | 2 |
 | Select Slot 3 | 3 |
 | Select Slot 4 | 4 |
+| Preset Save | N |
+| Preset Rename | F2 |
+| Preset Overwrite | O |
+| Preset Delete | DELETE |
 | Attributes | TAB |
 | Learn Upgrade | Enter |
 | Equip | E |

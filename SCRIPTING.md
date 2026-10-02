@@ -687,7 +687,7 @@ same domain commands, including all location and ownership checks.
 Approach the Blacksmith before `player.salvage`, `player.reroll` or
 `player.apply_legendary_power`. Updated examples 14–16 navigate using NPC facts.
 Existing signatures and API version 1.0 remain intact. Character Gold and merchant
-transaction sequence persist in current schema 12; schema 5–11 saves migrate forward
+transaction sequence persist in current schema 13; schema 5–12 saves migrate forward
 without changing existing equipment or inventory. Gold gain/spend and buy/sell facts use bounded
 structured events (`gold_gained`, `gold_spent`, `item_bought`, `item_sold`);
 `gold_dropped` records newly observed currency. No economy events run per frame.
@@ -749,3 +749,73 @@ Schema 12 adds per-character allocations; old saves receive zero allocations and
 formulas. API version 1.0 and existing signatures remain unchanged. See
 [build rules and exact class formulas](docs/gameplay/BUILDS.md). Coefficients are
 provisional; native/frozen manual and Programming Window acceptance is pending.
+
+### Saved build presets (F1.1)
+
+`player.build_presets()` returns immutable `BuildPresetView` records with `id`,
+`name`, `recipe`, `valid`, `reason` and `matches_current`. The immutable recipe
+contains `id`, `name`, `character_id`, `class_id`, `attribute_allocations`, all
+`skill_ranks`, four `skill_slots` and `format_version`. A saved recipe never
+switches equipment or Python scripts, and is never automatically applied.
+
+`player.save_build_preset(name)`, `rename_build_preset(id, name)`,
+`overwrite_build_preset(id)`, `apply_build_preset(id)` and `delete_build_preset(id)`
+queue the same commands used by the Build panel. Explicit script calls are
+intentional confirmations. All mutations require living town eligibility at
+execution; stable IDs address only the current character's records. At most
+three recipes are allowed. Names contain 1–24 NFC-normalized Unicode characters,
+are trimmed and unique ignoring case; controls are rejected. Saving, renaming,
+overwriting or deleting a recipe leaves the active build unchanged.
+
+`player.preview_build_preset(id)` is a pure current-gear preview. It returns
+`id`, `name`, `valid`, `reason`, `attribute_changes`, `rank_changes`, `slot_changes`,
+remaining `attribute_points`/`skill_points`, `before`/`after` Stats and
+`stat_changes`. Differences use `(ID, before, after)` tuples; slot indices are
+0–3. Unknown owned IDs raise ValueError. Inapplicable recipes return a specific
+reason, no proposed stats and no remaining-budget claim; complete differences
+remain inspectable. Legal preview does not authorize application outside town.
+
+```python
+from scriptfall import player, world
+
+def update():
+    if not world.in_town():
+        return
+    presets = player.build_presets()
+    if not presets:
+        player.save_build_preset("防禦")
+```
+
+```python
+from scriptfall import player, world
+
+def update():
+    if not world.in_town():
+        return
+    for preset in player.build_presets():
+        if preset.name == "防禦" and not preset.matches_current:
+            preview = player.preview_build_preset(preset.id)
+            if preview.valid:
+                player.apply_build_preset(preset.id)
+            else:
+                print(preview.reason)
+            break
+```
+
+Execution revalidates the whole recipe against current ownership, unlocks,
+rank limits, free starter grants and full earned budgets, including unequipped
+skills. Application is atomic and free under town respec policy; it needs no
+spare points. HP/resource clamp without healing; cooldowns and temporary effects
+are retained. Required saves succeed before `preset_changed` is emitted, with
+`preset_id` and `action`; rejection/failure emits `preset_rejected` with `message`
+and rolls back the full provisional change. Normal pending-save retry behavior
+is preserved. Existing callback observation reuse means queued operations do
+not change that callback's view; subsequent boundaries see confirmed changes.
+Held views remain detached and immutable. There are no recommendation helpers.
+
+Schema 13 stores owned recipes separately; schema-12 and earlier supported saves
+start with no recipes and unchanged active builds. Well-formed unknown/invalid
+content remains inspectable and cannot be partially applied. Structural save
+corruption follows existing rejection rules. API version remains 1.0. See
+[Builds](docs/gameplay/BUILDS.md#saved-build-presets-f11) for manual controls,
+accounting, default locked starter semantics and pending native/frozen checks.

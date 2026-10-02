@@ -24,6 +24,7 @@ from scriptfall.game.commands import (
     Stop,
     UnequipItem,
 )
+from scriptfall.game.presets import BuildPresetView, BuildPresetPreview
 from scriptfall.game.attributes import AttributeView, AttributePreview
 from scriptfall.game.consumables import ConsumableView
 from scriptfall.game.crafting import (
@@ -523,6 +524,33 @@ class PlayerAPI:
     def reset_attributes(self) -> None:
         from scriptfall.game.commands import ResetAttributes
         self._submit(ResetAttributes())
+
+    def build_presets(self) -> tuple[BuildPresetView, ...]:
+        return self._read().build_presets
+
+    def save_build_preset(self, name: str) -> None:
+        from scriptfall.game.commands import SaveBuildPreset
+        self._submit(SaveBuildPreset(name))
+
+    def rename_build_preset(self, preset_id: str, name: str) -> None:
+        from scriptfall.game.commands import RenameBuildPreset
+        self._submit(RenameBuildPreset(preset_id, name))
+
+    def overwrite_build_preset(self, preset_id: str) -> None:
+        from scriptfall.game.commands import OverwriteBuildPreset
+        self._submit(OverwriteBuildPreset(preset_id))
+
+    def preview_build_preset(self, preset_id: str) -> BuildPresetPreview:
+        from scriptfall.game.presets import preview_preset
+        return preview_preset(self._read(), preset_id)
+
+    def apply_build_preset(self, preset_id: str) -> None:
+        from scriptfall.game.commands import ApplyBuildPreset
+        self._submit(ApplyBuildPreset(preset_id))
+
+    def delete_build_preset(self, preset_id: str) -> None:
+        from scriptfall.game.commands import DeleteBuildPreset
+        self._submit(DeleteBuildPreset(preset_id))
 
     def respec_skills(self) -> None:
         from scriptfall.game.commands import RespecSkills

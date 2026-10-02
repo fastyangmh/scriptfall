@@ -68,7 +68,7 @@ See the [build roster](docs/gameplay/BUILDS.md) and
 
 `application.py` owns simulation startup, durable capture/restore and autosave.
 `persistence/` owns SQLAlchemy/SQLite models, mapping, validation and transactional
-migrations; domain objects contain no ORM state. Current save schema is **12**,
+migrations; domain objects contain no ORM state. Current save schema is **13**,
 computed by the migration registry. It stores explicit points, ranks and four-slot
 loadouts along with characters, exact gear and Set identity, Gold, consumables,
 materials, unlocks, progression,
@@ -299,3 +299,13 @@ allocations in capture/ownership tracking. Schema 12 adds only the per-character
 allocation JSON column; historical migrations stay frozen. Preview snapshot
 modifiers exclude allocations and retain resolver ordering; the detached snapshot
 includes allocations without per-label snapshot rebuilding.
+
+F1.1 centralizes immutable owned recipes, pure whole-build validation and preview
+in `game/presets.py`. SkillBook's existing investment accounting is reused;
+`CharacterStats.set_build_modifiers` resolves final passives/allocations once.
+Preset commands apply and persist atomically through the existing Application
+transaction callback, preserving cooldowns/effects/vitals and rollback semantics.
+Schema 13 adds `build_presets` with a foreign-key owner, stable UUID, one of three
+positions and versioned payload. Well-formed future-invalid content is retained;
+structural corruption is rejected. The existing Build panel owns Unicode name
+entry, sharing SDL text-input ownership with the Programming Window router.

@@ -46,9 +46,9 @@ class ProgrammingUI:
     def size(self) -> tuple[int, int]:
         return (640, 400) if self.expanded and not self.detached else (480, 270)
 
-    def sync_text_input(self, *, suspended=False, reset=False):
+    def sync_text_input(self, *, suspended=False, reset=False, external_active=False):
         """Own SDL text entry explicitly across title/game and focus transitions."""
-        active = self.editor_visible and self.focused and not suspended
+        active = external_active or (self.editor_visible and self.focused and not suspended)
         if reset or active != self._text_input_active:
             (pygame.key.start_text_input if active else pygame.key.stop_text_input)()
             self._text_input_active = active

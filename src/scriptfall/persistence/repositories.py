@@ -1,4 +1,6 @@
 """One small repository: exact rows in, validated detached save data out."""
+from scriptfall.persistence.models import BuildPresetRow
+from scriptfall.game.presets import BuildPreset
 import json
 from dataclasses import fields
 from sqlalchemy import delete, select
@@ -114,13 +116,23 @@ class SaveRepository:
                     raise PersistenceError("Invalid saved attribute allocations")
                 allocations = tuple((id, allocations.get(id, 0)) for id in ATTRIBUTE_IDS)
                 stacks = tuple((id, *consumables.get(id, [0, 0.])) for id in CONSUMABLES)
+                presets = []
+                for row in session.scalars(select(BuildPresetRow).where(BuildPresetRow.character_id == active).order_by(BuildPresetRow.position)):
+                    payload = json.loads(row.payload_json, object_pairs_hook=allocation_object)
+                    if (not isinstance(payload, dict) or set(payload) != {'version', 'allocations', 'ranks', 'slots'} or
+                            not isinstance(payload['allocations'], list) or not isinstance(payload['ranks'], list) or
+                            not isinstance(payload['slots'], list)):
+                        raise PersistenceError('Invalid preset payload structure')
+                    presets.append(BuildPreset(row.id, row.name, row.character_id, row.class_id,
+                        tuple(tuple(p) for p in payload['allocations']), tuple(tuple(p) for p in payload['ranks']),
+                        tuple(payload['slots']), payload['version']))
                 state = SaveState(character.id, character.name, character.class_id, character.created_at,
                                   character.last_played_at, character.seed, character.entered_runs, character.completed_runs,
                                   inventory, equipment, waypoints, runs, preferences, character.level, character.experience,
                                   tuple((m, quantities.get(m, 0)) for m in MATERIALS), library, character.crafting_sequence,
                                   build['points'] if build is not None else None,
                                   tuple(sorted(build['ranks'].items())) if build is not None else (),
-                                  tuple(build['slots']) if build is not None else (), character.gold, character.economy_sequence, stacks, allocations)
+                                  tuple(build['slots']) if build is not None else (), character.gold, character.economy_sequence, stacks, allocations, tuple(presets))
                 validate(state)
                 return state
         except (SQLAlchemyError, ValueError, KeyError, TypeError, OverflowError) as error:
@@ -141,6 +153,12 @@ class SaveRepository:
                     skill_build_json=json.dumps({'points': state.skill_points, 'ranks': dict(state.skill_ranks),
                                                  'slots': state.skill_slots}, sort_keys=True) if state.skill_points is not None else None))
                 session.flush()
+                session.execute(delete(BuildPresetRow).where(BuildPresetRow.character_id == state.character_id))
+                for position, recipe in enumerate(state.build_presets):
+                    session.add(BuildPresetRow(id=recipe.id, character_id=state.character_id, position=position,
+                        name=recipe.name, class_id=recipe.class_id, payload_json=json.dumps({
+                            'version': recipe.format_version, 'allocations': recipe.attribute_allocations,
+                            'ranks': recipe.skill_ranks, 'slots': recipe.skill_slots}, ensure_ascii=False)))
                 # Deleting instances cascades to their rolls and ownership rows.
                 session.execute(delete(Item).where(Item.character_id == state.character_id))
                 session.execute(delete(Waypoint).where(Waypoint.character_id == state.character_id))

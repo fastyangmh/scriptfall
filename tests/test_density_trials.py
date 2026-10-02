@@ -117,6 +117,7 @@ def test_schema10_exact_rows_history_and_new_trial_roundtrip(tmp_path, monkeypat
     database = Database(path, lambda _: None)
     with sqlite3.connect(path) as db:
         after = rows(db)
+        assert after.pop("build_presets") == []
         assert all(row.pop("attribute_allocations_json") == "{}" for row in after["characters"])
         assert after == before
         assert db.execute('SELECT version FROM schema_version').fetchone()[0] == migrations.CURRENT_VERSION

@@ -44,3 +44,17 @@ def ui_font(size=12):
 def programming_font(size=12):
     # Menlo has a slashed zero and distinct I/l/1; Consolas serves Windows.
     return _system_font(size, monospace=True)[0]
+
+
+def preset_name_font(size=12):
+    """Use an installed broad-coverage font for Unicode preset labels."""
+    for name in ('arialunicode', 'notosanscjk', 'notosanscjksc', 'microsoftyahei',
+                 'hiraginosansgb', 'songti'):
+        path = pygame.font.match_font(name)
+        if path:
+            font = pygame.font.Font(path, size)
+            while size > 8 and font.render('Agyp防禦', False, 'white').get_bounding_rect().height > 11:
+                size -= 1
+                font = pygame.font.Font(path, size)
+            return font
+    return ui_font(size)

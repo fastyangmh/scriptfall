@@ -1,5 +1,5 @@
 """Factual skill inspection; input submits the same commands as Python."""
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from textwrap import wrap
 from scriptfall.ui.bindings import KEYMAP
 import pygame
@@ -19,17 +19,42 @@ class BuildPanel:
     pending_attribute: str | None = None
     attribute_message: str = ""
 
+    presets_tab: bool = False
+    preset_selected: int = 0
+    pending_preset: tuple[str, str] | None = None
+    name_action: tuple[str, str] | None = None
+    name_text: str = ''
+    preset_message: str = ''
+    preset_detail_scroll: int = 0
+    _unicode_name_font: object = field(default=None, init=False, repr=False)
+
+    @property
+    def naming(self):
+        return self.open and self.presets_tab and self.name_action is not None
+
+    def cancel_pending(self):
+        self.pending_attribute = self.pending_preset = self.name_action = None
+
     def handle(self, event, state, submit, transform=None):
+        if self.naming:
+            return self.handle_presets(event, state, submit)
         if KEYMAP.matches(event, 'build_panel'):
-            self.pending_attribute = None
+            self.cancel_pending()
             self.open = not self.open
             return True
         if not self.open:
             return False
         if event.type == pygame.KEYDOWN and event.key == KEYMAP.key("attributes", "build"):
-            self.attributes_tab = not self.attributes_tab
-            self.pending_attribute = None
+            if self.presets_tab:
+                self.presets_tab = self.attributes_tab = False
+            elif self.attributes_tab:
+                self.attributes_tab, self.presets_tab = False, True
+            else:
+                self.attributes_tab = True
+            self.cancel_pending()
             return True
+        if self.presets_tab:
+            return self.handle_presets(event, state, submit)
         if self.attributes_tab:
             return self.handle_attributes(event, state, submit)
         if event.type == pygame.KEYDOWN:
@@ -73,6 +98,9 @@ class BuildPanel:
                 f'Gain {skill.resource_gain:g} / restore {skill.resource_restore:g} / Combo +{skill.combo_gain}']
 
     def draw(self, surface, state, font):
+        if self.presets_tab:
+            self.draw_presets(surface, state, font)
+            return
         if self.attributes_tab:
             self.draw_attributes(surface, state, font)
             return
@@ -157,7 +185,7 @@ class BuildPanel:
         surface.fill((21, 22, 30))
         def text(message, y, color=(216, 208, 187)):
             surface.blit(font.render(message, False, color), (10, y))
-        text(f'ATTRIBUTES / {available_points(state.progression.level, state.attribute_allocations)} points / Tab: Skills', 10)
+        text(f'ATTRIBUTES / {available_points(state.progression.level, state.attribute_allocations)} points / Tab: Presets', 10)
         text('Town only / one point per level after level 1 / reset is free', 25)
         views = attribute_views(state.class_id, state.attribute_allocations)
         for i, view in enumerate(views):
@@ -186,3 +214,146 @@ class BuildPanel:
         message = next((e.data.get('message', 'Attributes confirmed') for e in reversed(state.events)
                         if e.type in ('attributes_changed', 'attributes_rejected')), '')
         text((self.attribute_message or message)[:86], 254)
+
+    def handle_presets(self, event, state, submit):
+        from scriptfall.game.presets import preset_name, preview_preset
+        from scriptfall.game.commands import (SaveBuildPreset, RenameBuildPreset, OverwriteBuildPreset,
+                                             ApplyBuildPreset, DeleteBuildPreset)
+        if self.name_action is not None:
+            if event.type == pygame.TEXTINPUT:
+                candidate = self.name_text + event.text
+                if len(candidate) <= 24:
+                    self.name_text = candidate
+            elif event.type == pygame.KEYDOWN:
+                if event.key == KEYMAP.key('back'):
+                    self.name_action = None
+                elif event.key == pygame.K_BACKSPACE:
+                    self.name_text = self.name_text[:-1]
+                elif event.key == KEYMAP.key('learn_upgrade', 'build'):
+                    try:
+                        name = preset_name(self.name_text)
+                        action, id = self.name_action
+                        submit(SaveBuildPreset(name) if action == 'save' else RenameBuildPreset(id, name))
+                        self.name_action = None
+                        self.preset_message = ''
+                    except ValueError as error:
+                        self.preset_message = str(error)
+            return True
+        if event.type != pygame.KEYDOWN:
+            return True
+        key = event.key
+        if key == KEYMAP.key('back'):
+            if self.pending_preset is not None:
+                self.pending_preset = None
+            else:
+                self.open = False
+            return True
+        if key in (KEYMAP.key('previous', 'build'), KEYMAP.key('next', 'build')):
+            step = -1 if key == KEYMAP.key('previous', 'build') else 1
+            if self.pending_preset is not None:
+                self.preset_detail_scroll = max(0, self.preset_detail_scroll + step)
+            elif state.build_presets:
+                self.preset_selected = (self.preset_selected + step) % len(state.build_presets)
+            return True
+        if key == KEYMAP.key('learn_upgrade', 'build') and self.pending_preset is None and state.build_presets:
+            self.preset_selected = min(self.preset_selected, len(state.build_presets)-1)
+            self.pending_preset = ('apply', state.build_presets[self.preset_selected].id)
+            self.preset_detail_scroll = 0
+            return True
+        if state.map_kind != 'town' or not state.player.alive:
+            self.preset_message = 'Changes require a living character in town'
+            return True
+        if key == KEYMAP.key('preset_save', 'build'):
+            self.pending_preset = None
+            self.name_action, self.name_text = ('save', ''), ''
+            self.preset_message = ''
+            return True
+        if not state.build_presets:
+            self.preset_message = 'No saved presets; N saves the current build'
+            return True
+        self.preset_selected = min(self.preset_selected, len(state.build_presets)-1)
+        id = state.build_presets[self.preset_selected].id
+        if key == KEYMAP.key('preset_rename', 'build'):
+            self.pending_preset = None
+            self.name_action, self.name_text = ('rename', id), state.build_presets[self.preset_selected].name
+        elif key in (KEYMAP.key('preset_overwrite', 'build'), KEYMAP.key('preset_delete', 'build')):
+            self.pending_preset = ('overwrite' if key == KEYMAP.key('preset_overwrite', 'build') else 'delete', id)
+            self.preset_detail_scroll = 0
+        elif key == KEYMAP.key('learn_upgrade', 'build'):
+            if self.pending_preset is None:
+                self.pending_preset = ('apply', id)
+                self.preset_detail_scroll = 0
+            else:
+                action, pending_id = self.pending_preset
+                if action == 'apply':
+                    preview = preview_preset(state, pending_id)
+                    if not preview.valid:
+                        self.preset_message = preview.reason
+                        return True
+                submit({'apply': ApplyBuildPreset, 'overwrite': OverwriteBuildPreset,
+                        'delete': DeleteBuildPreset}[action](pending_id))
+                self.pending_preset = None
+                self.preset_message = ''
+        return True
+
+    def draw_presets(self, surface, state, font):
+        from scriptfall.game.presets import preview_preset
+        surface.fill((21, 22, 30))
+        def text(message, y):
+            selected_font = font
+            if any(ord(c) > 127 for c in message):
+                if self._unicode_name_font is None:
+                    from scriptfall.ui.fonts import preset_name_font
+                    self._unicode_name_font = preset_name_font()
+                selected_font = self._unicode_name_font
+            # Bound long invalid-content IDs and Unicode names to the panel.
+            while message and selected_font.size(message)[0] > surface.get_width()-20:
+                message = message[:-1]
+            surface.blit(selected_font.render(message, False, (216, 208, 187)), (10, y))
+        text(f'PRESETS / {len(state.build_presets)}/3 / Tab: Skills / town only', 10)
+        text(f'Owner: {state.character_name} / {state.class_id} / {state.character_id[:8]}', 25)
+        self.preset_selected = min(self.preset_selected, max(0, len(state.build_presets)-1))
+        for i, view in enumerate(state.build_presets):
+            text(f'{">" if i == self.preset_selected else " "} {view.name} / ' +
+                 ('matches current' if view.matches_current else 'valid' if view.valid else 'INVALID'), 43+i*13)
+        text('Changes: allocations, ALL learned ranks, four skill slots', 87)
+        text('Equipment and Python scripts are not switched.', 101)
+        text('HP/resource clamp only; cooldowns and effects stay.', 115)
+        lines = []
+        if self.name_action is not None:
+            lines = ['Save current build name:' if self.name_action[0] == 'save' else 'Rename selected preset:',
+                     self.name_text + '_', '1–24 Unicode characters; unique ignoring case',
+                     'Enter saves / Esc cancels / Backspace removes']
+        elif self.pending_preset is not None:
+            action, id = self.pending_preset
+            view = next((p for p in state.build_presets if p.id == id), None)
+            if view is None:
+                lines = ['Selected preset no longer exists; Esc cancels']
+            elif action != 'apply':
+                lines = [f'CONFIRM {action.upper()}: {view.name}',
+                         'Overwrite captures current build; delete removes recipe.',
+                         'Enter confirms / Esc cancels; active build unchanged']
+            else:
+                preview = preview_preset(state, id)
+                lines = [f'PENDING APPLY: {preview.name} / ' + ('valid' if preview.valid else preview.reason)]
+                if preview.valid:
+                    lines += [f'Remaining: {preview.attribute_points} attribute / {preview.skill_points} skill points']
+                lines += [f'{id}: {old} -> {new}' for id, old, new in preview.attribute_changes]
+                lines += [f'{id} rank: {old} -> {new}' for id, old, new in preview.rank_changes]
+                lines += [f'Slot {i+1}: {old or "empty"} -> {new or "empty"}' for i, old, new in preview.slot_changes]
+                lines += [f'{id}: {old:.6g} -> {new:.6g}' + (' (display rounded)' if f'{old:.6g}' == f'{new:.6g}' else '') for id, old, new in preview.stat_changes]
+                lines += ['Enter confirms current state / Esc cancels']
+        elif state.build_presets:
+            view = state.build_presets[self.preset_selected]
+            lines = [view.reason if not view.valid else 'Enter opens complete current-gear differences.',
+                     'No preset is automatically applied on load.']
+        else:
+            lines = ['No presets. N names and saves the current build.']
+        self.preset_detail_scroll = min(self.preset_detail_scroll, max(0, len(lines)-7))
+        for i, line in enumerate(lines[self.preset_detail_scroll:self.preset_detail_scroll+7]):
+            text(line, 132+i*12)
+        text(f'Details {self.preset_detail_scroll+1}-{min(len(lines), self.preset_detail_scroll+7)}/{len(lines)}; Up/Down scrolls preview', 220)
+        text(KEYMAP.hint('{preset_save} save | {preset_rename} rename | {preset_overwrite} overwrite | {preset_delete} delete', 'build'), 234)
+        feedback = next((e.data.get('message', 'Preset operation confirmed') for e in reversed(state.events)
+                         if e.type in ('preset_changed', 'preset_rejected')), '')
+        text(self.preset_message or feedback, 254)

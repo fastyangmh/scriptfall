@@ -377,6 +377,7 @@ def test_populated_historical_saves_forward_only_preserve_all_existing_state(tmp
     app.close()
     script = tmp_path/'personal.py'; script.write_bytes(b'# personal\r\ndef update(): pass\r\n')
     with sqlite3.connect(path) as db:
+        db.execute('DROP TABLE build_presets')
         db.execute('ALTER TABLE characters DROP COLUMN attribute_allocations_json')
         db.execute('ALTER TABLE item_instances DROP COLUMN set_id')
         db.execute('ALTER TABLE item_instances DROP COLUMN set_piece_id')

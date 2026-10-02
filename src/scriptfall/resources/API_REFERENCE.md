@@ -1143,6 +1143,76 @@ Returns: `None`.
 player.unequip_skill(3)
 ```
 
+### `player.build_presets()`
+
+Immutable owned recipes with valid/reason and matches_current; at most three per character. Recipes include ID/name/owner/class, allocations, all learned ranks, four slots and format_version.
+
+Returns: `tuple[scriptfall.game.presets.BuildPresetView, ...]`.
+
+```python
+print(player.build_presets())
+```
+
+### `player.save_build_preset(name: str)`
+
+Queue saving the current complete build under a unique NFC/casefold name (1–24 characters, no controls). Living town only; active build unchanged.
+
+Returns: `None`.
+
+```python
+player.save_build_preset("Durable")
+```
+
+### `player.rename_build_preset(preset_id: str, name: str)`
+
+Queue renaming by stable owned preset ID in town; does not change active build.
+
+Returns: `None`.
+
+```python
+player.rename_build_preset(player.build_presets()[0].id, "防禦")
+```
+
+### `player.overwrite_build_preset(preset_id: str)`
+
+Explicitly queue replacing the selected owned recipe with the current complete build; name and ID stay. Living town only.
+
+Returns: `None`.
+
+```python
+player.overwrite_build_preset(player.build_presets()[0].id)
+```
+
+### `player.preview_build_preset(preset_id: str)`
+
+Pure preview using current gear: valid/reason, allocation/rank/slot differences, remaining budgets and before/after Stats. Unknown IDs raise ValueError; inapplicable recipes return a reason and no proposed stats.
+
+Returns: `scriptfall.game.presets.BuildPresetPreview`.
+
+```python
+print(player.preview_build_preset(player.build_presets()[0].id))
+```
+
+### `player.apply_build_preset(preset_id: str)`
+
+Queue validated atomic free reallocation in town; includes unequipped investments. Preserve cooldowns/effects and clamp current vitals. Required save must succeed before preset_changed; failures roll back.
+
+Returns: `None`.
+
+```python
+player.apply_build_preset(player.build_presets()[0].id)
+```
+
+### `player.delete_build_preset(preset_id: str)`
+
+Explicitly queue deleting an owned recipe by ID in living town; active build unchanged.
+
+Returns: `None`.
+
+```python
+player.delete_build_preset(player.build_presets()[0].id)
+```
+
 ### `player.respec_skills()`
 
 Free town reset: starter ranks/loadout and all earned points restored.

@@ -293,7 +293,7 @@ def _launch(paths, logger, force_title=False) -> bool:
                 preferences = application.preferences
                 presentation.configure(preferences)
             transform = DisplayTransform(surface.get_size(), window.get_size())
-            programming.sync_text_input(suspended=(pause is not None or settings.open or forge.open or builds.open or not programming_window.game_focused) if programming_window.fallback else not programming.focused)
+            programming.sync_text_input(external_active=builds.naming and programming_window.game_focused and pause is None and not settings.open and exit_guard.action is None, suspended=(pause is not None or settings.open or forge.open or builds.open or not programming_window.game_focused) if programming_window.fallback else not programming.focused)
             for event in pygame.event.get():
                 game_keys.observe(event)
                 if event.type in (pygame.WINDOWFOCUSLOST, pygame.WINDOWFOCUSGAINED):
@@ -337,6 +337,10 @@ def _launch(paths, logger, force_title=False) -> bool:
                     if event.type == pygame.KEYDOWN and event.key == KEYMAP.key('programming_window'):
                         show_python_hint = False
                     continue
+                if builds.naming and event.type in (pygame.KEYDOWN, pygame.KEYUP, pygame.TEXTINPUT, pygame.TEXTEDITING):
+                    builds.handle(event, simulation.snapshot(), simulation.commands.submit, transform)
+                    game_keys.clear()
+                    continue
                 modal = bool(panel.open or forge.open or builds.open or settings.open or pause or programming.captures_keyboard)
                 if not programming.captures_keyboard and not game_keys.press(event, movement_enabled=not modal):
                     continue
@@ -355,6 +359,7 @@ def _launch(paths, logger, force_title=False) -> bool:
                         simulation.logs.append('[Save] Training room is not persistent')
                 elif pause is None and not settings.open and not programming.captures_keyboard and action_name in ('inventory', 'build_panel'):
                     # Major panels switch directly; services never remain underneath.
+                    builds.cancel_pending()
                     target = panel if action_name == 'inventory' else builds
                     opened = not target.open
                     panel.open = builds.open = False
@@ -562,7 +567,7 @@ def _launch(paths, logger, force_title=False) -> bool:
                     size = tuple(v * preferences.ui_scale for v in programming.size)
                     window = pygame.display.set_mode(size, flags)
                     programming_window.refresh_main()
-                    programming.sync_text_input(suspended=pause is not None or settings.open or forge.open or builds.open, reset=True)
+                    programming.sync_text_input(external_active=builds.naming and programming_window.game_focused and pause is None and not settings.open, suspended=pause is not None or settings.open or forge.open or builds.open, reset=True)
             automation = runtime.state.value == 'Running'
             presentation.update(simulation.snapshot(), programming.simulation_paused)
             draw(surface, simulation, font, automation, show_log, panel, selected_tier, selected_theme, presentation, selected_challenge)

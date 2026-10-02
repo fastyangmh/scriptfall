@@ -371,3 +371,20 @@ def test_host_exit_save_failure_keeps_window_and_buffer(monkeypatch, tmp_path):
     frames = host(monkeypatch, tmp_path, game, [request, tap(pygame.K_RETURN), tap(pygame.K_ESCAPE), []])
     assert len(frames) == 4 and frames[0].tick == frames[1].tick
     assert editors[0].dirty and editors[0].text.startswith('print(1)\nprint(2)\n')
+
+
+def test_host_preset_name_entry_owns_unicode_and_panel_shortcuts(monkeypatch, tmp_path):
+    from scriptfall.game.progression import Progression
+    game = Simulation(start='town', progression=Progression(20))
+    before = game.player.view().position
+    def type_name(shell):
+        return [key(pygame.K_b), key(pygame.K_i), key(pygame.K_q), key(pygame.K_1),
+                pygame.event.Event(pygame.TEXTINPUT, text='防禦 build', window=shell.main)]
+    def verify(shell):
+        assert game.presets.records[0].name == '防禦 build'
+        return []
+    host(monkeypatch, tmp_path, game, [tap(pygame.K_b), tap(pygame.K_TAB), tap(pygame.K_TAB),
+         tap(pygame.K_n), type_name, tap(pygame.K_RETURN), verify, tap(pygame.K_ESCAPE),
+         tap(pygame.K_F4), []])
+    assert game.player.view().position == before
+    assert not any(e.type in ('skill_cast', 'consumable_used') for e in game.events.views())

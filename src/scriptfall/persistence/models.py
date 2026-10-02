@@ -125,3 +125,14 @@ class Setting(Base):
     __tablename__ = 'settings'
     key: Mapped[str] = mapped_column(primary_key=True)
     value_json: Mapped[str]
+
+
+class BuildPresetRow(Base):
+    __tablename__ = 'build_presets'
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    character_id: Mapped[str] = mapped_column(ForeignKey('characters.id', ondelete='CASCADE'))
+    position: Mapped[int]
+    name: Mapped[str]
+    class_id: Mapped[str]
+    payload_json: Mapped[str]
+    __table_args__ = (UniqueConstraint('character_id', 'position'), CheckConstraint('position BETWEEN 0 AND 2'))

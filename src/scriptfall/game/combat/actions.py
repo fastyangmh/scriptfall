@@ -48,9 +48,13 @@ class SkillBook:
             or len([s for s in self.slots if s is not None]) != len(set(s for s in self.slots if s is not None))
             or any(self.ranks.get(s, 0) < 1 for s in self.skill_ids)):
             raise ValueError('Invalid skill build')
-        spent = sum(r - (1 if s in self.skill_ids else 0) for s, r in self.ranks.items())
+        spent = self.investment_cost(self.ranks)
         if spent + self.skill_points != SKILL_POINTS_PER_LEVEL * self.level:
             raise ValueError('Invalid skill point budget')
+
+    def investment_cost(self, ranks):
+        """Current paid ranks/learning cost, excluding free starter ranks."""
+        return sum(r - (1 if s in self.skill_ids else 0) for s, r in ranks.items())
 
     def definition(self, skill_id):
         return self._rank_definition(skill_id, self.ranks.get(skill_id, 1))

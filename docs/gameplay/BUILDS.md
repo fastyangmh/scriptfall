@@ -228,3 +228,72 @@ only after the required transactional save succeeds; failed saves roll back
 allocations, stats and vitals, while unrelated pending valid state remains
 eligible for the usual autosave retry. Commands and observation snapshots retain
 the existing deferred tick/callback boundaries.
+
+## Saved build presets (F1.1)
+
+Each character can save at most **three** presets. A preset is a versioned build
+recipe with a stable UUID, name, owning character/class, all three attribute
+allocations, **every learned skill and rank** (including unequipped investments),
+and four ordered active/passive slots. Available point counters are recalculated.
+Names are NFC-normalized and trimmed, 1–24 Unicode characters; controls/format
+characters are rejected. Names must be unique per character ignoring case after
+normalization. Names are never paths; all management targets stable IDs.
+
+Presets never restore level/XP, items/equipment, currencies, consumables, HP,
+resource, cooldowns, buffs, run/Trial history, Python code or runtime state.
+They are not automatically applied on load or character selection. The panel
+labels a recipe **matches current** only while its actual allocations, complete
+learned ranks and slots match the character's build.
+
+**B Build → Tab Attributes → Tab Presets** opens the panel; the next Tab returns
+to Skills. Up/Down selects. **N** enters a new name and saves the current build;
+**F2** renames the selected recipe. Text input supports Unicode; Backspace removes
+a character, Enter submits, Esc cancels. Saving/renaming does not change the active
+build. **Enter** previews application, Enter again confirms, Esc cancels. **O**
+previews overwrite with the current build; **Delete** previews deletion. Both
+require a second Enter; Esc cancels. Up/Down scrolls complete pending differences,
+including unequipped ranks and every affected final stat.
+
+All management mutations and application require a living character in town.
+Read-only inspection and application preview are available elsewhere. Preview
+uses **current gear**, existing persistent modifiers and unchanged temporary
+stat effects, not the gear worn when saved. It shows attribute/rank/slot changes,
+remaining attribute/skill budgets, final before/after stats and specific invalid
+requirements. Equipment and Python scripts are explicitly not switched. Preview
+does not mutate, use RNG, emit events, save or alter pending-save revisions.
+Stat changes are factual values, not equivalent DPS percentages or build scores.
+
+Application validates ownership/class, stable content IDs, current level/unlocks,
+rank limits, free starter grants, the full attribute/skill investments, four slots
+and duplicate-skill restrictions before changing anything. Current skill costs
+are reused from SkillBook: free starters begin at rank one, other learning and
+all rank increments currently cost one point, with two Skill Points earned per
+level including level one. Reallocation uses the whole earned budget, so spare
+unspent points are unnecessary. Free rank-one starter grants remain legal below
+their unlock level in their original default slots; learning/upgrading or moving
+locked skills does not bypass unlock rules. Casting retains normal level locks.
+
+Apply constructs one complete build and calculates final stats once, then saves
+transactionally before reporting success. Failure restores the previous recipes,
+active allocations/ranks/slots, derived stats and exact current vitals. Rejected
+operations are not replayed by autosave; unrelated valid pending changes can
+still retry. HP/resource retain their current absolute amounts and clamp once
+to the new maxima. Cooldowns, temporary effects and class-mechanic state are
+preserved, without refreshing durations or registering duplicate hooks. Existing
+manual skill changes/respec reset class-mechanic state and certain temporary
+mechanic effects; presets do not add a cooldown reset or repeat that reset.
+Existing deliberate load/town restoration is unchanged.
+
+Schema **13** adds a dedicated per-character preset table; older saves initialize
+with no presets and preserve their active build. Structurally corrupt records
+are rejected under normal save corruption handling. Well-formed recipes with
+unknown/removed skills, unsupported payload versions or currently invalid
+allocations/ranks remain stored with specific invalid reasons; application is
+blocked without dropping content or partially altering the build. Rename/delete
+and explicit overwrite can manage these recipes. This is not a promise to read
+arbitrary future database schemas. Native/frozen naming, focus and Continue
+acceptance remains pending where no usable desktop display is available.
+
+Unicode labels use an installed broad-coverage font when available. Glyph
+coverage depends on the host's installed fonts; Chinese/Latin name rendering
+has offscreen coverage, while native IME/focus acceptance remains pending.

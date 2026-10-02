@@ -12,6 +12,7 @@ from scriptfall.game.items.generation import AFFIX_COUNTS
 from scriptfall.game.items.models import ItemInstance, Rarity, RolledAffix
 from scriptfall.game.items.slots import EquipmentSlot
 from scriptfall.game.simulation import Simulation
+from scriptfall.game.presets import BuildPreset, validate_records
 from scriptfall.game.stats import StatModifier
 from scriptfall.persistence import PersistenceError
 from scriptfall.game.progression import LEVEL_CAP, Progression
@@ -93,6 +94,8 @@ class SaveState:
     consumables: tuple[tuple[str, int, float], ...] = (("health_potion", 0, 0.),)
 
     attribute_allocations: tuple[tuple[str, int], ...] = (("strength", 0), ("dexterity", 0), ("intelligence", 0))
+
+    build_presets: tuple[BuildPreset, ...] = ()
 
 
 def reconstruct_item(item_id: str, base_id: str, rarity: str, level: int,
@@ -176,6 +179,7 @@ def validate(state: SaveState) -> None:
         Progression(state.level, state.experience)
         from scriptfall.game.attributes import validate_allocations
         validate_allocations(state.level, state.attribute_allocations)
+        validate_records(state.build_presets, state.character_id, state.class_id)
         if state.class_id in CLASSES:
             from scriptfall.game.combat.actions import SkillBook
             if len(dict(state.skill_ranks)) != len(state.skill_ranks):
@@ -261,6 +265,8 @@ def restore(state: SaveState, *, loot_profiles=None) -> Simulation:
     validate(state)
     game = Simulation(state.class_id, state.seed, start='town', loot_namespace=UUID(state.character_id).int,
                       progression=Progression(state.level, state.experience), loot_profiles=loot_profiles)
+    game.character_id, game.character_name = state.character_id, state.name
+    game.presets.records = state.build_presets
     from scriptfall.game.attributes import allocation_modifiers
     game.attributes.allocations = state.attribute_allocations
     game.player.stats.set_allocation_modifiers(allocation_modifiers(state.class_id, state.attribute_allocations))
@@ -298,4 +304,4 @@ def logical_snapshot(state: SaveState) -> tuple:
     """Stable test/debug comparison; last-played timestamps are intentionally excluded."""
     return (state.character_id, state.name, state.class_id, state.created_at, state.seed,
             state.entered_runs, state.completed_runs, state.inventory, state.equipment,
-            state.waypoints, state.runs, state.preferences, state.level, state.experience, state.materials, state.legendary_library, state.crafting_sequence, state.skill_points, state.skill_ranks, state.skill_slots, state.gold, state.economy_sequence, state.consumables, state.attribute_allocations)
+            state.waypoints, state.runs, state.preferences, state.level, state.experience, state.materials, state.legendary_library, state.crafting_sequence, state.skill_points, state.skill_ranks, state.skill_slots, state.gold, state.economy_sequence, state.consumables, state.attribute_allocations, state.build_presets)

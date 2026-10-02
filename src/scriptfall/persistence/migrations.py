@@ -129,7 +129,16 @@ def version_twelve(connection: Connection) -> None:
     connection.exec_driver_sql("ALTER TABLE characters ADD COLUMN attribute_allocations_json VARCHAR NOT NULL DEFAULT '{}'")
 
 
-MIGRATIONS = (version_one, version_two, version_three, version_four, version_five, version_six, version_seven, version_eight, version_nine, version_ten, version_eleven, version_twelve)
+def version_thirteen(connection: Connection) -> None:
+    connection.exec_driver_sql("""CREATE TABLE build_presets (
+        id VARCHAR(36) PRIMARY KEY, character_id VARCHAR(36) NOT NULL
+        REFERENCES characters(id) ON DELETE CASCADE,
+        position INTEGER NOT NULL CHECK(position BETWEEN 0 AND 2),
+        name VARCHAR NOT NULL, class_id VARCHAR NOT NULL, payload_json VARCHAR NOT NULL,
+        UNIQUE(character_id, position))""")
+
+
+MIGRATIONS = (version_one, version_two, version_three, version_four, version_five, version_six, version_seven, version_eight, version_nine, version_ten, version_eleven, version_twelve, version_thirteen)
 CURRENT_VERSION = len(MIGRATIONS)
 
 
