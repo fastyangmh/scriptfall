@@ -13,7 +13,6 @@ import scriptfall
 from scriptfall.application import Application
 from scriptfall.game.commands import EnterDungeon, EnhanceItem, SellItem, BuyItem, UseConsumable
 from scriptfall.game.enhancement import enhancement_cost
-from scriptfall.game.economy import sell_price
 from scriptfall.game.items.generation import generate_item
 from scriptfall.game.items.models import Rarity
 from scriptfall.game.progression import XP_TABLE

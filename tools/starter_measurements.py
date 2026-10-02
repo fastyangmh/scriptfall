@@ -3,7 +3,6 @@ from dataclasses import asdict
 import argparse
 import json
 from pathlib import Path
-from tempfile import TemporaryDirectory
 import scriptfall
 from scriptfall.game.models import Entity
 from scriptfall.game.stats import CharacterStats, Stats
@@ -55,12 +54,12 @@ def measure(name, *, group=False, reactive=False):
 
 
 def main():
-    Path('build/validation').mkdir(parents=True, exist_ok=True)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, default=Path('build/validation/starter-measurements.json'))
     args = parser.parse_args()
     results = [measure(name, group=name in ('rogue_trap', 'martial_spirit'), reactive=name == 'martial_counter') for name in BUILDS]
     assert results == [measure(name, group=name in ('rogue_trap', 'martial_spirit'), reactive=name == 'martial_counter') for name in BUILDS]
+    args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(results, indent=2) + '\n')
     print(json.dumps([{k: r[k] for k in ('build', 'damage', 'hits', 'combo_spent', 'poison_applications', 'trap_triggers', 'flow_gained', 'flow_consumed', 'counters_triggered')} for r in results], indent=2))
 

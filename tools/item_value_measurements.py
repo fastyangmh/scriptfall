@@ -1,6 +1,6 @@
 """Bounded C3 definition/distribution audit; never opens player data."""
 import argparse
-from dataclasses import asdict, replace
+from dataclasses import asdict
 import json
 from pathlib import Path
 from random import Random

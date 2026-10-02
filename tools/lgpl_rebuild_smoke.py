@@ -2,7 +2,6 @@
 Run after following RELINKING.md's libsndfile configure/build commands.
 """
 import argparse
-import hashlib
 import json
 from pathlib import Path
 import shutil

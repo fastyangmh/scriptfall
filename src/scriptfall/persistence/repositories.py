@@ -23,19 +23,25 @@ class SaveRepository:
         stamp = now()
         validate(SaveState(str(uuid4()), 'Preferences', 'warrior', stamp, stamp,
                            0, 0, 0, (), (), preferences=preferences))
-        with self.database.sessions.begin() as session:
-            for field in fields(Preferences):
-                session.merge(Setting(key=field.name, value_json=json.dumps(getattr(preferences, field.name))))
+        try:
+            with self.database.sessions.begin() as session:
+                for field in fields(Preferences):
+                    session.merge(Setting(key=field.name, value_json=json.dumps(getattr(preferences, field.name))))
+        except SQLAlchemyError as error:
+            raise PersistenceError(f'Cannot save preferences: {error}') from error
 
     def preferences(self):
-        with self.database.sessions() as session:
-            settings = {r.key: json.loads(r.value_json) for r in session.scalars(select(Setting))}
-            result = Preferences(**{f.name: settings.get(f.name, f.default) for f in fields(Preferences)})
-        from scriptfall.persistence.mappers import now
-        stamp = now()
-        validate(SaveState('00000000-0000-4000-8000-000000000001', 'Preferences', 'warrior',
-                           stamp, stamp, 0, 0, 0, (), (), preferences=result))
-        return result
+        try:
+            with self.database.sessions() as session:
+                settings = {r.key: json.loads(r.value_json) for r in session.scalars(select(Setting))}
+                result = Preferences(**{f.name: settings.get(f.name, f.default) for f in fields(Preferences)})
+            from scriptfall.persistence.mappers import now
+            stamp = now()
+            validate(SaveState('00000000-0000-4000-8000-000000000001', 'Preferences', 'warrior',
+                               stamp, stamp, 0, 0, 0, (), (), preferences=result))
+            return result
+        except (SQLAlchemyError, ValueError, TypeError, OverflowError) as error:
+            raise PersistenceError(f'Cannot load preferences: {error}') from error
 
     def characters(self):
         with self.database.sessions() as session:

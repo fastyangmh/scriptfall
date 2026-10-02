@@ -22,7 +22,8 @@ def documentation_files():
     return sorted(files)
 
 
-def check_links(files):
+def check_links(files, *, root=None):
+    root = ROOT if root is None else Path(root)
     errors = []
     for path in files:
         # Examples/code blocks describe runtime paths, not Markdown links.
@@ -34,7 +35,7 @@ def check_links(files):
                 continue
             target = unquote(url.split('#', 1)[0])
             if target and not (path.parent / target).exists():
-                errors.append(f'{path.relative_to(ROOT)}: missing {target}')
+                errors.append(f'{path.relative_to(root)}: missing {target}')
     return errors
 
 

@@ -448,8 +448,11 @@ Existing deterministic campaigns and persistence/progression regressions remain.
 
 The editor supports system clipboard copy/paste, undo/redo and conflict-safe saving.
 It has no autocomplete, breakpoint debugger or isolated worker process. Sustained
-human usability and balance playtesting remain pending; see the
-[v0.2 validation record](docs/releases/v0.2.0/RELEASE_REPORT.md).
+human usability and balance playtesting remain pending. Current source results
+are recorded in the [C3 validation report](docs/releases/v0.4.0/STABILIZATION_C3_REPORT.md);
+native/frozen stabilization acceptance remains environment-blocked in the
+[combined acceptance report](docs/releases/v0.4.0/STABILIZATION_ACCEPTANCE.md).
+The [v0.2 validation record](docs/releases/v0.2.0/RELEASE_REPORT.md) remains historical evidence.
 
 ## Presentation workflow
 

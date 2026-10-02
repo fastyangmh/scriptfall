@@ -1,8 +1,10 @@
 """Focused documentation contracts and packaging-source checks."""
 from pathlib import Path
+import json
+import pytest
 
 from tools.check_docs import check_links, main
-from tools.build_release import configuration
+from tools.build_release import configuration, prepare_documentation
 
 
 def test_documentation_links_api_and_examples():
@@ -24,15 +26,52 @@ def test_link_checker_reports_missing_relative_files_and_allows_external_links(t
         checker.ROOT = original
 
 
-def test_release_configuration_uses_existing_document_sources():
+def test_release_documentation_preserves_links_and_current_notes(tmp_path):
+    documentation = prepare_documentation(tmp_path / 'documentation')
     _, command = configuration('macos')
     sources = [command[i + 1].rsplit(':', 1)[0]
                for i, argument in enumerate(command) if argument == '--add-data']
-    # License collection is build-time generated; all Markdown source paths exist.
-    markdown_sources = [Path(source) for source in sources if source.endswith('.md')]
-    assert markdown_sources
-    assert all(path.is_file() for path in markdown_sources)
-    assert Path('docs/releases/v0.2.0/RELEASE_NOTES.md').resolve() in markdown_sources
+    assert str(Path('build/release-documentation').resolve()) in sources
+    assert (documentation / 'CONTRIBUTING.md').read_bytes() == Path('CONTRIBUTING.md').read_bytes()
+    for version in ('v0.2.0', 'v0.3.0', 'v0.4.0'):
+        relative = Path(f'docs/releases/{version}/RELEASE_NOTES.md')
+        assert (documentation / relative).read_bytes() == relative.read_bytes()
+    assert check_links(documentation.rglob('*.md'), root=documentation) == []
+    current = (documentation / 'RELEASE_NOTES.md').read_text()
+    assert '# Scriptfall v0.4.0 release notes' in current
+    assert '(docs/gameplay/PROGRESSION.md)' in current
+    assert '(docs/gameplay/MONSTERS.md)' in current
+    assert '(docs/releases/v0.4.0/STABILIZATION_ACCEPTANCE.md)' in current
+
+
+def test_release_documentation_rejects_missing_link_targets(tmp_path, monkeypatch):
+    import tools.build_release as builder
+
+    root = prepare_documentation(tmp_path / 'checkout')
+    (root / 'README.md').write_text('[missing](missing.md)\n')
+    monkeypatch.setattr(builder, 'ROOT', root)
+    with pytest.raises(ValueError, match='README.md: missing missing.md'):
+        builder.prepare_documentation(tmp_path / 'documentation')
+
+
+@pytest.mark.parametrize('category', ['sprites', 'sounds'])
+@pytest.mark.parametrize('invalid', ['missing', 'parent', 'symlink'])
+def test_release_asset_validation_rejects_missing_or_external_files(tmp_path, monkeypatch, category, invalid):
+    import tools.build_release as builder
+
+    root = tmp_path / 'src/scriptfall/assets'
+    root.mkdir(parents=True)
+    external = tmp_path / 'outside.png'
+    external.write_bytes(b'placeholder')
+    relative = {'missing': 'missing.png', 'parent': '../../../outside.png', 'symlink': 'linked.png'}[invalid]
+    if invalid == 'symlink':
+        (root / relative).symlink_to(external)
+    manifest = {'sprites': {}, 'sounds': {}}
+    manifest[category]['fixture'] = relative
+    (root / 'manifest.json').write_text(json.dumps(manifest))
+    monkeypatch.setattr(builder, 'ROOT', tmp_path)
+    with pytest.raises(ValueError, match=f'production {category}: fixture'):
+        builder.validate_assets()
 
 
 def test_readme_tracks_authoritative_version_and_schema():

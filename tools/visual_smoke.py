@@ -5,7 +5,6 @@ Six public-controller runs cover classes/themes and both boss encounters. Option
 --dummy is useful in CI; native validation rejects a dummy display by default.
 """
 import argparse
-from dataclasses import replace
 import json
 from pathlib import Path
 from random import Random
@@ -21,7 +20,6 @@ from scriptfall.persistence.database import Database
 from scriptfall.persistence.repositories import SaveRepository
 from scriptfall.persistence.mappers import SaveState, now
 from scriptfall.ui import app
-from scriptfall.ui.display import DisplayTransform
 
 
 def main():

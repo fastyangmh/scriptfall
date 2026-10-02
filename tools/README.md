@@ -79,8 +79,14 @@ or validation output, and do not commit/tag as part of running these tools.
 
 Native content acceptance accepts `--fixture-level 40` with the maintained content
 controller to validate the development cap and unlocked tiers. Saves are isolated;
-these are declared initialized fixtures. `tools/build_release` includes current
-progression rules alongside the historical v0.3 release notes.
+these are declared initialized fixtures. `tools/build_release` validates sprites
+and audio inside the asset directory and includes current progression rules and
+v0.4 release notes. Guides, contributing instructions and historical reports keep
+their repository directory structure inside the bundle and beside the app.
+Convenient root copies and historical release-note aliases have adjusted links;
+the builder validates all staged Markdown links. Candidate builds use CPython
+3.13.2 on Apple Silicon to match retained runtime provenance; the manual GitHub Actions workflow creates a
+macOS candidate, without publication or native interaction acceptance.
 
 Visual/forge probes default to `build/validation/visual-smoke/`,
 `build/validation/elite-gallery.png` and `build/validation/forge-smoke/`.

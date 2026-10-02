@@ -5,23 +5,70 @@ import json
 from pathlib import Path
 import platform
 import plistlib
+import posixpath
+import re
 import shutil
 import subprocess
 import sys
 from importlib.metadata import distributions, version as installed_version
+from urllib.parse import unquote
 from scriptfall.version import __version__
 
 ROOT = Path(__file__).resolve().parents[1]
+if __package__ in (None, ''):
+    sys.path.insert(0, str(ROOT))
 
 
-def validate_assets(*, audio=False):
-    root = ROOT / 'src' / 'scriptfall' / 'assets'
+def prepare_documentation(destination):
+    """Preserve repository links and rebase the convenient release-root copies."""
+    destination = Path(destination)
+    if destination.exists():
+        shutil.rmtree(destination)
+    sources = [ROOT / 'LICENSE', *ROOT.glob('*.md'), *(ROOT / 'docs').rglob('*.md'),
+               ROOT / 'tools/README.md', *(ROOT / 'scripts/examples').glob('*.md'),
+               *(ROOT / 'scripts/examples').glob('*.py')]
+    for source in sources:
+        target = destination / source.relative_to(ROOT)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, target)
+    aliases = {
+        'RELEASE_NOTES.md': 'docs/releases/v0.4.0/RELEASE_NOTES.md',
+        'CONTROLS.md': 'docs/controls/CONTROLS.md',
+        'PROGRESSION.md': 'docs/gameplay/PROGRESSION.md',
+        'MONSTERS.md': 'docs/gameplay/MONSTERS.md',
+        'gameplay/PROGRESSION.md': 'docs/gameplay/PROGRESSION.md',
+        'gameplay/MONSTERS.md': 'docs/gameplay/MONSTERS.md',
+        'releases/v0.2.0/RELEASE_NOTES.md': 'docs/releases/v0.2.0/RELEASE_NOTES.md',
+        'releases/v0.3.0/RELEASE_NOTES.md': 'docs/releases/v0.3.0/RELEASE_NOTES.md',
+    }
+    for alias, original in aliases.items():
+        source = ROOT / original
+        def rebase(match):
+            url = match[2]
+            if re.match(r'^[a-zA-Z][\w+.-]*:', url) or url.startswith('#'):
+                return match[0]
+            path, separator, fragment = url.partition('#')
+            relative = (source.parent / unquote(path)).resolve().relative_to(ROOT).as_posix()
+            return match[1] + posixpath.relpath(relative, Path(alias).parent.as_posix()) + separator + fragment
+        text = re.sub(r'(\]\(<?)([^\s)>]+)', rebase, source.read_text(encoding='utf-8'))
+        target = destination / alias
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text, encoding='utf-8')
+    from tools.check_docs import check_links
+    errors = check_links(destination.rglob('*.md'), root=destination)
+    if errors:
+        raise ValueError('Broken release documentation links:\n' + '\n'.join(errors))
+    return destination
+
+
+def validate_assets(*, audio=True):
+    root = (ROOT / 'src' / 'scriptfall' / 'assets').resolve()
     manifest = json.loads((root / 'manifest.json').read_text())
     for category in (('sprites', 'sounds') if audio else ('sprites',)):
         for name, relative in manifest[category].items():
-            path = root / relative
+            path = (root / relative).resolve()
             if not path.is_relative_to(root) or not path.is_file():
-                raise ValueError(f'Missing production {category}: {name}: {relative}')
+                raise ValueError(f'Missing or external production {category}: {name}: {relative}')
     from scriptfall.game.classes import CLASSES
     from scriptfall.game.skills import SKILLS
     from scriptfall.game.monsters.definitions import MONSTERS
@@ -43,12 +90,7 @@ def configuration(target, output_override=None):
         '--add-data', f'{ROOT / "scripts" / "examples"}:scriptfall/resources/examples',
         '--add-data', f'{ROOT / "scripts" / "build_strategy.py"}:scriptfall/resources',
         '--add-data', f'{ROOT / "scripts" / "loot_filter.py"}:scriptfall/resources']
-    for name in ('LICENSE', 'README.md', 'API_REFERENCE.md', 'SCRIPTING.md', 'docs/controls/CONTROLS.md', 'CREDITS.md', 'THIRD_PARTY_LICENSES.md', 'docs/releases/v0.2.0/RELEASE_NOTES.md', 'LGPL_DISTRIBUTION.md', 'RELINKING.md'):
-        args += ['--add-data', f'{ROOT / name}:scriptfall/resources']
-    args += ['--add-data', f'{ROOT / "docs/releases/v0.3.0/RELEASE_NOTES.md"}:scriptfall/resources/releases/v0.3.0']
-    args += ['--add-data', f'{ROOT / "docs/releases/v0.4.0/RELEASE_NOTES.md"}:scriptfall/resources/releases/v0.4.0']
-    args += ['--add-data', f'{ROOT / "docs/gameplay/PROGRESSION.md"}:scriptfall/resources/gameplay']
-    args += ['--add-data', f'{ROOT / "docs/gameplay/MONSTERS.md"}:scriptfall/resources/gameplay']
+    args += ['--add-data', f'{ROOT / "build" / "release-documentation"}:scriptfall/resources']
     args += ['--add-data', f'{ROOT / "build" / "licenses"}:scriptfall/resources/licenses']
     if target == 'macos':
         args += ['--osx-bundle-identifier', 'org.scriptfall.game']
@@ -97,6 +139,7 @@ def main():
     if Version(installed_version("scriptfall")) != Version(__version__):
         raise ValueError("Installed Scriptfall metadata is stale; refresh the locked editable installation before building")
     assets = validate_assets()
+    documentation = prepare_documentation(ROOT / 'build' / 'release-documentation')
     collect_notices()
     output, command = configuration(args.platform, args.output_dir)
     if args.validate_only:
@@ -131,11 +174,7 @@ def main():
         'command': [str(a).replace(str(ROOT), '<checkout>').replace(sys.executable, '<locked-python>') for a in command]}
     (output / 'build-metadata.json').write_text(json.dumps(metadata, indent=2) + '\n')
     shutil.copy2(ROOT / 'uv.lock', output / 'uv.lock')
-    for name in ('LICENSE', 'README.md', 'CREDITS.md', 'THIRD_PARTY_LICENSES.md', 'LGPL_DISTRIBUTION.md', 'RELINKING.md'):
-        shutil.copy2(ROOT / name, output / Path(name).name)
-    shutil.copy2(ROOT / 'docs/releases/v0.4.0/RELEASE_NOTES.md', output / 'RELEASE_NOTES.md')
-    shutil.copy2(ROOT / 'docs/gameplay/PROGRESSION.md', output / 'PROGRESSION.md')
-    shutil.copy2(ROOT / 'docs/gameplay/MONSTERS.md', output / 'MONSTERS.md')
+    shutil.copytree(documentation, output, dirs_exist_ok=True)
     print(output)
 
 

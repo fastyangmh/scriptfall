@@ -47,8 +47,10 @@ class Menu:
             point = transform.point(event.pos)
             if point:
                 x, y = point
-                index = self.scroll + int((y - self.option_y) // 20)
-                if 40 <= x <= 440 and 0 <= index < len(self.options):
+                row = int((y - self.option_y) // 20)
+                index = self.scroll + row
+                if (40 <= x <= 440 and 0 <= row < self.visible_rows(transform.logical[1])
+                        and 0 <= index < len(self.options)):
                     self.selected = index
                     return self.options[index]
         return None
@@ -57,12 +59,15 @@ class Menu:
     def option_y(self):
         return 48 + len(self.lines) * 13
 
+    def visible_rows(self, height):
+        return max(1, (height - self.option_y - 10) // 20)
+
     def draw(self, surface, font):
         surface.fill((15, 18, 27))
         surface.blit(font.render(self.title, False, (240, 213, 153)), (40, 18))
         for i, line in enumerate(self.lines):
             surface.blit(font.render(line, False, (196, 207, 223)), (40, 43 + i * 13))
-        visible = max(1, (surface.get_height() - self.option_y - 10) // 20)
+        visible = self.visible_rows(surface.get_height())
         self.scroll = max(0, min(self.scroll, self.selected))
         if self.selected >= self.scroll + visible:
             self.scroll = self.selected - visible + 1

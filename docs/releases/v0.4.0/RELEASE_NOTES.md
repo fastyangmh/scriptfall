@@ -23,7 +23,14 @@ Apple Silicon. No supported Windows package is provided.
   Catacombs has at most six lifetime boss summons (34 total spawned).
 - Normal monster/item levels reach **51/52**; Trials reach **66/67**. Eight
   existing advanced affixes gain tier 4 at item level 40, with no stronger tier
-  above that level. Existing economy formulas, Sets and Legendary powers remain.
+  above that level. Sets, Legendary powers, sale and salvage rules remain.
+- Enhancement Gold prices now stop at definition-derived pricing ceilings:
+  item level 1 for Common and 40 for Magic/Rare/Legendary and Sets. The rule
+  applies to future enhancements of existing and new gear; stored item levels,
+  rolls, +N and balances are preserved, with no historical refunds.
+- Stabilization adds pending-save retries, pointer targeting and eligible-loot
+  pickup fixes, dirty-script Save/Discard/Cancel exits, and clearer Potion,
+  effective-skill, elemental-stat and death feedback.
 - Python observes immutable visible SLAM circles and CHANT/HASTE effects through
   existing queries. Hazard views now include compatible duration/label fields.
 
@@ -39,19 +46,24 @@ previously discarded capped XP is not reconstructed. Back up the external data
 folder before updating. Characters resume in town; active dungeons do not resume.
 Schema-11 saves cannot be opened by v0.3. Replacing the app retains external saves.
 
-The application is ad-hoc signed, **not Apple notarized**. Distribute the macOS
-ZIP together with the exact Scriptfall source ZIP and corresponding LGPL source
+The macOS builder signs the app ad hoc; it does not perform Apple notarization.
+Distribute the macOS ZIP together with the exact Scriptfall source ZIP and corresponding LGPL source
 kit; local preparation does not establish public availability. Graphics/audio
 remain placeholders. No key remapping or additional platform support is added.
 
 ## Validation disclosure and remaining limits
 
-Dedicated human playtesting of the complete v0.4 feature set was deferred. Technical validation is based on automated, deterministic, headless, native macOS and frozen-package acceptance. Balance remains provisional.
+Current stabilization has automated source/domain coverage. Native macOS and
+frozen-package acceptance for these changes remain pending: the 2026-10-02
+preflight found no usable graphical display, and no new validation candidate was
+built. See the [combined acceptance status](STABILIZATION_ACCEPTANCE.md) and
+[C3 source validation](STABILIZATION_C3_REPORT.md). Earlier native/frozen results
+apply to their recorded snapshots. Dedicated human playtesting of the complete
+v0.4 feature set remains deferred; balance is provisional.
 
-Earlier human testing of older versions retains its historical context. The RC1 baseline
-and its failures remain recorded in the
-RC1 findings consolidated in the current report; final stable results are in the
-[release report](RELEASE_REPORT.md).
+Earlier human testing of older versions retains its historical context. The
+[release report](RELEASE_REPORT.md) preserves RC1 findings and earlier stable
+preparation results; it does not certify the current stabilization snapshot.
 Legal initialized high-end fixtures and accelerated service fixtures do not
 establish natural level-1-to-40 pacing or long-term funding/Potion balance.
 Historical and initial RC1 isolated scripting deadline failures have an unconfirmed cause;

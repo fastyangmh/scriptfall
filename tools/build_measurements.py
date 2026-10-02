@@ -3,10 +3,6 @@ import argparse
 from dataclasses import asdict
 import json
 from pathlib import Path
-import scriptfall
-from scriptfall.game.commands import LearnSkill, UpgradeSkill, EquipSkill
-from scriptfall.game.progression import Progression
-from scriptfall.game.simulation import Simulation
 from scriptfall.scripting.api import PlayerAPI
 from tools.balance_report import benchmark_state
 from scriptfall.persistence.mappers import restore

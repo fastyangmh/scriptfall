@@ -6,7 +6,7 @@ import tempfile
 from uuid import UUID
 import scriptfall
 from scriptfall.application import Application
-from scriptfall.game.commands import BuyItem, EnhanceItem, EquipItem, UseConsumable, EnterDungeon
+from scriptfall.game.commands import BuyItem, EnhanceItem, EquipItem, EnterDungeon
 from scriptfall.game.enhancement import enhancement_cost
 from scriptfall.game.town import NPCS
 from scriptfall.persistence.mappers import logical_snapshot

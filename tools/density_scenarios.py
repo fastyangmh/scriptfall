@@ -22,7 +22,7 @@ from scriptfall.game.monsters.definitions import MONSTERS
 from scriptfall.game.progression import XP_TABLE
 from scriptfall.persistence.mappers import restore
 from scriptfall.scripting.runtime import ScriptRuntime
-from tools.build_fixtures import BUILDS, prepare
+from tools.build_fixtures import prepare
 
 SELECTED = ('warrior_whirlwind', 'ranger_aoe', 'mage_frost', 'rogue_trap', 'martial_spirit')
 THEMES = ('ashen_catacombs', 'infernal_crypt')

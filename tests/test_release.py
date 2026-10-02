@@ -2,9 +2,7 @@
 from dataclasses import replace
 from pathlib import Path
 import json
-import logging
 import sqlite3
-import sys
 from uuid import uuid4
 import pytest
 import pygame
@@ -16,7 +14,7 @@ from scriptfall.persistence.database import Database
 from scriptfall.persistence.repositories import SaveRepository
 from scriptfall.persistence import migrations
 from scriptfall.persistence.mappers import now
-from scriptfall.diagnostics import configure_logging, log_crash, diagnostics
+from scriptfall.diagnostics import configure_logging, log_crash
 from scriptfall.ui.release import Menu, title, recovery
 
 
@@ -206,6 +204,53 @@ def test_settings_without_character_survive_creation(tmp_path):
     app=Application.open(tmp_path/'save.db'); assert app.preferences == preferences; app.close()
 
 
+def test_preferences_corruption_uses_save_recovery_error(tmp_path):
+    database = Database(tmp_path / 'save.db')
+    repository = SaveRepository(database)
+    try:
+        repository.save_preferences(repository.preferences())
+        with sqlite3.connect(database.path) as connection:
+            connection.execute("UPDATE settings SET value_json='invalid JSON' WHERE key='automation'")
+        before = database.path.read_bytes()
+        with pytest.raises(PersistenceError, match='Cannot load preferences'):
+            repository.preferences()
+        assert database.path.read_bytes() == before
+    finally:
+        database.close()
+
+
+def test_preferences_write_failure_uses_save_recovery_error(tmp_path, monkeypatch):
+    from sqlalchemy.exc import SQLAlchemyError
+
+    database = Database(tmp_path / 'save.db')
+    repository = SaveRepository(database)
+    preferences = repository.preferences()
+    try:
+        def fail():
+            raise SQLAlchemyError('write failed')
+
+        monkeypatch.setattr(database.sessions, 'begin', fail)
+        with pytest.raises(PersistenceError, match='Cannot save preferences'):
+            repository.save_preferences(preferences)
+    finally:
+        database.close()
+
+
+def test_scrolled_menu_click_only_selects_visible_rows(display):
+    menu = Menu('Characters', tuple(f'Character {i}' for i in range(20)))
+    menu.selected = 19
+    canvas = pygame.Surface((480, 270))
+    menu.draw(canvas, pygame.font.Font(None, 14))
+    from scriptfall.ui.display import DisplayTransform
+    transform = DisplayTransform(canvas.get_size(), canvas.get_size())
+    for y in (menu.option_y - 1, 265):
+        event = pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(60, y))
+        assert menu.handle(event, transform) is None
+        assert menu.selected == 19
+    event = pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(60, menu.option_y + 1))
+    assert menu.handle(event, transform) == menu.options[menu.scroll]
+
+
 def test_existing_populated_upgrade_preserves_code_and_all_state(tmp_path):
     from random import Random
     from scriptfall.game.items.generation import generate_item
@@ -244,8 +289,7 @@ def test_build_configuration_has_native_entry_docs_and_no_player_script():
         assert scriptfall.__version__ in output.name
         assert '--windowed' in command and '--onedir' in command
         assert not any('player.py' in str(a) for a in command)
-        assert any('API_REFERENCE.md' in str(a) for a in command)
-        assert any('MONSTERS.md' in str(a) for a in command)
+        assert any('release-documentation:scriptfall/resources' in str(a) for a in command)
     for path in Path('src/scriptfall').rglob('*.py'):
         assert '/Users/' not in path.read_text()
 

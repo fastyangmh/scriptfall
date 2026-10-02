@@ -12,7 +12,6 @@ from scriptfall.game.items.generation import generate_item
 from scriptfall.game.items.models import Rarity
 from scriptfall.persistence.database import Database
 from scriptfall.persistence.repositories import SaveRepository
-from scriptfall.persistence.mappers import logical_snapshot
 from scriptfall.ui import app
 
 

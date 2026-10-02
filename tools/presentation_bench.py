@@ -1,6 +1,5 @@
 """Isolated rendering timings, excluding gameplay ticks and the frame limiter."""
 import json
-from dataclasses import replace
 from statistics import mean
 from time import perf_counter
 import pygame

@@ -28,10 +28,11 @@ free respec take place in town. Ordinary attack remains available outside the sl
 The detached Programming Window shares the game runtime and retains unsaved
 editor state when hidden and reopened.
 
-v0.4.0 is prepared locally and awaits the owner's release operations. Dedicated
-human playtesting remains deferred and balance is provisional. See the
+Current v0.4.0 stabilization has source regression coverage; native/frozen
+acceptance remains pending. Dedicated human playtesting remains deferred and
+balance is provisional. See the
 [v0.4 release notes](docs/releases/v0.4.0/RELEASE_NOTES.md),
-[current preparation report](docs/releases/v0.4.0/RELEASE_REPORT.md) and
+[current acceptance status](docs/releases/v0.4.0/STABILIZATION_ACCEPTANCE.md) and
 [roadmap](ROADMAP.md).
 
 ## Play the macOS candidate
@@ -43,7 +44,10 @@ Controls and Settings from the title or Escape menu. Packaged players need no
 Python installation or terminal. The build uses an ad-hoc signature and is not
 Apple-notarized; distribution limitations are recorded in the
 [v0.4 release notes](docs/releases/v0.4.0/RELEASE_NOTES.md) and
-[preparation report](docs/releases/v0.4.0/RELEASE_REPORT.md).
+[earlier preparation report](docs/releases/v0.4.0/RELEASE_REPORT.md).
+Native/frozen acceptance for the current stabilization changes remains
+environment-blocked; no new validation candidate has been built. See the
+[current acceptance report](docs/releases/v0.4.0/STABILIZATION_ACCEPTANCE.md).
 The release includes all five classes listed above.
 
 In the current build, WASD/arrows move, Space attacks, 1–4 use equipped
@@ -77,7 +81,12 @@ older saves receive default +0 enhancement, empty potions and non-Set membership
 Guaranteed +5 Blacksmith enhancement and Merchant Health Potions are implemented.
 Five [Equipment Sets](docs/gameplay/SETS.md) add cumulative equipped 2/3/4-piece
 class bonuses, normal enhancement/reroll/salvage/sale and factual Python inspection.
-See the [Set reference](docs/gameplay/SETS.md). Visuals and audio remain placeholders.
+Blacksmith H opens Enhance and V returns to Forge; see
+[economy rules and controls](docs/gameplay/ECONOMY.md). Visuals and audio remain placeholders.
+Current [progression rules](docs/gameplay/PROGRESSION.md) cover finite Trials 1–15.
+Schema-11 saves cannot be opened by v0.3; use copied data for compatibility testing.
+[Monster roles](docs/gameplay/MONSTERS.md) describe warned melee, support encounters
+and bounded high-tier density.
 
 ## Saves and scripts
 
@@ -104,6 +113,9 @@ uv sync --locked --extra dev --extra build
 .venv/bin/python -m pytest -q
 .venv/bin/python tools/check_docs.py
 ```
+
+See [contributing guidelines](CONTRIBUTING.md) for repository organization, coding
+conventions, generated documentation and validation requirements.
 
 Maintained validation tools write reproducible results under ignored
 `build/validation/`:
@@ -133,6 +145,9 @@ Build the current stable candidate on an Apple Silicon macOS host:
 .venv/bin/python tools/build_release.py --platform macos
 ```
 
+Use CPython 3.13.2 for the candidate's retained runtime notices/provenance:
+`uv sync --locked --extra dev --extra build --python 3.13.2`.
+
 For an isolated validation build, add `--output-dir dist/Scriptfall-macOS-validation`.
 The application version is 0.4.0. Local stable preparation does not publish a release.
 
@@ -144,6 +159,7 @@ temporary directory. Ordinary test receipts and screenshots do not belong in `do
 ## Documentation
 
 - [Architecture](ARCHITECTURE.md): simulation, persistence, scripting and UI boundaries.
+- [Contributing](CONTRIBUTING.md): source layout, coding conventions and checks.
 - [Scripting](SCRIPTING.md): controls, lifecycle, lessons and public strategies.
 - [API reference](API_REFERENCE.md): generated catalog and live signatures.
 - [Art direction](ART_DIRECTION.md): visual guidance and asset workflow.
@@ -156,14 +172,3 @@ See [credits](CREDITS.md), [third-party notices](THIRD_PARTY_LICENSES.md),
 [LGPL source delivery](LGPL_DISTRIBUTION.md) and [rebuild instructions](RELINKING.md).
 Bundled dependencies retain their own licenses; required notices and LGPL
 provenance remain in the repository and release resources.
-
-Equipment supports guaranteed Blacksmith enhancement (+5 cap) and Merchant Health Potions.
-See [economy rules and controls](docs/gameplay/ECONOMY.md). Q uses a potion; Blacksmith H opens Enhance and V returns to Forge.
-
-Named keyboard actions and town interaction UX are current; schema 11 progression rules
-apply. See the [controls reference](docs/controls/CONTROLS.md).
-
-Current [progression rules](docs/gameplay/PROGRESSION.md) cover level 40, tiers
-1–10 and finite Trials 1–15. Schema-11 saves cannot be opened by v0.3; use copied
-data for compatibility testing. [Monster roles](docs/gameplay/MONSTERS.md) describe
-warned melee, support encounters and bounded high-tier density.
