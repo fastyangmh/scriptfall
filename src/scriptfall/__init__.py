@@ -9,6 +9,7 @@ if TYPE_CHECKING:
 from scriptfall.game.models import Snapshot
 from scriptfall.game.items.slots import EquipmentSlot
 from scriptfall.game.dungeon.world import ObjectView
+from scriptfall.game.dungeon.objectives import ObjectiveView
 from scriptfall.game.commands import Command
 
 

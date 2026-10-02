@@ -83,6 +83,9 @@ class WorldActions:
                 from scriptfall.game.dungeon.events import DUNGEON_EVENTS
                 definition = DUNGEON_EVENTS[obj.effect]
                 game.logs.append(f'[Event] {obj.name}: {definition.description} Choose accept or leave.')
+            elif obj.kind == 'seal':
+                from scriptfall.game.dungeon.objectives import activate_seal
+                activate_seal(game, obj)
             elif obj.kind == 'npc':
                 from scriptfall.game.town import NPCS, require_service
                 npc = NPCS[obj.id]
@@ -100,6 +103,10 @@ class WorldActions:
                 game.player.x, game.player.y = position
                 game.width, game.height = world.terrain.width * world.terrain.tile_size, world.terrain.height * world.terrain.tile_size
                 game.enemies = [spawn_monster(game.next_enemy_id(), placement, world.terrain) for placement in world.layout.monsters]
+                if world.objective and world.objective.kind == 'purge':
+                    world.objective.remaining = {enemy.id for enemy in game.enemies}
+                if world.objective:
+                    world.objective.boss_id = next(enemy.id for enemy in game.enemies if enemy.is_boss)
                 game.prune_enemy_bookkeeping()
                 game.items.ground.clear()
                 game.active_service = None
@@ -113,7 +120,7 @@ class WorldActions:
                 game.emit('dungeon_entered', 0, obj.id, seed=seed, tier=tier, map_name=world.name, theme=theme, challenge=world.layout.challenge)
             elif obj.kind == 'exit':
                 if obj.state != 'active':
-                    raise ValueError('exit locked until boss defeat')
+                    raise ValueError('exit locked until dungeon objective complete')
                 from scriptfall.game.dungeon.events import expire_encounters
                 expire_encounters(game, 'returned to town')
                 world.completed_runs += 1

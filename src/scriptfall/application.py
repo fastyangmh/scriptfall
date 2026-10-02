@@ -160,6 +160,7 @@ class Application:
         if not self.save():
             raise PersistenceError('Cannot restart: save failed')
         self.simulation.minions.clear(self.simulation)
+        self.simulation.world.objective = None
         self.simulation.commands.drain()
         self.simulation = restore(self.state)
         self.simulation.economy.persist = lambda: self.save(transaction=True)
@@ -174,6 +175,7 @@ class Application:
         try:
             return self.save()
         finally:
+            self.simulation.world.objective = None
             self.simulation.minions.clear(self.simulation)
             self.simulation.commands.drain()
             self.database.close()

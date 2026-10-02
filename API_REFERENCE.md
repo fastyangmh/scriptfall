@@ -645,6 +645,26 @@ Returns: `tuple[scriptfall.game.dungeon.world.ObjectView, ...]`.
 optional = [e for e in world.dungeon_events() if e.state in ("unused", "available")]
 ```
 
+### `world.objective()`
+
+Immutable objective type, name, requirement, progress/required, completed, boss_defeated and next_action. None outside normal dungeons. Purge counts initial hostiles including the boss; Seal Breaker requires all seals plus the boss. No hidden target data.
+
+Returns: `'ObjectiveView | None'`.
+
+```python
+print(world.objective())
+```
+
+### `world.seals()`
+
+Only discovered objective seals, using ordinary ObjectView facts. Activate once with player.interact through shared manual/Python authority.
+
+Returns: `tuple[scriptfall.game.dungeon.world.ObjectView, ...]`.
+
+```python
+for seal in world.seals(): print(seal.name, seal.state)
+```
+
 ### `world.shrines()`
 
 Discovered immutable shrine views.

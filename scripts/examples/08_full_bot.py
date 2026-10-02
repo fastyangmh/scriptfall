@@ -39,7 +39,9 @@ def dungeon_activity(item, has_space: bool) -> None:
         if path:
             player.move_to(*path[-1])
             return
-    for obj in (*world.chests(), *world.shrines()):
+    objective = world.objective()
+    seals = world.seals() if objective and objective.type == 'seal_breaker' else ()
+    for obj in (*seals, *world.chests(), *world.shrines()):
         if obj.state == 'unused' and approach(obj):
             return
     # Doors remain explicit interactions, including when exploration approaches

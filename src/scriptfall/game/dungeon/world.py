@@ -75,6 +75,7 @@ class WorldState:
         self._explore_signature: tuple[Cell, int, int] | None = None
         self._explore_goal: tuple[float, float] | None = None
         self.run = 0
+        self.objective = None
         self.completed_runs = 0
         self.failed_run_number: int | None = None
         self.boss_defeated_run: int | None = None
@@ -88,6 +89,7 @@ class WorldState:
         return frozenset(o.cell for o in self.objects.values() if o.kind == 'door' and o.state == 'closed')
 
     def town(self) -> tuple[float, float]:
+        self.objective = None
         self.kind, self.name, self.layout = 'town', 'Town', None
         self.terrain = TileMap(24, 16, 16, tuple(tuple(Tile.FLOOR if 0 < x < 23 and 0 < y < 15 else Tile.WALL
                                                    for x in range(24)) for y in range(16)))
@@ -121,6 +123,8 @@ class WorldState:
                 state = 'available'
             key = f'run{self.run}:{kind}:{index}'
             self.objects[key] = WorldObject(key, kind, name, placement.cell, state, placement.effect)
+        from scriptfall.game.dungeon.objectives import initialize
+        initialize(self, config.objective)
         self.discovered = set()
         self.changed()
         return layout.terrain.center(layout.start)

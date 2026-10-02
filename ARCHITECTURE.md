@@ -320,3 +320,10 @@ transaction rollback. `Application` observes the frozen Paragon fingerprint so o
 progress remains pending on save failure. Schema 14 persists only level, XP and
 stable node investments; presets keep their existing payload. Repository readers
 acknowledge committed timestamps only after save success and reject stale writes.
+
+F5.3 [normal dungeon objectives](docs/gameplay/DUNGEON_OBJECTIVES.md) attach bounded
+run-local ID/count accounting to WorldState. Their dedicated selection/placement
+stream leaves existing generator/event/combat/item streams intact. The existing
+first-death authority and Interact routing update progress; objective completion
+unlocks the existing exit without a second reward pipeline. Snapshot publishes
+only a frozen aggregate ObjectiveView and fog-filtered seal ObjectViews.

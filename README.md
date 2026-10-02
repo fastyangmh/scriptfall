@@ -249,3 +249,8 @@ newer committed character. Native/frozen interaction acceptance remains pending.
 
 Optional seeded dungeon encounters now offer explicit health, combat, and Gold risks.
 See [F5.1 dungeon events](docs/gameplay/DUNGEON_EVENTS.md) for choices and rewards.
+
+Normal dungeons now select Boss Hunt, Purge or Seal Breaker. The HUD shows the
+requirement and progress; mandatory targets remain fog-hidden. See the
+[dungeon objective guide](docs/gameplay/DUNGEON_OBJECTIVES.md) for the rules and
+public scripting API. Abyss Trials retain their current boss objective.

@@ -224,7 +224,8 @@ class Simulation:
                         self.player.stats.modifiers + self.player.stats.level_modifiers + self.player.stats.equipment_modifiers +
                         self.player.stats.effect_modifiers + self.player.stats.allocation_modifiers,
                         minions=self.minions.views(self), minion_order=self.minions.order,
-                        minion_focus=self.minions.focus if any(e.id == self.minions.focus for e in self._visible_enemies()) else None)
+                        minion_focus=self.minions.focus if any(e.id == self.minions.focus for e in self._visible_enemies()) else None,
+                        objective=self.world.objective.view() if self.world.objective else None)
 
     def grant_xp(self, amount: int, source: str) -> None:
         old_level = self.progression.level
@@ -334,6 +335,7 @@ class Simulation:
         self.emit('player_died', source, self.player.id, **context)
         if self.world.kind == 'dungeon':
             self.emit('run_failed', self.player.id, **context)
+            self.world.objective = None
 
     def recover_from_death(self) -> None:
         if self.world.kind != 'dungeon' or self.player.hp > 0:
@@ -434,10 +436,14 @@ class Simulation:
                     if target.is_boss:
                         self.world.boss_defeated_run = self.world.run
                         portal = next(o for o in self.world.objects.values() if o.kind == 'exit')
-                        portal.state = 'active'
-                        self.logs.append(f'[Boss] {MONSTERS[target.monster_id].name} defeated; exit unlocked')
+                        if self.world.objective is None:
+                            portal.state = 'active'
+                        suffix = '; exit unlocked' if self.world.objective is None or self.world.objective.kind == 'boss_hunt' else ''
+                        self.logs.append(f'[Boss] {MONSTERS[target.monster_id].name} defeated{suffix}')
                         if visible:
                             self.emit('boss_killed', event.source_id, target.id, enemy=target.view())
+                    from scriptfall.game.dungeon.objectives import enemy_died
+                    enemy_died(self, target)
                 else:
                     self.items.monster_died(target)
 

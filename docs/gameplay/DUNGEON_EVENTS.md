@@ -18,7 +18,7 @@ consumes that event for the current run without a cost or reward.
 
 Rewards use existing progression-adjusted loot tables and appear on the ground;
 rolls retain those tables' drop chances. Guardians also have ordinary monster
-combat, XP, and drops. A cache does not unlock the exit: boss defeat still does.
+combat, XP, and drops. A cache does not unlock the exit: the normal dungeon objective (or Trial boss) does.
 The altar buff refreshes rather than stacking with another blood altar.
 
 Choices resolve once. Insufficient health/Gold, an overflowing Gold reward,
@@ -108,3 +108,7 @@ Python uses the unchanged `world.dungeon_events()` and
 `effect`, `state`, public `description`, `choices`, and current `wave`; they provide
 no strategy advice, hidden reward contents, private membership, or future rolls.
 Facts additionally include `dungeon_event_wave` and `dungeon_event_failed`.
+
+F5.3 [normal dungeon objectives](DUNGEON_OBJECTIVES.md) exclude all optional event
+enemies from mandatory progress. Boss defeat alone unlocks Boss Hunt/Trials;
+Purge and Seal Breaker also require their declared mandatory content.

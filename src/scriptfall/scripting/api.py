@@ -3,6 +3,7 @@
 from collections.abc import Callable, Mapping
 from math import hypot
 from types import MappingProxyType
+from scriptfall.game.dungeon.objectives import ObjectiveView
 
 from scriptfall.game.commands import (
     ApplyLegendaryPower,
@@ -228,6 +229,14 @@ class WorldAPI:
     def dungeon_events(self) -> tuple[ObjectView, ...]:
         """Discovered optional events with descriptions and explicit choices."""
         return tuple(o for o in self._read().objects if o.kind == "event")
+
+    def objective(self) -> 'ObjectiveView | None':
+        """Immutable aggregate objective facts; no hidden targets or positions."""
+        return self._read().objective
+
+    def seals(self) -> tuple[ObjectView, ...]:
+        """Only seals revealed by ordinary dungeon discovery."""
+        return tuple(o for o in self._read().objects if o.kind == 'seal')
 
     def shrines(self) -> tuple[ObjectView, ...]:
         return tuple(o for o in self._read().objects if o.kind == "shrine")

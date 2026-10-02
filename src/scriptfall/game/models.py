@@ -11,6 +11,7 @@ from scriptfall.game.consumables import ConsumableView
 from scriptfall.game.items.models import EquipmentView, ItemView
 from scriptfall.game.dungeon.maps import MapView
 from scriptfall.game.dungeon.world import ObjectView
+from scriptfall.game.dungeon.objectives import ObjectiveView
 from scriptfall.game.skills import DamageType
 from scriptfall.game.progression import ProgressionView
 from scriptfall.game.events import EventView
@@ -170,3 +171,4 @@ class Snapshot:
     minion_focus: int | None = None
     minion_cap: int = 3
     minion_type_cap: int = 2
+    objective: 'ObjectiveView | None' = None

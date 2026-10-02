@@ -18,8 +18,11 @@ class DungeonConfig:
     max_room_size: int = 9
     tile_size: int = 16
     attempts: int = 2000
+    objective: str | None = None  # Host fixtures only; never a gameplay command.
 
     def __post_init__(self) -> None:
+        if self.objective not in (None, 'boss_hunt', 'purge', 'seal_breaker'):
+            raise ValueError('Unknown dungeon objective')
         if (self.min_rooms < 4 or self.max_rooms < self.min_rooms or self.min_room_size < 5
                 or self.max_room_size < self.min_room_size or self.tile_size < 12
                 or min(self.width, self.height) < self.max_room_size + 4 or self.attempts < 1):

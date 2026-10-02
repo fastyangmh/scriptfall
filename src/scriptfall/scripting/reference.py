@@ -295,6 +295,14 @@ DETAILS = {
         "Discovered immutable chest views.",
         'unused = [c for c in world.chests() if c.state == "unused"]',
     ),
+    "world.objective": (
+        "Immutable objective type, name, requirement, progress/required, completed, boss_defeated and next_action. None outside normal dungeons. Purge counts initial hostiles including the boss; Seal Breaker requires all seals plus the boss. No hidden target data.",
+        "print(world.objective())",
+    ),
+    "world.seals": (
+        "Only discovered objective seals, using ordinary ObjectView facts. Activate once with player.interact through shared manual/Python authority.",
+        "for seal in world.seals(): print(seal.name, seal.state)",
+    ),
     "world.dungeon_events": (
         "Discovered immutable optional events: state, wave, public requirements and accept/leave choices.",
         'optional = [e for e in world.dungeon_events() if e.state in ("unused", "available")]',

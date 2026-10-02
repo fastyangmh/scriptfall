@@ -970,3 +970,26 @@ in the world log and emit no success fact.
 F5.2 also emits `dungeon_event_wave` (public `wave`) and
 `dungeon_event_failed` (public `reason`). Run-local encounter state is discarded
 on return/death/load; saves restore in town and retain acquired resources/items.
+
+## Normal dungeon objectives (F5.3)
+
+`world.objective()` returns immutable public objective facts, or `None` in town,
+training and Abyss Trials. Boss Hunt requires the boss; Purge counts the initial
+hostile roster including the boss; Seal Breaker requires all seals plus the boss.
+`world.seals()` includes only discovered seals. Inspect `progress`, `required`,
+`completed`, `boss_defeated` and `next_action` without hidden target information.
+
+```python
+objective = world.objective()
+if objective:
+    print(objective.name, objective.progress, objective.required, objective.next_action)
+for seal in world.seals():
+    if seal.state == 'unused' and world.can_interact(seal):
+        player.interact(seal)
+```
+
+Example 08 approaches discovered mandatory seals using the existing public path
+queries. `seal_activated` reports a discovered seal ID; `objective_completed`
+reports only `objective_type`. The [objective guide](docs/gameplay/DUNGEON_OBJECTIVES.md)
+defines selection, summons, rewards and discarded-run rules. Existing user scripts
+are never automatically rewritten.
