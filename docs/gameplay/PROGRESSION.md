@@ -145,14 +145,18 @@ be opened by v0.3. Use copies of real save folders for development testing.
 
 ## Economy at higher levels
 
-No economy formula changed. At source level 51, ordinary Gold is 51–153 per kill,
+Source reward formulas remain unchanged. At source level 51, ordinary Gold is 51–153 per kill,
 elites 102–306 and bosses 153–459. At Trial 15 source maximum 66, ranges are
 66–198, 132–396 and 198–594. Scrap/Dust drop and salvage quantities are unchanged.
-For item levels 42/47/52/57, Rare sale values are 336/376/416/456 Gold; total Rare
+Historical pre-C3 measurements: for item levels 42/47/52/57, Rare sale values are 336/376/416/456 Gold; total Rare
 +0→+5 enhancement costs are 4,050/4,500/4,950/5,400 Gold, always 30 Scrap + 3 Dust.
 Legendary sale values are 672/752/832/912, with enhancement totals
 5,400/6,000/6,600/7,200. Reroll costs retain their existing item/reroll-count formula;
 Legendary services retain their existing material costs and power identities.
+Current C3 enhancement pricing caps the definition-derived level factor at 1 for
+Common and 40 for the other categories, including Sets. Rare/Legendary +0→+5
+now costs 3,600/4,800 Gold at all these levels, with the same 30 Scrap + 3 Dust.
+Sale values remain as measured above. See [current economy rules](ECONOMY.md).
 All transactions still validate funds, materials, ownership, proximity and sequence,
 and roll back on persistence failure. Level-1 Merchant buy/sell remains 30/2 Gold.
 
@@ -187,8 +191,9 @@ multiply each other. At Trial 15 ordinary health is 7.33–7.47× base and damag
 4.285–4.355×; boss health/damage are 8.07×/4.655× before any unrelated effects.
 Existing elite modifiers remain additional shared modifiers. Drop probabilities,
 rarity weights, salvage and crafting rules are unchanged. Item-level 67 Rare
-sale is 536 Gold, +0→+5 costs 6,300 Gold plus 30 Scrap/3 Dust; Legendary sale
-is 1,072 and enhancement costs 8,400. No stronger affix than the existing level-40
+sale is 536 Gold; Legendary sale is 1,072. Historical pre-C3 +0→+5 enhancement
+costs were 6,300/8,400 Gold plus 30 Scrap/3 Dust. Current C3 totals are
+3,600/4,800 Gold with those same materials. No stronger affix than the existing level-40
 tier is promised merely from the displayed item level.
 
 Schema 10 restricted `dungeon_runs.challenge` to 0–10. The forward schema-11

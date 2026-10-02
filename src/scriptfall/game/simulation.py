@@ -171,11 +171,14 @@ class Simulation:
         return self._challenge_cache
 
     def snapshot(self) -> Snapshot:
+        catalog = self.skills.catalog_views(self.player, self.powers, self.sets)
+        equipped = tuple(v for slot in self.skills.slots if slot is not None
+                         for v in catalog if v.id == slot)
         return Snapshot(self.player.view(), tuple(e.view() for e in self._visible_enemies()),
                         self.width, self.height, self.class_definition.name,
                         self.class_definition.resource_name, self.player.stats.resource,
                         self.player.stats.derived.max_resource, self.player.stats.derived,
-                        self.skills.views(), tuple(i for i in self.items.ground_views() if i.position and self.world.known(i.position)),
+                        equipped, tuple(i for i in self.items.ground_views() if i.position and self.world.known(i.position)),
                         self.items.inventory_views(), self.items.equipment.views(),
                         self.items.inventory.capacity, self.player.stats.base,
                         self.player.stats.primary, self.player.stats.modifiers + self.player.stats.level_modifiers + self.player.stats.effect_modifiers, PICKUP_RANGE,
@@ -192,12 +195,12 @@ class Simulation:
                         self._challenge_views(),
                         self.world.layout.challenge if self.world.layout else 0,
                         modifier_labels(self.world.layout.challenge if self.world.layout else 0), self.training.view,
-                        self.skills.skill_points, self.skills.catalog_views(), tuple(self.skills.slots),
+                        self.skills.skill_points, catalog, tuple(self.skills.slots),
                         self.skills.mechanics.combo_points, self.skills.mechanics.max_combo_points,
                         self.skills.mechanics.flow, self.skills.mechanics.max_flow,
                         self.skills.mechanics.flow_remaining,
                         tuple(t.view() for t in self.skills.mechanics.traps if self.world.known(t.position)),
-                        self.economy.wallet.gold, self.economy.sequence, self.consumables.views(), self.class_definition.id)
+                        self.economy.wallet.gold, self.economy.sequence, self.consumables.views(self.player), self.class_definition.id)
 
     def grant_xp(self, amount: int, source: str) -> None:
         old_level = self.progression.level

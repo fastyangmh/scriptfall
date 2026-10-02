@@ -31,6 +31,20 @@ from scriptfall.ui.release import title, recovery, Menu, LEARN
 from scriptfall.ui.exit_guard import ExitGuard
 
 
+POTION_HUD_Y = (184, 197)
+
+def potion_hud(view):
+    """Snapshot eligibility; the submitted command still revalidates."""
+    reason = {'consumable not owned': 'Empty', 'player is dead': 'Dead',
+              'health is full': 'Full'}.get(view.rejection_reason, view.rejection_reason)
+    status = 'Ready' if view.ready else 'Unavailable: ' + reason
+    if view.remaining_cooldown > 1e-9:
+        status = f'Cooling {view.remaining_cooldown:.1f}s'
+        if view.rejection_reason != 'consumable on cooldown':
+            status = f'CD {view.remaining_cooldown:.1f}s / {reason}'
+    return f'{KEYMAP.label("use_health_potion")} Potion x{view.quantity}', status
+
+
 def draw(surface: pygame.Surface, simulation: Simulation, font: pygame.font.Font,
          automation: bool, show_log: bool, panel: ItemPanel | None = None, selected_tier: int = 1,
          selected_theme: str = DEFAULT_THEME, presentation=None, selected_challenge: int = 0) -> None:
@@ -47,13 +61,16 @@ def draw(surface: pygame.Surface, simulation: Simulation, font: pygame.font.Font
     text(f'{KEYMAP.label("programming_window")} code / {KEYMAP.label("run_script")} run', 370, 120)
     text(f'{KEYMAP.label("settings")} comfort/audio', 370, 136)
     text(f'{KEYMAP.label("pickup")} loot / {KEYMAP.label("inventory")} pack / {KEYMAP.label("build_panel")} build', 370, 152)
-    text((f'Trial {selected_challenge} / {KEYMAP.label("interact")} use' if selected_challenge else f'Tier {selected_tier} / {KEYMAP.label("interact")} use') if state.map_kind == 'town' else (f'Trial {state.current_challenge}' if state.current_challenge else f'Tier {state.dungeon_tier}'), 370, 168)
+    text((f'Trial {selected_challenge} / {KEYMAP.label("interact")} use' if selected_challenge else f'Tier {selected_tier} / {KEYMAP.label("interact")} use') if state.map_kind == 'town' else (f'Trial {state.current_challenge}' if state.current_challenge else f'Tier {state.dungeon_tier}') + f' / Lv {state.progression.level}', 370, 168)
     progression = state.progression
-    text(f'Level {progression.level}/{LEVEL_CAP}' + (' MAX' if not progression.xp_required else ''), 370, 184)
     if state.map_kind == 'town':
+        text(f'Level {progression.level}/{LEVEL_CAP}' + (' MAX' if not progression.xp_required else ''), 370, 184)
         text(KEYMAP.label('theme') + ': ' + DUNGEON_THEMES[selected_theme].name[:17], 370, 200)
     else:
-        text(KEYMAP.label('loot_labels') + ' loot labels', 370, 200)
+        potion = state.consumables[0]
+        hint, status = potion_hud(potion)
+        text(hint, 370, POTION_HUD_Y[0], (231, 202, 145))
+        text(status, 370, POTION_HUD_Y[1], (151, 217, 198) if potion.ready else (231, 202, 145))
     pygame.draw.rect(surface, (23, 26, 36), (0, 210, 480, 60))
     text(f'{state.class_name}  {state.player.hp:.0f}/{state.player.max_hp:.0f} HP', 8, 214)
     text(f'{state.resource_name} {state.resource:.0f}/{state.max_resource:.0f}' + (f' CP {state.combo_points}/{state.max_combo_points}' if state.max_combo_points else f' Flow {state.flow}/{state.max_flow}' if state.max_flow else ''), 246, 214, (151, 196, 227))
@@ -72,7 +89,7 @@ def draw(surface: pygame.Surface, simulation: Simulation, font: pygame.font.Font
         while len(name) > 3 and font.size(f'{slot_number} {name} R{skill.rank}')[0] > 88:
             name = name[:-1]
         text(f'{slot_number} {name} R{skill.rank}', x + 21, y + 3, color)
-        label = f'Passive R{skill.rank}' if skill.category == 'passive' else f'Lv {skill.unlock_level}' if not skill.unlocked else f'{skill.remaining_cooldown:.1f}s' if skill.remaining_cooldown > 1e-9 else f'{skill.resource_cost:g} {state.resource_name}'
+        label = f'Passive R{skill.rank}' if skill.category == 'passive' else f'Lv {skill.unlock_level}' if not skill.unlocked else f'{skill.remaining_cooldown:.1f}s' if skill.remaining_cooldown > 1e-9 else f'{skill.effective_resource_cost:g} {state.resource_name}' if skill.effective_resource_cost is not None else 'Needs CP/Flow'
         text(label, x + 21, y + 16, color)
         if skill.remaining_cooldown > 1e-9:
             height = round(16 * min(1, skill.remaining_cooldown / skill.definition.cooldown))
@@ -100,6 +117,10 @@ def draw(surface: pygame.Surface, simulation: Simulation, font: pygame.font.Font
         text(KEYMAP.hint('YOU DIED - {restart} to restart'), 95, 90, (240, 100, 95))
     elif not state.enemies and state.map_kind == 'training':
         text('ROOM CLEARED - collect loot!', 90, 90, (140, 220, 140))
+    if presentation and presentation.failure:
+        pygame.draw.rect(surface, (23, 26, 36), (8, 48, 344, 42))
+        for index, line in enumerate(presentation.failure[1]):
+            text(line, 12, 51 + index * 12, (238, 214, 148))
     if panel and panel.open:
         panel.draw(surface, state, font)
 

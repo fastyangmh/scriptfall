@@ -105,20 +105,38 @@ class SkillBook:
             self.ranks[s] = rank + 1
             self.skill_points -= 1
 
-    def catalog_views(self):
-        return tuple(self._view(s) for s in self.catalog)
+    def catalog_views(self, caster=None, powers=None, sets=None):
+        return tuple(self._view(s, caster, powers, sets) for s in self.catalog)
 
-    def _view(self, s):
+    def _view(self, s, caster=None, powers=None, sets=None):
         rank = self.ranks.get(s, 0)
         cooldown = self.cooldowns.get(s, 0)
         unlocked = self.level >= SKILLS[s].unlock_level
         slot = self.slots.index(s) if s in self.slots else None
-        signature = (rank, cooldown, unlocked, slot, SKILLS[s].max_rank)
+        effective = None
+        effective_cooldown = None
+        reason = ''
+        context = None
+        if caster is not None:
+            context = (caster.stats.derived, tuple(self.ranks.items()), tuple(self.slots), self.level,
+                       self.mechanics.combo_points, self.mechanics.flow,
+                       tuple(e.id for e in caster.effects), tuple(powers.active) if powers else (),
+                       tuple(sets.active) if sets else ())
         previous = self._views.get(s)
-        if previous is None or previous[0] != signature:
+        base_signature = (rank, cooldown, unlocked, slot, SKILLS[s].max_rank, context)
+        if previous is not None and previous[0] == base_signature:
+            return previous[1]
+        if caster is not None and SKILLS[s].category != SkillCategory.PASSIVE:
+            try:
+                effective = prepare_skill(self.definition(s), caster, self, powers, sets)
+                effective_cooldown = skill_cooldown(effective, caster)
+            except CastRejected as error:
+                reason = str(error)
+        if previous is None or previous[0] != base_signature:
             view = SkillView(self.definition(s), cooldown, unlocked, rank, slot,
-                self._rank_definition(s, rank + 1) if rank < SKILLS[s].max_rank else None)
-            self._views[s] = (signature, view)
+                self._rank_definition(s, rank + 1) if rank < SKILLS[s].max_rank else None,
+                effective, effective_cooldown, reason)
+            self._views[s] = (base_signature, view)
         return self._views[s][1]
 
     def advance(self, dt: float) -> None:
@@ -134,6 +152,24 @@ def apply_damage(request: DamageRequest, attacker: Entity, target: Entity,
     event = calculate_damage(request, attacker.stats.derived, target.stats.derived, rng)
     target.hp -= event.amount
     return event
+
+
+def prepare_skill(skill, caster, book, powers=None, sets=None):
+    """Pure cast preparation, shared by execution and observed previews.
+
+    Target-dependent damage, refunds and future procs are deliberately excluded.
+    """
+    if powers is not None:
+        skill = powers.prepare(skill, caster)
+    skill = book.mechanics.prepare(skill, book)
+    if sets is not None:
+        skill = sets.prepare(skill, book.mechanics)
+    return skill
+
+
+def skill_cooldown(skill, caster):
+    """Duration of a new cast; never recalculates an existing countdown."""
+    return skill.cooldown * (1 - caster.stats.derived.cooldown_reduction) / caster.stats.derived.attack_speed
 
 
 def cast_skill(command: CastSkill, caster: Entity, enemies: list[Entity],
@@ -152,11 +188,7 @@ def cast_skill(command: CastSkill, caster: Entity, enemies: list[Entity],
         raise CastRejected(f'{skill.name} requires level {skill.unlock_level}')
     if book.cooldowns.get(skill.id, 0) > 1e-9:
         raise CastRejected('skill on cooldown')
-    if powers is not None:
-        skill = powers.prepare(skill, caster)
-    skill = book.mechanics.prepare(skill, book)
-    if sets is not None:
-        skill = sets.prepare(skill, book.mechanics)
+    skill = prepare_skill(skill, caster, book, powers, sets)
     if caster.stats.resource < skill.resource_cost:
         raise CastRejected('insufficient resource')
     targets = select_targets(skill, command, caster, enemies)
@@ -178,7 +210,7 @@ def cast_skill(command: CastSkill, caster: Entity, enemies: list[Entity],
         book.mechanics.fact('passive_triggered', 'passive_triggers', hook='tag_efficiency', skill_id=skill.id)
     if book.mechanics.measure:
         book.mechanics.measure('resource_spent', skill.resource_cost)
-    book.cooldowns[skill.id] = skill.cooldown * (1 - caster.stats.derived.cooldown_reduction) / caster.stats.derived.attack_speed
+    book.cooldowns[skill.id] = skill_cooldown(skill, caster)
     if movement:
         movement()
     if skill.buff_duration:

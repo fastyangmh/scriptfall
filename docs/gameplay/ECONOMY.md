@@ -35,7 +35,12 @@ Legendary power as before; enhancement is not transferred to the extracted power
 or refunded. Sell and salvage values do not increase with enhancement.
 
 For target step `s = current + 1`, rarity multiplier `r = 1/2/3/4` for
-Common/Magic/Rare/Legendary and level band `b = 1 + floor((item_level - 1)/5)`:
+Common/Magic/Rare/Legendary. The pricing level is the smaller of the stored item
+level and the last power/eligibility threshold in that base/rarity's definitions.
+Currently this ceiling is **1 for Common**, **40 for Magic/Rare/Legendary and Sets**.
+It considers every applicable affix tier and, for Legendary gear, power eligibility,
+including future rerolls/replacements; it does not score this item's rolls or the
+owner's build. With `b = 1 + floor((pricing_level - 1)/5)`:
 
 - Gold: `10 × s × r × b`.
 - Scrap: `2 × s`.
@@ -46,6 +51,64 @@ without random failure, downgrade, destruction or affix changes. Ownership,
 town, life, Blacksmith range and line of sight, cap, transaction sequence and
 all resources are checked before mutation. Save failure restores gear, balances,
 sequence and equipped stats. A repeated transaction sequence is rejected.
+
+These are next-step costs, not totals. +0→+5 sums steps 1–5: **30 Scrap + 3 Dust**,
+and **150/2,400/3,600/4,800 Gold** for Common/Magic/Rare/Legendary at their current
+pricing ceilings (Sets: 3,600). A level-67 Rare item's next +1 costs 240 Gold;
+its +3→+4 step costs 960 Gold. UI and `player.enhancement_cost(item)` use the same
+pure resolver as the action. Inspection does not save, emit events, spend or roll.
+The action revalidates service access, ownership, sequence and resources.
+
+Batch C3 applies this rule prospectively to old and new gear alike. Historical
+charges are neither refunded nor reconstructed. Stored levels, exact rolls,
+enhancement and saved balances are unchanged; no schema migration is needed.
+Before C3, level-derived prices continued past the verified power plateaus:
+level-67 Rare/Legendary totals were 6,300/8,400 Gold. Current totals are 3,600/4,800.
+The bounded audit found no documented sink rationale supporting that extra
+charge for equivalent attainable power. This is a pricing policy change, not a
+claim that all high-level loot is balanced. Higher levels still increase sale
+value and source rewards; sell/salvage formulas are unchanged.
+
+## What item level controls
+
+All twenty bases have an item-generation minimum of 1 and fixed base modifiers;
+equipment has no character-level gate or base class restriction. Source level,
+stored item level, eligible distribution, exact RNG rolls and enhancement +N are
+separate facts. A larger displayed level never guarantees a better roll.
+
+| Category / bases | Power and eligibility boundaries | Enhancement effect / pricing | Sale / salvage | Reachable stored level |
+| --- | --- | --- | --- | --- |
+| Common, every base | Fixed original base at 1; no affixes | Original base × (1 + .1N); pricing ceiling 1 | 2 × level Gold / 1 Scrap | Dungeon 1–67, training 1–12; Merchant Helmet/Ring/Staff 1 |
+| Magic/Rare weapons: Sword/Axe/Bows/Staff/Wand | Ordinary affixes 1/10/20; applicable advanced attribute/health/resource tiers 10/20/30/40 | Same base scaling; ceiling 40 | 4/8 × level; 2 Scrap / Rare adds 1 Dust | Dungeon 1–67; training 1–12 |
+| Magic/Rare defense: Shield/Helmet/Chest/Gloves/Boots/Focus | Same tier boundaries, restricted by item type; fixed armor/attributes/resource/speed bases | Same; ceiling 40 | Same Magic/Rare yields | Dungeon 1–67; training 1–12 |
+| Magic/Rare accessories: Copper Ring/Silver Amulet | Same tier boundaries; applicable accessory families, fixed HP/resource base | Same; ceiling 40 | Same Magic/Rare yields | Dungeon 1–67; training 1–12 |
+| Legendary, every base | Four affixes; same type-specific tiers; eligible powers start at 1 or 10, with type/class filters; powers do not scale with item level | Base only; power unchanged; ceiling 40 includes full applicable power eligibility | 16 × level / 2 Dust + 1 Essence; extracts power | Dungeon 1–67; training 1–12; replacement inherits level |
+| All five Sets / twenty pieces | Rare rolls (3–4), fixed membership and class-conditioned 2/4-piece bonuses; no extra level threshold; Legendary drops reserved | Base only; bonuses unchanged; Rare ceiling 40 | 8 × level / 2 Scrap + 1 Dust | Configured dungeon profiles 1–67; no Merchant or default training Sets |
+
+Magic rolls 1–2 affixes, Rare 3–4, Legendary exactly four. Family exclusion and
+type restrictions apply; strongest eligible tier is selected before its value
+is rolled. Ordinary families finish at 20; eight advanced definitions finish at
+40. Affix-count weights do not improve with stored level. Loot-source profiles
+control rarity/drop/Set probabilities separately. Set classification uses a
+detached deterministic stream and preserves the source item level/ID. There is
+no Set-piece crafting recipe; existing Forge rerolls are supported, Legendary
+power application to a Set is rejected. Ordinary item comparison evaluates
+actual character stat differences with the shared stat system, not an item score.
+
+Source tiers have gaps: normal dungeon sources reach 1–51, items 1–52; Trial
+sources reach 36–66, items 35–67. Original elites/Bosses/chests use the tier upper
+endpoint, Trial adds 2N; promoted enemies retain their placement level. The ±1
+item variance has minimum 1. Training profiles are separate, and the town dummy
+gives no loot. These ranges are envelopes, not promises of every intermediate
+level or rarity from every source. See [progression](PROGRESSION.md) for bands.
+
+At +5 Iron Sword's original +8 AP becomes +12; Plate Chest +12 armor becomes +18;
+Leather Gloves +3% attack speed becomes +4.5%; Ring +5 HP and Amulet +5 resource
+become +7.5. Rolled contributions are unchanged. Gloves add 1.5 percentage points
+to the item contribution; this is not a guaranteed 1.5% DPS gain. Total stats
+use `(base + flat + primary AP bonus) × (1 + summed percentages)` with existing
+caps and conditional Set/Legendary mechanics. Character context determines the
+result; the preview's base values must not be read as total character power.
 
 No new material is introduced. Existing salvage yields remain unchanged. Normal
 monsters have an independent seeded 25% chance to drop one Scrap; elites drop two
@@ -95,3 +158,9 @@ use no potions; they do not establish natural funding or human balance. See the
 [current release report](../releases/v0.4.0/RELEASE_REPORT.md) for measurement scope and remaining risks.
 No economy tuning or new transaction loop was introduced. Item levels now reach
 67, but affix strength still saturates at the existing item-level-40 thresholds.
+
+The dungeon HUD shows the current Potion binding, quantity and Ready, cooling
+countdown or unavailable reason. Cooldown completion alone does not mean usable:
+living, owned and injured checks still apply. Readiness is an observed fact, and
+the command revalidates it. `player.consumables()` includes `ready` and
+`rejection_reason`; reading these facts never consumes or saves a Potion.

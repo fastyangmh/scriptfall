@@ -23,10 +23,10 @@ class EnhancementPanel:
             raise ItemError('No owned equipment')
         cost = enhancement_cost(item)
         next_level = item.enhancement_level + 1
-        lines = [f'{item.name} / +{item.enhancement_level} -> +{next_level}', 'Guaranteed enhancement; base stats only']
+        lines = [f'{item.name} / +{item.enhancement_level} -> +{next_level}', 'Base only; affixes/Set/power unchanged']
         for old, new in zip(item.base_stats, enhanced_base_stats(item.base_id, next_level)):
             lines.append(modifier_label(old) + ' -> ' + modifier_label(new))
-        lines += [f'Gold: {cost.gold} / owned {state.gold}']
+        lines += [f'Next step Gold: {cost.gold} / owned {state.gold}']
         for id, quantity in cost.materials:
             if quantity:
                 lines.append(f'{id.replace("_", " ")}: {quantity} / owned {dict(state.materials).get(id, 0)}')

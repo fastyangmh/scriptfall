@@ -20,14 +20,36 @@ class ConsumableView:
     definition: ConsumableDefinition
     quantity: int
     remaining_cooldown: float
+    rejection_reason: str = ''
+
+    @property
+    def ready(self):
+        return not self.rejection_reason and self.quantity > 0 and self.remaining_cooldown <= 1e-9
+
+
+def use_rejection(definition, quantity, cooldown, player):
+    """Ordered authoritative eligibility; no command execution or side effects."""
+    if definition is None:
+        return 'unknown consumable'
+    if player.hp <= 0:
+        return 'player is dead'
+    if not quantity:
+        return 'consumable not owned'
+    if cooldown > 1e-9:
+        return 'consumable on cooldown'
+    if player.hp >= player.max_hp:
+        return 'health is full'
+    return ''
 
 class Consumables:
     def __init__(self):
         self.quantities = dict.fromkeys(CONSUMABLES, 0)
         self.cooldowns = dict.fromkeys(CONSUMABLES, 0.)
 
-    def views(self):
-        return tuple(ConsumableView(d, self.quantities[d.id], self.cooldowns[d.id]) for d in CONSUMABLES.values())
+    def views(self, player=None):
+        return tuple(ConsumableView(d, self.quantities[d.id], self.cooldowns[d.id],
+                     use_rejection(d, self.quantities[d.id], self.cooldowns[d.id], player) if player else '')
+                     for d in CONSUMABLES.values())
 
     def advance(self, dt):
         for id in self.cooldowns:
@@ -36,17 +58,10 @@ class Consumables:
     def execute(self, game, command):
         try:
             definition = CONSUMABLES.get(command.consumable_id)
-            if definition is None:
-                raise ItemError('unknown consumable')
-            id = definition.id
-            if game.player.hp <= 0:
-                raise ItemError('player is dead')
-            if not self.quantities[id]:
-                raise ItemError('consumable not owned')
-            if self.cooldowns[id] > 1e-9:
-                raise ItemError('consumable on cooldown')
-            if game.player.hp >= game.player.max_hp:
-                raise ItemError('health is full')
+            id = command.consumable_id
+            reason = use_rejection(definition, self.quantities.get(id, 0), self.cooldowns.get(id, 0), game.player)
+            if reason:
+                raise ItemError(reason)
             old = (game.player.hp, self.quantities[id], self.cooldowns[id])
             game.player.hp = min(game.player.max_hp, game.player.hp + game.player.max_hp * definition.heal_fraction)
             self.quantities[id] -= 1

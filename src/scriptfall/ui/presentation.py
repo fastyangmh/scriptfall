@@ -135,6 +135,7 @@ class Presentation:
         self.show_loot = True
         self.shake_until = 0
         self.notices = deque(maxlen=3)
+        self.failure = None
 
     def configure(self, preferences):
         self.preferences = preferences
@@ -186,6 +187,9 @@ class Presentation:
             self.effects.clear(); self.corpses.clear(); self.actors.clear(); self.notices.clear()
             if self.last_tick is not None and state.tick < self.last_tick:
                 self.last_id = 0
+                self.failure = None
+            if state.map_kind == 'dungeon':
+                self.failure = None
             self.map_key = map_key
             self.shake_until = 0
         current = {entity.id: entity for entity in (state.player, *state.enemies)}
@@ -204,6 +208,15 @@ class Presentation:
             if event.id <= self.last_id:
                 continue
             self.last_id = event.id
+            if event.type == 'run_failed':
+                data = event.data
+                context = f'Trial {data["challenge"]}' if data.get('challenge') else f'Tier {data.get("tier", "?")}'
+                theme = str(data.get('theme', 'Dungeon')).replace('_', ' ')
+                cause = data.get('damage_type', 'unknown')
+                self.failure = (state.tick, (
+                    f'YOU DIED / Run {data["run"]} failed',
+                    f'{theme} / {context} / damage: {cause}',
+                    'Returned to town; XP and items retained'))
             # Historical events may outlive a map or a dropped render frame.
             if state.tick - event.tick > 60 or (changed and event.tick < state.tick):
                 continue
@@ -264,6 +277,8 @@ class Presentation:
                 obj = next((obj for obj in state.objects if obj.id == event.target_id), None)
                 if obj:
                     self.spawn('pulse', event.tick, obj.position, color=(169, 215, 160), radius=12)
+            elif event.type == 'consumable_rejected':
+                self.notices.append((event.tick, str(event.data['message'])))
             elif event.type in ('level_up', 'boss_spawned', 'boss_killed'):
                 message = f'LEVEL {event.data["level"]}' if event.type == 'level_up' else event.data['enemy'].name + (' DEFEATED' if event.type == 'boss_killed' else '')
                 self.notices.append((event.tick, message))
@@ -274,6 +289,8 @@ class Presentation:
         self.offset = self.camera.update(state, self.preferences.smooth_camera, snap=changed)
         if self.preferences.screen_shake and not self.preferences.reduced_flashes and state.tick < self.shake_until:
             self.offset = (self.offset[0] + (1 if state.tick % 2 else -1), self.offset[1])
+        if self.failure and state.tick - self.failure[0] >= 600:
+            self.failure = None
         self.last_tick = state.tick
         self.audio.ambience(state, paused)
 

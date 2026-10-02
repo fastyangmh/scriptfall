@@ -167,17 +167,19 @@ def test_schema9_migration_preserves_every_row_and_checks(tmp_path,monkeypatch):
     assert path.with_suffix('.db.bak').exists()
 
 
-@pytest.mark.parametrize('level', [40,42,47,52,57])
+@pytest.mark.parametrize('level', [40,42,47,52,57,67])
 def test_high_item_economy_numeric_guardrails(level):
     item = generate_item('iron_sword',Rarity.RARE,level,Random(1))
     assert sell_price(item) == 8*level
     total = 0
     for step in range(1,6):
         cost = enhancement_cost(item)
-        assert cost.gold == 30*step*(1+(level-1)//5)
+        # Historical uncapped 30*step*(1+(level-1)//5) overcharged the plateau.
+        # C3 keeps level-40 Rare pricing, including at the reachable maximum.
+        assert cost.gold == 240*step
         assert dict(cost.materials) == {'scrap':2*step,'arcane_dust':max(0,step-3)}
         total += cost.gold
         previous = item
         item = enhanced_item(item)
         assert item.affixes == previous.affixes and item.id == previous.id
-    assert total < 2**63 and total > sell_price(item)
+    assert total == 3600 and total > sell_price(item)

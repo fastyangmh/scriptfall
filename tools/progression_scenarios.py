@@ -91,20 +91,21 @@ def service_scenario(class_id):
             game.commands.submit(EnhanceItem(item.id,game.economy.sequence));app.tick()
         assert game.items.inventory.get(item.id).enhancement_level == 5
         assert game.items.inventory.get(item.id).affixes == item.affixes
-        assert game.economy.wallet.gold == 5050
+        # C3 prospective category ceiling: level-52 Rare total 4,950 -> 3,600.
+        assert game.economy.wallet.gold == 6400
         game.player.x,game.player.y=NPCS['town:merchant'].position
         game.world.discover((game.player.x,game.player.y))
         game.commands.submit(SellItem(item.id,game.economy.sequence));app.tick()
-        assert game.economy.wallet.gold == 5466
+        assert game.economy.wallet.gold == 6816
         game.commands.submit(BuyItem('health_potion',game.economy.sequence));app.tick()
-        assert game.economy.wallet.gold == 5451
+        assert game.economy.wallet.gold == 6801
         game.player.hp = game.player.max_hp/2
         before=game.player.hp
         game.commands.submit(UseConsumable());app.tick()
         assert game.player.hp >= before+game.player.max_hp*.3
         app.save(); state=app.state; app.close()
         app=Application.open(path,log=lambda _:None)
-        assert app.state.level == 40 and app.state.gold == 5451
+        assert app.state.level == 40 and app.state.gold == 6801
         assert app.state.skill_points == state.skill_points
         assert app.state.consumables == state.consumables
         # New-tier run history must persist actual high-level start/completion fields.
@@ -118,7 +119,7 @@ def service_scenario(class_id):
         assert app.state.runs == history
         app.close()
         return dict(class_id=class_id,item_level=52,enhancement_costs=costs,
-            enhancement_total=4950,sale=416,potion_price=15,saved_gold=5451,
+            enhancement_total=3600,sale=416,potion_price=15,saved_gold=6801,
             level40_roundtrip=True,tier10_history_roundtrip=True,initialized=True)
 
 

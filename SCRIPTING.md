@@ -695,7 +695,12 @@ structured events (`gold_gained`, `gold_spent`, `item_bought`, `item_sold`);
 without equipment filters. `player.consumables()`, `player.potion_count()` and
 `player.use_consumable("health_potion")` expose facts and queue the shared healing
 command. `item.enhancement_level`, enhanced `item.base_stats` and
-`player.enhancement_cost(item)` are factual; upgrades use the nearby manual
+`player.enhancement_cost(item)` are factual. The pure quote is for the next step,
+not the cumulative +0→+5 cost; its definition-derived pricing ceiling is currently
+1 for Common and 40 for other rarities/Sets, without changing stored item level.
+Enhancement scales original base flat/percentage modifiers only, leaving rolls,
+Set membership/bonuses and Legendary identity unchanged; base_stats is not a
+total-character or DPS projection. Upgrades use the nearby manual
 Blacksmith service. See [rules](docs/gameplay/ECONOMY.md).
 
 Keyboard defaults and modal navigation are generated in the

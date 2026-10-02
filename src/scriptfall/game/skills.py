@@ -319,6 +319,13 @@ class SkillView:
     rank: int = 1
     slot: int | None = None
     next_rank: SkillDefinition | None = None
+    effective_definition: SkillDefinition | None = None
+    effective_cooldown: float | None = None
+    preview_reason: str = ''
+
+    @property
+    def effective_resource_cost(self) -> float | None:
+        return self.effective_definition.resource_cost if self.effective_definition else None
 
     @property
     def category(self) -> SkillCategory:

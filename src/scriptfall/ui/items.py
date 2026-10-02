@@ -99,10 +99,20 @@ def set_tooltip_lines(state, item):
 
 STAT_GROUPS = (
     ('Core', ('strength', 'dexterity', 'intelligence', 'max_health', 'max_resource')),
-    ('Offense', ('attack_power', 'attack_speed', 'critical_chance', 'critical_damage', 'physical_damage', 'fire_damage', 'cold_damage')),
+    ('Offense', ('attack_power', 'attack_speed', 'critical_chance', 'critical_damage', 'physical_damage', 'fire_damage', 'cold_damage', 'lightning_damage', 'poison_damage')),
     ('Defense', ('armor', 'fire_resistance', 'cold_resistance')),
     ('Utility', ('movement_speed', 'cooldown_reduction', 'resource_regeneration')),
 )
+
+
+PERCENT_STATS = frozenset(('critical_chance', 'critical_damage', 'physical_damage',
+                         'fire_damage', 'cold_damage', 'lightning_damage',
+                         'poison_damage', 'cooldown_reduction'))
+
+
+def stat_value(stats, name):
+    value = getattr(stats, name)
+    return f'{value:.1%}' if name in PERCENT_STATS else f'{value:.3g}'
 
 
 @dataclass
@@ -198,17 +208,16 @@ class ItemPanel:
             text(f'{state.class_name} / {state.resource_name} | Lv {state.progression.level}', 12, 22)
             for column, (group, names) in enumerate(STAT_GROUPS):
                 x = 12 + (column % 2) * 232
-                y = 38 if column < 2 else 135
+                y = 38 if column < 2 else 150
                 text(group.upper(), x, y, (233, 203, 139))
                 for row, name in enumerate(names):
-                    value = getattr(state.stats, name)
-                    formatted = f'{value:.1%}' if name in ('critical_chance', 'critical_damage', 'physical_damage', 'fire_damage', 'cold_damage', 'cooldown_reduction') else f'{value:.3g}'
+                    formatted = stat_value(state.stats, name)
                     text(f'{name.replace("_", " ")}: {formatted}', x, y + 12 + row * 11)
             powers = [view for view in state.equipment if view.item and view.item.legendary_power]
             for index, view in enumerate(powers):
                 text(f'{view.slot}: {view.item.legendary_power.name}',
                      12 + (index // 5) * 232, 197 + (index % 5) * 10, RARITY_COLORS[Rarity.LEGENDARY])
-            text('Percentages include final modifiers. Resistances are ratings.', 12, 246)
+            text('Damage: bonuses; crit damage: multiplier. Resists: ratings.', 12, 246)
             text(KEYMAP.hint('{stats} item inspection | {inventory} close | {back} back', 'inventory'), 12, 258)
             return
 
@@ -254,7 +263,7 @@ class ItemPanel:
                 text(modifier_label(modifier), 12, 179 + index * 10)
             text('AFFIXES', 158, 167)
             for index, affix in enumerate(item.affixes):
-                ratio = affix.percent or affix.stat in ('critical_chance', 'critical_damage', 'physical_damage', 'fire_damage', 'cold_damage', 'cooldown_reduction')
+                ratio = affix.percent or affix.stat in ('critical_chance', 'critical_damage', 'physical_damage', 'fire_damage', 'cold_damage', 'lightning_damage', 'poison_damage', 'cooldown_reduction')
                 value = f'{affix.value * 100:+.1f}%' if ratio else f'{affix.value:+g}'
                 text((f'{affix.name} T{affix.tier} {value}'[:25] + (' [R]' if item.reroll_slot == index else '')), 158, 179 + index * 10)
             text('TOTAL ITEM STATS', 316, 167)

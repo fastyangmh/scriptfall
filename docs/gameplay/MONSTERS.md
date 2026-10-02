@@ -21,6 +21,74 @@ and scripting API 1.0. Tuning below is provisional; human playtesting is deferre
 | ash_tyrant | Infernal | boss/ranged | Reposition and fixed delayed ground blast; leave warning circle | existing ground warning already fills delayed-area role |
 | elite modifiers | both | modifiers | fast, armored, vampiric, fire_enchanted, frozen, teleporting | stats, healing, elemental damage, slow, reposition; no normal support role |
 
+## Existing Boss mechanics and counterplay
+
+Both Bosses have base health **180**, attack power **3**, attack speed **1**
+and detection **112 units**. Grave Warden has armor 8, movement 26 and melee
+reach 20; Ash Tyrant has armor 6, movement 24, fire resistance 30 and fire-shot
+reach 90. Ordinary attacks resolve immediately with clear sight and reach,
+then start a `1 / attack_speed` cooldown; there is no committed windup or
+projectile collision for these attacks. Moving out of reach or breaking sight
+prevents subsequent attacks, not a hit already resolved. Ordinary attacks use
+the live player position. Both use the ordinary armor/resistance, Counter and
+retaliation damage pipeline.
+
+**Grave Warden** summons up to two Skeletons in walkable horizontal neighbor
+cells after **2 active AI seconds**, then at **5-second** intervals, with a
+lifetime cap of **six**, including dead adds. Blocked cells reduce that wave;
+there is no guaranteed two-add wave or replacement of killed adds. Summons use
+the source's current monster level, dungeon tier and Trial scaling, with normal
+Skeleton base stats and no inherited Boss-only bonus. There is no preparation
+warning, locked future target or special recovery: ordinary melee continues.
+The visible summon event and newly visible Skeletons are the factual cues.
+Defeat the source to stop future waves; kill or kite threatening adds when their
+pressure warrants delaying source damage. Killing adds does not reset the cap.
+Existing adds survive source death until killed or the run ends.
+
+**Ash Tyrant** starts a ground warning after **3 active AI seconds** when sight
+is clear. Its center is the player's position at acquisition, fixed for the
+entire **1-second** BLAST warning, with **32-unit** radius. At expiry it resolves
+once for **2× attack power** as fire damage before resistance/defensive effects,
+only when the player is inside or on the circle and center-to-player sight is
+clear. It does not track later player movement. A wall or closed door can block
+the blast. The Tyrant continues moving and ordinary fire attacks during the
+warning; leaving the circle is not invulnerability against its shots. After
+resolution, five active seconds elapse before another warning, so the usual
+warning-to-warning interval is six seconds. There is no dedicated recovery
+pause. Reposition attempts start after four active seconds and repeat every six
+seconds, choosing a legal unoccupied destination from existing nearby offsets
+that maximizes distance from the player. They have no advance warning and do
+not move an existing blast center. At under 48 units it also retreats normally.
+
+These clocks can pause on the legacy idle/perception and distant-return paths;
+they are not unconditional wall-clock timers. Boss death cancels its pending
+warning and future summons. No general stun/interrupt mechanic exists; slows
+affect movement rather than these preparation clocks. Run transitions discard
+Boss brains, warnings and enemy effects.
+
+| Mechanic | Observable cue | Possible response | Cost of ignoring it |
+| --- | --- | --- | --- |
+| Warden melee | Visible enemy position/reach and attack cooldown | Keep distance, defend/Counter, spend resources on source | Repeated physical damage |
+| Warden summons | Visible summon event and visible Skeletons; no advance countdown | Focus source, kite, or remove nearby threatening adds | Additional melee pressure; add-first play can prolong the duel |
+| Tyrant ground blast | Fixed BLAST circle, radius and remaining time | Leave and hold outside until resolution, use mobility/defense, kill source | One double-power fire hit if still inside with clear sight |
+| Tyrant fire shots/retreat/reposition | Visible position, reach/cooldown and actual movement | Close during useful attack windows, break sight, budget defense | Repeated fire damage or lost attack time while pursuing |
+
+Native warnings and public Python `world.hazards()` use the same immutable,
+fog-filtered circle facts. `world.enemies()` exposes visible positions, health,
+reach, cooldown and statuses; visible Boss ability events describe actions
+already begun. Scripts cannot query the future summon/reposition decision or
+hidden Boss clocks. Automated avoidance is engineering evidence, not human
+readability acceptance.
+
+For monster level M, tier T and Trial C (zero outside Trials), Boss health is
+`180 × (1 + .07×(M−1) + .12×(T−1) + .12×C)` and attack power is
+`3 × (1 + .035×(M−1) + .08×(T−1) + .06×C)`. Normal tiers use their upper monster
+level for Bosses; Trials use tier 7's upper level plus `2×C`. Timing, reach and
+radius do not scale. Counterplay measurements for Batch C2 retain these rules
+unchanged; isolated full-health level-40 starter duels are not complete Trial
+clears or natural progression. See the current stabilization report for scope
+and measured policy tradeoffs.
+
 ## Added roles and counterplay
 
 **Crypt Mauler** (`crypt_mauler`, Catacombs, tier 2+) fills the normal warned

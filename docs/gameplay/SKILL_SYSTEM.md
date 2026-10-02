@@ -41,3 +41,16 @@ ownership/progression/settings. Transient combat mechanics resume reset in town.
 
 Level-20/30/40 budgets, catalog saturation and representative loadout costs are
 recorded in [progression rules](PROGRESSION.md). Four slots and rank 5 remain fixed.
+
+Build inspection labels ranked nominal cost/cooldown as Base and current prepared
+cost/new-cast cooldown as Now. Remaining is the already-started countdown; changing
+attack speed or cooldown reduction does not restart it. Next-rank facts are base
+values, not predictions for a future build. The dungeon skill bar shows current
+prepared cost or the existing countdown. Passives remain non-castable.
+
+The immutable skill views retain nominal fields and add `effective_definition`,
+`effective_resource_cost`, `effective_cooldown` and `preview_reason`. Preparation
+uses current gear, equipped passives, Sets, Combo/Flow and active priming buffs.
+Missing Combo/Flow produces no prepared value and an explicit reason. Damage facts
+in Build are base multipliers; target status, isolation, critical hits, triggered
+extra hits and post-hit refunds remain conditional and are not predicted DPS.

@@ -48,7 +48,11 @@ The release includes all five classes listed above.
 
 In the current build, WASD/arrows move, Space attacks, 1–4 use equipped
 actives, F collects nearby loot and E interacts. Approach town NPCs before using
-services. I opens Inventory, B opens Build/Skills, and Q uses a Health Potion. F4 opens/focuses programming;
+services. I opens Inventory, B opens Build/Skills, and Q uses a Health Potion.
+The dungeon HUD shows Potion count/readiness and the current binding; Build shows
+base and effective costs/cooldowns separately. Inventory statistics include final
+poison/lightning bonuses (percentages, not DPS). Death shows a brief run/context
+notification after returning to town, with unknown damage cause left unknown. F4 opens/focuses programming;
 Command/Ctrl+S saves code in the editor and F5 runs the saved file. With programming
 focus, F6 pauses/resumes automation; F9 stops it. F7 pauses simulation and F8 steps
 one tick. The [authoritative controls reference](docs/controls/CONTROLS.md) covers the

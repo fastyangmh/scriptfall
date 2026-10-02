@@ -232,7 +232,7 @@ print(player.stats.attack_power)
 
 ### `player.consumables()`
 
-Frozen definitions, owned stack quantities and remaining cooldown seconds.
+Frozen definitions, owned stack quantities, remaining cooldown seconds, ready and rejection_reason. Readiness describes this observation; use revalidates on execution.
 
 Returns: `tuple[scriptfall.game.consumables.ConsumableView, ...]`.
 
@@ -262,7 +262,7 @@ player.use_consumable("health_potion")
 
 ### `player.enhancement_cost(item: scriptfall.game.items.models.ItemView | str)`
 
-Next Gold/material cost for owned equipment; +5 cap raises an error. Enhancement itself is manual Blacksmith service.
+Pure next-step Gold/material quote for owned equipment; pricing level stops at the base/rarity's last definition threshold (Common 1, others 40). Stored item level is unchanged; +5 cap raises an error. Enhancement scales original base modifiers only, leaving affixes/Set/Legendary power unchanged. Enhancement itself is manual Blacksmith service.
 
 Returns: `scriptfall.game.enhancement.EnhancementCost`.
 
@@ -985,7 +985,7 @@ for item in player.inventory():
 
 ### `player.skills()`
 
-Frozen equipped skill views in slot order, including locked starter skills.
+Frozen equipped skill views in slot order, including locked starter skills. definition, resource_cost and cooldown are ranked nominal values. effective_definition, effective_resource_cost and effective_cooldown describe current pre-target cast preparation; None with preview_reason means a mechanic requirement is inactive, or a passive has no cast preview. remaining_cooldown is the existing countdown. Effective values do not promise cast eligibility, target damage, refunds or future procs.
 
 Returns: `tuple[scriptfall.game.skills.SkillView, ...]`.
 

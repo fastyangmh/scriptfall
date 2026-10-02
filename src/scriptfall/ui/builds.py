@@ -53,8 +53,8 @@ class BuildPanel:
     def facts(skill):
         if skill.category == 'passive':
             return [modifier_label(m) for m in skill.passive_modifiers] + (wrap(skill.description, 38) if skill.passive_hook else [])
-        return [f'Damage {skill.damage_multiplier:g}x / {skill.hits} hits' + (f' / +{skill.status_bonus:.0%} {skill.required_status}' if skill.required_status else ''),
-                f'Cost {skill.resource_cost:g} / cooldown {skill.cooldown:g}s',
+        return [f'Base damage {skill.damage_multiplier:g}x / {skill.hits} hits' + (f' / +{skill.status_bonus:.0%} {skill.required_status}' if skill.required_status else ''),
+                f'Base cost {skill.resource_cost:g} / cooldown {skill.cooldown:g}s',
                 f'Range {skill.range:g} / area {skill.area_of_effect:g}' + (f' / trap {skill.trap_lifetime:g}s' if skill.trap_lifetime else f' / chain {skill.chain_jumps}' if skill.chain_jumps else ''),
                 f'Buff {skill.buff_duration:g}s / slow {skill.slow_duration:g}s / counter {skill.counter_window:g}s',
                 f'Poison {skill.poison_duration:g}s @{skill.poison_multiplier:g}x / burn {skill.burn_duration:g}s @{skill.burn_multiplier:g}x' if skill.poison_duration or skill.burn_duration else
@@ -83,9 +83,14 @@ class BuildPanel:
             text(fact, 238, 54 + i * 12)
         for i, line in enumerate(wrap('Tags: ' + ', '.join(skill.tags), 38)[:2]):
             text(line, 238, 128 + i * 12)
-        text('Next rank (1 point):' if skill.next_rank else 'Maximum rank', 238, 156)
+        if skill.category == 'active':
+            effective = skill.effective_definition
+            text(f'Now cost {effective.resource_cost:g} / CD {skill.effective_cooldown:.2f}s' if effective else
+                 skill.preview_reason, 238, 146, (153, 217, 198))
+            text(f'Remaining {skill.remaining_cooldown:.2f}s / target effects extra', 238, 158)
+        text('Next rank base:' if skill.next_rank else 'Maximum rank', 238, 170)
         for i, fact in enumerate(self.facts(skill.next_rank) if skill.next_rank else []):
-            text(fact, 238, 170 + i * 12)
+            text(fact, 238, 182 + i * 12)
         for i, s in enumerate(state.skill_slots):
             text(f'{">" if i == self.slot else " "} Slot {i+1}: {s or "empty"}', 10, 174 + i * 12)
         text(KEYMAP.hint('{previous}/{next} skill | {previous_slot}/{next_slot} slot', 'build'), 10, 226)
