@@ -102,6 +102,13 @@ class BuildPanel:
             return [modifier_label(m) for m in skill.passive_modifiers] + (
                 [f'Hook {skill.passive_hook}: {skill.passive_value:g}'] + wrap(skill.description, 38)
                 if skill.passive_hook else [])
+        if skill.summon_type:
+            return [f'{skill.summon_type.title()} HP/attack rank scale {skill.summon_power:.2f}x',
+                    f'Cost {skill.resource_cost:g} / CD {skill.cooldown:g}s',
+                    'Caps 3 total / 2 per type; live stats',
+                    'Permanent owner HP/AP/armor + passives',
+                    'No temporary buffs, procs or free heals',
+                    'Unequip dismisses; resummon after death']
         return [f'Base damage {skill.damage_multiplier:g}x / {skill.hits} hits' + (f' / +{skill.status_bonus:.0%} {skill.required_status}' if skill.required_status else ''),
                 f'Base cost {skill.resource_cost:g} / cooldown {skill.cooldown:g}s',
                 f'Range {skill.range:g} / area {skill.area_of_effect:g}' + (f' / trap {skill.trap_lifetime:g}s' if skill.trap_lifetime else f' / chain {skill.chain_jumps}' if skill.chain_jumps else ''),

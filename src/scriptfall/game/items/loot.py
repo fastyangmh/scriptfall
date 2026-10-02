@@ -52,6 +52,10 @@ def roll_loot(table: LootTable, rng: Random, *, class_id: str | None = None) -> 
     base_id = weighted_choice(table.base_item_weights, rng)
     rarity = weighted_choice(table.rarity_weights, rng)
     level = rng.randint(*table.item_level_range)
+    # This bounded class has no Legendary roster. Convert its Legendary rolls
+    # to ordinary Rare gear rather than borrowing another class's powers.
+    if rarity == Rarity.LEGENDARY and class_id == 'summoner':
+        rarity = Rarity.RARE
     if rarity == Rarity.LEGENDARY:
         power_ids = tuple(id for id, weight in table.legendary_power_weights if weight > 0) if table.legendary_power_weights is not None else tuple(LEGENDARY_POWERS)
         def eligible(id):

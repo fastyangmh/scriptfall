@@ -12,6 +12,7 @@ DEFAULT_BINDINGS = MappingProxyType({
     'move_down': ('s', 'down'), 'move_right': ('d', 'right'),
     'basic_attack': ('space',),
     **{f'skill_slot_{i}': (str(i),) for i in range(1, 5)},
+    'focus_minions': ('g',), 'regroup_minions': ('h',),
     'use_health_potion': ('q',), 'interact': ('e',), 'pickup': ('f',),
     'inventory': ('i',), 'build_panel': ('b',), 'programming_window': ('f4',),
     'settings': ('f3',), 'back': ('escape',), 'loot_labels': ('tab',),

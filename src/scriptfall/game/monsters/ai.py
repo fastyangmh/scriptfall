@@ -128,11 +128,12 @@ class MonsterAI:
             if game.player.hp <= 0:
                 break
             definition = MONSTERS[enemy.monster_id]
-            distance = enemy.distance(game.player)
+            target = game.player if definition.slam_period or definition.support_period or definition.ground_period else game.enemy_target(enemy)
+            distance = enemy.distance(target)
             if (not (definition.slam_period or definition.support_period)
                     and distance > enemy.detection_range and brain.state == 'idle'):
                 continue
-            clear = terrain.line_clear(terrain.cell(enemy.x, enemy.y), terrain.cell(game.player.x, game.player.y), game.world.closed_doors)
+            clear = terrain.line_clear(terrain.cell(enemy.x, enemy.y), terrain.cell(target.x, target.y), game.world.closed_doors)
             if definition.slam_period or definition.support_period:
                 if self.special(game, enemy, brain, definition, dt, clear, distance):
                     continue
@@ -156,8 +157,8 @@ class MonsterAI:
                 if brain.reposition_timer <= 1e-9:
                     self.reposition(game, enemy)
                     brain.reposition_timer = period
-                    distance = enemy.distance(game.player)
-                    clear = terrain.line_clear(terrain.cell(enemy.x, enemy.y), terrain.cell(game.player.x, game.player.y), game.world.closed_doors)
+                    distance = enemy.distance(target)
+                    clear = terrain.line_clear(terrain.cell(enemy.x, enemy.y), terrain.cell(target.x, target.y), game.world.closed_doors)
             if definition.ground_period:
                 if brain.blast_position is not None:
                     brain.blast_remaining -= dt
@@ -179,14 +180,14 @@ class MonsterAI:
             if definition.ranged and clear and distance < definition.preferred_distance:
                 brain.state = 'reposition'
                 game.navigator.clear(enemy.id)
-                game._move(enemy, enemy.x - game.player.x, enemy.y - game.player.y, dt)
+                game._move(enemy, enemy.x - target.x, enemy.y - target.y, dt)
             elif not clear or distance > enemy.reach:
                 brain.state = 'chase'
-                game.navigator.advance(enemy, (game.player.x, game.player.y), dt, game.world, game._move, chase=True)
+                game.navigator.advance(enemy, (target.x, target.y), dt, game.world, game._move, chase=True)
             else:
                 brain.state = 'attack'
-            if clear and enemy.distance(game.player) <= enemy.reach and not definition.slam_period:
-                game._enemy_attack(enemy)
+            if clear and enemy.distance(target) <= enemy.reach and not definition.slam_period:
+                game._enemy_attack(enemy, target)
             if definition.summon_id:
                 brain.summon_timer -= dt
                 if brain.summon_timer <= 1e-9 and brain.summons < 6:

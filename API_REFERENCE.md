@@ -60,6 +60,37 @@ Returns: `tuple[float, float]`.
 x, y = player.position
 ```
 
+### `player.minions()`
+
+Immutable owned minion ID/type, owner identity, source skill, health, state and order. Position and target IDs are omitted when not visible to the owner. Three total, two per type; transient and never restored from saves.
+
+Returns: `tuple`.
+
+```python
+print(player.minions())
+```
+
+### `player.focus_minions(target: scriptfall.game.models.EntityView | int)`
+
+Queue focus on an explicitly supplied visible enemy. Revalidated by the shared command path; no instant damage or stat changes.
+
+Returns: `None`.
+
+```python
+target = world.nearest_enemy()
+if target: player.focus_minions(target)
+```
+
+### `player.regroup_minions()`
+
+Queue legal regroup movement toward the owner. Does not teleport, heal, reset cooldowns or attack while regrouping. Focus resumes engagement.
+
+Returns: `None`.
+
+```python
+player.regroup_minions()
+```
+
 ### `player.attack(target: scriptfall.game.models.EntityView | int)`
 
 Pursue a visible enemy and repeat the basic skill.

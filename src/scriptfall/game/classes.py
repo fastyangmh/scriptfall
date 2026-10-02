@@ -31,6 +31,11 @@ class ClassDefinition:
 
 
 CLASSES = MappingProxyType({
+    'summoner': ClassDefinition('summoner', 'Summoner', 'Mana', 9, 'intelligence',
+        Stats(max_health=80, max_resource=100, intelligence=12, armor=4,
+              attack_power=8, movement_speed=85, critical_chance=.05, resource_regeneration=9),
+        ('spirit_bolt', 'summon_guard'), description='Mana caster commanding transient guards and ranged spirits.',
+        growth=(('max_health', 8), ('intelligence', 3), ('max_resource', 3), ('attack_power', 1))),
     'warrior': ClassDefinition('warrior', 'Warrior', 'Rage', 5, 'strength',
                              Stats(max_health=100, max_resource=60, strength=10, armor=10,
                                    attack_power=10, movement_speed=85, resource_regeneration=5), ('slash', 'whirlwind', 'charge', 'war_cry')),

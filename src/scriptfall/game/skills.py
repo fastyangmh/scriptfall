@@ -87,6 +87,8 @@ class SkillDefinition:
     required_status: str = ''
     status_bonus: float = 0
     passive_tag: str = ''
+    summon_type: str = ''
+    summon_power: float = 1
     rank_hits: tuple[int, ...] = (0, 0, 0, 0, 0)
     rank_area: tuple[float, ...] = (1, 1, 1, 1, 1)
     rank_radius: tuple[float, ...] = (0, 0, 0, 0, 0)
@@ -118,7 +120,7 @@ class SkillDefinition:
             cost_scale -= .02 * extra
             cooldown_scale -= .02 * extra
             passive_scale = 5 + .5 * extra
-        return replace(self, damage=self.damage * damage_scale,
+        return replace(self, summon_power=1 + .08 * (rank - 1) if self.summon_type else 1, damage=self.damage * damage_scale,
             hits=self.hits + self.rank_hits[i],
             area_of_effect=self.area_of_effect * self.rank_area[i] + self.rank_radius[i],
             chain_jumps=self.chain_jumps + self.rank_chain[i],
@@ -162,6 +164,7 @@ class SkillDefinition:
 
 # New actives cost a point to learn. Original starter grants remain unchanged.
 CLASS_ACTIVES = MappingProxyType({
+    'summoner': ('summon_spirit', 'spirit_ward'),
     'warrior': ('cleave', 'heavy_strike', 'bulwark', 'rally'),
     'ranger': ('aimed_shot', 'piercing_shot', 'binding_arrow', 'reposition'),
     'mage': ('flame_wave', 'ice_lance', 'lightning_orb', 'arcane_pulse'),
@@ -170,6 +173,17 @@ CLASS_ACTIVES = MappingProxyType({
 })
 
 _ACTIVE_SKILLS = {
+    'spirit_bolt': SkillDefinition('spirit_bolt', 'Spirit Bolt', .7, 0, 2, .8, 110, 0, Targeting.SINGLE,
+        DamageType.LIGHTNING, description='Free direct lightning attack; damage scales with rank.'),
+    'summon_guard': SkillDefinition('summon_guard', 'Summon Guard', 4, 24, 0, 0, 0, 0, Targeting.SELF,
+        summon_type='guard', factual_tags=('summon',),
+        description='Melee guard. Live permanent owner stats and rank; no temporary buffs. Three total, two per type; blocked placement rejects without cost.'),
+    'summon_spirit': SkillDefinition('summon_spirit', 'Summon Spirit', 5, 30, 0, 0, 0, 0, Targeting.SELF,
+        unlock_level=3, summon_type='spirit', factual_tags=('summon',),
+        description='Ranged lightning spirit. Live permanent owner stats and rank; three total, two per type. Unequipping dismisses dependent summons.'),
+    'spirit_ward': SkillDefinition('spirit_ward', 'Spirit Ward', 10, 18, 0, 0, 0, 0, Targeting.SELF,
+        unlock_level=5, buff_duration=3, buff_modifiers=(StatModifier('armor', flat=14),),
+        description='Owner-only armor ward for three seconds; ranks extend duration.'),
     'cleave': SkillDefinition('cleave', 'Cleave', 1.2, 0, 0, .7, 35, 0, Targeting.DIRECTION,
         cone_cosine=.3, resource_gain=5, factual_tags=('melee', 'generator'),
         description='Wide melee sweep; successful casts generate Rage once, regardless of victim count.'),
@@ -283,6 +297,7 @@ def _passive(id, name, modifiers=(), tags=(), *, hook="", value=0, description="
 
 
 CLASS_PASSIVES = MappingProxyType({
+    'summoner': ('mana_discipline', 'bound_vigor', 'spirit_training'),
     'warrior': ('battle_training', 'iron_skin', 'rage_flow', 'endurance', 'retaliatory_guard', 'battle_reserves', 'sweeping_discipline', 'cry_discipline'),
     'ranger': ('keen_eye', 'volley_training', 'fleet_foot', 'endurance', 'lone_marksman', 'efficient_volley', 'skirmisher', 'binding_focus'),
     'mage': ('burning_soul', 'frozen_heart', 'arcane_flow', 'endurance', 'elemental_exposure', 'storm_discipline', 'mana_recovery', 'blink_guard'),
@@ -290,6 +305,12 @@ CLASS_PASSIVES = MappingProxyType({
     'martial_artist': ('swift_hands', 'flowing_form', 'spirit_discipline', 'measured_sequence', 'iron_counter', 'thousand_hands', 'fleet_stance', 'endurance', 'patient_guard', 'burst_discipline'),
 })
 SKILLS = MappingProxyType({**_ACTIVE_SKILLS,
+    'bound_vigor': _passive('bound_vigor', 'Bound Vigor', hook='minion_health', value=.04,
+        description='Equipped: minion maximum health +4% per rank through five, +2% thereafter; never heals.'),
+    'spirit_training': _passive('spirit_training', 'Spirit Training', hook='minion_damage', value=.04,
+        description='Equipped: minion attack power +4% per rank through five, +2% thereafter; no owner procs.'),
+    'mana_discipline': _passive('mana_discipline', 'Mana Discipline', (StatModifier('resource_regeneration', flat=.6),),
+        description='Owner Mana regeneration +0.6 per rank through five, +0.3 thereafter.'),
     'retaliatory_guard': _passive('retaliatory_guard', 'Retaliatory Guard', tags=('defensive', 'retaliation'), hook='retaliation', value=.15, description='Per rank: retaliate for 15% attack damage during a defensive skill buff; visible attackers only.'),
     'battle_reserves': _passive('battle_reserves', 'Battle Reserves', tags=('generator',), hook='generator_gain', value=1, description='Per rank: hit generators restore 1 extra resource once per cast.'),
     'sweeping_discipline': _passive('sweeping_discipline', 'Sweeping Discipline', tags=('area',), hook='tag_efficiency', tag='area', value=.04, description='Per rank: area skills cost 4% less resource; total reduction capped at 50%.'),

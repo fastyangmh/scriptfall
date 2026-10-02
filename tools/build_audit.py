@@ -31,7 +31,7 @@ def main():
         fixtures.append(dict(result=result, observations=samples, two_runs_seconds=perf_counter()-begin))
     elapsed = perf_counter()-started
     ranks = rank_audit()
-    assert len(ranks) == 84
+    assert len(ranks) == 91
     assert all(step['changed_fields'] for entry in ranks for step in entry['progression'])
     evidence = dict(fixtures=fixtures, ranks=ranks, fixture_seconds=elapsed,
                     exact_observed_replay=True)

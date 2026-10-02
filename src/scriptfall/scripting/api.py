@@ -416,6 +416,20 @@ class PlayerAPI:
     def stop(self) -> None:
         self._submit(Stop())
 
+    def minions(self) -> tuple:
+        """Immutable owned minion facts; hidden positions/targets are omitted."""
+        return self._read().minions
+
+    def focus_minions(self, target: EntityView | int) -> None:
+        """Queue focus on an explicitly supplied visible enemy; no instant attack."""
+        from scriptfall.game.commands import FocusMinions
+        self._submit(FocusMinions(target.id if isinstance(target, EntityView) else target))
+
+    def regroup_minions(self) -> None:
+        """Queue legal regroup movement; no healing, teleport or cooldown reset."""
+        from scriptfall.game.commands import RegroupMinions
+        self._submit(RegroupMinions())
+
     def attack(self, target: EntityView | int) -> None:
         self._submit(Attack(target if isinstance(target, int) else target.id))
 

@@ -9,6 +9,9 @@ from scriptfall.scripting.api import EventsAPI, PlayerAPI, WorldAPI
 
 # Descriptions/examples belong here; signatures and return types come from Python.
 DETAILS = {
+    'player.minions': ('Immutable owned minion ID/type, owner identity, source skill, health, state and order. Position and target IDs are omitted when not visible to the owner. Three total, two per type; transient and never restored from saves.', 'print(player.minions())'),
+    'player.focus_minions': ('Queue focus on an explicitly supplied visible enemy. Revalidated by the shared command path; no instant damage or stat changes.', 'target = world.nearest_enemy()\nif target: player.focus_minions(target)'),
+    'player.regroup_minions': ('Queue legal regroup movement toward the owner. Does not teleport, heal, reset cooldowns or attack while regrouping. Focus resumes engagement.', 'player.regroup_minions()'),
     "player.paragon": (
         "Immutable character-specific level 0–20, XP, xp_required (zero at cap), capped, allocations and available_points. Unlocks at normal level 40; no Skill or attribute Points.",
         "print(player.paragon.level, player.paragon.xp, player.paragon.available_points)",

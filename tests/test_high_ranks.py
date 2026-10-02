@@ -46,10 +46,11 @@ def test_four_rank_ten_build_and_recipe(class_id):
     starter = CLASSES[class_id].skills
     ranks = dict.fromkeys(starter,1)
     for s in starter[:4]: ranks[s] = 10
-    book = SkillBook(starter,level=40,class_id=class_id,ranks=ranks,skill_points=8)
+    remaining = 80-18*len(starter[:4])
+    book = SkillBook(starter,level=40,class_id=class_id,ranks=ranks,skill_points=remaining)
     owner=str(uuid4())
-    recipe=BuildPreset(str(uuid4()),'High',owner,class_id,(('strength',0),('dexterity',0),('intelligence',0)),tuple(ranks.items()),tuple(starter[:4]))
-    assert resolve_build(recipe,owner,class_id,40).skill_points == 8
+    recipe=BuildPreset(str(uuid4()),'High',owner,class_id,(('strength',0),('dexterity',0),('intelligence',0)),tuple(ranks.items()),tuple(starter[:4])+ (None,)*max(0,4-len(starter)))
+    assert resolve_build(recipe,owner,class_id,40).skill_points == remaining
     with pytest.raises(ValueError,match='requires level 40'):
         resolve_build(recipe,owner,class_id,39)
     book.skill_points = 0
@@ -206,5 +207,5 @@ def test_historical_rank_one_to_five_definition_receipt():
     # Recorded from clean HEAD 709d8c7 before F2; no regenerated expected values.
     import hashlib,json
     from dataclasses import asdict
-    records={s:[asdict(d.at_rank(r)) for r in range(1,6)] for s,d in SKILLS.items()}
+    records={s:[{k:v for k,v in asdict(d.at_rank(r)).items() if k not in ('summon_type','summon_power')} for r in range(1,6)] for s,d in SKILLS.items() if s not in CLASSES['summoner'].active_skills+CLASSES['summoner'].passives}
     assert hashlib.sha256(json.dumps(records,sort_keys=True).encode()).hexdigest()=='15c18126f6bebda7b22e88270b79d970f7781e34afb337c9748644c58b9cac51'

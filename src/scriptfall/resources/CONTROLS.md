@@ -27,6 +27,8 @@ a player remapping page and global preference persistence are future work.
 | Skill Slot 3 | 3 |
 | Skill Slot 4 | 4 |
 | Use Health Potion | Q |
+| Focus Minions | G |
+| Regroup Minions | H |
 
 ## Town and world
 
@@ -67,6 +69,8 @@ a player remapping page and global preference persistence are future work.
 | Console | ` |
 
 Active skills use their slot key. Passive and empty slots never cast.
+G focuses Summoner minions on the enemy under the pointer; H regroups without attacking.
+Orders never teleport, heal or reset cooldowns; editor focus consumes typing.
 Shift + a slot aims at the pointer where the skill supports it.
 Q submits the authoritative Health Potion command: 30% HP, 30-second cooldown,
 maximum stack five. It does not edit HP in the UI.

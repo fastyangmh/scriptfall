@@ -100,7 +100,12 @@
     "item_amulet": "items/item_amulet.png",
     "item_ring": "items/item_ring.png",
     "crypt_mauler": "monsters/zombie.png",
-    "ember_cantor": "monsters/pyromancer.png"
+    "ember_cantor": "monsters/pyromancer.png",
+    "summoner": "characters/mage.png",
+    "icon_spirit_bolt": "ui/icon_fireball.png",
+    "icon_summon_guard": "ui/icon_war_cry.png",
+    "icon_summon_spirit": "ui/icon_chain_lightning.png",
+    "icon_spirit_ward": "ui/icon_war_cry.png"
   },
   "actors": {
     "warrior": {

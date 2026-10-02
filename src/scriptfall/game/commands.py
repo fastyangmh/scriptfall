@@ -8,6 +8,19 @@ from scriptfall.game.items.slots import EquipmentSlot
 
 
 @dataclass(frozen=True)
+class FocusMinions:
+    target_id: int
+
+
+@dataclass(frozen=True)
+class RegroupMinions:
+    pass
+
+
+MINION_COMMAND_TYPES = (FocusMinions, RegroupMinions)
+
+
+@dataclass(frozen=True)
 class MoveTo:
     x: float
     y: float
@@ -215,7 +228,7 @@ class ResetParagon:
 PARAGON_COMMAND_TYPES = (AllocateParagon, ResetParagon)
 
 WORLD_COMMAND_TYPES = (Interact, EnterDungeon, ExitDungeon, Explore, StartTraining)
-Command = AllocateParagon | ResetParagon | SaveBuildPreset | RenameBuildPreset | OverwriteBuildPreset | ApplyBuildPreset | DeleteBuildPreset | AllocateAttribute | ResetAttributes | UseConsumable | EnhanceItem | BuyItem | SellItem | BuildCommand | MoveTo | Move | Stop | Attack | CastSkill | ItemCommand | SalvageItem | RerollAffix | ApplyLegendaryPower | StartTraining | Interact | EnterDungeon | ExitDungeon | Explore
+Command = FocusMinions | RegroupMinions | AllocateParagon | ResetParagon | SaveBuildPreset | RenameBuildPreset | OverwriteBuildPreset | ApplyBuildPreset | DeleteBuildPreset | AllocateAttribute | ResetAttributes | UseConsumable | EnhanceItem | BuyItem | SellItem | BuildCommand | MoveTo | Move | Stop | Attack | CastSkill | ItemCommand | SalvageItem | RerollAffix | ApplyLegendaryPower | StartTraining | Interact | EnterDungeon | ExitDungeon | Explore
 
 
 def checked_command(command: Command) -> Command:
@@ -239,7 +252,10 @@ def checked_command(command: Command) -> Command:
         if not isinstance(value, str):
             raise TypeError(f'{name} must be a string')
 
-    if isinstance(command, (Move, MoveTo)):
+    if isinstance(command, FocusMinions):
+        if type(command.target_id) is not int:
+            raise TypeError('Target ID must be an integer')
+    elif isinstance(command, (Move, MoveTo)):
         if isinstance(command, Move):
             command = replace(command, dx=number(command.dx), dy=number(command.dy))
         else:
@@ -326,7 +342,7 @@ class CommandQueue:
         self.capacity = capacity
 
     def submit(self, command: Command) -> None:
-        if not isinstance(command, (MoveTo, Move, Stop, Attack, CastSkill, UseConsumable, *ECONOMY_COMMAND_TYPES, *ITEM_COMMAND_TYPES, *CRAFT_COMMAND_TYPES, *WORLD_COMMAND_TYPES, *BUILD_COMMAND_TYPES, *ATTRIBUTE_COMMAND_TYPES, *PRESET_COMMAND_TYPES, *PARAGON_COMMAND_TYPES)):
+        if not isinstance(command, (*MINION_COMMAND_TYPES, MoveTo, Move, Stop, Attack, CastSkill, UseConsumable, *ECONOMY_COMMAND_TYPES, *ITEM_COMMAND_TYPES, *CRAFT_COMMAND_TYPES, *WORLD_COMMAND_TYPES, *BUILD_COMMAND_TYPES, *ATTRIBUTE_COMMAND_TYPES, *PRESET_COMMAND_TYPES, *PARAGON_COMMAND_TYPES)):
             raise TypeError('Unknown command')
         command = checked_command(command)
         batch = _script_batch.get()

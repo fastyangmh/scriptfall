@@ -61,7 +61,7 @@ def test_growth_and_skill_budget(class_id, level):
             game.commands.submit(UpgradeSkill(skill))
         game.commands.submit(EquipSkill(skill,index))
     game.tick()
-    assert player.skill_points == level*2-16
+    assert player.skill_points == level*2-4*len(game.class_definition.skills[:4])
     assert len(player.skill_slots()) == 4
     game.skills.validate_build()
     game.commands.submit(EquipSkill(game.class_definition.skills[0],4)); game.tick()

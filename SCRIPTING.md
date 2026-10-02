@@ -881,3 +881,40 @@ points or conversion of capped normal XP. Invalid structures/budgets use normal
 corruption handling. Failed ordinary XP saves remain pending; failed allocation/
 reset rolls back and retry captures live state. Stale readers cannot overwrite a
 newer committed character. Native/frozen interaction acceptance remains pending.
+
+## Summoner commands and observations (F4)
+
+`player.minions()` returns immutable factual records with `id`, `type`, `owner_id`,
+`source_skill`, `hp`, `max_hp`, `position`, `state`, `target_id` and `order`.
+Positions and target IDs are omitted outside owner visibility. Friendly minions
+never appear in `world.enemies()`. They do not discover rooms or expose hidden
+map targets through events. Maximum three total and two per type are fixed.
+
+`player.cast("summon_guard")` and `player.cast("summon_spirit")` use normal equipped
+active slots, rank costs, cooldowns and legal adjacent placement. Summon rejection
+produces `skill_rejected` with `skill_id` and `message`; no cost or replacement.
+Focus/regroup use the same command path as G/H gameplay controls:
+
+```python
+from scriptfall import player, world
+
+def update():
+    target = world.nearest_enemy()
+    if target and player.minions():
+        player.focus_minions(target)
+    elif player.minions():
+        player.regroup_minions()
+```
+
+Focus requires an explicit eligible visible enemy, revalidated at execution.
+Regroup uses legal movement and suppresses attacks until focus resumes. Neither
+command causes instant damage, healing, stat changes, teleport or cooldown reset.
+Rejected orders produce `minion_order_rejected` with `message`. Summon/death/order
+facts are `minion_summoned`, `minion_damaged`, `minion_died` and `minion_order`.
+Minion damage retains its entity source; rewards belong to the owning character.
+
+Stats update live from permanent owner HP/attack/armor, summon rank and explicitly
+supported passives; temporary owner buffs and Legendary/Set procs are excluded.
+See [exact formulas and lifecycle](docs/gameplay/CLASS_MECHANICS.md#summoner-core-f4).
+Build changes reconcile source skills only after saving succeeds. Minion runtime
+is absent from saves and presets; load/map transitions require normal resummoning.

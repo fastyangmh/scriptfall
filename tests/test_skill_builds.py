@@ -273,7 +273,9 @@ def test_all_passive_loadout_and_basic_attack(class_id):
     game=Simulation(class_id,start='town',progression=Progression(10,0))
     for slot, passive in enumerate(CLASS_PASSIVES[class_id][:4]):
         command(game,LearnSkill(passive));command(game,EquipSkill(passive,slot))
-    assert len(game.snapshot().skills)==4
+    if len(CLASS_PASSIVES[class_id])<4:
+        command(game,UnequipSkill(3))
+    assert len(game.snapshot().skills)==min(4,len(CLASS_PASSIVES[class_id]))
     assert all(s.category=='passive' for s in game.snapshot().skills)
     game.start_training()
     command(game,Attack(game.enemies[0].id))

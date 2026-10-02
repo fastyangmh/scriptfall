@@ -254,6 +254,8 @@ class BuildPresets:
                 (self.records, game.attributes.allocations, book.ranks, book.slots, book.skill_points,
                  stats.allocation_modifiers, stats.effect_modifiers, stats.derived, stats.health, stats.resource) = old
                 raise ValueError('Preset save failed') from error
+            if proposed is not None:
+                game.minions.reconcile(game)
             game.emit('preset_changed', 0, preset_id=recipe.id, action=type(command).__name__)
             game.logs.append('[Presets] ' + type(command).__name__)
         except ValueError as error:

@@ -1,7 +1,9 @@
 # Skill points, ranks and loadouts
 
-Current version `0.4.0`, API 1.0, schema 13. Five classes each have eight
+Current version `0.4.0`, API 1.0, schema 14. The five established classes each have eight
 actives; passive counts are 8/8/8/10/10 for Warrior/Ranger/Mage/Rogue/Martial Artist.
+Summoner adds a bounded four-active/three-passive core with two free starter grants.
+Summoner adds a bounded four-active/three-passive core with two free starter grants.
 See the [complete roster](BUILDS.md) and [class mechanics](CLASS_MECHANICS.md).
 
 The earned point budget is **2 × character level**, up to 80 at level 40.

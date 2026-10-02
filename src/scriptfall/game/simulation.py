@@ -60,6 +60,8 @@ class Simulation:
         self.loot_profiles = LOOT_PROFILES if loot_profiles is None else loot_profiles
         self.world = WorldState(start)
         self.navigator, self.ai = Navigator(), MonsterAI()
+        from scriptfall.game.minions import Minions
+        self.minions = Minions()
         self.world_actions = WorldActions(self)
         self._enemy_id = 100
         self._exploring = False
@@ -148,6 +150,7 @@ class Simulation:
         self._rewarded_monsters.intersection_update(owned)
 
     def clear_navigation(self) -> None:
+        self.minions.clear(self)
         self._destination, self._direction, self._target, self._exploring = None, (0, 0), None, False
         self.navigator.routes.clear()
         self.ai.brains.clear()
@@ -219,7 +222,9 @@ class Simulation:
                         self.player.stats.modifiers + self.player.stats.level_modifiers + self.player.stats.equipment_modifiers + self.player.stats.paragon_modifiers,
                         tuple(m for e in self.player.effects for m in e.stat_modifiers), self.paragon.view(),
                         self.player.stats.modifiers + self.player.stats.level_modifiers + self.player.stats.equipment_modifiers +
-                        self.player.stats.effect_modifiers + self.player.stats.allocation_modifiers)
+                        self.player.stats.effect_modifiers + self.player.stats.allocation_modifiers,
+                        minions=self.minions.views(self), minion_order=self.minions.order,
+                        minion_focus=self.minions.focus if any(e.id == self.minions.focus for e in self._visible_enemies()) else None)
 
     def grant_xp(self, amount: int, source: str) -> None:
         old_level = self.progression.level
@@ -309,6 +314,7 @@ class Simulation:
         if self.player.hp > 0 or self._player_death_recorded:
             return
         self._player_death_recorded = True
+        self.minions.clear(self)
         layout = self.world.layout
         context = dict(run=self.world.run, map_kind=self.world.kind,
                        position=(self.player.x, self.player.y))
@@ -383,14 +389,26 @@ class Simulation:
                       damage_type=str(event.damage_type), position=(dummy.x, dummy.y), legendary_power_id=event.legendary_power_id)
             dummy.hp = dummy.max_hp
             return
-        target = self.player if event.target_id == 0 else next(e for e in self.enemies if e.id == event.target_id)
+        minion = next((m for m in self.minions.owned if m.actor.id == event.target_id), None)
+        if minion is not None:
+            visible = self.world.visible((self.player.x, self.player.y), (minion.actor.x, minion.actor.y))
+            if visible:
+                attacker = next((e for e in self._visible_enemies() if e.id == event.source_id), None)
+                self.emit('minion_damaged', attacker.id if attacker else None, minion.actor.id, amount=event.amount)
+                if minion.actor.hp <= 0:
+                    self.emit('minion_died', target_id=minion.actor.id)
+            self.minions.reconcile(self)
+            return
+        target = self.player if event.target_id == 0 else next((e for e in self.enemies if e.id == event.target_id), None)
+        if target is None:
+            return
         critical = ' CRITICAL' if event.critical else ''
         self.logs.append(f'[Combat] {target.name} #{target.id} takes {event.amount:.1f} {event.damage_type}{critical}')
         visible = target.id == 0 or self.world.visible((self.player.x, self.player.y), (target.x, target.y))
         if visible:
             # Incoming damage may originate outside sight. Do not reveal its ID.
             attacker = next((enemy for enemy in self.enemies if enemy.id == event.source_id), None)
-            source = event.source_id if event.source_id == 0 or (attacker is not None and
+            source = event.source_id if event.source_id == 0 or any(m.actor.id == event.source_id for m in self.minions.owned) or (attacker is not None and
                 self.world.visible((self.player.x, self.player.y), (attacker.x, attacker.y))) else None
             self.emit('player_damaged' if target.id == 0 else 'enemy_damaged', source, target.id,
                       amount=event.amount, critical=event.critical, damage_type=str(event.damage_type), position=(target.x, target.y),
@@ -430,7 +448,7 @@ class Simulation:
             target = next((e for e in visible_enemies if e.id == command.target_id), None)
             aim = command.position or ((target.x, target.y) if target else origin)
             before_resource = self.player.stats.resource
-            events = cast_skill(command, self.player, visible_enemies, self.skills, self.rng, self._prepare_skill_movement, self.powers, basic_attack=basic_attack, prepare_placement=self._validate_skill_placement, sets=self.sets)
+            events = cast_skill(command, self.player, visible_enemies, self.skills, self.rng, self._prepare_skill_movement, self.powers, basic_attack=basic_attack, prepare_placement=self._validate_skill_placement, sets=self.sets, prepare_summon=lambda skill: self.minions.prepare(self, skill))
             self.sync_effect_stats()
             self.training.cast(max(0, before_resource - self.player.stats.resource), self.skills.passive_modifiers())
             self.logs.append(f'[Skill] Casting {SKILLS[command.skill_id].name}')
@@ -457,6 +475,8 @@ class Simulation:
             for event in events:
                 self._record_damage(event)
         except CastRejected as error:
+            if report_failure:
+                self.emit("skill_rejected", 0, skill_id=command.skill_id, message=str(error))
             # Waiting on the repeating basic action is normal, not a new command
             # failure. Resource failures remain visible without flooding the log.
             if report_failure or str(error) != 'skill on cooldown':
@@ -464,7 +484,11 @@ class Simulation:
                 if report_failure or not self.logs or self.logs[-1] != message:
                     self.logs.append(message)
 
-    def enemy_damage(self, enemy: Entity, damage_type, multiplier: float = 1) -> DamageEvent:
+    def enemy_damage(self, enemy: Entity, damage_type, multiplier: float = 1, target=None) -> DamageEvent:
+        if target is not None and target is not self.player:
+            event = apply_damage(DamageRequest(enemy.id, target.id, damage_type, 0, multiplier), enemy, target, self.rng)
+            self._record_damage(event)
+            return event
         counter = next((e for e in self.player.effects if e.id == 'counter_ready' and e.remaining > 1e-9), None)
         if counter:
             self.player.effects.remove(counter)
@@ -498,11 +522,23 @@ class Simulation:
             self.training.mechanic('passive_triggers')
         return event
 
-    def _enemy_attack(self, enemy: Entity) -> None:
-        if enemy.cooldown <= 1e-9 and enemy.distance(self.player) <= enemy.reach:
-            event = self.enemy_damage(enemy, enemy.damage_type)
+    def enemy_target(self, enemy):
+        candidates = [self.player]
+        terrain = self.world.terrain
+        candidates += [m.actor for m in self.minions.owned if m.actor.hp > 0
+            and enemy.distance(m.actor) <= enemy.detection_range and (terrain is None or terrain.line_clear(
+                terrain.cell(enemy.x, enemy.y), terrain.cell(m.actor.x, m.actor.y), self.world.closed_doors))]
+        return min(candidates, key=lambda a: (enemy.distance(a), a.id == 0, a.id)) if self.minions.owned else self.player
+
+    def _enemy_attack(self, enemy: Entity, target=None) -> None:
+        target = target or self.enemy_target(enemy)
+        if enemy.cooldown <= 1e-9 and enemy.distance(target) <= enemy.reach:
+            if target is self.player:
+                event = self.enemy_damage(enemy, enemy.damage_type)
+            else:
+                event = self.enemy_damage(enemy, enemy.damage_type, target=target)
             enemy.cooldown = 1 / enemy.stats.derived.attack_speed
-            on_hit(self, enemy, event)
+            on_hit(self, enemy, event, target)
 
     def ensure_town_dummy(self):
         if self.world.kind == 'town' and not any(e.monster_id == 'training_dummy' for e in self.enemies):
@@ -532,6 +568,10 @@ class Simulation:
         self.emit('training_started', 0)
 
     def _command(self, command: Command) -> None:
+        from scriptfall.game.commands import MINION_COMMAND_TYPES
+        if isinstance(command, MINION_COMMAND_TYPES):
+            self.minions.directive(self, command)
+            return
         from scriptfall.game.commands import ECONOMY_COMMAND_TYPES
         from scriptfall.game.commands import UseConsumable
         if isinstance(command, UseConsumable):
@@ -553,13 +593,22 @@ class Simulation:
             self.attributes.execute(self, command)
             return
         if isinstance(command, BUILD_COMMAND_TYPES):
+            old = (dict(self.skills.ranks), list(self.skills.slots), self.skills.skill_points,
+                   self.player.stats.effect_modifiers, self.player.stats.derived,
+                   self.player.stats.health, self.player.stats.resource)
             try:
                 self.skills.execute(command, in_town=self.world.kind == 'town' and self.player.hp > 0)
-                self.reset_mechanics()
                 self.sync_effect_stats()
+                if not self.skills.persist():
+                    raise ValueError('Build save failed')
+                self.reset_mechanics()
+                self.minions.reconcile(self)
                 self.emit('build_changed', 0, action=type(command).__name__)
                 self.logs.append('[Build] ' + type(command).__name__)
-            except ValueError as error:
+            except Exception as error:
+                (self.skills.ranks, self.skills.slots, self.skills.skill_points,
+                 self.player.stats.effect_modifiers, self.player.stats.derived,
+                 self.player.stats.health, self.player.stats.resource) = old
                 self.logs.append(f'[Build] rejected: {error}')
                 self.emit('build_rejected', 0, message=str(error))
             return
@@ -669,6 +718,7 @@ class Simulation:
             self._move(self.player, self._direction[0] * self.player.speed * dt,
                        self._direction[1] * self.player.speed * dt, dt)
         self.world.discover((self.player.x, self.player.y))
+        self.minions.update(self, dt)
         if self.world.kind == 'dungeon':
             self.ai.update(self, dt)
             self.recover_from_death()

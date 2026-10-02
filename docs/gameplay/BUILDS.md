@@ -1,6 +1,6 @@
 # Current class builds and rank milestones
 
-All five classes retain their resources, level caps and exactly four equipped active/passive slots. Existing starter IDs are free rank-one grants; new actives and passives cost one point to learn. Ranks 2–5 cost one point; ranks 6–10 cost 2/2/3/3/4 points at levels 21/25/30/35/40. Respec in town is free and restores the historical starter build. Static definitions remain Python data; current save schema is 13. [Equipment Sets](SETS.md) add class-specific equipped thresholds.
+The five established classes retain their resources, level caps and exactly four equipped active/passive slots. Existing starter IDs are free rank-one grants; new actives and passives cost one point to learn. Ranks 2–5 cost one point; ranks 6–10 cost 2/2/3/3/4 points at levels 21/25/30/35/40. Respec in town is free and restores the historical starter build. Static definitions remain Python data; current save schema is 14. [Equipment Sets](SETS.md) add class-specific equipped thresholds.
 
 ## Active roster
 
@@ -317,3 +317,26 @@ Neither power grants ranks, points or slots. Extraction, library application and
 transaction rules are unchanged. Owned IDs/rolls remain exact on load; adding two
 eligible entries intentionally changes future random power selection while
 retaining RNG ownership, deterministic identical inputs and rarity probabilities.
+
+## Summoner builds and attributes (F4)
+
+The [Summoner core](CLASS_MECHANICS.md#summoner-core-f4) adds four actives and three
+passives. Spirit Bolt and Summon Guard are free level-one grants; the other skills
+use ordinary point costs and four shared slots. An example guard build equips
+Spirit Bolt, Summon Guard, Bound Vigor and Spirit Ward. A mixed build equips
+Spirit Bolt, Summon Guard, Summon Spirit and Spirit Training. These are legal
+examples, not optimal-build recommendations or human balance certification.
+
+Each allocated point adds its common +1 attribute. Allocated Strength additionally
+adds +2 maximum HP and +0.25 armor; Dexterity adds +0.2 percentage points critical
+chance; Intelligence adds +1 maximum Mana and +0.1 Mana/second. Intelligence also
+gets the common primary conversion of +0.5 attack power. Only allocated points
+receive these extra class contributions. The five previous profiles are unchanged.
+Minions inherit the documented permanent HP/attack/armor consequences once.
+
+Source skills must remain equipped and valid. Successful removal/reset/preset
+application dismisses dependent minions; applying a preset never summons anything.
+Presets preserve earned/current Paragon, and failed saves restore the previous
+build and minions. Rank scaling, spawn rejection, resource costs and cooldowns
+remain authoritative. Schema 14 stores Summoner IDs and builds without a migration;
+active minion runtime is transient.

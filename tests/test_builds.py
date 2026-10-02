@@ -99,7 +99,7 @@ def test_weighted_power_selection_and_off_class_bases():
     for class_id in CLASSES:
         first = [roll_loot(table, Random(seed), class_id=class_id) for seed in range(20)]
         assert first == [roll_loot(table, Random(seed), class_id=class_id) for seed in range(20)]
-        assert all(LEGENDARY_POWERS[item.legendary_power_id].eligible(BASE_ITEMS[item.base_id].item_type, item.item_level, class_id) for item in first)
+        assert all(item.rarity == Rarity.RARE for item in first) if class_id=='summoner' else all(LEGENDARY_POWERS[item.legendary_power_id].eligible(BASE_ITEMS[item.base_id].item_type, item.item_level, class_id) for item in first)
 
 
 @pytest.mark.parametrize('id,skill,class_id', [('whirlwind_echo', 'whirlwind', 'warrior'),

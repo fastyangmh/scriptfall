@@ -23,6 +23,7 @@ class SkillBook:
     skill_points: int | None = None
     class_id: str = ''
     mechanics: CombatMechanics = field(init=False, repr=False)
+    persist: object = field(default=lambda: True, repr=False, compare=False)
     _definitions: dict = field(default_factory=dict, init=False, repr=False)
     _views: dict = field(default_factory=dict, init=False, repr=False, compare=False)
 
@@ -217,7 +218,7 @@ def skill_cooldown(skill, caster):
 
 def cast_skill(command: CastSkill, caster: Entity, enemies: list[Entity],
                book: SkillBook, rng: Random, prepare_movement=None,
-               powers: LegendaryEffects | None = None, basic_attack: bool = False, prepare_placement=None, sets=None) -> tuple[DamageEvent, ...]:
+               powers: LegendaryEffects | None = None, basic_attack: bool = False, prepare_placement=None, sets=None, prepare_summon=None) -> tuple[DamageEvent, ...]:
     if caster.hp <= 0:
         raise CastRejected('player is dead')
     if command.skill_id not in book.ranks:
@@ -245,6 +246,11 @@ def cast_skill(command: CastSkill, caster: Entity, enemies: list[Entity],
             raise CastRejected('trap requires map validation')
         prepare_placement(command.position)
         targets = ()
+    summon = None
+    if skill.summon_type:
+        if prepare_summon is None:
+            raise CastRejected('summon requires owned map validation')
+        summon = prepare_summon(skill)
     poisoned = any(any(e.id == 'poison' for e in t.effects) for t in targets)
     burning_before = {t.id for t in targets if any(e.id == 'burn' and e.remaining > 1e-9 for e in t.effects)}
     caster.stats.resource -= skill.resource_cost
@@ -254,6 +260,8 @@ def cast_skill(command: CastSkill, caster: Entity, enemies: list[Entity],
     if book.mechanics.measure:
         book.mechanics.measure('resource_spent', skill.resource_cost)
     book.cooldowns[skill.id] = skill_cooldown(skill, caster)
+    if summon:
+        summon()
     if movement:
         movement()
     if skill.buff_duration:

@@ -10,6 +10,7 @@ ZERO_ALLOCATIONS = tuple((id, 0) for id in ATTRIBUTE_IDS)
 # Flat bonuses per allocated point, additional to +1 attribute and the existing
 # primary-attribute conversion. All existing attribute sources keep their rules.
 PROFILES = MappingProxyType({
+    'summoner': ((('max_health', 2.), ('armor', .25)), (('critical_chance', .002),), (('max_resource', 1.), ('resource_regeneration', .1))),
     'warrior': ((('max_health', 2.), ('armor', .25)), (('critical_chance', .002),), (('max_resource', 1.),)),
     'ranger': ((('max_health', 2.),), (('critical_chance', .002),), (('resource_regeneration', .1),)),
     'mage': ((('max_health', 2.),), (('armor', .25),), (('max_resource', 1.), ('resource_regeneration', .1))),

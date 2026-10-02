@@ -448,6 +448,12 @@ def _launch(paths, logger, force_title=False) -> bool:
                         command = interact_nearest(simulation.snapshot(), selected_tier, selected_theme, selected_challenge)
                         if command:
                             simulation.commands.submit(command)
+                    elif action_name in ('focus_minions', 'regroup_minions'):
+                        from scriptfall.ui.input import minion_order
+                        pointer = transform.point(pygame.mouse.get_pos())
+                        ox, oy = presentation.offset
+                        pointer_aim = (pointer[0] + ox, pointer[1] + oy) if pointer and pointer[0] < VIEWPORT[0] and pointer[1] < VIEWPORT[1] else None
+                        simulation.commands.submit(minion_order(simulation.snapshot(), action_name, pointer_aim))
                     elif action_name == 'use_health_potion':
                         simulation.commands.submit(gameplay_action('use_health_potion'))
                     elif action_name == 'pickup':

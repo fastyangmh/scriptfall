@@ -1,9 +1,9 @@
 # Rogue and Martial Artist mechanics
 
-All five classes share skill points (2 per level), ranks 1–10, four active/passive
+The five established classes share skill points (2 per level), ranks 1–10, four active/passive
 slots, equipment, Legendary extraction/application, dungeon rules and Python
 commands. Existing characters keep their definitions and saved builds. Version
-is `0.4.0`; database schema is 13; scripting API remains 1.0.
+is `0.4.0`; database schema is 14; scripting API remains 1.0.
 
 ## Rogue
 
@@ -148,3 +148,73 @@ F1 adds class-specific **allocation-only** effects to Strength, Dexterity and
 Intelligence. Existing class mechanics, automatic growth and equipment attribute
 conversions are unchanged. The per-point formulas and caps are listed in
 [Builds](BUILDS.md#attribute-allocation-f1).
+
+## Summoner core (F4)
+
+Summoner (`summoner`) uses Mana and Intelligence. Base stats: 80 HP, 100 Mana,
+12 Intelligence, 4 armor, 8 attack power before the common Intelligence conversion,
+85 movement speed, 5% critical chance and 9 Mana/second. Each normal level adds
+8 HP, 3 Intelligence, 3 maximum Mana and 1 attack power. Normal progression,
+Paragon, equipment, town services, Trials and build resets use the common systems.
+This is a four-active/three-passive core roster, without full older-class parity.
+
+| Skill | Unlock/grant | Rank-one effect |
+| --- | --- | --- |
+| Spirit Bolt | Level 1, free | Free lightning attack: 2 + 0.8 × owner attack power, range 110, cooldown 0.7 seconds. Ordinary attack remains available when unequipped. |
+| Summon Guard | Level 1, free | 24 Mana, 4 seconds; spawn one melee guard on adjacent legal visible floor. |
+| Summon Spirit | Level 3, learn | 30 Mana, 5 seconds; spawn one ranged lightning spirit. |
+| Spirit Ward | Level 5, learn | 18 Mana, 10 seconds; owner-only +14 armor for 3 seconds. |
+| Mana Discipline | Level 1, learn | Equipped: +0.6 owner Mana/second per rank through five; +0.3 thereafter. |
+| Bound Vigor | Level 1, learn | Equipped: minion maximum HP +4% per rank through five; +2% thereafter. No healing. |
+| Spirit Training | Level 1, learn | Equipped: minion attack power +4% per rank through five; +2% thereafter. |
+
+Active damage/duration/cost/cooldown use the existing rank tables. Summon costs
+and cooldowns scale with those tables; caps stay **three total, two per type**.
+Guard attack range is 18 and rate is 0.9/second; spirit range is 90 and rate is
+0.75/second. Both move at 90 units/second and have zero critical chance.
+
+Let H, A and R be the owner's permanent derived maximum HP, attack power and
+armor, excluding temporary buffs and combat procs. Let K = 1 + 0.08 × (rank − 1).
+Guard HP = (45 + 0.45H) × K; attack = (3 + 0.45A) × K; armor = 6 + 0.35R.
+Spirit HP = (28 + 0.25H) × K; attack = (4 + 0.55A) × K; armor = 2 + 0.15R.
+Apply Bound Vigor to the resulting HP and Spirit Training to attack once.
+Owner elemental damage, critical, attack-speed and Legendary/Set combat hooks
+are owner-only; minions inherit only the three named permanent stat inputs.
+Live gear, rank, attributes and Paragon changes refresh these values. Existing
+HP only clamps downward, never heals; temporary owner buffs never become summon
+stats. There are no minion proc chains, inventory or permanent companion levels.
+
+Friendly actors have explicit character/actor ownership, distinct entity IDs,
+source skills and map/run lifetime. They are separate from enemies. Normal enemy
+attacks choose the nearest eligible player/minion with line of sight, with stable
+ID tie-breaking; without minions they retain player targeting. Elite on-hit
+behavior applies to the struck actor. Boss ground and mauler/cantor special aims
+retain their owner-targeted policy. Minion damage uses the central damage/death
+pipeline; eligible hostile deaths award owner rewards and Paragon XP once.
+Friendly deaths grant no rewards, never count as player deaths or unlock exits.
+Hostile summons retain their existing reward policy.
+
+G focuses the enemy under the pointer; H regroups through ordinary navigation.
+Python uses `player.focus_minions(target)` and `player.regroup_minions()` through
+the same authoritative commands. Orders spend no resource, deal no instant damage,
+heal nothing and reset no cooldown. Regroup suppresses attacks until focus resumes.
+Autonomous follow/engage selects nearby owner-visible enemies by distance then ID.
+Planning retries run at most every 0.25 seconds per minion; valid routes are cached.
+Minions use known floor, cannot open doors, reveal rooms or teleport through walls.
+Unreachable targets idle and retry within that bound. Hidden positions/targets are
+omitted from immutable `player.minions()` observations.
+
+Summoning requires a learned, equipped, unlocked active, sufficient Mana, ready
+cooldown, capacity and an unoccupied adjacent spawn position with clear geometry.
+Failure spends nothing and replaces nothing. A dead minion requires a new paid
+cast. Removing the source skill dismisses dependent actors after a successful
+build transaction; failed preset/reset saves preserve them. Saving a preset alone
+does not change them. Owner death, map transitions, training reset, character/runtime
+replacement and teardown clear minions and routes. Active minion HP, positions,
+orders and AI never enter character saves or presets. Loading spawns none.
+
+Summoner has no class Legendary powers or Sets in F4. Its Legendary loot rolls
+become ordinary Rare gear; existing-class loot streams retain their rules.
+Town summons can attack the immortal training dummy, never service NPCs or award
+progression. Rendering uses original geometric minion markers and existing licensed
+Mage/icon placeholders, declared in the asset manifest.

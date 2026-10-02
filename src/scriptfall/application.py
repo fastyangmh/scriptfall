@@ -19,6 +19,7 @@ class Application:
         self.simulation.attributes.persist = lambda: self.save(transaction=True)
         self.simulation.paragon.persist = lambda: self.save(transaction=True)
         self.simulation.presets.persist = lambda: self.save(transaction=True)
+        self.simulation.skills.persist = lambda: self.save(transaction=True)
         self.preferences = state.preferences
         self.runs = list(state.runs)
         self.waypoints = state.waypoints
@@ -158,11 +159,14 @@ class Application:
         """End the transient encounter and retain the current persistent build."""
         if not self.save():
             raise PersistenceError('Cannot restart: save failed')
+        self.simulation.minions.clear(self.simulation)
+        self.simulation.commands.drain()
         self.simulation = restore(self.state)
         self.simulation.economy.persist = lambda: self.save(transaction=True)
         self.simulation.attributes.persist = lambda: self.save(transaction=True)
         self.simulation.paragon.persist = lambda: self.save(transaction=True)
         self.simulation.presets.persist = lambda: self.save(transaction=True)
+        self.simulation.skills.persist = lambda: self.save(transaction=True)
         self._fingerprint = self._ownership()
         self.simulation.logs.append('[Load] Restarted in town with saved equipment')
 
@@ -170,4 +174,6 @@ class Application:
         try:
             return self.save()
         finally:
+            self.simulation.minions.clear(self.simulation)
+            self.simulation.commands.drain()
             self.database.close()

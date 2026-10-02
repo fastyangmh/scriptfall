@@ -59,17 +59,17 @@ def command_for(game, id):
 
 def cast(game,id):
     return cast_skill(command_for(game,id), game.player,game._visible_enemies(),game.skills,
-        game.rng,game._prepare_skill_movement,game.powers,prepare_placement=game._validate_skill_placement)
+        game.rng,game._prepare_skill_movement,game.powers,prepare_placement=game._validate_skill_placement, prepare_summon=lambda skill: game.minions.prepare(game,skill))
 
 
 @pytest.mark.parametrize('class_id', CLASSES)
 def test_expanded_rosters_preserve_starters_points_and_four_slots(class_id):
     game=arena(class_id)
     definition=CLASSES[class_id]
-    assert len(definition.active_skills)==8
-    assert len(definition.passives) in (8,10)
+    assert len(definition.active_skills)==(4 if class_id=='summoner' else 8)
+    assert len(definition.passives) in ((3,) if class_id=='summoner' else (8,10))
     assert set(game.skills.ranks)==set(definition.skills)
-    assert game.skills.slots==list(definition.skills[:4])
+    assert game.skills.slots==list(definition.skills[:4])+[None]*max(0,4-len(definition.skills))
     assert game.skills.skill_points==40
     assert set(game.skills.catalog)==set(definition.active_skills+definition.passives)
     for id in CLASS_ACTIVES[class_id]:

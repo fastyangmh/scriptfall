@@ -165,3 +165,8 @@ class Snapshot:
     temporary_stat_modifiers: tuple[StatModifier, ...] = ()
     paragon: ParagonView = ParagonView()
     paragon_preview_modifiers: tuple[StatModifier, ...] = ()
+    minions: tuple = ()
+    minion_order: str = "follow"
+    minion_focus: int | None = None
+    minion_cap: int = 3
+    minion_type_cap: int = 2

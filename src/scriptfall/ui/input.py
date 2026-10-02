@@ -16,6 +16,14 @@ def gameplay_action(action: str):
     raise ValueError('unknown gameplay action')
 
 
+def minion_order(state, action, pointer=None):
+    from scriptfall.game.commands import FocusMinions, RegroupMinions
+    if action == 'regroup_minions':
+        return RegroupMinions()
+    target = pointer_target(state, pointer) if pointer is not None else None
+    return FocusMinions(target.id if target else -2147483648)
+
+
 def movement(left: bool, right: bool, up: bool, down: bool) -> Move:
     return Move(int(right) - int(left), int(down) - int(up))
 

@@ -64,6 +64,21 @@ def draw_world(surface: pygame.Surface, state: Snapshot, font: pygame.font.Font,
         pygame.draw.line(surface, (247, 159, 77), (pos[0] - 4, pos[1]), (pos[0] + 4, pos[1]))
         pygame.draw.line(surface, (247, 159, 77), (pos[0], pos[1] - 4), (pos[0], pos[1] + 4))
         surface.blit(font.render(hazard.label, False, (255, 211, 147)), (pos[0] - 12, pos[1] - 5))
+    for minion in state.minions:
+        if minion.position is None:
+            continue
+        x, y = round(minion.position[0] - ox), round(minion.position[1] - oy)
+        color = (125, 221, 171) if minion.type == 'guard' else (153, 179, 255)
+        pygame.draw.polygon(surface, color, ((x, y-15), (x-5, y-5), (x, y), (x+5, y-5)))
+        pygame.draw.rect(surface, (28, 48, 44), (x-7, y-20, 14, 2))
+        pygame.draw.rect(surface, color, (x-7, y-20, round(14*minion.hp/minion.max_hp), 2))
+    if state.class_id == 'summoner':
+        guards = sum(m.type == 'guard' for m in state.minions)
+        surface.blit(font.render(f'Minions {len(state.minions)}/3 G {guards}/2 S {len(state.minions)-guards}/2 {state.minion_order}', False, (153, 221, 196)), (8, 8))
+        surface.blit(font.render('G: focus pointer / H: regroup', False, (153, 221, 196)), (8, 20))
+        rejection = next((e for e in reversed(state.events) if e.type in ('skill_rejected', 'minion_order_rejected') and state.tick-e.tick<180), None)
+        if rejection:
+            surface.blit(font.render(str(rejection.data['message'])[:55], False, (255, 189, 130)), (8, 32))
     live_ids = {e.id for e in state.enemies}
     for tick, entity in presentation.corpses:
         if entity.id in live_ids:
