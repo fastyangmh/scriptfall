@@ -64,7 +64,7 @@ def draw(surface: pygame.Surface, simulation: Simulation, font: pygame.font.Font
     text((f'Trial {selected_challenge} / {KEYMAP.label("interact")} use' if selected_challenge else f'Tier {selected_tier} / {KEYMAP.label("interact")} use') if state.map_kind == 'town' else (f'Trial {state.current_challenge}' if state.current_challenge else f'Tier {state.dungeon_tier}') + f' / Lv {state.progression.level}', 370, 168)
     progression = state.progression
     if state.map_kind == 'town':
-        text(f'Level {progression.level}/{LEVEL_CAP}' + (' MAX' if not progression.xp_required else ''), 370, 184)
+        text(f'Lv {progression.level}/{LEVEL_CAP}' + (f' / P{state.paragon.level}' + (' MAX' if state.paragon.capped else '') if not progression.xp_required else ''), 370, 184)
         text(KEYMAP.label('theme') + ': ' + DUNGEON_THEMES[selected_theme].name[:17], 370, 200)
     else:
         potion = state.consumables[0]

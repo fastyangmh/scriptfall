@@ -26,6 +26,7 @@ from scriptfall.game.commands import (
 )
 from scriptfall.game.presets import BuildPresetView, BuildPresetPreview
 from scriptfall.game.attributes import AttributeView, AttributePreview
+from scriptfall.game.paragon import ParagonView, ParagonPreview
 from scriptfall.game.consumables import ConsumableView
 from scriptfall.game.crafting import (
     RerollOption,
@@ -501,6 +502,26 @@ class PlayerAPI:
         from scriptfall.game.commands import UnequipSkill
 
         self._submit(UnequipSkill(slot))
+
+    @property
+    def paragon(self) -> ParagonView:
+        """Immutable character-specific Paragon level, XP, threshold and allocations."""
+        return self._read().paragon
+
+    def preview_paragon(self, node: str, quantity: int = 1) -> ParagonPreview:
+        """Pure final-stat preview of a proposed Paragon allocation."""
+        from scriptfall.game.paragon import preview_snapshot
+        return preview_snapshot(self._read(), node, quantity)
+
+    def allocate_paragon(self, node: str, quantity: int = 1) -> None:
+        """Queue town-only Paragon investment; live authority checks budget and cap."""
+        from scriptfall.game.commands import AllocateParagon
+        self._submit(AllocateParagon(node, quantity))
+
+    def reset_paragon(self) -> None:
+        """Queue a free town-only allocation reset, preserving earned progression."""
+        from scriptfall.game.commands import ResetParagon
+        self._submit(ResetParagon())
 
     @property
     def attribute_points(self) -> int:

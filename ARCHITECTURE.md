@@ -309,3 +309,14 @@ Schema 13 adds `build_presets` with a foreign-key owner, stable UUID, one of thr
 positions and versioned payload. Well-formed future-invalid content is retained;
 structural corruption is rejected. The existing Build panel owns Unicode name
 entry, sharing SDL text-input ownership with the Programming Window router.
+
+## F3 progression authority
+
+`Simulation.grant_xp` splits eligible awards before normal-cap overflow is discarded.
+`game.paragon` owns finite thresholds and validated character-local investments;
+`CharacterStats.paragon_modifiers` participates once in the common resolver, including
+build recalculation and previews. Shared commands own execution-time validation and
+transaction rollback. `Application` observes the frozen Paragon fingerprint so ordinary
+progress remains pending on save failure. Schema 14 persists only level, XP and
+stable node investments; presets keep their existing payload. Repository readers
+acknowledge committed timestamps only after save success and reject stale writes.

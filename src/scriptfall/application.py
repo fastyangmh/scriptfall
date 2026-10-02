@@ -13,9 +13,11 @@ class Application:
         self.database = database
         self.repository = SaveRepository(database)
         self.state = state
+        self.repository._loaded_timestamps[state.character_id] = state.last_played_at
         self.simulation = restore(state)
         self.simulation.economy.persist = lambda: self.save(transaction=True)
         self.simulation.attributes.persist = lambda: self.save(transaction=True)
+        self.simulation.paragon.persist = lambda: self.save(transaction=True)
         self.simulation.presets.persist = lambda: self.save(transaction=True)
         self.preferences = state.preferences
         self.runs = list(state.runs)
@@ -49,7 +51,7 @@ class Application:
                 app = cls(database, state)
                 state = app.capture()
                 app.state = state
-                repository.save(state)
+                app.repository.save(state)
                 app.simulation.logs.append(f'[Save] Created {state.class_id} character')
             else:
                 if class_id is not None and class_id != state.class_id:
@@ -66,7 +68,7 @@ class Application:
 
     def _ownership(self) -> tuple:
         items = self.simulation.items
-        return (self.simulation.presets.records, self.simulation.attributes.allocations, items.inventory.slots(), tuple((view.slot, view.item if view.item else None)
+        return (self.simulation.paragon.view(), self.simulation.presets.records, self.simulation.attributes.allocations, items.inventory.slots(), tuple((view.slot, view.item if view.item else None)
                                                for view in items.equipment.views()), tuple(self.simulation.crafting.balances.items()),
                 tuple(sorted(self.simulation.crafting.unlocked)), self.simulation.crafting.sequence, self.simulation.skills.skill_points,
                 tuple(sorted(self.simulation.skills.ranks.items())), tuple(self.simulation.skills.slots), self.simulation.economy.wallet.gold, self.simulation.economy.sequence, tuple(self.simulation.consumables.quantities.items()))
@@ -99,7 +101,7 @@ class Application:
         self._observe()
         game = self.simulation
         equipment = game.items.equipment.items()
-        return replace(self.state, build_presets=game.presets.records, attribute_allocations=game.attributes.allocations, last_played_at=now(), seed=game.seed,
+        return replace(self.state, paragon_level=game.paragon.level, paragon_xp=game.paragon.xp, paragon_allocations=game.paragon.allocations, build_presets=game.presets.records, attribute_allocations=game.attributes.allocations, last_played_at=now(), seed=game.seed,
                        entered_runs=game.world.run, completed_runs=game.world.completed_runs,
                        inventory=game.items.inventory.slots(), equipment=equipment,
                        preferences=self.preferences, waypoints=tuple(sorted(self.waypoints)), runs=tuple(self.runs),
@@ -159,6 +161,7 @@ class Application:
         self.simulation = restore(self.state)
         self.simulation.economy.persist = lambda: self.save(transaction=True)
         self.simulation.attributes.persist = lambda: self.save(transaction=True)
+        self.simulation.paragon.persist = lambda: self.save(transaction=True)
         self.simulation.presets.persist = lambda: self.save(transaction=True)
         self._fingerprint = self._ownership()
         self.simulation.logs.append('[Load] Restarted in town with saved equipment')

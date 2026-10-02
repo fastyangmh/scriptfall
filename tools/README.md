@@ -121,3 +121,12 @@ and measures 20 warm saves each at 0/100/1,000 history rows with 24 fixed seeded
 items. SQL/cProfile instrumentation is separate from timing; lifecycle fixtures
 are initialized, not natural progression. It refuses existing database fixtures.
 See `docs/releases/v0.4.0/STABILIZATION_B2_REPORT.md` for boundaries and results.
+
+F3 controlled measurements: `python -m tools.f3_measurements` writes only to
+`build/validation/batch-f3/` and compares an archived HEAD receipt at
+`head-zero-combat.json`. It measures 15 fixed combat dictionaries, five classes
+with zero/durability/resource profiles at tier 10 and one legal Trial-15 XP sample.
+These are initialized fixtures, not natural progression or native certification.
+Focused `pytest tests/test_paragon.py` is a fast feature check; it is not the full
+suite. The complete maintained test command remains `tools.run_tests`, followed by
+all four headless-flow tools, examples, save layouts, build audit and docs checks.

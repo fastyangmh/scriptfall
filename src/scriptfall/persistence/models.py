@@ -27,6 +27,7 @@ class Character(Base):
     level: Mapped[int] = mapped_column(default=1, server_default='1')
     experience: Mapped[int] = mapped_column(default=0, server_default='0')
     attribute_allocations_json: Mapped[str] = mapped_column(default='{}', server_default='{}')
+    paragon_json: Mapped[str] = mapped_column(default='{"level":0,"xp":0,"allocations":{"max_health":0,"armor":0,"max_resource":0,"resource_regeneration":0}}')
     skill_build_json: Mapped[str | None]
     gold: Mapped[int] = mapped_column(default=0, server_default='0')
     economy_sequence: Mapped[int] = mapped_column(default=0, server_default='0')

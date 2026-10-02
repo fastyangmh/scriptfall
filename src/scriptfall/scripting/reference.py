@@ -9,6 +9,22 @@ from scriptfall.scripting.api import EventsAPI, PlayerAPI, WorldAPI
 
 # Descriptions/examples belong here; signatures and return types come from Python.
 DETAILS = {
+    "player.paragon": (
+        "Immutable character-specific level 0–20, XP, xp_required (zero at cap), capped, allocations and available_points. Unlocks at normal level 40; no Skill or attribute Points.",
+        "print(player.paragon.level, player.paragon.xp, player.paragon.available_points)",
+    ),
+    "player.preview_paragon": (
+        "Pure before/after final Stats, current investment, cost, remaining budget, nominal flat effect, node_cap and limited flag. IDs: max_health (+10), armor (+1), max_resource (+2), resource_regeneration (+0.2/second) per point; normal stat resolver/caps apply. Does not spend/save/emit or consume RNG.",
+        'print(player.preview_paragon("armor"))',
+    ),
+    "player.allocate_paragon": (
+        "Queue shared living-character, level-40, town-only investment. Positive integer quantity, node cap 10 and earned budget revalidated at execution. Vitals only clamp; no free healing or cooldown reset.",
+        'player.allocate_paragon("armor", 1)',
+    ),
+    "player.reset_paragon": (
+        "Queue free town-only reset of Paragon allocations. Preserves earned level/XP, skills, attributes, gear, currencies and scripts; presets also preserve Paragon.",
+        'player.reset_paragon()',
+    ),
     "player.equipment_sets": (
         "Frozen worn Set facts: IDs, class requirement, distinct equipped pieces and cumulative active/locked thresholds. Inventory pieces do not count.",
         "for s in player.equipment_sets(): print(s.name, s.equipped_pieces, s.bonuses)",
@@ -489,6 +505,7 @@ ITEMS = {
     "pickup_range",
 }
 SKILLS = {
+    "paragon", "preview_paragon", "allocate_paragon", "reset_paragon",
     "build_presets", "save_build_preset", "rename_build_preset", "overwrite_build_preset",
     "preview_build_preset", "apply_build_preset", "delete_build_preset",
     "skills",

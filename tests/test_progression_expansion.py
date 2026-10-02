@@ -161,6 +161,9 @@ def test_schema9_migration_preserves_every_row_and_checks(tmp_path,monkeypatch):
         for records in (before['characters'],after['characters']):
             for row in records: row.pop('last_played_at')
         assert all(json.loads(row.pop("attribute_allocations_json")) == dict.fromkeys(("strength", "dexterity", "intelligence"), 0) for row in after["characters"])
+        from scriptfall.game.paragon import ZERO
+        assert all(json.loads(row.pop('paragon_json')) == {'level': 0, 'xp': 0, 'allocations': dict(ZERO)}
+                   for row in after['characters'])
         assert after == before
         db.execute('UPDATE characters SET level=40')
         with pytest.raises(sqlite3.IntegrityError): db.execute('UPDATE characters SET level=41')

@@ -203,8 +203,19 @@ class StartTraining:
     pass
 
 
+@dataclass(frozen=True)
+class AllocateParagon:
+    node: str
+    quantity: int = 1
+
+@dataclass(frozen=True)
+class ResetParagon:
+    pass
+
+PARAGON_COMMAND_TYPES = (AllocateParagon, ResetParagon)
+
 WORLD_COMMAND_TYPES = (Interact, EnterDungeon, ExitDungeon, Explore, StartTraining)
-Command = SaveBuildPreset | RenameBuildPreset | OverwriteBuildPreset | ApplyBuildPreset | DeleteBuildPreset | AllocateAttribute | ResetAttributes | UseConsumable | EnhanceItem | BuyItem | SellItem | BuildCommand | MoveTo | Move | Stop | Attack | CastSkill | ItemCommand | SalvageItem | RerollAffix | ApplyLegendaryPower | StartTraining | Interact | EnterDungeon | ExitDungeon | Explore
+Command = AllocateParagon | ResetParagon | SaveBuildPreset | RenameBuildPreset | OverwriteBuildPreset | ApplyBuildPreset | DeleteBuildPreset | AllocateAttribute | ResetAttributes | UseConsumable | EnhanceItem | BuyItem | SellItem | BuildCommand | MoveTo | Move | Stop | Attack | CastSkill | ItemCommand | SalvageItem | RerollAffix | ApplyLegendaryPower | StartTraining | Interact | EnterDungeon | ExitDungeon | Explore
 
 
 def checked_command(command: Command) -> Command:
@@ -247,6 +258,10 @@ def checked_command(command: Command) -> Command:
             text(command.preset_id, "Preset ID")
         if isinstance(command, (SaveBuildPreset, RenameBuildPreset)):
             text(command.name, "Preset name")
+    elif isinstance(command, AllocateParagon):
+        text(command.node, 'Paragon node')
+        if type(command.quantity) is not int or command.quantity <= 0:
+            raise ValueError('Paragon quantity must be a positive integer')
     elif isinstance(command, AllocateAttribute):
         text(command.attribute, "Attribute ID")
         if type(command.quantity) is not int or command.quantity <= 0:
@@ -311,7 +326,7 @@ class CommandQueue:
         self.capacity = capacity
 
     def submit(self, command: Command) -> None:
-        if not isinstance(command, (MoveTo, Move, Stop, Attack, CastSkill, UseConsumable, *ECONOMY_COMMAND_TYPES, *ITEM_COMMAND_TYPES, *CRAFT_COMMAND_TYPES, *WORLD_COMMAND_TYPES, *BUILD_COMMAND_TYPES, *ATTRIBUTE_COMMAND_TYPES, *PRESET_COMMAND_TYPES)):
+        if not isinstance(command, (MoveTo, Move, Stop, Attack, CastSkill, UseConsumable, *ECONOMY_COMMAND_TYPES, *ITEM_COMMAND_TYPES, *CRAFT_COMMAND_TYPES, *WORLD_COMMAND_TYPES, *BUILD_COMMAND_TYPES, *ATTRIBUTE_COMMAND_TYPES, *PRESET_COMMAND_TYPES, *PARAGON_COMMAND_TYPES)):
             raise TypeError('Unknown command')
         command = checked_command(command)
         batch = _script_batch.get()

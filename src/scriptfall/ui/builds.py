@@ -14,6 +14,11 @@ class BuildPanel:
     slot: int = 0
     scroll: int = 0
 
+    paragon_tab: bool = False
+    paragon_selected: int = 0
+    pending_paragon: str | None = None
+    paragon_message: str = ""
+
     attributes_tab: bool = False
     attribute_selected: int = 0
     pending_attribute: str | None = None
@@ -33,7 +38,7 @@ class BuildPanel:
         return self.open and self.presets_tab and self.name_action is not None
 
     def cancel_pending(self):
-        self.pending_attribute = self.pending_preset = self.name_action = None
+        self.pending_attribute = self.pending_preset = self.name_action = self.pending_paragon = None
 
     def handle(self, event, state, submit, transform=None):
         if self.naming:
@@ -45,14 +50,19 @@ class BuildPanel:
         if not self.open:
             return False
         if event.type == pygame.KEYDOWN and event.key == KEYMAP.key("attributes", "build"):
-            if self.presets_tab:
-                self.presets_tab = self.attributes_tab = False
+            if self.paragon_tab:
+                self.paragon_tab = False
+            elif self.presets_tab:
+                self.presets_tab = False
+                self.paragon_tab = True
             elif self.attributes_tab:
                 self.attributes_tab, self.presets_tab = False, True
             else:
                 self.attributes_tab = True
             self.cancel_pending()
             return True
+        if self.paragon_tab:
+            return self.handle_paragon(event, state, submit)
         if self.presets_tab:
             return self.handle_presets(event, state, submit)
         if self.attributes_tab:
@@ -100,6 +110,9 @@ class BuildPanel:
                 f'Gain {skill.resource_gain:g} / restore {skill.resource_restore:g} / Combo +{skill.combo_gain}']
 
     def draw(self, surface, state, font):
+        if self.paragon_tab:
+            self.draw_paragon(surface, state, font)
+            return
         if self.presets_tab:
             self.draw_presets(surface, state, font)
             return
@@ -152,6 +165,73 @@ class BuildPanel:
                   'EquipSkill': 'Skill equipped', 'UnequipSkill': 'Slot cleared',
                   'RespecSkills': 'Skills reset'}
         text(next((str(e.data.get('message', labels.get(e.data.get('action'), 'Build updated')))[:84] for e in reversed(state.events) if e.type in ('build_changed', 'build_rejected')), 'Active and passive skills share all four slots'), 10, 254)
+
+    def handle_paragon(self, event, state, submit):
+        from scriptfall.game.paragon import NODES, preview_snapshot
+        from scriptfall.game.commands import AllocateParagon, ResetParagon
+        if event.type != pygame.KEYDOWN:
+            return True
+        key = event.key
+        if key == KEYMAP.key('back'):
+            if self.pending_paragon:
+                self.pending_paragon = None
+            else:
+                self.open = False
+        elif key in (KEYMAP.key('previous', 'build'), KEYMAP.key('next', 'build')):
+            self.paragon_selected = (self.paragon_selected + (-1 if key == KEYMAP.key('previous', 'build') else 1)) % 4
+            self.pending_paragon = None
+            self.paragon_message = ''
+        elif key in (KEYMAP.key('respec', 'build'), KEYMAP.key('learn_upgrade', 'build')):
+            if state.map_kind != 'town' or not state.player.alive or state.progression.level != 40:
+                self.paragon_message = 'Requires a living level-40 character in town'
+            elif key == KEYMAP.key('respec', 'build'):
+                self.pending_paragon = 'reset'
+            elif self.pending_paragon:
+                submit(ResetParagon() if self.pending_paragon == 'reset' else AllocateParagon(self.pending_paragon))
+                self.pending_paragon = None
+            else:
+                try:
+                    node = tuple(NODES)[self.paragon_selected]
+                    preview_snapshot(state, node)
+                    self.pending_paragon = node
+                    self.paragon_message = ''
+                except ValueError as error:
+                    self.paragon_message = str(error)
+        return True
+
+    def draw_paragon(self, surface, state, font):
+        from scriptfall.game.paragon import NODES, preview_snapshot, preview_reset_snapshot
+        surface.fill((21, 22, 30))
+        def text(message, y):
+            surface.blit(font.render(message, False, (216, 208, 187)), (10, y))
+        p = state.paragon
+        text(f'PARAGON {p.level}/20 / Normal level {state.progression.level}/40 / Tab: Skills', 10)
+        text('MAX: no XP bank' if p.capped else f'XP {p.xp}/{p.xp_required}' if state.progression.level == 40 else 'Unlocks at normal level 40', 25)
+        text(f'{p.available_points} points available / 20 total / each node capped at 10', 39)
+        for i, (node, n) in enumerate(p.allocations):
+            text(f'{">" if i == self.paragon_selected else " "} {node}: {n}/10 / +{NODES[node]:g} per point', 58 + i*14)
+        node = tuple(NODES)[self.paragon_selected]
+        text(f'Current final {node}: {getattr(state.stats, node):.6g}', 124)
+        if self.pending_paragon == 'reset':
+            text('RESET: clears Paragon allocations only; earned level/XP stay.', 137)
+            after = preview_reset_snapshot(state)
+            for i, id in enumerate(NODES):
+                text(f'{id}: {getattr(state.stats, id):.6g} -> {getattr(after, id):.6g}', 149+i*9)
+        elif self.pending_paragon:
+            try:
+                preview = preview_snapshot(state, self.pending_paragon)
+                text(f'Preview +1 {node} / cost {preview.cost} / remaining {preview.remaining}', 145)
+                old, new = getattr(preview.before, node), getattr(preview.after, node)
+                text(f'Final {old:.6g} -> {new:.6g}' + (' (no gain/capped)' if preview.limited else ' (rounded)' if f'{old:.6g}' == f'{new:.6g}' else ''), 159)
+            except ValueError as error:
+                text(str(error), 145)
+        text('Living / town only / free reset / HP and resource clamp only', 185)
+        text('Presets exclude Paragon and preserve current allocations.', 199)
+        text('Up/Down inspect / Enter preview then confirm / R reset preview', 230)
+        text('Esc cancels pending changes / Tab next tab', 242)
+        message = next((e.data.get('message', 'Paragon confirmed') for e in reversed(state.events)
+                        if e.type in ('paragon_changed', 'paragon_rejected')), '')
+        text((self.paragon_message or message)[:86], 254)
 
     def handle_attributes(self, event, state, submit):
         from scriptfall.game.attributes import ATTRIBUTE_IDS, preview_snapshot
@@ -320,14 +400,14 @@ class BuildPanel:
             while message and selected_font.size(message)[0] > surface.get_width()-20:
                 message = message[:-1]
             surface.blit(selected_font.render(message, False, (216, 208, 187)), (10, y))
-        text(f'PRESETS / {len(state.build_presets)}/3 / Tab: Skills / town only', 10)
+        text(f'PRESETS / {len(state.build_presets)}/3 / Tab: Paragon / town only', 10)
         text(f'Owner: {state.character_name} / {state.class_id} / {state.character_id[:8]}', 25)
         self.preset_selected = min(self.preset_selected, max(0, len(state.build_presets)-1))
         for i, view in enumerate(state.build_presets):
             text(f'{">" if i == self.preset_selected else " "} {view.name} / ' +
                  ('matches current' if view.matches_current else 'valid' if view.valid else 'INVALID'), 43+i*13)
         text('Changes: allocations, ALL learned ranks, four skill slots', 87)
-        text('Equipment and Python scripts are not switched.', 101)
+        text('Paragon, equipment and Python scripts stay current.', 101)
         text('HP/resource clamp only; cooldowns and effects stay.', 115)
         lines = []
         if self.name_action is not None:

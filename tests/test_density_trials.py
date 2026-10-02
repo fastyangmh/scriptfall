@@ -2,6 +2,7 @@
 from collections import Counter
 from dataclasses import replace
 from random import Random
+import json
 import sqlite3
 import pytest
 import scriptfall
@@ -119,6 +120,9 @@ def test_schema10_exact_rows_history_and_new_trial_roundtrip(tmp_path, monkeypat
         after = rows(db)
         assert after.pop("build_presets") == []
         assert all(row.pop("attribute_allocations_json") == "{}" for row in after["characters"])
+        from scriptfall.game.paragon import ZERO
+        assert all(json.loads(row.pop('paragon_json')) == {'level': 0, 'xp': 0, 'allocations': dict(ZERO)}
+                   for row in after['characters'])
         assert after == before
         assert db.execute('SELECT version FROM schema_version').fetchone()[0] == migrations.CURRENT_VERSION
         db.execute('UPDATE dungeon_runs SET challenge=15 WHERE challenge=10')

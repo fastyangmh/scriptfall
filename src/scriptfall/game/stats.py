@@ -80,6 +80,7 @@ class CharacterStats:
     effect_modifiers: tuple[StatModifier, ...] = field(default=(), init=False)
     level_modifiers: tuple[StatModifier, ...] = field(default=(), init=False)
     allocation_modifiers: tuple[StatModifier, ...] = field(default=(), init=False)
+    paragon_modifiers: tuple[StatModifier, ...] = field(default=(), init=False)
     derived: Stats = field(init=False)
     health: float = field(init=False)
     resource: float = field(init=False)
@@ -110,9 +111,18 @@ class CharacterStats:
             self.allocation_modifiers = old
             raise
 
+    def set_paragon_modifiers(self, modifiers):
+        old = self.paragon_modifiers
+        self.paragon_modifiers = modifiers
+        try:
+            self._recalculate(self.modifiers, self.equipment_modifiers)
+        except Exception:
+            self.paragon_modifiers = old
+            raise
+
     def set_build_modifiers(self, allocations: tuple[StatModifier, ...], effects: tuple[StatModifier, ...]) -> None:
         derived = calculate_stats(self.base, self.primary, self.modifiers + self.level_modifiers +
-                                  self.equipment_modifiers + effects + allocations)
+                                  self.equipment_modifiers + effects + allocations + self.paragon_modifiers)
         self.allocation_modifiers, self.effect_modifiers, self.derived = allocations, effects, derived
         self.health = max(0, min(self.health, derived.max_health))
         self.resource = max(0, min(self.resource, derived.max_resource))
@@ -123,7 +133,7 @@ class CharacterStats:
                      growth: tuple[StatModifier, ...] | None = None) -> None:
         effects = self.effect_modifiers if effects is None else effects
         growth = self.level_modifiers if growth is None else growth
-        derived = calculate_stats(self.base, self.primary, intrinsic + growth + equipment + effects + self.allocation_modifiers)
+        derived = calculate_stats(self.base, self.primary, intrinsic + growth + equipment + effects + self.allocation_modifiers + self.paragon_modifiers)
         self.modifiers, self.equipment_modifiers, self.effect_modifiers = intrinsic, equipment, effects
         self.level_modifiers = growth
         self.derived = derived

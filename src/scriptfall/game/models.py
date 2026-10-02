@@ -1,4 +1,5 @@
 """Domain state and detached read models; no graphics dependencies."""
+from scriptfall.game.paragon import ParagonView
 from dataclasses import dataclass, field
 from math import hypot
 from scriptfall.game.combat.effects import StatusEffect, StatusView
@@ -162,3 +163,5 @@ class Snapshot:
     build_presets: tuple = ()
     preset_base_modifiers: tuple[StatModifier, ...] = ()
     temporary_stat_modifiers: tuple[StatModifier, ...] = ()
+    paragon: ParagonView = ParagonView()
+    paragon_preview_modifiers: tuple[StatModifier, ...] = ()

@@ -138,7 +138,12 @@ def version_thirteen(connection: Connection) -> None:
         UNIQUE(character_id, position))""")
 
 
-MIGRATIONS = (version_one, version_two, version_three, version_four, version_five, version_six, version_seven, version_eight, version_nine, version_ten, version_eleven, version_twelve, version_thirteen)
+def version_fourteen(connection: Connection) -> None:
+    connection.exec_driver_sql("""ALTER TABLE characters ADD COLUMN paragon_json VARCHAR NOT NULL
+        DEFAULT '{"level":0,"xp":0,"allocations":{"max_health":0,"armor":0,"max_resource":0,"resource_regeneration":0}}'""")
+
+
+MIGRATIONS = (version_one, version_two, version_three, version_four, version_five, version_six, version_seven, version_eight, version_nine, version_ten, version_eleven, version_twelve, version_thirteen, version_fourteen)
 CURRENT_VERSION = len(MIGRATIONS)
 
 

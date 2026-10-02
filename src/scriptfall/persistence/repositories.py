@@ -17,6 +17,7 @@ from scriptfall.persistence.models import (Character, Item, Affix, InventorySlot
 class SaveRepository:
     def __init__(self, database: Database) -> None:
         self.database = database
+        self._loaded_timestamps = {}
 
     def save_preferences(self, preferences):
         # Validate through a detached temporary state; no character is created.
@@ -115,6 +116,11 @@ class SaveRepository:
                 if not isinstance(allocations, dict) or (allocations and set(allocations) != set(ATTRIBUTE_IDS)):
                     raise PersistenceError("Invalid saved attribute allocations")
                 allocations = tuple((id, allocations.get(id, 0)) for id in ATTRIBUTE_IDS)
+                from scriptfall.game.paragon import NODES
+                paragon = json.loads(character.paragon_json, object_pairs_hook=allocation_object)
+                if (not isinstance(paragon, dict) or set(paragon) != {'level', 'xp', 'allocations'}
+                        or not isinstance(paragon['allocations'], dict) or set(paragon['allocations']) != set(NODES)):
+                    raise PersistenceError('Invalid saved Paragon structure')
                 stacks = tuple((id, *consumables.get(id, [0, 0.])) for id in CONSUMABLES)
                 presets = []
                 for row in session.scalars(select(BuildPresetRow).where(BuildPresetRow.character_id == active).order_by(BuildPresetRow.position)):
@@ -132,8 +138,9 @@ class SaveRepository:
                                   tuple((m, quantities.get(m, 0)) for m in MATERIALS), library, character.crafting_sequence,
                                   build['points'] if build is not None else None,
                                   tuple(sorted(build['ranks'].items())) if build is not None else (),
-                                  tuple(build['slots']) if build is not None else (), character.gold, character.economy_sequence, stacks, allocations, tuple(presets))
+                                  tuple(build['slots']) if build is not None else (), character.gold, character.economy_sequence, stacks, allocations, tuple(presets), paragon['level'], paragon['xp'], tuple((id, paragon['allocations'][id]) for id in NODES))
                 validate(state)
+                self._loaded_timestamps[state.character_id] = state.last_played_at
                 return state
         except (SQLAlchemyError, ValueError, KeyError, TypeError, OverflowError) as error:
             raise PersistenceError(f'Cannot load save: {error}') from error
@@ -145,9 +152,15 @@ class SaveRepository:
                 existing = session.get(Character, state.character_id)
                 if existing is not None and (existing.class_id != state.class_id or existing.created_at != state.created_at):
                     raise PersistenceError('Character identity cannot be overwritten')
+                if (existing is not None and state.character_id in self._loaded_timestamps
+                        and existing.last_played_at != self._loaded_timestamps[state.character_id]):
+                    raise PersistenceError('Stale reader cannot overwrite newer character state')
+                if existing is not None and existing.last_played_at > state.last_played_at:
+                    raise PersistenceError('Stale save cannot overwrite newer character state')
                 session.merge(Character(id=state.character_id, name=state.name, class_id=state.class_id,
                     created_at=state.created_at, last_played_at=state.last_played_at, seed=state.seed,
                     entered_runs=state.entered_runs, completed_runs=state.completed_runs, level=state.level, experience=state.experience, crafting_sequence=state.crafting_sequence, gold=state.gold, economy_sequence=state.economy_sequence,
+                    paragon_json=json.dumps({'level': state.paragon_level, 'xp': state.paragon_xp, 'allocations': dict(state.paragon_allocations)}),
                     attribute_allocations_json=json.dumps(dict(state.attribute_allocations)),
                     consumables_json=json.dumps({id: [q, cd] for id, q, cd in state.consumables}),
                     skill_build_json=json.dumps({'points': state.skill_points, 'ranks': dict(state.skill_ranks),
@@ -189,6 +202,7 @@ class SaveRepository:
                         (field.name, getattr(state.preferences, field.name)) for field in fields(Preferences)]:
                     session.merge(Setting(key=key, value_json=json.dumps(value)))
                 session.flush()
+            self._loaded_timestamps[state.character_id] = state.last_played_at
         except (SQLAlchemyError, PersistenceError, OverflowError) as error:
             raise PersistenceError(f'Cannot save character: {error}') from error
 

@@ -169,7 +169,7 @@ class SkillBook:
                     delta = tuple(StatModifier(m.stat, -m.flat, -m.percent) for m in current_mods) + next_mods
                     stats = caster.stats
                     next_stats = calculate_stats(stats.base, stats.primary, stats.modifiers + stats.level_modifiers +
-                        stats.equipment_modifiers + stats.effect_modifiers + stats.allocation_modifiers + delta)
+                        stats.equipment_modifiers + stats.effect_modifiers + stats.allocation_modifiers + stats.paragon_modifiers + delta)
                     capped = tuple(dict.fromkeys(m.stat for m in next_mods
                         if getattr(next_stats, m.stat) == getattr(stats.derived, m.stat)))
                 from dataclasses import replace

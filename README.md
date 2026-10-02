@@ -18,7 +18,7 @@ def update():
 ## Current state
 
 The current source version is **0.4.0**,
-with scripting API **1.0** and save schema **13**.
+with scripting API **1.0** and save schema **14**.
 
 Five classes are playable: **Warrior, Ranger, Mage, Rogue and Martial Artist**.
 Each has eight active skills; Warrior/Ranger/Mage have eight passives each,
@@ -76,7 +76,7 @@ and press E to reset metrics. It grants no XP, loot or Gold. The Python
 `world.start_training()` lesson retains its bounded ten-second measurement and
 now requires proximity to the dummy. `player.gold`, `world.gold_drops()`,
 `world.town_npcs()` and `world.merchant_offers()` expose read-only economy facts.
-Schema 5–12 saves migrate forward to schema 13. Existing gear and Gold are preserved;
+Schema 5–13 saves migrate forward to schema 14. Existing gear and Gold are preserved;
 older saves receive default +0 enhancement, empty potions and non-Set membership where needed.
 Guaranteed +5 Blacksmith enhancement and Merchant Health Potions are implemented.
 Five [Equipment Sets](docs/gameplay/SETS.md) add cumulative equipped 2/3/4-piece
@@ -84,7 +84,7 @@ class bonuses, normal enhancement/reroll/salvage/sale and factual Python inspect
 Blacksmith H opens Enhance and V returns to Forge; see
 [economy rules and controls](docs/gameplay/ECONOMY.md). Visuals and audio remain placeholders.
 Current [progression rules](docs/gameplay/PROGRESSION.md) cover finite Trials 1–15.
-Schema-13 saves cannot be opened by v0.3; use copied data for compatibility testing.
+Schema-14 saves cannot be opened by v0.3; use copied data for compatibility testing.
 [Monster roles](docs/gameplay/MONSTERS.md) describe warned melee, support encounters
 and bounded high-tier density.
 
@@ -182,3 +182,65 @@ F1.1 [saved build presets](docs/gameplay/BUILDS.md#saved-build-presets-f11) stor
 up to three complete attribute/skill recipes per character. B → Tab → Tab opens
 Presets; previews use current gear, and applying a recipe never switches items
 or Python scripts. All mutations require a living character in town.
+
+## Bounded Paragon progression (F3)
+
+Paragon belongs to each character and unlocks at normal level 40. Normal level,
+Skill Point supply, skill costs, attribute budget, dungeon/Trial access and four
+skill slots are unchanged. Paragon levels 0–20 each earn one Paragon Point.
+Available points are level minus validated investments: 20 total points versus
+40 possible investments, so even a capped character chooses a profile.
+
+Existing eligible monster-death XP uses one simulation pipeline. Below level 40,
+only normal XP advances. An award crossing level 40 spends exactly what normal
+progression needs and sends the remainder to Paragon once. Subsequent eligible
+awards advance Paragon; no normal level-up rewards are granted. Dummies remain
+ineligible. At Paragon 20 progress is zero, the UI shows MAX, and further eligible
+XP is discarded with no hidden bank or future completion grant. Old discarded
+XP is never reconstructed.
+
+For transitions 0→1 through 19→20, provisional requirements are
+10,000 / 12,000 / 14,000 / 16,000 / 18,000 / 20,000 / 22,000 / 24,000 /
+26,000 / 28,000 / 30,000 / 32,000 / 34,000 / 36,000 / 38,000 / 40,000 /
+42,000 / 44,000 / 46,000 / 48,000 XP, totaling 580,000. These are finite,
+centralized thresholds, not the normal level curve. The F3 report records legal
+high-tier XP samples and estimated run counts; initialized fixtures do not prove
+natural campaign progression or human-approved pacing.
+
+| Node ID | Flat effect per point | Investment cap |
+| --- | --- | --- |
+| `max_health` | +10 maximum health | 10 |
+| `armor` | +1 armor | 10 |
+| `max_resource` | +2 maximum primary resource | 10 |
+| `resource_regeneration` | +0.2 primary resource/second | 10 |
+
+All classes use these existing stats, including Martial Artist Spirit regeneration
+through the derived-stat tick resolver. Modifiers add once to existing sources;
+ordinary percentage modifiers and stat caps apply. Preview final values can differ
+from nominal flat gains or appear rounded. Zero investments preserve combat stats.
+
+Open the existing Build panel and cycle Tab through Skills, Attributes, Presets,
+and Paragon. Up/Down selects a node; Enter previews then confirms one point;
+Esc cancels; R previews free reset and Enter confirms. Allocation/reset require a
+living level-40 character in town and revalidate current budget/node cap. Current
+HP/resource only clamp downward; these actions do not heal, refill or reset
+cooldowns. Reset clears only investments, preserving earned level/XP.
+
+Python uses `player.paragon` (immutable level, xp, xp_required, allocations,
+available_points, capped), `player.preview_paragon(node, quantity=1)`,
+`player.allocate_paragon(node, quantity=1)` and `player.reset_paragon()`.
+Preview returns current investment/budget, cost/remaining, nominal effect/node cap,
+and authoritative before/after final Stats without RNG, events, spending or saving.
+Commands share manual authority; observations reuse the existing callback snapshot.
+
+Presets still contain only attributes, learned ranks and ordered four slots.
+Saving a preset excludes Paragon; applying preserves current Paragon progression
+and investments. Preset/attribute/skill previews include active Paragon modifiers.
+
+Schema 14 adds one forward migration from schema 13 with character-local level 0,
+XP 0 and zero investments. Normal level/XP and existing budgets, presets, items,
+rolls, currencies, history and scripts retain their existing contracts. No retroactive
+points or conversion of capped normal XP. Invalid structures/budgets use normal
+corruption handling. Failed ordinary XP saves remain pending; failed allocation/
+reset rolls back and retry captures live state. Stale readers cannot overwrite a
+newer committed character. Native/frozen interaction acceptance remains pending.

@@ -1143,6 +1143,46 @@ Returns: `None`.
 player.unequip_skill(3)
 ```
 
+### `player.paragon`
+
+Immutable character-specific level 0–20, XP, xp_required (zero at cap), capped, allocations and available_points. Unlocks at normal level 40; no Skill or attribute Points.
+
+Returns: `scriptfall.game.paragon.ParagonView`.
+
+```python
+print(player.paragon.level, player.paragon.xp, player.paragon.available_points)
+```
+
+### `player.preview_paragon(node: str, quantity: int = 1)`
+
+Pure before/after final Stats, current investment, cost, remaining budget, nominal flat effect, node_cap and limited flag. IDs: max_health (+10), armor (+1), max_resource (+2), resource_regeneration (+0.2/second) per point; normal stat resolver/caps apply. Does not spend/save/emit or consume RNG.
+
+Returns: `scriptfall.game.paragon.ParagonPreview`.
+
+```python
+print(player.preview_paragon("armor"))
+```
+
+### `player.allocate_paragon(node: str, quantity: int = 1)`
+
+Queue shared living-character, level-40, town-only investment. Positive integer quantity, node cap 10 and earned budget revalidated at execution. Vitals only clamp; no free healing or cooldown reset.
+
+Returns: `None`.
+
+```python
+player.allocate_paragon("armor", 1)
+```
+
+### `player.reset_paragon()`
+
+Queue free town-only reset of Paragon allocations. Preserves earned level/XP, skills, attributes, gear, currencies and scripts; presets also preserve Paragon.
+
+Returns: `None`.
+
+```python
+player.reset_paragon()
+```
+
 ### `player.build_presets()`
 
 Immutable owned recipes with valid/reason and matches_current; at most three per character. Recipes include ID/name/owner/class, allocations, all learned ranks, four slots and format_version.

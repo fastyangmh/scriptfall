@@ -47,6 +47,8 @@ class Simulation:
         self.crafting = Crafting(loot_namespace)
         from scriptfall.game.attributes import Attributes
         self.attributes = Attributes()
+        from scriptfall.game.paragon import Paragon
+        self.paragon = Paragon()
         from uuid import UUID
         from scriptfall.game.presets import BuildPresets
         self.character_id, self.character_name = str(UUID(int=loot_namespace)), "Player"
@@ -191,7 +193,7 @@ class Simulation:
                         equipped, tuple(i for i in self.items.ground_views() if i.position and self.world.known(i.position)),
                         self.items.inventory_views(), self.items.equipment.views(),
                         self.items.inventory.capacity, self.player.stats.base,
-                        self.player.stats.primary, self.player.stats.modifiers + self.player.stats.level_modifiers + self.player.stats.effect_modifiers + self.player.stats.allocation_modifiers, PICKUP_RANGE,
+                        self.player.stats.primary, self.player.stats.modifiers + self.player.stats.level_modifiers + self.player.stats.effect_modifiers + self.player.stats.allocation_modifiers + self.player.stats.paragon_modifiers, PICKUP_RANGE,
                         self.world.kind, self.world.name, self.world.map_view(), self.world.object_views(),
                         self.world.completed_runs, INTERACTION_RANGE,
                         exploration_goal(self.world, (self.player.x, self.player.y)) if self.world.kind == 'dungeon' else None,
@@ -212,17 +214,32 @@ class Simulation:
                         tuple(t.view() for t in self.skills.mechanics.traps if self.world.known(t.position)),
                         self.economy.wallet.gold, self.economy.sequence, self.consumables.views(self.player), self.class_definition.id,
                         self.attributes.allocations, self.player.stats.modifiers + self.player.stats.level_modifiers +
-                        self.player.stats.equipment_modifiers + self.player.stats.effect_modifiers,
+                        self.player.stats.equipment_modifiers + self.player.stats.effect_modifiers + self.player.stats.paragon_modifiers,
                         self.character_id, self.character_name, presets,
-                        self.player.stats.modifiers + self.player.stats.level_modifiers + self.player.stats.equipment_modifiers,
-                        tuple(m for e in self.player.effects for m in e.stat_modifiers))
+                        self.player.stats.modifiers + self.player.stats.level_modifiers + self.player.stats.equipment_modifiers + self.player.stats.paragon_modifiers,
+                        tuple(m for e in self.player.effects for m in e.stat_modifiers), self.paragon.view(),
+                        self.player.stats.modifiers + self.player.stats.level_modifiers + self.player.stats.equipment_modifiers +
+                        self.player.stats.effect_modifiers + self.player.stats.allocation_modifiers)
 
     def grant_xp(self, amount: int, source: str) -> None:
         old_level = self.progression.level
-        levels = self.progression.grant(amount)
+        if type(amount) is not int or amount < 0:
+            raise ValueError('XP reward must be a nonnegative integer')
+        from scriptfall.game.progression import XP_TABLE
+        needed = sum(XP_TABLE[old_level - 1:]) - self.progression.xp
+        normal_amount = min(amount, needed)
+        levels = self.progression.grant(normal_amount)
+        overflow = amount - normal_amount
+        if overflow and self.progression.level == LEVEL_CAP:
+            gained = self.paragon.grant(overflow)
+            self.emit('paragon_xp_gained', 0, amount=overflow, source=source, capped=self.paragon.view().capped)
+            if gained:
+                self.emit('paragon_level_up', 0, level=self.paragon.level, gained=gained)
+                self.logs.append(f'[Paragon] Level {self.paragon.level} (+{gained})')
+                self.level_notice, self._notice_remaining = f'PARAGON {self.paragon.level}', 5
         if old_level < LEVEL_CAP:
-            self.logs.append(f'[XP] +{amount} XP from {source}')
-            self.emit('xp_gained', target_id=0, amount=amount, source=source)
+            self.logs.append(f'[XP] +{normal_amount} XP from {source}')
+            self.emit('xp_gained', target_id=0, amount=normal_amount, source=source)
         if not levels:
             return
         self.player.stats.set_level_modifiers(self.progression.growth(self.class_definition.id))
@@ -526,6 +543,10 @@ class Simulation:
         from scriptfall.game.commands import PRESET_COMMAND_TYPES
         if isinstance(command, PRESET_COMMAND_TYPES):
             self.presets.execute(self, command)
+            return
+        from scriptfall.game.commands import PARAGON_COMMAND_TYPES
+        if isinstance(command, PARAGON_COMMAND_TYPES):
+            self.paragon.execute(self, command)
             return
         from scriptfall.game.commands import ATTRIBUTE_COMMAND_TYPES
         if isinstance(command, ATTRIBUTE_COMMAND_TYPES):

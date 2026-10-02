@@ -16,6 +16,7 @@ from scriptfall.game.presets import BuildPreset, validate_records
 from scriptfall.game.stats import StatModifier
 from scriptfall.persistence import PersistenceError
 from scriptfall.game.progression import LEVEL_CAP, Progression
+from scriptfall.game.paragon import ZERO
 from scriptfall.game.difficulty import DUNGEON_TIERS
 from scriptfall.game.dungeon.themes import DEFAULT_THEME, DUNGEON_THEMES
 from scriptfall.game.items.powers import LEGENDARY_POWERS
@@ -96,6 +97,9 @@ class SaveState:
     attribute_allocations: tuple[tuple[str, int], ...] = (("strength", 0), ("dexterity", 0), ("intelligence", 0))
 
     build_presets: tuple[BuildPreset, ...] = ()
+    paragon_level: int = 0
+    paragon_xp: int = 0
+    paragon_allocations: tuple[tuple[str, int], ...] = ZERO
 
 
 def reconstruct_item(item_id: str, base_id: str, rarity: str, level: int,
@@ -177,6 +181,10 @@ def validate(state: SaveState) -> None:
                 or any(id not in LEGENDARY_POWERS for id in state.legendary_library)):
             raise PersistenceError('Invalid crafting resources/library/sequence')
         Progression(state.level, state.experience)
+        from scriptfall.game.paragon import Paragon
+        Paragon(state.paragon_level, state.paragon_xp, state.paragon_allocations)
+        if state.level < LEVEL_CAP and (state.paragon_level or state.paragon_xp):
+            raise ValueError('Paragon requires normal level cap')
         from scriptfall.game.attributes import validate_allocations
         validate_allocations(state.level, state.attribute_allocations)
         validate_records(state.build_presets, state.character_id, state.class_id)
@@ -268,6 +276,9 @@ def restore(state: SaveState, *, loot_profiles=None) -> Simulation:
     game.character_id, game.character_name = state.character_id, state.name
     game.presets.records = state.build_presets
     from scriptfall.game.attributes import allocation_modifiers
+    from scriptfall.game.paragon import Paragon
+    game.paragon = Paragon(state.paragon_level, state.paragon_xp, state.paragon_allocations)
+    game.player.stats.set_paragon_modifiers(game.paragon.modifiers())
     game.attributes.allocations = state.attribute_allocations
     game.player.stats.set_allocation_modifiers(allocation_modifiers(state.class_id, state.attribute_allocations))
     if state.skill_points is not None:
@@ -304,4 +315,4 @@ def logical_snapshot(state: SaveState) -> tuple:
     """Stable test/debug comparison; last-played timestamps are intentionally excluded."""
     return (state.character_id, state.name, state.class_id, state.created_at, state.seed,
             state.entered_runs, state.completed_runs, state.inventory, state.equipment,
-            state.waypoints, state.runs, state.preferences, state.level, state.experience, state.materials, state.legendary_library, state.crafting_sequence, state.skill_points, state.skill_ranks, state.skill_slots, state.gold, state.economy_sequence, state.consumables, state.attribute_allocations, state.build_presets)
+            state.waypoints, state.runs, state.preferences, state.level, state.experience, state.materials, state.legendary_library, state.crafting_sequence, state.skill_points, state.skill_ranks, state.skill_slots, state.gold, state.economy_sequence, state.consumables, state.attribute_allocations, state.build_presets, state.paragon_level, state.paragon_xp, state.paragon_allocations)
