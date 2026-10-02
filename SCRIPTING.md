@@ -687,7 +687,7 @@ same domain commands, including all location and ownership checks.
 Approach the Blacksmith before `player.salvage`, `player.reroll` or
 `player.apply_legendary_power`. Updated examples 14–16 navigate using NPC facts.
 Existing signatures and API version 1.0 remain intact. Character Gold and merchant
-transaction sequence persist in current schema 11; schema 5–10 saves migrate forward
+transaction sequence persist in current schema 12; schema 5–11 saves migrate forward
 without changing existing equipment or inventory. Gold gain/spend and buy/sell facts use bounded
 structured events (`gold_gained`, `gold_spent`, `item_bought`, `item_sold`);
 `gold_dropped` records newly observed currency. No economy events run per frame.
@@ -709,3 +709,43 @@ Blacksmith service. See [rules](docs/gameplay/ECONOMY.md).
 Keyboard defaults and modal navigation are generated in the
 [controls reference](docs/controls/CONTROLS.md). Scripts continue to use domain
 commands; the control redesign adds no keypress simulation API.
+
+### Attribute allocation (F1)
+
+`player.attribute_points` is the unspent level-derived budget, independent of
+Skill Points. `player.attributes()` returns immutable per-attribute records:
+`id`, `allocated`, `common` and `additional` per-point StatModifier tuples.
+`player.preview_attribute("strength", 1)` returns a pure immutable preview with
+`attribute`, `allocated`, `cost`, `remaining`, `common`, `additional`, `before`,
+`after`, `changes` (stat ID/before/after tuples) and `limited` (capped/no-gain IDs).
+Preview requests validate IDs, positive integer quantity and the observed budget;
+invalid requests raise ValueError. Previews can be inspected outside town.
+Final numbers use the same normal stat resolver as applied allocations; they
+are not target-specific damage or equivalent DPS estimates.
+
+`player.allocate_attribute("strength", 1)` and `player.reset_attributes()` queue
+the same commands used by the manual Build panel. Invalid transport types or
+nonpositive quantities raise immediately; known ID, available budget and living
+town eligibility are checked again at execution. Excessive or unknown requests
+produce `attributes_rejected` with `message`, without partial mutation. Success
+produces `attributes_changed` with `action` only after the required save succeeds.
+Allocation and reset clamp current absolute HP/resource without healing. Reset
+is free and does not alter learned skills, ranks, slots, gear or currencies.
+
+```python
+from scriptfall import player, world
+
+def update():
+    if world.in_town() and player.attribute_points > 0:
+        preview = player.preview_attribute("strength")
+        print(preview.changes, preview.limited)
+        player.allocate_attribute("strength")
+```
+
+Queued commands do not change the current callback's observation. The next
+execution boundary observes confirmed allocations; held old views stay detached.
+Schema 12 adds per-character allocations; old saves receive zero allocations and
+`max(level - 1, 0)` available points, without changing existing growth/equipment
+formulas. API version 1.0 and existing signatures remain unchanged. See
+[build rules and exact class formulas](docs/gameplay/BUILDS.md). Coefficients are
+provisional; native/frozen manual and Programming Window acceptance is pending.

@@ -154,3 +154,6 @@ class Snapshot:
     economy_sequence: int = 0
     consumables: tuple[ConsumableView, ...] = ()
     class_id: str = ''
+
+    attribute_allocations: tuple[tuple[str, int], ...] = (("strength", 0), ("dexterity", 0), ("intelligence", 0))
+    attribute_preview_modifiers: tuple[StatModifier, ...] = ()

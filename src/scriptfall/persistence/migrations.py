@@ -125,7 +125,11 @@ def version_eleven(connection: Connection) -> None:
     connection.exec_driver_sql('ALTER TABLE dungeon_runs DROP COLUMN challenge_schema10')
 
 
-MIGRATIONS = (version_one, version_two, version_three, version_four, version_five, version_six, version_seven, version_eight, version_nine, version_ten, version_eleven)
+def version_twelve(connection: Connection) -> None:
+    connection.exec_driver_sql("ALTER TABLE characters ADD COLUMN attribute_allocations_json VARCHAR NOT NULL DEFAULT '{}'")
+
+
+MIGRATIONS = (version_one, version_two, version_three, version_four, version_five, version_six, version_seven, version_eight, version_nine, version_ten, version_eleven, version_twelve)
 CURRENT_VERSION = len(MIGRATIONS)
 
 

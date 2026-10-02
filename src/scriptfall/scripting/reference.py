@@ -93,6 +93,11 @@ DETAILS = {
         "Queue clearing a slot in town; learned ranks remain.",
         "player.unequip_skill(3)",
     ),
+    "player.attribute_points": ("Unspent level-derived attribute points, separate from Skill Points.", "print(player.attribute_points)"),
+    "player.attributes": ("Immutable Strength/Dexterity/Intelligence allocation views with per-point common and additional class modifiers.", "print(player.attributes())"),
+    "player.preview_attribute": ("Pure current-observation preview: cost, remaining budget, common/additional modifiers, before/after Stats, changes and capped/no-gain fields. Raises ValueError for invalid requests; does not spend or save.", 'print(player.preview_attribute("strength", 1))'),
+    "player.allocate_attribute": ("Queue a positive integer allocation; execution rechecks live town eligibility and budget. Saves transactionally before success; failure rolls back.", 'player.allocate_attribute("strength", 1)'),
+    "player.reset_attributes": ("Queue free town attribute reset; skills/equipment/currencies unchanged. HP/resource amounts clamp without healing.", "player.reset_attributes()"),
     "player.respec_skills": (
         "Free town reset: starter ranks/loadout and all earned points restored.",
         "player.respec_skills()",

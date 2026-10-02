@@ -180,6 +180,56 @@ Returns: `tuple`.
 for trap in player.traps(): print(trap.position, trap.armed, trap.remaining)
 ```
 
+### `player.attribute_points`
+
+Unspent level-derived attribute points, separate from Skill Points.
+
+Returns: `int`.
+
+```python
+print(player.attribute_points)
+```
+
+### `player.attributes()`
+
+Immutable Strength/Dexterity/Intelligence allocation views with per-point common and additional class modifiers.
+
+Returns: `tuple[scriptfall.game.attributes.AttributeView, ...]`.
+
+```python
+print(player.attributes())
+```
+
+### `player.preview_attribute(attribute: str, quantity: int = 1)`
+
+Pure current-observation preview: cost, remaining budget, common/additional modifiers, before/after Stats, changes and capped/no-gain fields. Raises ValueError for invalid requests; does not spend or save.
+
+Returns: `scriptfall.game.attributes.AttributePreview`.
+
+```python
+print(player.preview_attribute("strength", 1))
+```
+
+### `player.allocate_attribute(attribute: str, quantity: int = 1)`
+
+Queue a positive integer allocation; execution rechecks live town eligibility and budget. Saves transactionally before success; failure rolls back.
+
+Returns: `None`.
+
+```python
+player.allocate_attribute("strength", 1)
+```
+
+### `player.reset_attributes()`
+
+Queue free town attribute reset; skills/equipment/currencies unchanged. HP/resource amounts clamp without healing.
+
+Returns: `None`.
+
+```python
+player.reset_attributes()
+```
+
 ### `player.level`
 
 Current level, capped at 40.

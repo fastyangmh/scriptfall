@@ -125,6 +125,19 @@ class UseConsumable:
 
 ECONOMY_COMMAND_TYPES = (BuyItem, SellItem, EnhanceItem)
 
+@dataclass(frozen=True)
+class AllocateAttribute:
+    attribute: str
+    quantity: int = 1
+
+
+@dataclass(frozen=True)
+class ResetAttributes:
+    pass
+
+
+ATTRIBUTE_COMMAND_TYPES = (AllocateAttribute, ResetAttributes)
+
 BUILD_COMMAND_TYPES = (LearnSkill, UpgradeSkill, EquipSkill, UnequipSkill, RespecSkills)
 BuildCommand = LearnSkill | UpgradeSkill | EquipSkill | UnequipSkill | RespecSkills
 
@@ -163,7 +176,7 @@ class StartTraining:
 
 
 WORLD_COMMAND_TYPES = (Interact, EnterDungeon, ExitDungeon, Explore, StartTraining)
-Command = UseConsumable | EnhanceItem | BuyItem | SellItem | BuildCommand | MoveTo | Move | Stop | Attack | CastSkill | ItemCommand | SalvageItem | RerollAffix | ApplyLegendaryPower | StartTraining | Interact | EnterDungeon | ExitDungeon | Explore
+Command = AllocateAttribute | ResetAttributes | UseConsumable | EnhanceItem | BuyItem | SellItem | BuildCommand | MoveTo | Move | Stop | Attack | CastSkill | ItemCommand | SalvageItem | RerollAffix | ApplyLegendaryPower | StartTraining | Interact | EnterDungeon | ExitDungeon | Explore
 
 
 def checked_command(command: Command) -> Command:
@@ -201,6 +214,10 @@ def checked_command(command: Command) -> Command:
             if type(command.target_self) is not bool:
                 raise TypeError('target_self must be a bool')
             command = replace(command, position=pair(command.position), direction=pair(command.direction))
+    elif isinstance(command, AllocateAttribute):
+        text(command.attribute, "Attribute ID")
+        if type(command.quantity) is not int or command.quantity <= 0:
+            raise ValueError("Attribute quantity must be a positive integer")
     elif isinstance(command, UseConsumable):
         text(command.consumable_id, "Consumable ID")
     elif isinstance(command, ECONOMY_COMMAND_TYPES):
@@ -261,7 +278,7 @@ class CommandQueue:
         self.capacity = capacity
 
     def submit(self, command: Command) -> None:
-        if not isinstance(command, (MoveTo, Move, Stop, Attack, CastSkill, UseConsumable, *ECONOMY_COMMAND_TYPES, *ITEM_COMMAND_TYPES, *CRAFT_COMMAND_TYPES, *WORLD_COMMAND_TYPES, *BUILD_COMMAND_TYPES)):
+        if not isinstance(command, (MoveTo, Move, Stop, Attack, CastSkill, UseConsumable, *ECONOMY_COMMAND_TYPES, *ITEM_COMMAND_TYPES, *CRAFT_COMMAND_TYPES, *WORLD_COMMAND_TYPES, *BUILD_COMMAND_TYPES, *ATTRIBUTE_COMMAND_TYPES)):
             raise TypeError('Unknown command')
         command = checked_command(command)
         batch = _script_batch.get()

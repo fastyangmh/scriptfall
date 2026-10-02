@@ -24,6 +24,7 @@ from scriptfall.game.commands import (
     Stop,
     UnequipItem,
 )
+from scriptfall.game.attributes import AttributeView, AttributePreview
 from scriptfall.game.consumables import ConsumableView
 from scriptfall.game.crafting import (
     RerollOption,
@@ -499,6 +500,29 @@ class PlayerAPI:
         from scriptfall.game.commands import UnequipSkill
 
         self._submit(UnequipSkill(slot))
+
+    @property
+    def attribute_points(self) -> int:
+        from scriptfall.game.attributes import available_points
+        state = self._read()
+        return available_points(state.progression.level, state.attribute_allocations)
+
+    def attributes(self) -> tuple[AttributeView, ...]:
+        from scriptfall.game.attributes import attribute_views
+        state = self._read()
+        return attribute_views(state.class_id, state.attribute_allocations)
+
+    def preview_attribute(self, attribute: str, quantity: int = 1) -> AttributePreview:
+        from scriptfall.game.attributes import preview_snapshot
+        return preview_snapshot(self._read(), attribute, quantity)
+
+    def allocate_attribute(self, attribute: str, quantity: int = 1) -> None:
+        from scriptfall.game.commands import AllocateAttribute
+        self._submit(AllocateAttribute(attribute, quantity))
+
+    def reset_attributes(self) -> None:
+        from scriptfall.game.commands import ResetAttributes
+        self._submit(ResetAttributes())
 
     def respec_skills(self) -> None:
         from scriptfall.game.commands import RespecSkills

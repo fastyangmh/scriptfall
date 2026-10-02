@@ -299,6 +299,7 @@ def test_schema7_forward_migration_preserves_gold_items_and_provenance(tmp_path)
     gear(app.simulation, Rarity.RARE); app.simulation.economy.wallet.gain(87)
     saved = app.capture(); app.close()
     with sqlite3.connect(path) as db:
+        db.execute('ALTER TABLE characters DROP COLUMN attribute_allocations_json')
         db.execute('ALTER TABLE item_instances DROP COLUMN set_id')
         db.execute('ALTER TABLE item_instances DROP COLUMN set_piece_id')
         db.execute('ALTER TABLE item_instances DROP COLUMN enhancement_level')

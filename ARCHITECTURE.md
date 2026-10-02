@@ -68,7 +68,7 @@ See the [build roster](docs/gameplay/BUILDS.md) and
 
 `application.py` owns simulation startup, durable capture/restore and autosave.
 `persistence/` owns SQLAlchemy/SQLite models, mapping, validation and transactional
-migrations; domain objects contain no ORM state. Current save schema is **11**,
+migrations; domain objects contain no ORM state. Current save schema is **12**,
 computed by the migration registry. It stores explicit points, ranks and four-slot
 loadouts along with characters, exact gear and Set identity, Gold, consumables,
 materials, unlocks, progression,
@@ -289,3 +289,13 @@ Discard explicitly authorizes exit. Hiding Programming retains its buffer as
 before. Character selection occurs only after guarded Return to Title. Diagnostic
 `--frames` termination and exceptional/forced process termination are not normal
 interactive exits and do not guarantee dirty-buffer preservation.
+
+F1 attribute allocations live in `game/attributes.py`: central class profiles,
+validated finite budgets and pure previews call the same `calculate_stats`
+resolver as the separate allocation modifier layer in `CharacterStats`.
+Manual/Python `AllocateAttribute` and `ResetAttributes` commands execute through
+`Simulation._command`. `Application` binds transactional persistence and includes
+allocations in capture/ownership tracking. Schema 12 adds only the per-character
+allocation JSON column; historical migrations stay frozen. Preview snapshot
+modifiers exclude allocations and retain resolver ordering; the detached snapshot
+includes allocations without per-label snapshot rebuilding.

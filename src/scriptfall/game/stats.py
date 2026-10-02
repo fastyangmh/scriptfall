@@ -79,6 +79,7 @@ class CharacterStats:
     equipment_modifiers: tuple[StatModifier, ...] = field(default=(), init=False)
     effect_modifiers: tuple[StatModifier, ...] = field(default=(), init=False)
     level_modifiers: tuple[StatModifier, ...] = field(default=(), init=False)
+    allocation_modifiers: tuple[StatModifier, ...] = field(default=(), init=False)
     derived: Stats = field(init=False)
     health: float = field(init=False)
     resource: float = field(init=False)
@@ -100,13 +101,22 @@ class CharacterStats:
     def set_level_modifiers(self, modifiers: tuple[StatModifier, ...]) -> None:
         self._recalculate(self.modifiers, self.equipment_modifiers, growth=modifiers)
 
+    def set_allocation_modifiers(self, modifiers: tuple[StatModifier, ...]) -> None:
+        old = self.allocation_modifiers
+        self.allocation_modifiers = modifiers
+        try:
+            self._recalculate(self.modifiers, self.equipment_modifiers)
+        except Exception:
+            self.allocation_modifiers = old
+            raise
+
     def _recalculate(self, intrinsic: tuple[StatModifier, ...],
                      equipment: tuple[StatModifier, ...],
                      effects: tuple[StatModifier, ...] | None = None,
                      growth: tuple[StatModifier, ...] | None = None) -> None:
         effects = self.effect_modifiers if effects is None else effects
         growth = self.level_modifiers if growth is None else growth
-        derived = calculate_stats(self.base, self.primary, intrinsic + growth + equipment + effects)
+        derived = calculate_stats(self.base, self.primary, intrinsic + growth + equipment + effects + self.allocation_modifiers)
         self.modifiers, self.equipment_modifiers, self.effect_modifiers = intrinsic, equipment, effects
         self.level_modifiers = growth
         self.derived = derived

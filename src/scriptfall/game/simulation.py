@@ -45,6 +45,8 @@ class Simulation:
         self.seed, self.dungeon_config = seed, dungeon_config
         self.loot_namespace = loot_namespace
         self.crafting = Crafting(loot_namespace)
+        from scriptfall.game.attributes import Attributes
+        self.attributes = Attributes()
         self.training = TrainingMeasurement()
         from scriptfall.game.economy import Economy
         self.economy = Economy()
@@ -181,7 +183,7 @@ class Simulation:
                         equipped, tuple(i for i in self.items.ground_views() if i.position and self.world.known(i.position)),
                         self.items.inventory_views(), self.items.equipment.views(),
                         self.items.inventory.capacity, self.player.stats.base,
-                        self.player.stats.primary, self.player.stats.modifiers + self.player.stats.level_modifiers + self.player.stats.effect_modifiers, PICKUP_RANGE,
+                        self.player.stats.primary, self.player.stats.modifiers + self.player.stats.level_modifiers + self.player.stats.effect_modifiers + self.player.stats.allocation_modifiers, PICKUP_RANGE,
                         self.world.kind, self.world.name, self.world.map_view(), self.world.object_views(),
                         self.world.completed_runs, INTERACTION_RANGE,
                         exploration_goal(self.world, (self.player.x, self.player.y)) if self.world.kind == 'dungeon' else None,
@@ -200,7 +202,9 @@ class Simulation:
                         self.skills.mechanics.flow, self.skills.mechanics.max_flow,
                         self.skills.mechanics.flow_remaining,
                         tuple(t.view() for t in self.skills.mechanics.traps if self.world.known(t.position)),
-                        self.economy.wallet.gold, self.economy.sequence, self.consumables.views(self.player), self.class_definition.id)
+                        self.economy.wallet.gold, self.economy.sequence, self.consumables.views(self.player), self.class_definition.id,
+                        self.attributes.allocations, self.player.stats.modifiers + self.player.stats.level_modifiers +
+                        self.player.stats.equipment_modifiers + self.player.stats.effect_modifiers)
 
     def grant_xp(self, amount: int, source: str) -> None:
         old_level = self.progression.level
@@ -507,6 +511,10 @@ class Simulation:
             return
         if isinstance(command, ECONOMY_COMMAND_TYPES):
             self.economy.execute(self, command)
+            return
+        from scriptfall.game.commands import ATTRIBUTE_COMMAND_TYPES
+        if isinstance(command, ATTRIBUTE_COMMAND_TYPES):
+            self.attributes.execute(self, command)
             return
         if isinstance(command, BUILD_COMMAND_TYPES):
             try:

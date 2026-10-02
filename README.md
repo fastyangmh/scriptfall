@@ -18,7 +18,7 @@ def update():
 ## Current state
 
 The current source version is **0.4.0**,
-with scripting API **1.0** and save schema **11**.
+with scripting API **1.0** and save schema **12**.
 
 Five classes are playable: **Warrior, Ranger, Mage, Rogue and Martial Artist**.
 Each has eight active skills; Warrior/Ranger/Mage have eight passives each,
@@ -76,7 +76,7 @@ and press E to reset metrics. It grants no XP, loot or Gold. The Python
 `world.start_training()` lesson retains its bounded ten-second measurement and
 now requires proximity to the dummy. `player.gold`, `world.gold_drops()`,
 `world.town_npcs()` and `world.merchant_offers()` expose read-only economy facts.
-Schema 5–10 saves migrate forward to schema 11. Existing gear and Gold are preserved;
+Schema 5–11 saves migrate forward to schema 12. Existing gear and Gold are preserved;
 older saves receive default +0 enhancement, empty potions and non-Set membership where needed.
 Guaranteed +5 Blacksmith enhancement and Merchant Health Potions are implemented.
 Five [Equipment Sets](docs/gameplay/SETS.md) add cumulative equipped 2/3/4-piece
@@ -84,7 +84,7 @@ class bonuses, normal enhancement/reroll/salvage/sale and factual Python inspect
 Blacksmith H opens Enhance and V returns to Forge; see
 [economy rules and controls](docs/gameplay/ECONOMY.md). Visuals and audio remain placeholders.
 Current [progression rules](docs/gameplay/PROGRESSION.md) cover finite Trials 1–15.
-Schema-11 saves cannot be opened by v0.3; use copied data for compatibility testing.
+Schema-12 saves cannot be opened by v0.3; use copied data for compatibility testing.
 [Monster roles](docs/gameplay/MONSTERS.md) describe warned melee, support encounters
 and bounded high-tier density.
 
@@ -172,3 +172,8 @@ See [credits](CREDITS.md), [third-party notices](THIRD_PARTY_LICENSES.md),
 [LGPL source delivery](LGPL_DISTRIBUTION.md) and [rebuild instructions](RELINKING.md).
 Bundled dependencies retain their own licenses; required notices and LGPL
 provenance remain in the repository and release resources.
+
+F1 [attribute allocation](docs/gameplay/BUILDS.md#attribute-allocation-f1) adds
+a separate level-derived budget, class allocation benefits, pure previews and
+free town reset. B → Tab opens Attributes; native/frozen interaction acceptance
+remains pending.

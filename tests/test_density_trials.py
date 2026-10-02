@@ -100,16 +100,15 @@ def test_profile_configuration_bounds():
 
 def test_schema10_exact_rows_history_and_new_trial_roundtrip(tmp_path, monkeypatch):
     path = tmp_path/'save.db'
-    with monkeypatch.context() as patch:
-        patch.setattr(migrations, 'MIGRATIONS', migrations.MIGRATIONS[:10])
-        patch.setattr(migrations, 'CURRENT_VERSION', 10)
-        app = Application.open(path, new=True, log=lambda _: None)
-        state = benchmark_state('warrior')
-        from scriptfall.persistence.repositories import SaveRepository
-        history = tuple(replace(state.runs[0], id=f'00000000-0000-4000-8000-{n+100:012d}',
-                               number=n+1, challenge=n) for n in range(1,11))
-        SaveRepository(app.database).save(replace(state, runs=state.runs+history, entered_runs=11, completed_runs=11))
-        app.database.close()
+    app = Application.open(path, new=True, log=lambda _: None)
+    state = benchmark_state('warrior')
+    from scriptfall.persistence.repositories import SaveRepository
+    history = tuple(replace(state.runs[0], id=f'00000000-0000-4000-8000-{n+100:012d}',
+                           number=n+1, challenge=n) for n in range(1,11))
+    SaveRepository(app.database).save(replace(state, runs=state.runs+history, entered_runs=11, completed_runs=11))
+    app.database.close()
+    from tools.historical_save_fixture import historical_fixture
+    historical_fixture(path, 10)
     def rows(db):
         tables = [r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'") if r[0] != 'schema_version']
         return {t:[dict(zip([d[0] for d in c.description], r)) for r in c] for t in tables for c in [db.execute(f'SELECT * FROM {t}') ]}
@@ -117,8 +116,10 @@ def test_schema10_exact_rows_history_and_new_trial_roundtrip(tmp_path, monkeypat
     from scriptfall.persistence.database import Database
     database = Database(path, lambda _: None)
     with sqlite3.connect(path) as db:
-        assert rows(db) == before
-        assert db.execute('SELECT version FROM schema_version').fetchone()[0] == 11
+        after = rows(db)
+        assert all(row.pop("attribute_allocations_json") == "{}" for row in after["characters"])
+        assert after == before
+        assert db.execute('SELECT version FROM schema_version').fetchone()[0] == migrations.CURRENT_VERSION
         db.execute('UPDATE dungeon_runs SET challenge=15 WHERE challenge=10')
         with pytest.raises(sqlite3.IntegrityError): db.execute('UPDATE dungeon_runs SET challenge=16')
         assert not db.execute('PRAGMA foreign_key_check').fetchall()

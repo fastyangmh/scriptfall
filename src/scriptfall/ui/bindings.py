@@ -38,7 +38,7 @@ CONTEXT_BINDINGS = {
         'stats': ('v',), 'compare': ('c',)},
     'build': {'previous': ('up',), 'next': ('down',), 'previous_slot': ('left',),
         'next_slot': ('right',), **{f'select_slot_{i}': (str(i),) for i in range(1, 5)},
-        'learn_upgrade': ('return',), 'equip': ('e',), 'unequip': ('u',), 'respec': ('r',)},
+        'attributes': ('tab',), 'learn_upgrade': ('return',), 'equip': ('e',), 'unequip': ('u',), 'respec': ('r',)},
     'merchant': {'buy': ('left',), 'sell': ('right',), 'equipment': ('e',), 'consumables': ('c',),
         'previous': ('up',), 'next': ('down',), 'confirm': ('return',)},
     'forge': {'salvage': ('s',), 'reroll': ('r',), 'powers': ('p',), 'next_service': ('tab',),

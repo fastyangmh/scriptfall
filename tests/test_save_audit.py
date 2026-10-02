@@ -14,12 +14,11 @@ from tools.save_audit import copied_audit
 @pytest.mark.parametrize('version', (9, 10, 11))
 def test_audit_preserves_source_across_reordered_migration_columns(tmp_path, monkeypatch, version):
     path = tmp_path / 'save.db'
-    with monkeypatch.context() as patch:
-        patch.setattr(migrations, 'MIGRATIONS', migrations.MIGRATIONS[:version])
-        patch.setattr(migrations, 'CURRENT_VERSION', version)
-        app = Application.open(path, new=True, class_id='rogue', log=lambda _: None)
-        app.simulation.items.inventory.add(generate_item('iron_sword', Rarity.RARE, 37, Random(14)))
-        assert app.close()
+    app = Application.open(path, new=True, class_id='rogue', log=lambda _: None)
+    app.simulation.items.inventory.add(generate_item('iron_sword', Rarity.RARE, 37, Random(14)))
+    assert app.close()
+    from tools.historical_save_fixture import historical_fixture
+    historical_fixture(path, version)
     script = tmp_path / 'scripts' / 'custom.py'
     script.parent.mkdir()
     original_script = b'# custom Unicode and CRLF: \xe7\xad\x96\xe7\x95\xa5\r\ndef update():\r\n    pass\r\n'

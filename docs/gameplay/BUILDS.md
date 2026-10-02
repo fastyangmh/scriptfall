@@ -170,3 +170,61 @@ Visible enemy views expose attack range (`reach`) and remaining attack cooldown,
 .venv/bin/python -m tools.run_tests
 .venv/bin/python tools/programming_acceptance.py --controller tools/native_content_controller.py
 ```
+
+## Attribute allocation (F1)
+
+Attribute Points are separate from Skill Points. Level 1 earns zero; every later
+level earns one. Earned = `max(level - 1, 0)`; available = earned minus allocated
+Strength, Dexterity and Intelligence points. The current supported level range
+is 1–40. Multi-level gains use the same derived budget; loading, dying and
+returning to town do not grant points again.
+
+Each allocated point adds **+1 of the selected attribute** through the existing
+stat pipeline. Primary attributes retain their existing +0.5 base attack-power
+conversion, including normal attribute and attack-power modifiers. Non-primary
+attributes have no common attack-power conversion. Existing automatic growth,
+equipment attributes, passives, Sets and Legendary effects keep their rules.
+The following **additional allocation benefits** apply only to allocated points:
+
+| Class | Strength | Dexterity | Intelligence |
+| --- | --- | --- | --- |
+| Warrior | +2 max HP, +0.25 armor | +0.002 crit chance | +1 max Rage |
+| Ranger | +2 max HP | +0.002 crit chance | +0.1 Energy regeneration/sec |
+| Mage | +2 max HP | +0.25 armor | +1 max Mana, +0.1 Mana regeneration/sec |
+| Rogue | +2 max HP | +0.005 critical-damage multiplier | +0.1 Energy regeneration/sec |
+| Martial Artist | +2 max HP, +0.25 armor | +0.002 attacks/sec | +1 max Spirit |
+
+Coefficients multiply allocated quantity as flat modifiers before existing
+percent modifiers and caps. +0.002 crit chance means +0.2 percentage points
+before modifiers, not 0.2% more damage. A +0.005 critical multiplier adds 0.005
+to the multiplier (for example 1.5 → 1.505). Crit chance caps at 1; the existing
+stat pipeline still caps cooldown reduction at 0.75. F1 adds no resource-spending,
+proc or target-dependent damage formula. Tuning is provisional; initialized
+same-build training comparisons do not establish natural progression balance.
+
+Open **B Build**, then **Tab Attributes**. Up/Down inspects an attribute. Enter
+opens a pending one-point preview; Enter again confirms, Esc cancels. The preview
+shows current allocations, cost, remaining budget and affected final before/after
+stats. Common attribute and additional allocation contributions are labeled
+separately. Capped/no-gain fields and values hidden by display rounding are
+identified. Previewing does not spend points, consume RNG, emit events or save.
+Confirmation rechecks live state, including budget and eligibility.
+
+**R** opens free attribute-reset confirmation; Enter confirms, Esc cancels.
+Reset affects allocations alone: Skill Points, learned ranks, skill slots,
+equipment and currencies remain. Allocation/reset requires a living character
+in town, equally for manual and Python commands. HP and resource keep their
+current absolute amounts, clamped to the new maxima; these changes never heal
+or refill. Existing town-return and load restoration still refill deliberately.
+Native and frozen Attributes/Programming Window interaction acceptance is
+pending because this development environment has no usable display.
+
+Schema 12 persists stable attribute-ID allocations per character. Supported old
+saves initialize all three allocations to zero and derive their level budget;
+there is no redundant persisted unspent counter or repeated grant. Zero
+allocation preserves prior gameplay values. Corrupt, malformed, duplicate-ID
+and over-budget saved allocations are rejected. Allocation/reset reports success
+only after the required transactional save succeeds; failed saves roll back
+allocations, stats and vitals, while unrelated pending valid state remains
+eligible for the usual autosave retry. Commands and observation snapshots retain
+the existing deferred tick/callback boundaries.

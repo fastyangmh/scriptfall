@@ -92,6 +92,8 @@ class SaveState:
     economy_sequence: int = 0
     consumables: tuple[tuple[str, int, float], ...] = (("health_potion", 0, 0.),)
 
+    attribute_allocations: tuple[tuple[str, int], ...] = (("strength", 0), ("dexterity", 0), ("intelligence", 0))
+
 
 def reconstruct_item(item_id: str, base_id: str, rarity: str, level: int,
                      affixes: tuple[RolledAffix, ...], legendary_power_id: str | None = None,
@@ -172,6 +174,8 @@ def validate(state: SaveState) -> None:
                 or any(id not in LEGENDARY_POWERS for id in state.legendary_library)):
             raise PersistenceError('Invalid crafting resources/library/sequence')
         Progression(state.level, state.experience)
+        from scriptfall.game.attributes import validate_allocations
+        validate_allocations(state.level, state.attribute_allocations)
         if state.class_id in CLASSES:
             from scriptfall.game.combat.actions import SkillBook
             if len(dict(state.skill_ranks)) != len(state.skill_ranks):
@@ -257,6 +261,9 @@ def restore(state: SaveState, *, loot_profiles=None) -> Simulation:
     validate(state)
     game = Simulation(state.class_id, state.seed, start='town', loot_namespace=UUID(state.character_id).int,
                       progression=Progression(state.level, state.experience), loot_profiles=loot_profiles)
+    from scriptfall.game.attributes import allocation_modifiers
+    game.attributes.allocations = state.attribute_allocations
+    game.player.stats.set_allocation_modifiers(allocation_modifiers(state.class_id, state.attribute_allocations))
     if state.skill_points is not None:
         game.skills.ranks = dict(state.skill_ranks)
         game.skills.slots = list(state.skill_slots)
@@ -291,4 +298,4 @@ def logical_snapshot(state: SaveState) -> tuple:
     """Stable test/debug comparison; last-played timestamps are intentionally excluded."""
     return (state.character_id, state.name, state.class_id, state.created_at, state.seed,
             state.entered_runs, state.completed_runs, state.inventory, state.equipment,
-            state.waypoints, state.runs, state.preferences, state.level, state.experience, state.materials, state.legendary_library, state.crafting_sequence, state.skill_points, state.skill_ranks, state.skill_slots, state.gold, state.economy_sequence, state.consumables)
+            state.waypoints, state.runs, state.preferences, state.level, state.experience, state.materials, state.legendary_library, state.crafting_sequence, state.skill_points, state.skill_ranks, state.skill_slots, state.gold, state.economy_sequence, state.consumables, state.attribute_allocations)

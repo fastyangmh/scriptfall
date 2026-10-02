@@ -1,4 +1,5 @@
 """Phase 1 boundaries, source coverage and forward-save compatibility."""
+import json
 from dataclasses import replace
 from random import Random
 import sqlite3
@@ -141,14 +142,13 @@ def test_save_roundtrip_no_duplicate_points_or_item_regeneration(tmp_path,level)
 
 def test_schema9_migration_preserves_every_row_and_checks(tmp_path,monkeypatch):
     path = tmp_path/'v03.db'
-    with monkeypatch.context() as patch:
-        patch.setattr(migrations,'MIGRATIONS',migrations.MIGRATIONS[:9])
-        patch.setattr(migrations,'CURRENT_VERSION',9)
-        app = Application.open(path,new=True,log=lambda _:None)
-        app.simulation.grant_xp(sum(XP_TABLE[:19]),'old cap fixture')
-        item = generate_item('iron_sword',Rarity.RARE,37,Random(14))
-        app.simulation.items.inventory.add(item)
-        app.close()
+    app = Application.open(path,new=True,log=lambda _:None)
+    app.simulation.grant_xp(sum(XP_TABLE[:19]),'old cap fixture')
+    item = generate_item('iron_sword',Rarity.RARE,37,Random(14))
+    app.simulation.items.inventory.add(item)
+    app.close()
+    from tools.historical_save_fixture import historical_fixture
+    historical_fixture(path, 9)
     with sqlite3.connect(path) as db:
         tables = [r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'") if r[0]!='schema_version']
         before = {table: [dict(zip([d[0] for d in cursor.description], row)) for row in cursor] for table in tables for cursor in [db.execute(f'SELECT * FROM {table}') ]}
@@ -160,6 +160,7 @@ def test_schema9_migration_preserves_every_row_and_checks(tmp_path,monkeypatch):
         # last-played timestamps change when opening through Application.
         for records in (before['characters'],after['characters']):
             for row in records: row.pop('last_played_at')
+        assert all(json.loads(row.pop("attribute_allocations_json")) == dict.fromkeys(("strength", "dexterity", "intelligence"), 0) for row in after["characters"])
         assert after == before
         db.execute('UPDATE characters SET level=40')
         with pytest.raises(sqlite3.IntegrityError): db.execute('UPDATE characters SET level=41')

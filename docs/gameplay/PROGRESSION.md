@@ -202,3 +202,13 @@ inside the existing transaction. Historical migrations are unchanged. All owned
 rolls, loadouts, balances, settings and script bytes retain their existing storage.
 No transient entities or active dungeon resume are saved. Older applications
 cannot open schema 11. Balance remains provisional and human playtesting deferred.
+
+## Attribute Points (F1)
+
+Each level after level 1 adds one Attribute Point, separately from Skill Points.
+Total earned is `max(level - 1, 0)`; available is earned minus validated
+allocations. Existing characters start with zero allocations and their saved
+level's budget. No XP is reconstructed and points are never granted on reload
+or town return. Automatic class growth remains unchanged. See
+[Builds](BUILDS.md#attribute-allocation-f1) for the exact class benefits, pure
+preview, living-town restriction, free confirmed reset and provisional tuning.

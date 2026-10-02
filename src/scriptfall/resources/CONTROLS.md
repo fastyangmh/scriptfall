@@ -128,6 +128,7 @@ show names, worn contribution, piece counts and ACTIVE/LOCKED thresholds.
 | Select Slot 2 | 2 |
 | Select Slot 3 | 3 |
 | Select Slot 4 | 4 |
+| Attributes | TAB |
 | Learn Upgrade | Enter |
 | Equip | E |
 | Unequip | U |

@@ -20,6 +20,7 @@ Native controllers are trusted host acceptance scripts, not public scripting API
 | Native density/Trials | `tools.programming_acceptance --controller tools/native_density_controller.py --fixture-level 40 --completed-trial-fixture 14` (add `--executable …` for frozen; declared history and two four-enemy rooms per class) |
 | Economy and Set facts | `tools.economy_scenarios`, `tools.enhancement_scenarios`, `tools.set_measurements`, `tools.enhancement_measurements`, `tools.economy_soak` |
 | C3 item distributions and prospective enhancement | `tools.item_value_measurements --output build/validation/batch-c3/<fresh-name>.json` (80 base/rarity categories, three selected seeds, all Set pieces, +0/+1/+3/+5 facts and every step cost; refuses existing receipts) |
+| F1 attributes | `tools.attribute_measurements --baseline <isolated-HEAD-gameplay.json> --output build/validation/batch-f1/measurements.json` (20 exact zero-allocation comparisons, ten same-build allocated training profiles); `tools.historical_save_fixture` is an isolated-test helper, not a player-save editor |
 | Saves and migrations | `tools.economy_migrations`, `tools.save_audit`, `tools.save_layouts`, `tools.build_migration_smoke`, `tools.catalog_audit` |
 | Script stress | `tools.script_reload_stress`, `tools.script_runtime_transitions`, `tools.release_soak` |
 | Callback observation profiling | `tools.observation_profile --output build/validation/batch-b1/profile` (sequential timing, snapshot counts and separate instrumented probes; disables existing reuse only in a diagnostic process) |

@@ -103,6 +103,16 @@ class SaveRepository:
                 consumables = json.loads(character.consumables_json)
                 if not isinstance(consumables, dict) or any(id not in CONSUMABLES for id in consumables):
                     raise PersistenceError('Invalid saved consumables')
+                from scriptfall.game.attributes import ATTRIBUTE_IDS
+                def allocation_object(pairs):
+                    result = dict(pairs)
+                    if len(result) != len(pairs):
+                        raise PersistenceError("Duplicate saved attribute IDs")
+                    return result
+                allocations = json.loads(character.attribute_allocations_json, object_pairs_hook=allocation_object)
+                if not isinstance(allocations, dict) or (allocations and set(allocations) != set(ATTRIBUTE_IDS)):
+                    raise PersistenceError("Invalid saved attribute allocations")
+                allocations = tuple((id, allocations.get(id, 0)) for id in ATTRIBUTE_IDS)
                 stacks = tuple((id, *consumables.get(id, [0, 0.])) for id in CONSUMABLES)
                 state = SaveState(character.id, character.name, character.class_id, character.created_at,
                                   character.last_played_at, character.seed, character.entered_runs, character.completed_runs,
@@ -110,7 +120,7 @@ class SaveRepository:
                                   tuple((m, quantities.get(m, 0)) for m in MATERIALS), library, character.crafting_sequence,
                                   build['points'] if build is not None else None,
                                   tuple(sorted(build['ranks'].items())) if build is not None else (),
-                                  tuple(build['slots']) if build is not None else (), character.gold, character.economy_sequence, stacks)
+                                  tuple(build['slots']) if build is not None else (), character.gold, character.economy_sequence, stacks, allocations)
                 validate(state)
                 return state
         except (SQLAlchemyError, ValueError, KeyError, TypeError, OverflowError) as error:
@@ -126,6 +136,7 @@ class SaveRepository:
                 session.merge(Character(id=state.character_id, name=state.name, class_id=state.class_id,
                     created_at=state.created_at, last_played_at=state.last_played_at, seed=state.seed,
                     entered_runs=state.entered_runs, completed_runs=state.completed_runs, level=state.level, experience=state.experience, crafting_sequence=state.crafting_sequence, gold=state.gold, economy_sequence=state.economy_sequence,
+                    attribute_allocations_json=json.dumps(dict(state.attribute_allocations)),
                     consumables_json=json.dumps({id: [q, cd] for id, q, cd in state.consumables}),
                     skill_build_json=json.dumps({'points': state.skill_points, 'ranks': dict(state.skill_ranks),
                                                  'slots': state.skill_slots}, sort_keys=True) if state.skill_points is not None else None))

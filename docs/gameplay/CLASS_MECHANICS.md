@@ -143,3 +143,8 @@ damage to its existing frozen measurement view. `resource_used` continues to
 measure net cast depletion; refund and generation can reduce that number.
 `passive_triggers` counts explicit resource-refund/mobility-buff triggers, while
 `passive_casts` counts casts made with continuous stat passives equipped.
+
+F1 adds class-specific **allocation-only** effects to Strength, Dexterity and
+Intelligence. Existing class mechanics, automatic growth and equipment attribute
+conversions are unchanged. The per-point formulas and caps are listed in
+[Builds](BUILDS.md#attribute-allocation-f1).

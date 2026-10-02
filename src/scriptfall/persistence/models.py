@@ -26,6 +26,7 @@ class Character(Base):
     completed_runs: Mapped[int]
     level: Mapped[int] = mapped_column(default=1, server_default='1')
     experience: Mapped[int] = mapped_column(default=0, server_default='0')
+    attribute_allocations_json: Mapped[str] = mapped_column(default='{}', server_default='{}')
     skill_build_json: Mapped[str | None]
     gold: Mapped[int] = mapped_column(default=0, server_default='0')
     economy_sequence: Mapped[int] = mapped_column(default=0, server_default='0')
