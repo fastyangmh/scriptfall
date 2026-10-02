@@ -61,6 +61,14 @@ R = ARMOR | ACCESSORIES | frozenset((ItemType.BOW,))
 M = ARMOR | ACCESSORIES | frozenset((ItemType.STAFF, ItemType.WAND, ItemType.FOCUS))
 H = PowerHook
 LEGENDARY_POWERS = MappingProxyType({p.id: p for p in (
+    LegendaryPowerDefinition('binding_cover', 'Binding Cover',
+        'Binding Arrow hitting at least two visible enemies grants 25 armor for two seconds.',
+        'ranger', R, H.MULTI_BUFF, 'binding_arrow', duration=2,
+        modifiers=(StatModifier('armor', flat=25),)),
+    LegendaryPowerDefinition('pulse_reserves', 'Pulse Reserves',
+        'Arcane Pulse hitting at least two visible enemies grants 5 Mana regeneration per second for three seconds.',
+        'mage', M, H.MULTI_BUFF, 'arcane_pulse', duration=3,
+        modifiers=(StatModifier('resource_regeneration', flat=5),)),
     LegendaryPowerDefinition('rallied_impact', 'Rallied Impact',
         'Rally primes the next damaging cast within three seconds for 40% more damage.',
         'warrior', W, H.PRIME, 'rally', .4, duration=3),

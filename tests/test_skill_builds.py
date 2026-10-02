@@ -53,7 +53,7 @@ def test_learning_upgrading_budget_and_max(class_id):
     for _ in range(4): command(game, UpgradeSkill(passive))
     assert game.skills.ranks[passive] == 5 and game.skills.skill_points == 15
     command(game, UpgradeSkill(passive))
-    assert 'Maximum' in game.logs[-1] and game.skills.skill_points == 15
+    assert 'requires level 21' in game.logs[-1] and game.skills.skill_points == 15
     game.skills.validate_build()
 
 

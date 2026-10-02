@@ -7,7 +7,7 @@ from scriptfall.game.combat.damage import DamageEvent, DamageRequest, calculate_
 from scriptfall.game.combat.effects import StatusEffect
 from scriptfall.game.combat.targeting import CastRejected, select_targets
 from scriptfall.game.models import Entity
-from scriptfall.game.skills import SKILLS, SkillView, SkillCategory, CLASS_PASSIVES, CLASS_ACTIVES
+from scriptfall.game.skills import SKILLS, SkillView, SkillCategory, CLASS_PASSIVES, CLASS_ACTIVES, rank_requirement, rank_point_cost
 from scriptfall.game.combat.legendary import LegendaryEffects
 from scriptfall.game.combat.mechanics import CombatMechanics
 
@@ -48,13 +48,16 @@ class SkillBook:
             or len([s for s in self.slots if s is not None]) != len(set(s for s in self.slots if s is not None))
             or any(self.ranks.get(s, 0) < 1 for s in self.skill_ids)):
             raise ValueError('Invalid skill build')
+        for s, rank in self.ranks.items():
+            if (rank > 1 or s not in self.skill_ids) and self.level < rank_requirement(SKILLS[s], rank):
+                raise ValueError(f'{s} requires level {rank_requirement(SKILLS[s], rank)}')
         spent = self.investment_cost(self.ranks)
         if spent + self.skill_points != SKILL_POINTS_PER_LEVEL * self.level:
             raise ValueError('Invalid skill point budget')
 
     def investment_cost(self, ranks):
         """Current paid ranks/learning cost, excluding free starter ranks."""
-        return sum(r - (1 if s in self.skill_ids else 0) for s, r in ranks.items())
+        return sum(sum(rank_point_cost(n) for n in range(1, r + 1)) - (1 if s in self.skill_ids else 0) for s, r in ranks.items())
 
     def definition(self, skill_id):
         return self._rank_definition(skill_id, self.ranks.get(skill_id, 1))
@@ -104,10 +107,14 @@ class SkillBook:
                 raise ValueError('Skill must be learned')
             if rank >= SKILLS[s].max_rank:
                 raise ValueError('Maximum skill rank')
-            if self.skill_points < 1:
+            required = rank_requirement(SKILLS[s], rank + 1)
+            if self.level < required:
+                raise ValueError(f'{s} requires level {required}')
+            cost = rank_point_cost(rank + 1)
+            if self.skill_points < cost:
                 raise ValueError('Insufficient skill points')
             self.ranks[s] = rank + 1
-            self.skill_points -= 1
+            self.skill_points -= cost
 
     def catalog_views(self, caster=None, powers=None, sets=None):
         return tuple(self._view(s, caster, powers, sets) for s in self.catalog)
@@ -127,7 +134,7 @@ class SkillBook:
                        tuple(e.id for e in caster.effects), tuple(powers.active) if powers else (),
                        tuple(sets.active) if sets else ())
         previous = self._views.get(s)
-        base_signature = (rank, cooldown, unlocked, slot, SKILLS[s].max_rank, context)
+        base_signature = (rank, cooldown, unlocked, slot, SKILLS[s].max_rank, self.skill_points, context)
         if previous is not None and previous[0] == base_signature:
             return previous[1]
         if caster is not None and SKILLS[s].category != SkillCategory.PASSIVE:
@@ -140,6 +147,38 @@ class SkillBook:
             view = SkillView(self.definition(s), cooldown, unlocked, rank, slot,
                 self._rank_definition(s, rank + 1) if rank < SKILLS[s].max_rank else None,
                 effective, effective_cooldown, reason)
+            if view.next_rank:
+                required = rank_requirement(SKILLS[s], rank + 1)
+                cost = rank_point_cost(rank + 1)
+                upgrade_reason = (f'Requires level {required}' if self.level < required else
+                                  'Insufficient skill points' if self.skill_points < cost else '')
+                next_effective = None
+                next_cooldown = None
+                if caster is not None and SKILLS[s].category != SkillCategory.PASSIVE:
+                    try:
+                        next_effective = prepare_skill(view.next_rank, caster, self, powers, sets)
+                        next_cooldown = skill_cooldown(next_effective, caster)
+                    except CastRejected:
+                        pass
+                next_stats = None
+                capped = ()
+                if caster is not None and slot is not None and SKILLS[s].category == SkillCategory.PASSIVE:
+                    from scriptfall.game.stats import calculate_stats, StatModifier
+                    current_mods = view.definition.passive_modifiers
+                    next_mods = view.next_rank.passive_modifiers
+                    delta = tuple(StatModifier(m.stat, -m.flat, -m.percent) for m in current_mods) + next_mods
+                    stats = caster.stats
+                    next_stats = calculate_stats(stats.base, stats.primary, stats.modifiers + stats.level_modifiers +
+                        stats.equipment_modifiers + stats.effect_modifiers + stats.allocation_modifiers + delta)
+                    capped = tuple(dict.fromkeys(m.stat for m in next_mods
+                        if getattr(next_stats, m.stat) == getattr(stats.derived, m.stat)))
+                from dataclasses import replace
+                view = replace(view, next_rank_level=required, next_rank_cost=cost,
+                               upgrade_reason=upgrade_reason, next_effective_definition=next_effective,
+                               next_effective_cooldown=next_cooldown, next_effective_stats=next_stats, capped_stat_fields=capped)
+            else:
+                from dataclasses import replace
+                view = replace(view, upgrade_reason='Maximum skill rank')
             self._views[s] = (base_signature, view)
         return self._views[s][1]
 

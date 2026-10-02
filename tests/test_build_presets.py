@@ -150,7 +150,7 @@ def test_all_mutations_require_living_town(kind, hp, operation):
     ({'format_version': 2}, 'version'),
     ({'attribute_allocations': (('vitality',1),('dexterity',0),('intelligence',0))}, 'Unknown attribute'),
     ({'attribute_allocations': (('strength',30),('dexterity',0),('intelligence',0))}, 'budget'),
-    ({'skill_ranks': (('slash', 6),('whirlwind',1),('charge',1),('war_cry',1))}, 'rank'),
+    ({'skill_ranks': (('slash', 11),('whirlwind',1),('charge',1),('war_cry',1))}, 'rank'),
     ({'skill_ranks': (('slash', 1),('whirlwind',1),('charge',1))}, 'free starter'),
     ({'character_id': '00000000-0000-0000-0000-000000000001'}, 'ownership'),
     ({'class_id': 'mage'}, 'ownership'),

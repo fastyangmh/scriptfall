@@ -250,7 +250,7 @@ def test_visible_attack_timing_facts_are_frozen_and_hidden_enemies_absent():
     assert not world.enemies()
 
 
-@pytest.mark.parametrize('id',('rallied_impact','moving_sights','lasting_embers','shadow_opportunity','centered_force'))
+@pytest.mark.parametrize('id',('rallied_impact','moving_sights','lasting_embers','shadow_opportunity','centered_force','binding_cover','pulse_reserves'))
 def test_new_legendary_drop_extract_apply_equip_and_persist(tmp_path,id):
     power=LEGENDARY_POWERS[id]
     app=Application.open(tmp_path/'powers.db',class_id=power.class_id,log=lambda _:None)

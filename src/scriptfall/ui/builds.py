@@ -89,7 +89,9 @@ class BuildPanel:
     @staticmethod
     def facts(skill):
         if skill.category == 'passive':
-            return [modifier_label(m) for m in skill.passive_modifiers] + (wrap(skill.description, 38) if skill.passive_hook else [])
+            return [modifier_label(m) for m in skill.passive_modifiers] + (
+                [f'Hook {skill.passive_hook}: {skill.passive_value:g}'] + wrap(skill.description, 38)
+                if skill.passive_hook else [])
         return [f'Base damage {skill.damage_multiplier:g}x / {skill.hits} hits' + (f' / +{skill.status_bonus:.0%} {skill.required_status}' if skill.required_status else ''),
                 f'Base cost {skill.resource_cost:g} / cooldown {skill.cooldown:g}s',
                 f'Range {skill.range:g} / area {skill.area_of_effect:g}' + (f' / trap {skill.trap_lifetime:g}s' if skill.trap_lifetime else f' / chain {skill.chain_jumps}' if skill.chain_jumps else ''),
@@ -120,7 +122,7 @@ class BuildPanel:
         mechanic = f'Combo Points {state.combo_points}/{state.max_combo_points}' if state.max_combo_points else f'Flow {state.flow}/{state.max_flow} / {state.flow_remaining:.1f}s' if state.max_flow else ''
         text(mechanic, 10, 148)
         skill = state.skill_catalog[self.selected]
-        cost = ('upgrade 1pt' if skill.next_rank else 'max rank') if skill.learned else 'learn 1pt'
+        cost = (f'+{skill.next_rank_cost}pt @Lv{skill.next_rank_level}' if skill.next_rank else 'max rank') if skill.learned else f'learn {skill.next_rank_cost}pt'
         text(f'Lv {skill.unlock_level} / max {skill.definition.max_rank} / {cost}', 238, 40)
         for i, fact in enumerate(self.facts(skill.definition)):
             text(fact, 238, 54 + i * 12)
@@ -131,9 +133,17 @@ class BuildPanel:
             text(f'Now cost {effective.resource_cost:g} / CD {skill.effective_cooldown:.2f}s' if effective else
                  skill.preview_reason, 238, 146, (153, 217, 198))
             text(f'Remaining {skill.remaining_cooldown:.2f}s / target effects extra', 238, 158)
-        text('Next rank base:' if skill.next_rank else 'Maximum rank', 238, 170)
-        for i, fact in enumerate(self.facts(skill.next_rank) if skill.next_rank else []):
-            text(fact, 238, 182 + i * 12)
+        elif skill.next_effective_stats:
+            text('Next stats: ' + ', '.join(f'{m.stat} {getattr(skill.next_effective_stats,m.stat):g}'
+                for m in skill.next_rank.passive_modifiers)[:38], 238, 146)
+            text('Capped: ' + ', '.join(skill.capped_stat_fields) if skill.capped_stat_fields else 'Current equipped build', 238, 158)
+        text(skill.upgrade_reason or 'Next rank base:', 238, 170)
+        next_facts = self.facts(skill.next_rank) if skill.next_rank else []
+        if skill.next_effective_definition:
+            next_facts[1] = (f'Cost {skill.next_rank.resource_cost:g}->{skill.next_effective_definition.resource_cost:g}'
+                f' / CD {skill.next_rank.cooldown:g}->{skill.next_effective_cooldown:.2f}s')
+        for i, fact in enumerate(next_facts[:5]):
+            text(fact, 238, 182 + i * 9)
         for i, s in enumerate(state.skill_slots):
             text(f'{">" if i == self.slot else " "} Slot {i+1}: {s or "empty"}', 10, 174 + i * 12)
         text(KEYMAP.hint('{previous}/{next} skill | {previous_slot}/{next_slot} slot', 'build'), 10, 226)

@@ -2,7 +2,25 @@
 from dataclasses import dataclass, replace
 from enum import StrEnum
 from types import MappingProxyType
-from scriptfall.game.stats import StatModifier
+from scriptfall.game.stats import StatModifier, Stats
+
+
+# Historical ranks retain their exact costs/effects. New gates are character levels.
+RANK_POINT_COSTS = (1, 1, 1, 1, 1, 2, 2, 3, 3, 4)
+RANK_LEVELS = (1, 1, 1, 1, 1, 21, 25, 30, 35, 40)
+MAX_SKILL_RANK = 10
+
+
+def rank_requirement(skill, rank):
+    if type(rank) is not int or not 1 <= rank <= MAX_SKILL_RANK:
+        raise ValueError('Invalid skill rank')
+    return max(skill.unlock_level, RANK_LEVELS[rank - 1])
+
+
+def rank_point_cost(rank):
+    if type(rank) is not int or not 1 <= rank <= MAX_SKILL_RANK:
+        raise ValueError('Invalid skill rank')
+    return RANK_POINT_COSTS[rank - 1]
 
 
 class SkillCategory(StrEnum):
@@ -81,32 +99,45 @@ class SkillDefinition:
 
     @property
     def max_rank(self) -> int:
-        return len(self.rank_damage)
+        return MAX_SKILL_RANK
 
     def at_rank(self, rank: int) -> 'SkillDefinition':
         if type(rank) is not int or not 1 <= rank <= self.max_rank:
             raise ValueError('Invalid skill rank')
-        i = rank - 1
-        return replace(self, damage=self.damage * self.rank_damage[i],
+        i = min(rank, 5) - 1
+        extra = max(0, rank - 5)
+        # Extend continuous effects explicitly; discrete milestones stop at rank five.
+        damage_scale = self.rank_damage[i]
+        duration_scale = self.rank_duration[i]
+        cost_scale = self.rank_cost[i]
+        cooldown_scale = self.rank_cooldown[i]
+        passive_scale = rank
+        if extra:
+            damage_scale += .1 * extra
+            duration_scale += .05 * extra
+            cost_scale -= .02 * extra
+            cooldown_scale -= .02 * extra
+            passive_scale = 5 + .5 * extra
+        return replace(self, damage=self.damage * damage_scale,
             hits=self.hits + self.rank_hits[i],
             area_of_effect=self.area_of_effect * self.rank_area[i] + self.rank_radius[i],
             chain_jumps=self.chain_jumps + self.rank_chain[i],
             combo_gain=self.combo_gain + self.rank_combo[i],
-            burn_duration=self.burn_duration * self.rank_duration[i],
-            burn_multiplier=self.burn_multiplier * self.rank_damage[i],
-            resource_restore=self.resource_restore * self.rank_duration[i],
-            damage_multiplier=self.damage_multiplier * self.rank_damage[i],
-            buff_duration=self.buff_duration * self.rank_duration[i],
-            slow_duration=self.slow_duration * self.rank_duration[i],
-            poison_duration=self.poison_duration * self.rank_duration[i],
-            trap_lifetime=self.trap_lifetime * self.rank_duration[i],
-            counter_window=self.counter_window * self.rank_duration[i],
-            resource_gain=self.resource_gain * (1 + .05 * i),
-            poison_multiplier=self.poison_multiplier * self.rank_damage[i],
-            passive_value=self.passive_value * rank,
-            resource_cost=self.resource_cost * self.rank_cost[i],
-            cooldown=self.cooldown * self.rank_cooldown[i],
-            passive_modifiers=tuple(StatModifier(m.stat, m.flat * rank, m.percent * rank)
+            burn_duration=self.burn_duration * duration_scale,
+            burn_multiplier=self.burn_multiplier * damage_scale,
+            resource_restore=self.resource_restore * duration_scale,
+            damage_multiplier=self.damage_multiplier * damage_scale,
+            buff_duration=self.buff_duration * duration_scale,
+            slow_duration=self.slow_duration * duration_scale,
+            poison_duration=self.poison_duration * duration_scale,
+            trap_lifetime=self.trap_lifetime * duration_scale,
+            counter_window=self.counter_window * duration_scale,
+            resource_gain=self.resource_gain * (1 + .05 * (rank - 1)),
+            poison_multiplier=self.poison_multiplier * damage_scale,
+            passive_value=self.passive_value * passive_scale,
+            resource_cost=self.resource_cost * cost_scale,
+            cooldown=self.cooldown * cooldown_scale,
+            passive_modifiers=tuple(StatModifier(m.stat, m.flat * passive_scale, m.percent * passive_scale)
                                     for m in self.passive_modifiers))
 
     @property
@@ -322,6 +353,13 @@ class SkillView:
     effective_definition: SkillDefinition | None = None
     effective_cooldown: float | None = None
     preview_reason: str = ''
+    next_rank_level: int | None = None
+    next_rank_cost: int | None = None
+    upgrade_reason: str = ''
+    next_effective_definition: SkillDefinition | None = None
+    next_effective_cooldown: float | None = None
+    next_effective_stats: Stats | None = None
+    capped_stat_fields: tuple[str, ...] = ()
 
     @property
     def effective_resource_cost(self) -> float | None:

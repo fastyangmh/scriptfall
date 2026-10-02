@@ -31,7 +31,7 @@ def setup_arena(class_id: str, positions: tuple[tuple[float, float], ...]) -> Si
 
 def test_skill_views_stay_fresh_after_build_level_and_cooldown_changes():
     from scriptfall.game.commands import UpgradeSkill, UnequipSkill, EquipSkill, RespecSkills
-    from scriptfall.game.skills import SkillView
+    from scriptfall.game.skills import SkillView, rank_requirement, rank_point_cost
 
     for class_id in CLASSES:
         book = Simulation(class_id, start='town').skills
@@ -41,7 +41,12 @@ def test_skill_views_stay_fresh_after_build_level_and_cooldown_changes():
                 book.level >= SKILLS[s].unlock_level, book.ranks.get(s, 0),
                 book.slots.index(s) if s in book.slots else None,
                 book._rank_definition(s, book.ranks.get(s, 0) + 1)
-                if book.ranks.get(s, 0) < SKILLS[s].max_rank else None)
+                if book.ranks.get(s, 0) < SKILLS[s].max_rank else None,
+                next_rank_level=rank_requirement(SKILLS[s], book.ranks.get(s, 0)+1),
+                next_rank_cost=rank_point_cost(book.ranks.get(s, 0)+1),
+                upgrade_reason=(f'Requires level {rank_requirement(SKILLS[s], book.ranks.get(s, 0)+1)}'
+                    if book.level < rank_requirement(SKILLS[s],book.ranks.get(s,0)+1) else
+                    'Insufficient skill points' if book.skill_points < rank_point_cost(book.ranks.get(s,0)+1) else ''))
                 for s in book.catalog)
             assert book.catalog_views() == expected
             assert book.views() == tuple(next(v for v in expected if v.id == s)

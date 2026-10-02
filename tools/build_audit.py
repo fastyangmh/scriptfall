@@ -36,7 +36,7 @@ def main():
     evidence = dict(fixtures=fixtures, ranks=ranks, fixture_seconds=elapsed,
                     exact_observed_replay=True)
     (target/'audit.json').write_text(json.dumps(evidence, indent=2)+'\n')
-    print(f'{len(fixtures)} fixtures; {len(ranks)} skills × five ranks; {elapsed:.2f}s')
+    print(f'{len(fixtures)} fixtures; {len(ranks)} skills × ten ranks; {elapsed:.2f}s')
 
 
 if __name__ == '__main__':

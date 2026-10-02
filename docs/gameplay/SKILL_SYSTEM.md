@@ -1,15 +1,15 @@
 # Skill points, ranks and loadouts
 
-Current version `0.4.0`, API 1.0, schema 11. Five classes each have eight
+Current version `0.4.0`, API 1.0, schema 13. Five classes each have eight
 actives; passive counts are 8/8/8/10/10 for Warrior/Ranger/Mage/Rogue/Martial Artist.
 See the [complete roster](BUILDS.md) and [class mechanics](CLASS_MECHANICS.md).
 
 The earned point budget is **2 × character level**, up to 80 at level 40.
 Original class starter skills receive rank 1 free. Learning another active or
-passive costs one point; each upgrade costs one point, up to rank 5. Level gates
+passive costs one point; ranks 2–5 cost one point. Ranks 6–10 cost 2/2/3/3/4 points at character levels 21/25/30/35/40. Level gates
 still apply. The budget invariant is:
 
-`unspent + sum(rank - free_starter_rank) = 2 × level`
+`unspent + sum(cumulative_rank_cost - free_starter_rank_one_cost) = 2 × level`
 
 Exactly four slots, indexed 0–3 in Python and 1–4 in the UI, hold learned active
 or passive IDs or remain empty. Only equipped passives contribute. Equipping
@@ -40,12 +40,11 @@ from schema 5 supplies deterministic starter defaults while preserving previous
 ownership/progression/settings. Transient combat mechanics resume reset in town.
 
 Level-20/30/40 budgets, catalog saturation and representative loadout costs are
-recorded in [progression rules](PROGRESSION.md). Four slots and rank 5 remain fixed.
+recorded in [progression rules](PROGRESSION.md). Four slots and rank 10 remain fixed.
 
 Build inspection labels ranked nominal cost/cooldown as Base and current prepared
 cost/new-cast cooldown as Now. Remaining is the already-started countdown; changing
-attack speed or cooldown reduction does not restart it. Next-rank facts are base
-values, not predictions for a future build. The dungeon skill bar shows current
+attack speed or cooldown reduction does not restart it. Next-rank base facts remain separate from current-context effective cast previews and equipped-passive stat previews, including capped fields. The dungeon skill bar shows current
 prepared cost or the existing countdown. Passives remain non-castable.
 
 The immutable skill views retain nominal fields and add `effective_definition`,
@@ -54,3 +53,45 @@ uses current gear, equipped passives, Sets, Combo/Flow and active priming buffs.
 Missing Combo/Flow produces no prepared value and an explicit reason. Damage facts
 in Build are base multipliers; target status, isolation, critical hits, triggered
 extra hits and post-hit refunds remain conditional and are not predicted DPS.
+
+## F2 high ranks
+
+Ranks 1–5 preserve their exact effects and prices. All skills cap at learned rank
+10. The following gates apply in addition to the skill's own unlock level:
+
+| New rank | Character level | Incremental points | Cumulative paid skill cost | Starter investment |
+| --- | --- | --- | --- | --- |
+| 6 | 21 | 2 | 7 | 6 |
+| 7 | 25 | 2 | 9 | 8 |
+| 8 | 30 | 3 | 12 | 11 |
+| 9 | 35 | 3 | 15 | 14 |
+| 10 | 40 | 4 | 19 | 18 |
+
+A level gate permits purchase; it does not provide points. All learned skills,
+including unequipped skills, consume the same budget. Reset refunds those actual
+investments. Preset validation and active saves use the same costs and gates;
+locked or over-budget recipes remain inspectable and never partially apply.
+Schema remains 13: active ranks and recipes already store validated JSON integers,
+so no database constraint or forward migration needs changing.
+
+For each rank beyond five, damage and periodic-damage coefficients add 0.10 to
+the original-base multiplier (1.5 at five to 2.0 at ten); duration and capped
+resource restoration add 0.05 (1.5 to 1.75); resource cost and base cooldown
+multipliers subtract 0.02 (0.85 to 0.75). Hit generators retain their existing
+0.05-per-rank gain (1.20 to 1.45). Passive coefficients gain half an original
+rank per high-rank purchase (5.0 to 7.5). These are explicit continuous steps;
+rank-five hit, chain, Combo and area milestones do not grow further. Movement
+range, fixed buff magnitude and global stat caps remain unchanged. Counter is
+still one consumed defensive response, not invulnerability. High-rank Thousand
+Hands refunds at most 75% of paid cost; low-rank behavior remains unchanged.
+
+Every high-rank skill has a benefit in an eligible context: damage, shorter
+cooldown, stronger passive, longer control/buff or more capped resource gain.
+Caps, full resources and rounding can suppress gains in a particular build.
+Views expose `next_rank_level`, `next_rank_cost`, `upgrade_reason`,
+`next_effective_definition`, `next_effective_cooldown`, `next_effective_stats`
+and `capped_stat_fields`. Passive stat previews apply only while equipped;
+conditional hooks retain their documented trigger conditions. None previews
+future target selection or refunds. The existing cooldown countdown stays separate.
+Balance is provisional; initialized level-40 fixtures do not establish natural
+progression or human acceptance.

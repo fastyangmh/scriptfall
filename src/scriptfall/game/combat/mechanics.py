@@ -193,6 +193,10 @@ class CombatMechanics:
                 refund += len(events) * self.value(book, 'multihit_refund')
                 if self.measure:
                     self.measure('multihit_count', len(events))
+            # High-rank refund investment must not turn paid multihits into generators.
+            if any(book.ranks.get(s, 0) > 5 for s in book.slots if s and
+                   book.definition(s).passive_hook == 'multihit_refund'):
+                refund = min(refund, skill.resource_cost * .75)
             self.restore_resource(caster, gain + refund)
             if refund:
                 self.fact('passive_triggered', 'passive_triggers', resource_restored=refund)

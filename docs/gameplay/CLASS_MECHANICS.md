@@ -1,9 +1,9 @@
 # Rogue and Martial Artist mechanics
 
-All five classes share skill points (2 per level), ranks 1–5, four active/passive
+All five classes share skill points (2 per level), ranks 1–10, four active/passive
 slots, equipment, Legendary extraction/application, dungeon rules and Python
 commands. Existing characters keep their definitions and saved builds. Version
-is `0.4.0`; database schema is 11; scripting API remains 1.0.
+is `0.4.0`; database schema is 13; scripting API remains 1.0.
 
 ## Rogue
 

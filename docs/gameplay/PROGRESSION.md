@@ -1,7 +1,7 @@
 # Progression in 0.4.0
 
 These are prepared v0.4 rules; balance remains provisional. API remains 1.0;
-save schema is 11. Five classes, four shared active/passive slots, rank 5,
+save schema is 13. Five classes, four shared active/passive slots, rank 10,
 +5 enhancement, two themes and fifteen finite Abyss Trials.
 
 ## Character experience and growth
@@ -43,7 +43,7 @@ with no new compounding. Production campaign pacing and encounter balance remain
 
 Earned points remain `2 × level`. Original starter rank-one grants remain free:
 four for Warrior/Ranger/Mage, six for Rogue/Martial Artist. Learning costs one;
-each additional rank costs one. The accounting invariant and four slots are unchanged.
+ranks 2–5 cost one each, while ranks 6–10 cost 2/2/3/3/4. The accounting invariant includes every learned investment; four slots are unchanged.
 
 | Level | Earned | Four free starters to rank 5: cost / remaining | Four nonstarter skills to rank 5: cost / remaining | Additional nonstarters learnable with remaining points* |
 | --- | ---: | --- | --- | --- |
@@ -56,13 +56,28 @@ each additional rank costs one. The accounting invariant and four slots are unch
 rank alternate skills; learned skills do not increase equipped slots. Four arbitrary
 rank-5 slots cost 16–20 depending on free starter membership.
 
-Warrior/Ranger/Mage have 16 skills and can spend 76 points in total; at level 40,
-maximizing the entire catalog leaves four unspendable points. Rogue/Martial Artist
-have 18 skills and need 84; at level 40 they still choose where to leave four ranks
-unbought. This finite-catalog saturation is an explicit provisional limitation.
-The existing formula is retained to preserve earned allocations and class-neutral
-accounting; free town respec and four-slot decisions still apply. No extra ranks,
-slots or talent system were added to consume the surplus.
+With F2, full rank-ten catalog investment costs 300 points for
+Warrior/Ranger/Mage and 336 for Rogue/Martial Artist; the retained 80-point supply
+requires selection, including costs of unequipped ranks. No extra point supply
+or retroactive cost is introduced. The rank-five loadouts above retain their costs.
+
+| Level | Earned (all five classes) | Highest new rank gate | Four starter slots cost / left | Four paid slots cost / left |
+| --- | --- | --- | --- | --- |
+| 1 | 2 | 1 | 0 / 2 | 4 / insufficient |
+| 10 | 20 | 5 | 16 / 4 | 20 / 0 |
+| 20 | 40 | 5 | 16 / 24 | 20 / 20 |
+| 21 | 42 | 6 | 24 / 18 | 28 / 14 |
+| 25 | 50 | 7 | 32 / 18 | 36 / 14 |
+| 30 | 60 | 8 | 44 / 16 | 48 / 12 |
+| 35 | 70 | 9 | 56 / 14 | 60 / 10 |
+| 40 | 80 | 10 | 72 / 8 | 76 / 4 |
+
+These are representative investments, not grants or upgrade recommendations.
+Each skill must satisfy its own unlock level. All other free starters remain at
+rank one for zero cost. Learning one unequipped passive at rank two consumes two
+additional points at every level; additional unequipped investments reduce the
+listed remainder by their authoritative cumulative costs. See
+[rank progression](SKILL_SYSTEM.md#f2-high-ranks).
 
 ## Normal tiers and loot sources
 
@@ -166,7 +181,7 @@ same maximum-based healing; stack five and cooldown 30 seconds remain. No zero-c
 or automatic high-level purchase path was introduced. Time to fund full enhancement
 and production level-1→40 pacing need further balance observation, not global retuning.
 
-## Trials 11–15 and schema 11
+## Trials 11–15 and schema 13
 
 All Trials require character level 20 and successful normal Tier 7 history, then
 sequential completion of the preceding Trial. Recorded Trial 10 completions
@@ -201,7 +216,7 @@ migration replaces only that CHECK with 0–15, copying exact history values/IDs
 inside the existing transaction. Historical migrations are unchanged. All owned
 rolls, loadouts, balances, settings and script bytes retain their existing storage.
 No transient entities or active dungeon resume are saved. Older applications
-cannot open schema 11. Balance remains provisional and human playtesting deferred.
+cannot open schema 13. Balance remains provisional and human playtesting deferred.
 
 ## Attribute Points (F1)
 

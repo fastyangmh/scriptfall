@@ -1085,7 +1085,7 @@ print(player.skill_slots())
 
 ### `player.available_skills()`
 
-Frozen class skill catalog with ranks, category, slot and next rank.
+Frozen class skill catalog with ranks, category, slot, next_rank, next_rank_level, next_rank_cost and upgrade_reason. next_effective_definition and next_effective_cooldown show current-context next-rank cast values; unavailable mechanics yield None. next_effective_stats shows equipped passive stat changes with capped_stat_fields for no effective gain. skill_points is the remaining shared budget.
 
 Returns: `tuple[scriptfall.game.skills.SkillView, ...]`.
 
@@ -1115,7 +1115,7 @@ player.learn_skill("burning_soul")
 
 ### `player.upgrade_skill(skill_id: str)`
 
-Queue next rank for one point in town; maximum rank 5.
+Queue the next rank in town through live level and point checks; maximum rank 10. Ranks 6–10 require levels 21/25/30/35/40 and cost 2/2/3/3/4 points.
 
 Returns: `None`.
 

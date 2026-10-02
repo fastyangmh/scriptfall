@@ -119,7 +119,7 @@ def test_every_passive_uses_points_ranks_respec_and_equipped_hooks(id):
         assert game.skills.mechanics.value(game.skills, d.passive_hook) == d.passive_value
         game.skills.execute(UnequipSkill(0), in_town=True)
         assert game.skills.mechanics.value(game.skills, d.passive_hook) == 0
-    with pytest.raises(ValueError, match='Maximum'):
+    with pytest.raises(ValueError, match='requires level 21'):
         game.skills.execute(UpgradeSkill(id), in_town=True)
     game.skills.execute(RespecSkills(), in_town=True)
     assert id not in game.skills.ranks and game.skills.skill_points == 20

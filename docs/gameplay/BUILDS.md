@@ -1,6 +1,6 @@
 # Current class builds and rank milestones
 
-All five classes retain their resources, level caps and exactly four equipped active/passive slots. Existing starter IDs are free rank-one grants; new actives and passives cost one point to learn. All upgrades cost one point. Respec in town is free and restores the historical starter build. Static definitions remain Python data; current save schema is 11. [Equipment Sets](SETS.md) add class-specific equipped thresholds.
+All five classes retain their resources, level caps and exactly four equipped active/passive slots. Existing starter IDs are free rank-one grants; new actives and passives cost one point to learn. Ranks 2–5 cost one point; ranks 6–10 cost 2/2/3/3/4 points at levels 21/25/30/35/40. Respec in town is free and restores the historical starter build. Static definitions remain Python data; current save schema is 13. [Equipment Sets](SETS.md) add class-specific equipped thresholds.
 
 ## Active roster
 
@@ -267,7 +267,7 @@ Application validates ownership/class, stable content IDs, current level/unlocks
 rank limits, free starter grants, the full attribute/skill investments, four slots
 and duplicate-skill restrictions before changing anything. Current skill costs
 are reused from SkillBook: free starters begin at rank one, other learning and
-all rank increments currently cost one point, with two Skill Points earned per
+ranks 2–5 cost one point and ranks 6–10 cost 2/2/3/3/4 points, with two Skill Points earned per
 level including level one. Reallocation uses the whole earned budget, so spare
 unspent points are unnecessary. Free rank-one starter grants remain legal below
 their unlock level in their original default slots; learning/upgrading or moving
@@ -297,3 +297,23 @@ acceptance remains pending where no usable desktop display is available.
 Unicode labels use an installed broad-coverage font when available. Glyph
 coverage depends on the host's installed fonts; Chinese/Latin name rendering
 has offscreen coverage, while native IME/focus acceptance remains pending.
+
+## F2 targeted Legendary additions
+
+| ID / class | Gap and tags | Trigger and effect | Tactical choice |
+| --- | --- | --- | --- |
+| `binding_cover` / Ranger | Binding Arrow group control; projectile/status/area | Binding Arrow selects at least two visible victims: +25 armor for 2 seconds | Group targets before retreating or spending the protection window |
+| `pulse_reserves` / Mage | Arcane Pulse close-range generation; generator/arcane/area | Arcane Pulse selects at least two visible victims: +5 Mana regeneration/second for 3 seconds | Enter range for group generation, then spend or retreat during regeneration |
+
+Both use existing MULTI_BUFF after-cast hooks, work at rank one, and retain the
+class's existing armor/accessory/weapon eligibility. Higher rank area/control or
+cooldown affects opportunities; the power magnitude and duration stay fixed.
+Each power ID contributes once even across duplicate equipped items. Recasts
+replace/refresh the one named effect; distinct ordinary modifiers add through the
+existing stat system. These buffs emit no damage requests or recursive casts,
+and only authoritative direct casts activate them. Existing fog-filtered victim
+selection is retained. Unequipping removes the power effect through normal sync.
+Neither power grants ranks, points or slots. Extraction, library application and
+transaction rules are unchanged. Owned IDs/rolls remain exact on load; adding two
+eligible entries intentionally changes future random power selection while
+retaining RNG ownership, deterministic identical inputs and rarity probabilities.

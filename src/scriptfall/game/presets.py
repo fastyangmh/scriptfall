@@ -6,7 +6,7 @@ from uuid import UUID, uuid4
 from scriptfall.game.attributes import ATTRIBUTE_IDS, available_points, allocation_modifiers
 from scriptfall.game.classes import CLASSES
 from scriptfall.game.immutable import value_hash, value_state
-from scriptfall.game.skills import SKILLS
+from scriptfall.game.skills import SKILLS, rank_requirement
 from scriptfall.game.stats import Stats, StatModifier, calculate_stats
 
 PRESET_LIMIT = 3
@@ -104,8 +104,8 @@ def resolve_build(recipe, character_id, class_id, level):
         if not 1 <= rank <= SKILLS[skill_id].max_rank:
             raise ValueError(f'Invalid rank for {skill_id}: {rank}')
         # Free rank-one starter grants exist even before their unlock level.
-        if level < SKILLS[skill_id].unlock_level and (skill_id not in defaults.skill_ids or rank > 1):
-            raise ValueError(f'{skill_id} requires level {SKILLS[skill_id].unlock_level}')
+        if level < rank_requirement(SKILLS[skill_id], rank) and (skill_id not in defaults.skill_ids or rank > 1):
+            raise ValueError(f'{skill_id} requires level {rank_requirement(SKILLS[skill_id], rank)}')
     if any(ranks.get(s, 0) < 1 for s in defaults.skill_ids):
         raise ValueError('Preset is missing free starter skill grants')
     for index, skill_id in enumerate(recipe.skill_slots):
