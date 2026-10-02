@@ -918,3 +918,9 @@ supported passives; temporary owner buffs and Legendary/Set procs are excluded.
 See [exact formulas and lifecycle](docs/gameplay/CLASS_MECHANICS.md#summoner-core-f4).
 Build changes reconcile source skills only after saving succeeds. Minion runtime
 is absent from saves and presets; load/map transitions require normal resummoning.
+
+The maintained [Summoner examples](scripts/examples/README.md#summoner-core-examples)
+show level-one guard focus/regroup and level-three mixed target/retreat decisions.
+They inspect equipped slots, readiness and immutable minion counts, back off on
+failed placement, and replace deaths with ordinary paid casts. They never learn
+skills or reallocate the player's build.

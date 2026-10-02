@@ -340,3 +340,12 @@ Presets preserve earned/current Paragon, and failed saves restore the previous
 build and minions. Rank scaling, spawn rejection, resource costs and cooldowns
 remain authoritative. Schema 14 stores Summoner IDs and builds without a migration;
 active minion runtime is transient.
+
+For an early build keep the free rank-one Bolt/Guard slots: the
+[guard starter](../../scripts/examples/summoner_guard_starter.py) needs nothing
+else. At level three, the [mixed tactical policy](../../scripts/examples/summoner_mixed_tactical.py)
+uses Bolt/Guard/Spirit/Training, with two ordinary learn purchases. Both examples
+require you to configure the declared slots; neither changes your build. Ordinary
+HP/attack/armor gear can affect summons through permanent owner stats, while
+owner combat powers and elemental/critical/speed bonuses do not transfer. Generic
+equipment compatibility does not imply dedicated Summoner Legendary/Set content.

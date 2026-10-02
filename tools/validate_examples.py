@@ -5,6 +5,10 @@ import scriptfall
 from scriptfall.persistence.mappers import restore
 from scriptfall.scripting.runtime import ScriptRuntime
 from tools.balance_report import benchmark_state
+from scriptfall.game.simulation import Simulation
+from scriptfall.game.progression import Progression
+from tools.f4_measurements import configure
+from scriptfall.game.commands import EnterDungeon
 
 
 def main():
@@ -13,8 +17,18 @@ def main():
     numbered = {'09':'warrior', '10':'ranger', '11':'mage', '12':'mage', '13':'mage'}
     for path in sorted(Path('scripts/examples').glob('*.py')):
         prefix = path.stem.split('_')[0]
-        cls = 'martial_artist' if prefix == 'martial' else prefix if prefix in ('warrior','ranger','mage','rogue') else numbered.get(prefix, 'warrior')
-        game = restore(benchmark_state(cls))
+        cls = 'martial_artist' if prefix == 'martial' else prefix if prefix in ('warrior','ranger','mage','rogue','summoner') else numbered.get(prefix, 'warrior')
+        if cls == 'summoner':
+            tactical = path.stem == 'summoner_mixed_tactical'
+            game = Simulation(cls, 123, start='town', progression=Progression(3 if tactical else 1))
+            if tactical:
+                configure(game, ('spirit_bolt', 'summon_guard', 'summon_spirit', 'spirit_training'))
+            entrance = next(o for o in game.world.object_views() if o.kind == 'entrance')
+            game.player.x, game.player.y = entrance.position
+            game._command(EnterDungeon(tier=1))
+            assert game.world.kind == 'dungeon'
+        else:
+            game = restore(benchmark_state(cls))
         scriptfall.bind(game)
         runtime = ScriptRuntime(path, game.logs.append)
         for tick in range(600):

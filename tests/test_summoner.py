@@ -100,11 +100,12 @@ def test_live_stats_no_heal_temp_buff_or_duplicate_passives():
     old=m.actor.damage
     g.player.stats.set_equipment_modifiers((StatModifier('attack_power',flat=30),))
     g.minions.update(g,.01);assert m.actor.damage>old and m.actor.hp==10
-    power=m.actor.damage
+    power=m.actor.damage;armor=m.actor.stats.derived.armor
     g._command(LearnSkill('spirit_ward'));g._command(EquipSkill('spirit_ward',2));g._command(CastSkill('spirit_ward'))
     g.minions.update(g,.01);assert m.actor.damage==power and m.actor.hp==10
+    assert m.actor.stats.derived.armor==armor
     g._command(LearnSkill('spirit_training'));g._command(EquipSkill('spirit_training',2))
-    g.minions.update(g,.01);enhanced=m.actor.damage;assert enhanced>power
+    g.minions.update(g,.01);enhanced=m.actor.damage;assert enhanced==pytest.approx(power*1.04)
     for _ in range(30):g.minions.update(g,.01)
     assert m.actor.damage==enhanced and m.actor.hp==10
     g._command(UnequipSkill(2));g.minions.update(g,.01);assert m.actor.damage==power
@@ -231,3 +232,142 @@ def test_minion_hits_never_invoke_owner_procs_or_damage_friends():
         g.minions.update(g,.01)
     assert enemy.hp<enemy.max_hp and g.player.hp==owner_hp
     assert m.actor.hp==m.actor.max_hp
+
+
+def test_attribute_paragon_rank_refresh_and_immutable_observation():
+    from scriptfall.game.commands import AllocateAttribute, AllocateParagon
+    from scriptfall.game.paragon import XP_TABLE
+    g=game(40,True);m=summon(g);m.actor.hp=9;g.player.hp=11
+    old=g.snapshot();base=m.actor.max_hp
+    g._command(AllocateAttribute('strength',2))
+    g._command(AllocateAttribute('intelligence',2))
+    g.paragon.grant(XP_TABLE[0]);g._command(AllocateParagon('max_health'))
+    g._command(UpgradeSkill('summon_guard'))
+    g.minions.update(g,.01)
+    owner=g.minions.owner_stats(g)
+    assert m.actor.max_hp==pytest.approx((45+.45*owner.max_health)*1.08)
+    assert m.actor.damage==pytest.approx((3+.45*owner.attack_power)*1.08)
+    assert m.actor.max_hp>base and m.actor.hp==9 and g.player.hp==11
+    assert old.minions[0].max_hp==base and old.minions[0].hp==9
+    assert g.snapshot().minions[0].max_hp==m.actor.max_hp
+
+
+def test_two_summon_presets_atomic_world_and_reconciliation():
+    from scriptfall.game.commands import AllocateAttribute, AllocateParagon
+    from scriptfall.game.paragon import XP_TABLE
+    from scriptfall.game.presets import preview_preset
+    def active(g):
+        return (g.attributes.allocations,tuple(sorted(g.skills.ranks.items())),
+                tuple(g.skills.slots),g.skills.skill_points,g.player.stats.derived)
+    g=game(40,True)
+    g.paragon.grant(XP_TABLE[0]);g._command(AllocateParagon('armor'))
+    g._command(AllocateAttribute('intelligence',3))
+    g._command(SaveBuildPreset('Guard'));a=g.presets.records[-1]
+    g._command(LearnSkill('summon_spirit'));g._command(EquipSkill('summon_spirit',1))
+    g._command(SaveBuildPreset('Spirit'));b=g.presets.records[-1]
+    m=summon(g,'summon_spirit');m.actor.hp=7;g.player.hp=13
+    def state():
+        return (active(g),g.player.hp,g.player.stats.resource,g.paragon.view(),
+                tuple(g.minions.views(g)),g.minions.order,g.minions.focus,
+                dict(g.navigator.routes),g.rng.getstate(),tuple(g.items.ground))
+    before=state();events=g.events.views()
+    preview=preview_preset(g.snapshot(),a.id)
+    assert preview.valid and state()==before and events==g.events.views()
+    g._command(SaveBuildPreset('Spirit copy'));assert state()==before
+    g.presets.persist=lambda:False
+    g._command(ApplyBuildPreset(a.id));assert state()==before
+    assert g.events.views()[-1].type=='preset_rejected'
+    g.presets.persist=lambda:True
+    paragon=g.paragon.view()
+    g._command(ApplyBuildPreset(a.id))
+    assert not g.minions.owned and m.actor.id not in g.navigator.routes
+    assert g.player.stats.derived==preview.after and g.paragon.view()==paragon
+    assert g.player.hp==13 and not g.minions.owned
+    g._command(ApplyBuildPreset(b.id));assert not g.minions.owned
+    # A successful build application never restores transient actors.
+    assert g.skills.slots==list(b.skill_slots) and g.paragon.view()==paragon
+
+
+@pytest.mark.parametrize('boundary',['normal','overflow','post_cap','paragon_cap'])
+def test_minion_reward_arithmetic_through_authoritative_death(boundary):
+    from scriptfall.game.dungeon.generation import MonsterPlacement
+    from scriptfall.game.monsters.spawning import spawn_monster
+    from scriptfall.game.monsters.definitions import MONSTERS
+    from scriptfall.game.progression import XP_TABLE
+    from scriptfall.game.paragon import Paragon, XP_TABLE as PARAGON_XP
+    from scriptfall.game.difficulty import xp_reward
+    g=game(39 if boundary=='overflow' else 1 if boundary=='normal' else 40,True)
+    if boundary=='overflow':g.progression.xp=XP_TABLE[-1]-1
+    if boundary=='paragon_cap':g.paragon.grant(sum(PARAGON_XP))
+    g.world.enter(123,g.dungeon_config,1)
+    g.player.x,g.player.y=g.world.terrain.center(g.world.layout.start)
+    g.world.discover((g.player.x,g.player.y));g.enemies=[]
+    m=summon(g)
+    enemy=spawn_monster(1000,MonsterPlacement('skeleton',g.world.terrain.cell(m.actor.x,m.actor.y),-1,level=1,tier=1),g.world.terrain)
+    g.enemies=[enemy]
+    amount=xp_reward(MONSTERS['skeleton'].xp,1,1,False)
+    event=apply_damage(DamageRequest(m.actor.id,enemy.id,DamageType.PHYSICAL,99999,0),m.actor,enemy,g.rng)
+    g._record_damage(event)
+    if boundary=='normal':assert g.progression.xp==amount and g.paragon.level==0 and g.paragon.xp==0
+    else:
+        expected=Paragon(20) if boundary=='paragon_cap' else Paragon()
+        expected.grant(amount-1 if boundary=='overflow' else amount)
+        assert g.progression.level==40 and g.progression.xp==0 and g.paragon.view()==expected.view()
+    before=(g.progression.view(),g.paragon.view(),tuple(g.items.ground.values()),g.items._next_ground_id)
+    g._record_damage(event)
+    assert before==(g.progression.view(),g.paragon.view(),tuple(g.items.ground.values()),g.items._next_ground_id)
+    assert len(g._rewarded_monsters)==1 and len(g._processed_deaths)==1
+
+
+def test_summoner_fresh_process_continue_and_character_switch(tmp_path):
+    import json, subprocess, sys
+    from scriptfall.game.commands import AllocateAttribute
+    path=tmp_path/'continue.db'
+    app=Application.open(path,class_id='summoner',new=True,log=lambda _:None)
+    g=app.simulation;g.grant_xp(240,'initialized level-three fixture')
+    g._command(AllocateAttribute('intelligence',2))
+    g._command(LearnSkill('summon_spirit'));g._command(EquipSkill('summon_spirit',2))
+    g._command(SaveBuildPreset('Mixed'));summon(g)
+    id=g.character_id
+    assert app.close()
+    code="""import sys,json
+from scriptfall.application import Application
+a=Application.open(sys.argv[1],character_id=sys.argv[2],log=lambda _:None)
+g=a.simulation
+print(json.dumps(dict(level=g.progression.level,allocations=g.attributes.allocations,slots=g.skills.slots,presets=len(g.presets.records),minions=len(g.minions.owned))))
+a.close()
+"""
+    result=json.loads(subprocess.check_output([sys.executable,'-c',code,str(path),id],text=True))
+    assert result==dict(level=3,allocations=[['strength',0],['dexterity',0],['intelligence',2]],slots=['spirit_bolt','summon_guard','summon_spirit',None],presets=1,minions=0)
+    other=Application.open(path,class_id='warrior',new=True,log=lambda _:None)
+    assert other.simulation.class_definition.id=='warrior' and not other.simulation.minions.owned
+    assert other.close()
+    old=Application.open(path,character_id=id,log=lambda _:None)
+    assert old.simulation.class_definition.id=='summoner' and not old.simulation.minions.owned
+    assert old.close()
+
+
+def test_real_return_death_and_paid_replacement():
+    from scriptfall.game.commands import EnterDungeon, ExitDungeon
+    g=game(3,True)
+    entrance=next(o for o in g.world.object_views() if o.kind=='entrance')
+    g.player.x,g.player.y=entrance.position;g._command(EnterDungeon(tier=1,seed=123))
+    m=summon(g);before=(g.progression.view(),g.paragon.view(),g.world.failed_run_number)
+    m.actor.hp=0;g.minions.reconcile(g)
+    replacement=summon_after_wait(g)
+    assert replacement.actor.id!=m.actor.id and g.player.stats.resource==76
+    assert before==(g.progression.view(),g.paragon.view(),g.world.failed_run_number)
+    portal=next(o for o in g.world.objects.values() if o.kind=='exit')
+    portal.state='active'  # Initialized completed-run fixture, not a natural kill.
+    g.player.x,g.player.y=g.world.terrain.center(portal.cell)
+    g._command(ExitDungeon())
+    assert g.world.kind=='town' and g.world.completed_runs==1
+    assert not g.minions.owned and replacement.actor.id not in g.navigator.routes
+    entrance=next(o for o in g.world.object_views() if o.kind=='entrance')
+    g.player.x,g.player.y=entrance.position;g._command(EnterDungeon(tier=1,seed=124))
+    summon_after_wait(g);g.player.hp=0;g._record_player_death()
+    assert not g.minions.owned
+    assert any(e.type=='run_failed' for e in g.events.views())
+    g.recover_from_death()
+    assert g.world.failed_run_number
+    assert any(e.type=='player_died' for e in g.events.views())

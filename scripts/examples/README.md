@@ -38,7 +38,7 @@ the matching complete strategies to study target selection, generator choice,
 expanded passives and setup timing. Both sets use the same public API and ordinary
 command rules; starter here describes the policy, not a guaranteed level-1 loadout.
 
-All 42 Python examples are checked by `tools.check_docs` and executed on matching
+All 44 Python examples are checked by `tools.check_docs` and executed on matching
 classes by `tools.validate_examples`. Retained scripts are independently copyable;
 shared boilerplate in full strategies keeps that property.
 
@@ -50,3 +50,25 @@ shared boilerplate in full strategies keeps that property.
 combat/loot strategy for compatibility; fresh characters use the minimal starter
 from `scriptfall.scripting.templates`. The maintained complete tutorial bot is
 `08_full_bot.py`. None of these repository files is a developer's local save script.
+
+## Summoner core examples
+
+- `summoner_guard_starter`: level-one Spirit Bolt and Summon Guard equipped;
+  two guards, nearest-target focus and one regroup after combat. No purchases,
+  attributes, gear or Paragon required.
+- `summoner_mixed_tactical`: level three or higher, rank-one Spirit Bolt, Summon
+  Guard, Summon Spirit and Spirit Training in the four shared slots. Learn the
+  latter two in town for two points. One guard and two spirits focus the lowest
+  visible HP target; regroup below 35% owner HP, resume at 60%.
+
+Both run in a dungeon or active training session, explore/open nearby doors and
+return through an unlocked exit. Enter a dungeon yourself; these scripts leave
+town build management to you. Unmet slots print a requirement message and stop
+movement. Neither script reallocates points, equips gear or changes your build.
+Cooldown/Mana/cap checks defer casting; placement rejection spends nothing and
+attempts back off ten callbacks. Dead minions free capacity for paid resummoning.
+Orders use observed state and target changes, rather than repeating every callback.
+Copy your chosen example into an isolated character script yourself; validation
+uses temporary/runtime fixtures and never overwrites `scripts/player.py`. The
+validator uses a bare level-one starter and initialized bare level-three tactical
+loadout, through the same public runtime and unchanged scripting deadline.
