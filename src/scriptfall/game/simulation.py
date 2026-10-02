@@ -721,6 +721,8 @@ class Simulation:
         self.minions.update(self, dt)
         if self.world.kind == 'dungeon':
             self.ai.update(self, dt)
+            from scriptfall.game.dungeon.events import update_events
+            update_events(self)
             self.recover_from_death()
             self.observe()
             return

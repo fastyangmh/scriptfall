@@ -246,3 +246,6 @@ points or conversion of capped normal XP. Invalid structures/budgets use normal
 corruption handling. Failed ordinary XP saves remain pending; failed allocation/
 reset rolls back and retry captures live state. Stale readers cannot overwrite a
 newer committed character. Native/frozen interaction acceptance remains pending.
+
+Optional seeded dungeon encounters now offer explicit health, combat, and Gold risks.
+See [F5.1 dungeon events](docs/gameplay/DUNGEON_EVENTS.md) for choices and rewards.

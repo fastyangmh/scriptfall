@@ -924,3 +924,35 @@ show level-one guard focus/regroup and level-three mixed target/retreat decision
 They inspect equipped slots, readiness and immutable minion counts, back off on
 failed placement, and replace deaths with ordinary paid casts. They never learn
 skills or reallocate the player's build.
+
+## Optional dungeon events (F5.1)
+
+`world.dungeon_events()` returns only discovered events. Each immutable
+`ObjectView` includes `effect` (event ID), `description`, and `choices`, a tuple
+of `(choice_id, label)` pairs. Choices are `accept` and `leave` while the event
+is `unused`; resolved events have no choices. `player.interact(event)` only
+inspects an event. It never accepts its risk.
+
+```python
+from scriptfall import player, world
+
+# Conservative automation explicitly declines optional risks.
+def update():
+    for event in world.dungeon_events():
+        if event.state == "unused" and world.can_interact(event):
+            player.choose_event(event, "leave")
+            return
+```
+
+`player.choose_event(event_or_id, choice)` queues the same decision as clicking
+the in-game choice panel. The simulation checks discovery, distance, geometry,
+alive state, event state, and costs. Invalid or repeated decisions do not consume
+resources. Accepted cursed caches become `active` until their guardians die;
+all other accepted or declined events become `used` immediately.
+
+Historical facts are `dungeon_event_started`, `dungeon_event_declined`, and
+`dungeon_event_completed`. Their `target_id` is the object ID and their data
+includes `event_id`. Started facts include `outcome` and the applicable
+`health_cost`, `gold_cost`/`gold_reward`, or `guardian_ids`. Completion outcomes
+are `rewarded`, `won`, `lost`, or `guardians_defeated`. Rejected commands appear
+in the world log and emit no success fact.

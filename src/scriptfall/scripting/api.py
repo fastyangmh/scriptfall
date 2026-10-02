@@ -8,6 +8,7 @@ from scriptfall.game.commands import (
     ApplyLegendaryPower,
     Attack,
     CastSkill,
+    ChooseDungeonEvent,
     Command,
     DropItem,
     EnterDungeon,
@@ -223,6 +224,10 @@ class WorldAPI:
 
     def chests(self) -> tuple[ObjectView, ...]:
         return tuple(o for o in self._read().objects if o.kind == "chest")
+
+    def dungeon_events(self) -> tuple[ObjectView, ...]:
+        """Discovered optional events with descriptions and explicit choices."""
+        return tuple(o for o in self._read().objects if o.kind == "event")
 
     def shrines(self) -> tuple[ObjectView, ...]:
         return tuple(o for o in self._read().objects if o.kind == "shrine")
@@ -832,6 +837,10 @@ class PlayerAPI:
 
     def interact(self, entity: ObjectView | str) -> None:
         self._submit(Interact(entity.id if isinstance(entity, ObjectView) else entity))
+
+    def choose_event(self, entity: ObjectView | str, choice: str) -> None:
+        """Choose accept or leave; simulation validates discovery, range and costs."""
+        self._submit(ChooseDungeonEvent(entity.id if isinstance(entity, ObjectView) else entity, choice))
 
     def explore(self) -> None:
         self._submit(Explore())

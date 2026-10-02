@@ -453,6 +453,16 @@ door = world.nearest_door()
 if door and world.can_interact(door): player.interact(door)
 ```
 
+### `player.choose_event(entity: scriptfall.game.dungeon.world.ObjectView | str, choice: str)`
+
+Choose accept or leave at a discovered nearby dungeon event; validates costs and single use.
+
+Returns: `None`.
+
+```python
+player.choose_event("run1:event:20", "leave")
+```
+
 ## world
 
 ### `world.enemies()`
@@ -623,6 +633,16 @@ Returns: `tuple[scriptfall.game.dungeon.world.ObjectView, ...]`.
 
 ```python
 unused = [c for c in world.chests() if c.state == "unused"]
+```
+
+### `world.dungeon_events()`
+
+Discovered immutable dungeon events with descriptions and accept/leave choices.
+
+Returns: `tuple[scriptfall.game.dungeon.world.ObjectView, ...]`.
+
+```python
+optional = [e for e in world.dungeon_events() if e.state == "unused"]
 ```
 
 ### `world.shrines()`

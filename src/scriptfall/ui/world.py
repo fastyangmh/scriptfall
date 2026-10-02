@@ -45,7 +45,11 @@ def draw_world(surface: pygame.Surface, state: Snapshot, font: pygame.font.Font,
             'chest_open' if obj.state in ('open', 'used') else 'chest_closed') if obj.kind == 'chest' else (
             'shrine_used' if obj.state == 'used' else 'shrine_' + obj.effect) if obj.kind == 'shrine' else (
             'portal_active' if obj.state == 'active' else 'portal_locked')
-        if obj.kind == 'npc':
+        if obj.kind == 'event':
+            color = (110, 100, 110) if obj.state == 'used' else (220, 140, 210)
+            pygame.draw.polygon(surface, color, ((x, y-18), (x+7, y-8), (x, y), (x-7, y-8)), 2)
+            surface.blit(font.render('!' if obj.state == 'unused' else '*', False, color), (x-2, y-12))
+        elif obj.kind == 'npc':
             pygame.draw.rect(surface, (208, 175, 99), (x - 5, y - 13, 10, 14))
             surface.blit(font.render(obj.name, False, (231, 202, 145)), (x - 25, y + 4))
         else:
@@ -157,7 +161,7 @@ def draw_minimap(surface: pygame.Surface, state: Snapshot) -> None:
         color = (75, 75, 85) if tile == Tile.WALL else (140, 125, 100) if (x, y) in view.closed_doors else (40, 46, 60)
         pygame.draw.rect(surface, color, (area.x + 1 + x * scale, area.y + 1 + y * scale, max(1, scale), max(1, scale)))
     for obj in state.objects:
-        if obj.kind in ('exit', 'entrance', 'chest', 'shrine', 'door'):
+        if obj.kind in ('event', 'exit', 'entrance', 'chest', 'shrine', 'door'):
             color = (80, 210, 150) if obj.kind in ('exit', 'entrance') and obj.state == 'active' else (
                 (155, 75, 135) if obj.kind in ('exit', 'entrance') else
                 (190, 150, 80) if obj.kind == 'chest' else (110, 193, 199) if obj.kind == 'shrine' else (155, 120, 85))

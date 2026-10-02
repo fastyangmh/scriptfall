@@ -295,6 +295,14 @@ DETAILS = {
         "Discovered immutable chest views.",
         'unused = [c for c in world.chests() if c.state == "unused"]',
     ),
+    "world.dungeon_events": (
+        "Discovered immutable dungeon events with descriptions and accept/leave choices.",
+        'optional = [e for e in world.dungeon_events() if e.state == "unused"]',
+    ),
+    "player.choose_event": (
+        "Choose accept or leave at a discovered nearby dungeon event; validates costs and single use.",
+        'player.choose_event("run1:event:20", "leave")',
+    ),
     "world.shrines": (
         "Discovered immutable shrine views.",
         'unused = [s for s in world.shrines() if s.state == "unused"]',

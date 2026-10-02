@@ -12,6 +12,7 @@ from scriptfall.ui.bindings import KEYMAP, GameKeys, controls_lines
 from scriptfall.ui.items import ItemPanel
 from scriptfall.ui.services import TownServicePanel
 from scriptfall.ui.builds import BuildPanel
+from scriptfall.ui.dungeon_events import draw_event_choices, event_click
 from scriptfall.ui.world import VIEWPORT, draw_minimap, draw_world
 from scriptfall.game.classes import CLASSES
 from scriptfall.application import Application
@@ -113,6 +114,7 @@ def draw(surface: pygame.Surface, simulation: Simulation, font: pygame.font.Font
         pygame.draw.rect(surface, (15, 14, 23), (8, 130, 343, 72))
         for index, message in enumerate(list(simulation.logs)[-5:]):
             text(message[:58], 12, 134 + index * 13)
+    draw_event_choices(surface, state, font)
     if state.player.hp <= 0:
         text(KEYMAP.hint('YOU DIED - {restart} to restart'), 95, 90, (240, 100, 95))
     elif not state.enemies and state.map_kind == 'training':
@@ -539,6 +541,11 @@ def _launch(paths, logger, force_title=False) -> bool:
                         panel.click(simulation.snapshot(), x, y)
                         presentation.audio.play('select', 'ui')
                     elif x < VIEWPORT[0] and y < VIEWPORT[1]:
+                        consumed, decision = event_click(simulation.snapshot(), x, y)
+                        if consumed:
+                            if decision:
+                                simulation.commands.submit(decision)
+                            continue
                         ox, oy = presentation.offset
                         simulation.commands.submit(click(simulation.snapshot(), x + ox, y + oy, selected_tier, selected_theme, selected_challenge))
             command = game_keys.movement()

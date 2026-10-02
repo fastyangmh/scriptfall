@@ -27,6 +27,8 @@ class ObjectView:
     position: tuple[float, float]
     state: str
     effect: str = ''
+    description: str = ''
+    choices: tuple[tuple[str, str], ...] = ()
 
 
 @dataclass
@@ -38,11 +40,17 @@ class WorldObject:
     state: str
     effect: str = ''
 
+    guardian_ids: tuple[int, ...] = ()
+
     def view(self, terrain: TileMap) -> ObjectView:
         values = (self.id, self.kind, self.name, self.cell, self.state, self.effect)
         if (terrain is not getattr(self, '_view_terrain', None)
                 or values != getattr(self, '_view_values', None)):
-            self._view_cache = ObjectView(self.id, self.kind, self.name, terrain.center(self.cell), self.state, self.effect)
+            from scriptfall.game.dungeon.events import DUNGEON_EVENTS
+            definition = DUNGEON_EVENTS.get(self.effect) if self.kind == 'event' else None
+            self._view_cache = ObjectView(self.id, self.kind, self.name, terrain.center(self.cell), self.state, self.effect,
+                definition.description if definition else '',
+                (('accept', definition.accept_label), ('leave', 'Leave')) if definition and self.state == 'unused' else ())
             self._view_values, self._view_terrain = values, terrain
         return self._view_cache
 
@@ -92,6 +100,8 @@ class WorldState:
         layout = DungeonGenerator(seed, config, tier, theme=theme).generate()
         from scriptfall.game.challenges import modify_layout
         layout = modify_layout(layout, challenge)
+        from scriptfall.game.dungeon.events import add_events
+        layout = add_events(layout)
         self.layout, self.terrain = layout, layout.terrain
         self.kind, self.name = 'dungeon', DUNGEON_THEMES[theme].name
         self.run += 1
@@ -101,6 +111,9 @@ class WorldState:
         for index, placement in enumerate(layout.objects):
             kind = placement.kind
             name = placement.effect.title() + ' Shrine' if kind == 'shrine' else kind.title()
+            if kind == 'event':
+                from scriptfall.game.dungeon.events import DUNGEON_EVENTS
+                name = DUNGEON_EVENTS[placement.effect].name
             state = 'closed' if kind == 'door' else 'locked' if kind == 'exit' else 'unused'
             key = f'run{self.run}:{kind}:{index}'
             self.objects[key] = WorldObject(key, kind, name, placement.cell, state, placement.effect)

@@ -194,6 +194,12 @@ class Interact:
 
 
 @dataclass(frozen=True)
+class ChooseDungeonEvent:
+    entity_id: str
+    choice: str
+
+
+@dataclass(frozen=True)
 class EnterDungeon:
     seed: int | None = None
     tier: int = 1
@@ -227,8 +233,8 @@ class ResetParagon:
 
 PARAGON_COMMAND_TYPES = (AllocateParagon, ResetParagon)
 
-WORLD_COMMAND_TYPES = (Interact, EnterDungeon, ExitDungeon, Explore, StartTraining)
-Command = FocusMinions | RegroupMinions | AllocateParagon | ResetParagon | SaveBuildPreset | RenameBuildPreset | OverwriteBuildPreset | ApplyBuildPreset | DeleteBuildPreset | AllocateAttribute | ResetAttributes | UseConsumable | EnhanceItem | BuyItem | SellItem | BuildCommand | MoveTo | Move | Stop | Attack | CastSkill | ItemCommand | SalvageItem | RerollAffix | ApplyLegendaryPower | StartTraining | Interact | EnterDungeon | ExitDungeon | Explore
+WORLD_COMMAND_TYPES = (ChooseDungeonEvent, Interact, EnterDungeon, ExitDungeon, Explore, StartTraining)
+Command = ChooseDungeonEvent | FocusMinions | RegroupMinions | AllocateParagon | ResetParagon | SaveBuildPreset | RenameBuildPreset | OverwriteBuildPreset | ApplyBuildPreset | DeleteBuildPreset | AllocateAttribute | ResetAttributes | UseConsumable | EnhanceItem | BuyItem | SellItem | BuildCommand | MoveTo | Move | Stop | Attack | CastSkill | ItemCommand | SalvageItem | RerollAffix | ApplyLegendaryPower | StartTraining | Interact | EnterDungeon | ExitDungeon | Explore
 
 
 def checked_command(command: Command) -> Command:
@@ -305,6 +311,9 @@ def checked_command(command: Command) -> Command:
             text(command.item_id, 'Item ID')
         if isinstance(command, (EquipItem, UnequipItem)) and command.slot is not None:
             text(command.slot, 'Equipment slot')
+    elif isinstance(command, ChooseDungeonEvent):
+        text(command.entity_id, "Object ID")
+        text(command.choice, "Event choice")
     elif isinstance(command, Interact):
         text(command.entity_id, 'Object ID')
     elif isinstance(command, EnterDungeon):

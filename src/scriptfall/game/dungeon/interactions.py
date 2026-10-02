@@ -1,7 +1,7 @@
 """Command-only map transitions and nearby once-only world interactions."""
 from math import dist
 from typing import TYPE_CHECKING
-from scriptfall.game.commands import EnterDungeon, ExitDungeon, Explore, Interact, StartTraining
+from scriptfall.game.commands import ChooseDungeonEvent, EnterDungeon, ExitDungeon, Explore, Interact, StartTraining
 from scriptfall.game.combat.effects import StatusEffect
 from scriptfall.game.dungeon.navigation import exploration_goal
 from scriptfall.game.dungeon.world import INTERACTION_RANGE
@@ -19,7 +19,7 @@ class WorldActions:
     def __init__(self, game: 'Simulation') -> None:
         self.game = game
 
-    def execute(self, command: Interact | EnterDungeon | ExitDungeon | Explore) -> None:
+    def execute(self, command: ChooseDungeonEvent | Interact | EnterDungeon | ExitDungeon | Explore) -> None:
         game, world = self.game, self.game.world
         try:
             if game.player.hp <= 0:
@@ -76,7 +76,14 @@ class WorldActions:
             closed = world.closed_doors - {obj.cell} if obj.kind == 'door' else world.closed_doors
             if not terrain.line_clear(terrain.cell(game.player.x, game.player.y), obj.cell, frozenset(closed)):
                 raise ValueError('interaction blocked by geometry')
-            if obj.kind == 'npc':
+            if isinstance(command, ChooseDungeonEvent):
+                from scriptfall.game.dungeon.events import choose_event
+                choose_event(game, obj, command.choice)
+            elif obj.kind == 'event':
+                from scriptfall.game.dungeon.events import DUNGEON_EVENTS
+                definition = DUNGEON_EVENTS[obj.effect]
+                game.logs.append(f'[Event] {obj.name}: {definition.description} Choose accept or leave.')
+            elif obj.kind == 'npc':
                 from scriptfall.game.town import NPCS, require_service
                 npc = NPCS[obj.id]
                 require_service(game, npc.services[0])
