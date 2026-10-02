@@ -32,6 +32,7 @@ def prepare_documentation(destination):
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, target)
     aliases = {
+        'examples/README.md': 'scripts/examples/README.md',
         'RELEASE_NOTES.md': 'docs/releases/v0.4.0/RELEASE_NOTES.md',
         'CONTROLS.md': 'docs/controls/CONTROLS.md',
         'PROGRESSION.md': 'docs/gameplay/PROGRESSION.md',
