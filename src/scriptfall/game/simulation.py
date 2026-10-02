@@ -225,7 +225,8 @@ class Simulation:
                         self.player.stats.effect_modifiers + self.player.stats.allocation_modifiers,
                         minions=self.minions.views(self), minion_order=self.minions.order,
                         minion_focus=self.minions.focus if any(e.id == self.minions.focus for e in self._visible_enemies()) else None,
-                        objective=self.world.objective.view() if self.world.objective else None)
+                        objective=self.world.objective.view() if self.world.objective else None,
+                        stash=self.items.stash_views(), stash_capacity=self.items.stash.capacity)
 
     def grant_xp(self, amount: int, source: str) -> None:
         old_level = self.progression.level
@@ -576,6 +577,10 @@ class Simulation:
         self.emit('training_started', 0)
 
     def _command(self, command: Command) -> None:
+        from scriptfall.game.commands import STASH_COMMAND_TYPES
+        if isinstance(command, STASH_COMMAND_TYPES):
+            self.items.transfer(self, command)
+            return
         from scriptfall.game.commands import MINION_COMMAND_TYPES
         if isinstance(command, MINION_COMMAND_TYPES):
             self.minions.directive(self, command)

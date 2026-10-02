@@ -961,6 +961,46 @@ Returns: `int`.
 print(player.inventory_capacity)
 ```
 
+### `player.stash_capacity`
+
+Current character equipment stash limit: 60, separate from the unchanged 30 carried slots.
+
+Returns: `int`.
+
+```python
+print(len(player.stash()), player.stash_capacity)
+```
+
+### `player.stash()`
+
+Immutable equipment observations owned by the current character, in stable stash slot order. Inspection is available outside town; stash never contributes stats or carried services.
+
+Returns: `tuple[scriptfall.game.items.models.ItemView, ...]`.
+
+```python
+for item in player.stash(): print(item.id, item.name)
+```
+
+### `player.deposit(item_id: str)`
+
+Queue one carried equipment ID into this character's stash. Revalidates living/town/proximity, ownership, location and capacity at execution. Equipped items cannot be deposited; rejection emits stash_rejected, success item_deposited only after persistence.
+
+Returns: `None`.
+
+```python
+if player.inventory(): player.deposit(player.inventory()[0].id)
+```
+
+### `player.withdraw(item_id: str)`
+
+Queue one stashed ID into carried inventory through the same town authority and atomic persistence. Rejection emits stash_rejected; success item_withdrawn. No automatic equip or bulk transfer.
+
+Returns: `None`.
+
+```python
+if player.stash(): player.withdraw(player.stash()[0].id)
+```
+
 ### `player.inventory()`
 
 Frozen carried item views.

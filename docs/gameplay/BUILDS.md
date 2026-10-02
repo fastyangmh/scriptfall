@@ -349,3 +349,14 @@ require you to configure the declared slots; neither changes your build. Ordinar
 HP/attack/armor gear can affect summons through permanent owner stats, while
 owner combat powers and elemental/critical/speed bonuses do not transfer. Generic
 equipment compatibility does not imply dedicated Summoner Legendary/Set content.
+
+
+## Equipment stash (F6.1)
+
+Character Stash stores 60 equipment instances per character, separate from the
+30 carried slots. Town chest transfers preserve stable IDs and every roll,
+enhancement, Legendary power and Set membership. Stashed items do not contribute
+stats, Set counts or powers. Withdraw before equipping or using carried-item
+services; deposit never unequips and withdrawal never switches equipment. Build
+presets retain their existing allocations/skills behavior without gear capture.
+See [organization, access and Python rules](../../SCRIPTING.md#inventory-organization-and-character-stash).

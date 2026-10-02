@@ -100,6 +100,7 @@ class SaveState:
     paragon_level: int = 0
     paragon_xp: int = 0
     paragon_allocations: tuple[tuple[str, int], ...] = ZERO
+    stash: tuple[tuple[int, ItemInstance], ...] = ()
 
 
 def reconstruct_item(item_id: str, base_id: str, rarity: str, level: int,
@@ -230,7 +231,10 @@ def validate(state: SaveState) -> None:
         if (len(positions) != len(set(positions)) or any(type(p) is not int or not 0 <= p < Inventory().capacity for p in positions)
                 or len(slots) != len(set(slots))):
             raise PersistenceError('Invalid inventory/equipment positions')
-        items = [item for _, item in state.inventory + state.equipment]
+        stash_positions = [p for p, _ in state.stash]
+        if len(stash_positions) != len(set(stash_positions)) or any(type(p) is not int or not 0 <= p < 60 for p in stash_positions):
+            raise PersistenceError('Invalid stash positions or capacity')
+        items = [item for _, item in state.inventory + state.equipment + state.stash]
         if len({item.id for item in items}) != len(items):
             raise PersistenceError('Duplicate item ownership')
         for item in items:
@@ -288,6 +292,8 @@ def restore(state: SaveState, *, loot_profiles=None) -> Simulation:
     game.economy.wallet.gain(state.gold)
     game.economy.sequence = state.economy_sequence
     game.sync_effect_stats()
+    for position, item in state.stash:
+        game.items.stash.add(item, position=position)
     for position, item in state.inventory:
         game.items.inventory.add(item, position=position)
     for slot, item in state.equipment:
@@ -315,4 +321,4 @@ def logical_snapshot(state: SaveState) -> tuple:
     """Stable test/debug comparison; last-played timestamps are intentionally excluded."""
     return (state.character_id, state.name, state.class_id, state.created_at, state.seed,
             state.entered_runs, state.completed_runs, state.inventory, state.equipment,
-            state.waypoints, state.runs, state.preferences, state.level, state.experience, state.materials, state.legendary_library, state.crafting_sequence, state.skill_points, state.skill_ranks, state.skill_slots, state.gold, state.economy_sequence, state.consumables, state.attribute_allocations, state.build_presets, state.paragon_level, state.paragon_xp, state.paragon_allocations)
+            state.waypoints, state.runs, state.preferences, state.level, state.experience, state.materials, state.legendary_library, state.crafting_sequence, state.skill_points, state.skill_ranks, state.skill_slots, state.gold, state.economy_sequence, state.consumables, state.attribute_allocations, state.build_presets, state.paragon_level, state.paragon_xp, state.paragon_allocations, state.stash)

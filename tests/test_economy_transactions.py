@@ -299,6 +299,7 @@ def test_schema7_forward_migration_preserves_gold_items_and_provenance(tmp_path)
     gear(app.simulation, Rarity.RARE); app.simulation.economy.wallet.gain(87)
     saved = app.capture(); app.close()
     with sqlite3.connect(path) as db:
+        db.execute('DROP TABLE stash_slots')  # schema 15 is absent from this historical fixture
         db.execute('DROP TABLE build_presets')
         db.execute('ALTER TABLE characters DROP COLUMN attribute_allocations_json')
         db.execute('ALTER TABLE characters DROP COLUMN paragon_json')

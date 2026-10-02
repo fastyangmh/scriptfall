@@ -18,7 +18,7 @@ def update():
 ## Current state
 
 The current source version is **0.4.0**,
-with scripting API **1.0** and save schema **14**.
+with scripting API **1.0** and save schema **15**.
 
 Six classes are playable: **Warrior, Ranger, Mage, Rogue, Martial Artist and Summoner**.
 Summoner is a bounded core with four actives, three passives and two transient
@@ -78,8 +78,13 @@ and press E to reset metrics. It grants no XP, loot or Gold. The Python
 `world.start_training()` lesson retains its bounded ten-second measurement and
 now requires proximity to the dummy. `player.gold`, `world.gold_drops()`,
 `world.town_npcs()` and `world.merchant_offers()` expose read-only economy facts.
-Schema 5–13 saves migrate forward to schema 14. Existing gear and Gold are preserved;
+Schema 5–14 saves migrate forward to schema 15. Existing gear and Gold are preserved;
 older saves receive default +0 enhancement, empty potions and non-Set membership where needed.
+Character Stash holds 60 equipment items per character; carried inventory remains
+30 slots. Approach the town chest and interact normally. Select one item, then
+Enter or the labeled transfer button deposits/withdraws it without auto-equipping.
+Tab switches inventory/stash; Escape closes. Both lists offer name/rarity/level
+sorting and text/rarity/slot filtering. See [scripting and organization rules](SCRIPTING.md#inventory-organization-and-character-stash).
 Guaranteed +5 Blacksmith enhancement and Merchant Health Potions are implemented.
 Five [Equipment Sets](docs/gameplay/SETS.md) add cumulative equipped 2/3/4-piece
 class bonuses, normal enhancement/reroll/salvage/sale and factual Python inspection.

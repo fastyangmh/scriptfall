@@ -186,6 +186,18 @@ BuildCommand = LearnSkill | UpgradeSkill | EquipSkill | UnequipSkill | RespecSki
 CRAFT_COMMAND_TYPES = (SalvageItem, RerollAffix, ApplyLegendaryPower)
 
 
+@dataclass(frozen=True)
+class DepositItem:
+    item_id: str
+    character_id: str
+
+@dataclass(frozen=True)
+class WithdrawItem:
+    item_id: str
+    character_id: str
+
+STASH_COMMAND_TYPES = (DepositItem, WithdrawItem)
+
 ItemCommand = PickupItem | DropItem | EquipItem | UnequipItem
 ITEM_COMMAND_TYPES = (PickupItem, DropItem, EquipItem, UnequipItem)
 @dataclass(frozen=True)
@@ -234,7 +246,7 @@ class ResetParagon:
 PARAGON_COMMAND_TYPES = (AllocateParagon, ResetParagon)
 
 WORLD_COMMAND_TYPES = (ChooseDungeonEvent, Interact, EnterDungeon, ExitDungeon, Explore, StartTraining)
-Command = ChooseDungeonEvent | FocusMinions | RegroupMinions | AllocateParagon | ResetParagon | SaveBuildPreset | RenameBuildPreset | OverwriteBuildPreset | ApplyBuildPreset | DeleteBuildPreset | AllocateAttribute | ResetAttributes | UseConsumable | EnhanceItem | BuyItem | SellItem | BuildCommand | MoveTo | Move | Stop | Attack | CastSkill | ItemCommand | SalvageItem | RerollAffix | ApplyLegendaryPower | StartTraining | Interact | EnterDungeon | ExitDungeon | Explore
+Command = DepositItem | WithdrawItem | ChooseDungeonEvent | FocusMinions | RegroupMinions | AllocateParagon | ResetParagon | SaveBuildPreset | RenameBuildPreset | OverwriteBuildPreset | ApplyBuildPreset | DeleteBuildPreset | AllocateAttribute | ResetAttributes | UseConsumable | EnhanceItem | BuyItem | SellItem | BuildCommand | MoveTo | Move | Stop | Attack | CastSkill | ItemCommand | SalvageItem | RerollAffix | ApplyLegendaryPower | StartTraining | Interact | EnterDungeon | ExitDungeon | Explore
 
 
 def checked_command(command: Command) -> Command:
@@ -275,6 +287,9 @@ def checked_command(command: Command) -> Command:
             if type(command.target_self) is not bool:
                 raise TypeError('target_self must be a bool')
             command = replace(command, position=pair(command.position), direction=pair(command.direction))
+    elif isinstance(command, STASH_COMMAND_TYPES):
+        text(command.item_id, 'Item ID')
+        text(command.character_id, 'Character ID')
     elif isinstance(command, PRESET_COMMAND_TYPES):
         if not isinstance(command, SaveBuildPreset):
             text(command.preset_id, "Preset ID")
@@ -351,7 +366,7 @@ class CommandQueue:
         self.capacity = capacity
 
     def submit(self, command: Command) -> None:
-        if not isinstance(command, (*MINION_COMMAND_TYPES, MoveTo, Move, Stop, Attack, CastSkill, UseConsumable, *ECONOMY_COMMAND_TYPES, *ITEM_COMMAND_TYPES, *CRAFT_COMMAND_TYPES, *WORLD_COMMAND_TYPES, *BUILD_COMMAND_TYPES, *ATTRIBUTE_COMMAND_TYPES, *PRESET_COMMAND_TYPES, *PARAGON_COMMAND_TYPES)):
+        if not isinstance(command, (*STASH_COMMAND_TYPES, *MINION_COMMAND_TYPES, MoveTo, Move, Stop, Attack, CastSkill, UseConsumable, *ECONOMY_COMMAND_TYPES, *ITEM_COMMAND_TYPES, *CRAFT_COMMAND_TYPES, *WORLD_COMMAND_TYPES, *BUILD_COMMAND_TYPES, *ATTRIBUTE_COMMAND_TYPES, *PRESET_COMMAND_TYPES, *PARAGON_COMMAND_TYPES)):
             raise TypeError('Unknown command')
         command = checked_command(command)
         batch = _script_batch.get()

@@ -5,10 +5,12 @@ from scriptfall.game.commands import BuyItem, SellItem
 from scriptfall.game.economy import OFFERS, sell_price
 from scriptfall.ui.forge import ForgePanel
 from scriptfall.ui.bindings import KEYMAP
+from scriptfall.ui.stash import StashPanel
 
 @dataclass
 class TownServicePanel:
     forge: ForgePanel = field(default_factory=ForgePanel)
+    stash: StashPanel = field(default_factory=StashPanel)
     service: str | None = None
     category: str = "equipment"
     enhancing: bool = False
@@ -25,6 +27,7 @@ class TownServicePanel:
 
     def close(self):
         self.service = None
+        self.stash.panes[0].organization.searching = self.stash.panes[1].organization.searching = False
         self.confirmation = self.forge.confirmation = None
         self.forge.open = False
         if self.enhancement:
@@ -35,7 +38,7 @@ class TownServicePanel:
             self.service = None
         for event in state.events:
             if event.id > self.seen_event and event.type == 'service_opened':
-                self.service = event.data['service'] if event.data['service'] in ('forge', 'merchant') else None
+                self.service = event.data['service'] if event.data['service'] in ('forge', 'merchant', 'stash') else None
                 self.index = 0
                 self.confirmation = self.forge.confirmation = None
                 if self.enhancement:
@@ -44,6 +47,10 @@ class TownServicePanel:
                 self.enhancing = False
                 self.category = 'equipment'
                 self.selling = False
+            elif event.id > self.seen_event and event.type == 'stash_rejected':
+                self.stash.error = event.data['message']
+            elif event.id > self.seen_event and event.type in ('item_deposited', 'item_withdrawn'):
+                self.stash.error = ''
             elif event.id > self.seen_event and event.type == 'economy_rejected':
                 self.error = event.data['message']
             elif event.id > self.seen_event and event.type in ('item_bought', 'item_sold', 'item_enhanced'):
@@ -63,6 +70,8 @@ class TownServicePanel:
             point = transform.point(event.pos) if transform else event.pos
             if point and 300 <= point[0] < 480 and 240 <= point[1] < 270:
                 event = pygame.event.Event(pygame.KEYDOWN, key=KEYMAP.key('back'))
+        if self.service == 'stash' and self.stash.searching:
+            return self.stash.handle(event, state, submit, transform)
         if KEYMAP.matches(event, 'back'):
             current = self.enhancement if self.enhancing else self.forge if self.service == 'forge' else self
             if current and current.confirmation:
@@ -70,6 +79,8 @@ class TownServicePanel:
             else:
                 self.close()
             return True
+        if self.service == 'stash':
+            return self.stash.handle(event, state, submit, transform)
         if self.service == 'forge':
             from scriptfall.ui.enhance import EnhancementPanel
             if self.enhancement is None:
@@ -136,7 +147,9 @@ class TownServicePanel:
 
     def draw(self, surface, state, font):
         self.sync(state)
-        if self.service == 'forge':
+        if self.service == 'stash':
+            self.stash.draw(surface, state, font)
+        elif self.service == 'forge':
             if self.enhancing:
                 from scriptfall.ui.enhance import EnhancementPanel
                 if self.enhancement is None:

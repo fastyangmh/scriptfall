@@ -11,7 +11,7 @@ from scriptfall.persistence import PersistenceError
 from scriptfall.persistence.database import Database
 from scriptfall.persistence.mappers import Preferences, RunRecord, SaveState, reconstruct_item, validate
 from scriptfall.persistence.models import (Character, Item, Affix, InventorySlot,
-    EquipmentSlotRow, Waypoint, DungeonRun, Setting, MaterialBalance, LegendaryUnlock)
+    EquipmentSlotRow, StashSlot, Waypoint, DungeonRun, Setting, MaterialBalance, LegendaryUnlock)
 
 
 class SaveRepository:
@@ -89,7 +89,9 @@ class SaveRepository:
                 equipment = tuple((EquipmentSlot(r.slot), owned_item(r.item_id)) for r in session.scalars(
                     select(EquipmentSlotRow).where(EquipmentSlotRow.character_id == active)))
                 equipment = tuple(sorted(equipment, key=lambda pair: list(EquipmentSlot).index(pair[0])))
-                if {item.id for _, item in inventory + equipment} != set(items):
+                stash = tuple((r.position, owned_item(r.item_id)) for r in session.scalars(
+                    select(StashSlot).where(StashSlot.character_id == active).order_by(StashSlot.position)))
+                if {item.id for _, item in inventory + equipment + stash} != set(items):
                     raise PersistenceError('Saved items have missing ownership records')
                 waypoints = tuple(session.scalars(select(Waypoint.waypoint_id).where(Waypoint.character_id == active).order_by(Waypoint.waypoint_id)))
                 runs = tuple(RunRecord(r.id, r.run_number, r.seed, r.class_id, r.started_at, r.completed_at,
@@ -138,7 +140,7 @@ class SaveRepository:
                                   tuple((m, quantities.get(m, 0)) for m in MATERIALS), library, character.crafting_sequence,
                                   build['points'] if build is not None else None,
                                   tuple(sorted(build['ranks'].items())) if build is not None else (),
-                                  tuple(build['slots']) if build is not None else (), character.gold, character.economy_sequence, stacks, allocations, tuple(presets), paragon['level'], paragon['xp'], tuple((id, paragon['allocations'][id]) for id in NODES))
+                                  tuple(build['slots']) if build is not None else (), character.gold, character.economy_sequence, stacks, allocations, tuple(presets), paragon['level'], paragon['xp'], tuple((id, paragon['allocations'][id]) for id in NODES), stash)
                 validate(state)
                 self._loaded_timestamps[state.character_id] = state.last_played_at
                 return state
@@ -175,18 +177,20 @@ class SaveRepository:
                 # Deleting instances cascades to their rolls and ownership rows.
                 session.execute(delete(Item).where(Item.character_id == state.character_id))
                 session.execute(delete(Waypoint).where(Waypoint.character_id == state.character_id))
-                for _, item in state.inventory + state.equipment:
+                for _, item in state.inventory + state.equipment + state.stash:
                     session.add(Item(id=item.id, character_id=state.character_id, base_id=item.base_id,
                                      rarity=item.rarity.value, item_level=item.item_level, legendary_power_id=item.legendary_power_id,
                                      reroll_slot=item.reroll_slot, reroll_count=item.reroll_count, power_changed=item.power_changed, enhancement_level=item.enhancement_level,
                                      set_id=item.set_id, set_piece_id=item.set_piece_id))
                 session.flush()
-                for _, item in state.inventory + state.equipment:
+                for _, item in state.inventory + state.equipment + state.stash:
                     for position, roll in enumerate(item.affixes):
                         session.add(Affix(item_id=item.id, position=position, definition_id=roll.definition_id,
                                           tier=roll.tier, value=roll.value))
                 for position, item in state.inventory:
                     session.add(InventorySlot(character_id=state.character_id, position=position, item_id=item.id))
+                for position, item in state.stash:
+                    session.add(StashSlot(character_id=state.character_id, position=position, item_id=item.id))
                 for slot, item in state.equipment:
                     session.add(EquipmentSlotRow(character_id=state.character_id, slot=slot.value, item_id=item.id))
                 for waypoint in state.waypoints:

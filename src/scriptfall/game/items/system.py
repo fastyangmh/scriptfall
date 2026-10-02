@@ -24,6 +24,8 @@ class ItemSystem:
         self.class_id = class_id
         self.inventory = Inventory(inventory_capacity)
         self.equipment = Equipment(class_id)
+        self.stash = Inventory(60)
+        self.persist_stash = lambda: True
         self.ground: dict[str, GroundItem] = {}
         self._next_ground_id = 1
         self._looted_monsters: set[int] = set()
@@ -46,6 +48,50 @@ class ItemSystem:
             self._inventory_views = tuple(item_view(item) for item in items)
             self._inventory_items = items
         return self._inventory_views
+
+    def stash_views(self) -> tuple[ItemView, ...]:
+        items = self.stash.items()
+        if items is not getattr(self, '_stash_items', None):
+            self._stash_views = tuple(item_view(item) for item in items)
+            self._stash_items = items
+        return self._stash_views
+
+    def transfer(self, game, command):
+        from scriptfall.game.commands import DepositItem
+        from scriptfall.game.town import require_service
+        from scriptfall.game.items.definitions import BASE_ITEMS
+        try:
+            require_service(game, 'stash')
+            if command.character_id != game.character_id:
+                raise ItemError('stash belongs to another character')
+            deposit = isinstance(command, DepositItem)
+            source, target = (self.inventory, self.stash) if deposit else (self.stash, self.inventory)
+            if deposit and any(owned.id == command.item_id for _, owned in self.equipment.items()):
+                raise ItemError('equipped items cannot be deposited')
+            if command.item_id not in {owned.id for owned in source.items()}:
+                raise ItemError('item is not in carried inventory' if deposit else 'item is not in stash')
+            item = source.get(command.item_id)
+            if not isinstance(item, ItemInstance) or item.base_id not in BASE_ITEMS:
+                raise ItemError('only equipment can be stored')
+            if any(owned.id == item.id for _, owned in self.equipment.items()) or any(owned.id == item.id for owned in target.items()):
+                raise ItemError('item has conflicting ownership')
+            if target.full:
+                raise ItemError('stash is full' if deposit else 'inventory is full')
+            before = source.slots(), target.slots()
+            try:
+                source.remove(item.id)
+                target.add(item)
+                if not self.persist_stash():
+                    raise ItemError('stash save failed')
+            except Exception as error:
+                source.restore_slots(before[0])
+                target.restore_slots(before[1])
+                raise ItemError('stash save failed') from error
+            game.emit('item_deposited' if deposit else 'item_withdrawn', 0, item.id, item=item_view(item))
+            game.logs.append('[Stash] ' + ('Deposited ' if deposit else 'Withdrew ') + item_view(item).name)
+        except ItemError as error:
+            game.logs.append('[Stash] rejected: ' + str(error))
+            game.emit('stash_rejected', 0, command.item_id, message=str(error))
 
     def place(self, item: ItemInstance | Gold | MaterialDrop, position: tuple[float, float]) -> None:
         if item.id in self.ground:

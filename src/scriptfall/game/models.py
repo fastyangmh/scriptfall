@@ -172,3 +172,5 @@ class Snapshot:
     minion_cap: int = 3
     minion_type_cap: int = 2
     objective: 'ObjectiveView | None' = None
+    stash: tuple[ItemView, ...] = ()
+    stash_capacity: int = 60

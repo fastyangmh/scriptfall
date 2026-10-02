@@ -687,7 +687,7 @@ same domain commands, including all location and ownership checks.
 Approach the Blacksmith before `player.salvage`, `player.reroll` or
 `player.apply_legendary_power`. Updated examples 14–16 navigate using NPC facts.
 Existing signatures and API version 1.0 remain intact. Character Gold and merchant
-transaction sequence persist in current schema 13; schema 5–12 saves migrate forward
+transaction sequence persist in current schema 15; schema 5–14 saves migrate forward
 without changing existing equipment or inventory. Gold gain/spend and buy/sell facts use bounded
 structured events (`gold_gained`, `gold_spent`, `item_bought`, `item_sold`);
 `gold_dropped` records newly observed currency. No economy events run per frame.
@@ -993,3 +993,67 @@ queries. `seal_activated` reports a discovered seal ID; `objective_completed`
 reports only `objective_type`. The [objective guide](docs/gameplay/DUNGEON_OBJECTIVES.md)
 defines selection, summons, rewards and discarded-run rules. Existing user scripts
 are never automatically rewritten.
+
+
+## Inventory organization and character stash
+
+Each character owns 60 equipment stash slots, separate from the unchanged 30
+carried inventory slots. Equipment uses the existing stable item IDs and exact
+rolls; Set is existing membership metadata, not a new rarity. Gold, materials and
+potions remain counters. Stash never contributes stats, powers or equipped Set
+counts and cannot be sold, salvaged, enhanced, dropped or equipped as carried gear.
+Withdraw first. Presets still capture build allocations/skills, never equipment.
+
+Approach Character Stash in town and use ordinary E/pointer interaction.
+Click a visible row or use Up/Down to inspect; Enter or the labeled button moves
+one selected item. Tab switches the carried/stored list; Escape closes (while
+searching, Enter/Escape first ends search). No destructive double-click action.
+Capacity shows used/total for both locations and visible count for the active list.
+Filters never free capacity. The same controls also organize the I inventory panel:
+
+| Control (or labeled pointer button) | Presentation operation |
+| --- | --- |
+| O | Cycle slot order → name → rarity → item level |
+| M | Toggle ascending/descending primary sort |
+| P | Cycle all/Common/Magic/Rare/Legendary filter |
+| H | Cycle all/equipment-slot filter; rings match either ring slot |
+| / | Focus text search, case-insensitive substring of display name |
+| X | Clear text, rarity and slot filters; preserve sort choice |
+| Mouse wheel | Scroll active list; selection remains bound to item ID |
+
+Ascending rarity follows Common, Magic, Rare, Legendary. Sorted ties use ascending
+case-insensitive name then ascending stable ID, regardless of primary direction.
+Default slot order and all presentation operations preserve authoritative ownership,
+item values and existing script iteration order, with no gameplay events or saves.
+Selected IDs survive sorting/scrolling/refresh when visible; hidden/removed items
+clear selection, which stays empty after clearing filters until explicitly selected.
+Character switching resets selection, scroll and presentation controls. Search owns
+text/keyboard input, including movement, skills and Programming Window shortcuts,
+only while the game window has focus; dirty-script policies remain unchanged.
+
+```python
+from scriptfall import player
+
+print(len(player.stash()), player.stash_capacity)  # immutable factual observations
+# After approaching the town stash, queue one chosen stable ID:
+if player.inventory():
+    player.deposit(player.inventory()[0].id)
+# In a later callback, a chosen stored item can be withdrawn:
+# player.withdraw(player.stash()[0].id)
+```
+
+Inspection of owned stash is allowed anywhere. Mutations revalidate current
+character, living/town/proximity/geometry, source location and target capacity when
+commands execute. Deposit rejects equipped IDs; withdrawal never auto-equips.
+Stale/duplicate/foreign/full requests emit `stash_rejected` with a message and no
+partial transfer. `item_deposited`/`item_withdrawn` mean required persistence has
+succeeded. Failed persistence restores original slots and exact item objects;
+unrelated pending saves remain eligible for retry, without replaying the transfer.
+
+Schema 15 adds character-owned `stash_slots` referencing canonical `item_instances`.
+Old saves receive empty stash without rewriting existing inventory/equipment,
+progression, presets, Paragon, currencies/history/settings or player script bytes.
+Missing/foreign/duplicate locations, invalid slots and over-capacity data follow
+the existing explicit corruption refusal policy: no truncation or silent discarding.
+Native/frozen F6.1 interaction remains pending; the previous integration candidate
+is pre-F6.1 evidence. See the [feature report](docs/releases/v0.4.0/FEATURE_F6_1_REPORT.md).

@@ -40,7 +40,7 @@ def fingerprint(game):
 
 def test_npc_definitions_frozen_and_world_ownership():
     game = town()
-    assert len(NPCS) == 3
+    assert len(NPCS) == 4
     assert {o.id for o in game.snapshot().objects if o.kind == 'npc'} == set(NPCS)
     with pytest.raises(FrozenInstanceError):
         NPCS['town:merchant'].role = 'changed'

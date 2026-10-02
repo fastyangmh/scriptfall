@@ -32,6 +32,10 @@ POINTER_ACTIONS = {
 }
 
 CONTEXT_BINDINGS = {
+    'organization': {'sort': ('o',), 'direction': ('m',), 'rarity': ('p',),
+        'slot': ('h',), 'search': ('/',), 'clear': ('x',)},
+    'stash': {'previous': ('up',), 'next': ('down',), 'switch': ('tab',),
+        'transfer': ('return',)},
     'menu': {'previous': ('up',), 'next': ('down',), 'confirm': ('return',), 'back': ('escape',)},
     'inventory': {'previous': ('up',), 'next': ('down',), 'equip': ('return',),
         'unequip': ('u',), 'drop': ('d',), 'ring_1': ('f1',), 'ring_2': ('f2',),

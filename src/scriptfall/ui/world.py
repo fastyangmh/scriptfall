@@ -53,6 +53,9 @@ def draw_world(surface: pygame.Surface, state: Snapshot, font: pygame.font.Font,
             color = (100, 100, 120) if obj.state == 'used' else (110, 210, 240)
             pygame.draw.circle(surface, color, (x, y-8), 7, 2)
             surface.blit(font.render('SEAL', False, color), (x-10, y+7))
+        elif obj.kind == 'npc' and obj.effect == 'stash':
+            surface.blit(assets.sprite('chest_closed'), (x-8, y-18))
+            surface.blit(font.render(obj.name, False, (231, 202, 145)), (x-25, y+4))
         elif obj.kind == 'npc':
             pygame.draw.rect(surface, (208, 175, 99), (x - 5, y - 13, 10, 14))
             surface.blit(font.render(obj.name, False, (231, 202, 145)), (x - 25, y + 4))

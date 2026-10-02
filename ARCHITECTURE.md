@@ -68,7 +68,7 @@ See the [build roster](docs/gameplay/BUILDS.md) and
 
 `application.py` owns simulation startup, durable capture/restore and autosave.
 `persistence/` owns SQLAlchemy/SQLite models, mapping, validation and transactional
-migrations; domain objects contain no ORM state. Current save schema is **13**,
+migrations; domain objects contain no ORM state. Current save schema is **15**,
 computed by the migration registry. It stores explicit points, ranks and four-slot
 loadouts along with characters, exact gear and Set identity, Gold, consumables,
 materials, unlocks, progression,
@@ -327,3 +327,32 @@ stream leaves existing generator/event/combat/item streams intact. The existing
 first-death authority and Interact routing update progress; objective completion
 unlocks the existing exit without a second reward pipeline. Snapshot publishes
 only a frozen aggregate ObjectiveView and fog-filtered seal ObjectViews.
+
+
+## Character stash and item organization (F6.1)
+
+`ItemSystem.stash` reuses bounded equipment storage at capacity 60; carried capacity
+remains 30. `DepositItem`/`WithdrawItem` include the issuing character ID, validate
+ordinary town-service eligibility and move one existing immutable instance.
+Application wires `persist_stash` to the established synchronous transaction save.
+Location snapshots restore exact gaps/order on failure; retry captures current
+state and never retains provisional transfer payloads. Ownership fingerprints and
+capture/restore include stash, retaining unrelated pending-save revision state.
+
+Schema 15 introduces only `stash_slots`: per-character stable positions 0–59 and
+composite foreign keys to canonical `item_instances(character_id, id)`. Repository
+save includes stash in the existing canonical item/affix replacement transaction;
+load/validation requires exactly one carried/equipped/stashed location for every
+owned instance, rejects foreign references and invalid capacity, and refuses
+corruption without dropping data. Historical migrations are unchanged. Older saves
+start with empty stash. Combat, Set and carried-service paths retain their explicit
+inventory/equipment boundaries.
+
+`organized_items` builds deterministic detached views, preserving slot order unless
+sorting is requested. The shared `Organization` controls apply text/rarity/slot
+filters and primary sort direction, name/ID ties. ItemPanel and the StashPanel
+within TownServicePanel resolve pointer, keyboard and actions through those rows
+and stable IDs. Filtered/removed selections clear; character changes reset controls.
+Cached stash views join Snapshot and the existing observation-batch cache, avoiding
+per-rendered-item snapshots. Public API 1.0 adds stash inspection/capacity and
+single-ID transfer commands; no live mutable collections or automatic bulk policy.

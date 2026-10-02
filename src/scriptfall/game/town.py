@@ -20,6 +20,7 @@ class TownNPC:
 NPCS = MappingProxyType({npc.id: npc for npc in (
     TownNPC('town:blacksmith', 'Blacksmith', 'blacksmith', (7, 6), ('forge', 'enhance')),
     TownNPC('town:merchant', 'General Merchant', 'merchant', (16, 6), ('merchant',)),
+    TownNPC('town:stash', 'Character Stash', 'stash', (12, 6), ('stash',)),
     TownNPC('town:dummy', 'Training Dummy', 'training', (7, 10), ('training',)),
 )})
 

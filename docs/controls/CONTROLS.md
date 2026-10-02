@@ -104,6 +104,12 @@ Blacksmith V/H selects Forge/Enhance. Salvage, Reroll and Powers have distinct
 tabs with selected item, cost, effect and confirmation. Equipment Set details
 show names, worn contribution, piece counts and ACTIVE/LOCKED thresholds.
 
+Character Stash uses ordinary town interaction. Tab switches carried/stored lists,
+Up/Down or pointer selects one stable item ID, and Enter/the button transfers it.
+O cycles slot/name/rarity/level sort; M changes direction; P/H filter rarity/slot.
+/ focuses text search; X clears filters. Search consumes gameplay and global keys;
+Enter/Esc ends search, and Esc then closes. Scroll does not change item identity.
+
 Build Tab cycles Skills → Attributes → Presets → Paragon. Presets use N to name/save,
 F2 rename, Enter preview/confirm, O overwrite confirmation and Delete deletion
 confirmation. Esc cancels name entry or a pending operation before closing.
@@ -127,6 +133,26 @@ current Paragon progression and allocations.
 | Compare Ring 2 | K |
 | Stats | V |
 | Compare | C |
+
+### Organization
+
+| Action | Binding |
+| --- | --- |
+| Sort | O |
+| Direction | M |
+| Rarity | P |
+| Slot | H |
+| Search | / |
+| Clear | X |
+
+### Stash
+
+| Action | Binding |
+| --- | --- |
+| Previous | UP |
+| Next | DOWN |
+| Switch | TAB |
+| Transfer | Enter |
 
 ### Build
 

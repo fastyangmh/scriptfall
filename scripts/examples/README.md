@@ -12,6 +12,7 @@ player-authored policies, not engine scores or recommended optimal builds.
 | Original builds | 09_whirlwind_build, 10_crit_ranger, 11_fire_mage, 12_frost_mage | Small configured strategies using the shared scripts/build_strategy helper |
 | Loot and crafting | 13_fire_loot_filter, 14_salvage, 15_reroll, 16_legendary_library | Class loot preference, salvage, reroll and power library commands |
 | Endgame and measurement | 17_challenge_runner, 18_training | Finite challenge entry and training measurements |
+| Character stash | 19_stash | Inspect character storage or transfer one explicitly chosen ID through town authority |
 | Equipment policies | warrior_build, ranger_build, mage_build | Short examples of distinct class stat tradeoffs without a dungeon bot |
 
 ## Complete class strategies

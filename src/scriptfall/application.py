@@ -20,6 +20,7 @@ class Application:
         self.simulation.paragon.persist = lambda: self.save(transaction=True)
         self.simulation.presets.persist = lambda: self.save(transaction=True)
         self.simulation.skills.persist = lambda: self.save(transaction=True)
+        self.simulation.items.persist_stash = lambda: self.save(transaction=True)
         self.preferences = state.preferences
         self.runs = list(state.runs)
         self.waypoints = state.waypoints
@@ -69,7 +70,7 @@ class Application:
 
     def _ownership(self) -> tuple:
         items = self.simulation.items
-        return (self.simulation.paragon.view(), self.simulation.presets.records, self.simulation.attributes.allocations, items.inventory.slots(), tuple((view.slot, view.item if view.item else None)
+        return (self.simulation.paragon.view(), self.simulation.presets.records, self.simulation.attributes.allocations, items.inventory.slots(), items.stash.slots(), tuple((view.slot, view.item if view.item else None)
                                                for view in items.equipment.views()), tuple(self.simulation.crafting.balances.items()),
                 tuple(sorted(self.simulation.crafting.unlocked)), self.simulation.crafting.sequence, self.simulation.skills.skill_points,
                 tuple(sorted(self.simulation.skills.ranks.items())), tuple(self.simulation.skills.slots), self.simulation.economy.wallet.gold, self.simulation.economy.sequence, tuple(self.simulation.consumables.quantities.items()))
@@ -104,7 +105,7 @@ class Application:
         equipment = game.items.equipment.items()
         return replace(self.state, paragon_level=game.paragon.level, paragon_xp=game.paragon.xp, paragon_allocations=game.paragon.allocations, build_presets=game.presets.records, attribute_allocations=game.attributes.allocations, last_played_at=now(), seed=game.seed,
                        entered_runs=game.world.run, completed_runs=game.world.completed_runs,
-                       inventory=game.items.inventory.slots(), equipment=equipment,
+                       inventory=game.items.inventory.slots(), equipment=equipment, stash=game.items.stash.slots(),
                        preferences=self.preferences, waypoints=tuple(sorted(self.waypoints)), runs=tuple(self.runs),
                        level=game.progression.level, experience=game.progression.xp, materials=tuple(game.crafting.balances.items()),
                        legendary_library=tuple(sorted(game.crafting.unlocked)), crafting_sequence=game.crafting.sequence,
@@ -113,7 +114,7 @@ class Application:
                        consumables=tuple((v.definition.id, v.quantity, v.remaining_cooldown) for v in game.consumables.views()))
 
     def save(self, *, transaction: bool = False) -> bool:
-        # Economy owns rollback of its provisional state. Never queue that state
+        # Transaction domains own rollback of provisional state. Never queue that state
         # for retry; normal retries always capture the latest live state.
         if not transaction and not self.pending_save:
             self._revision += 1
@@ -168,6 +169,7 @@ class Application:
         self.simulation.paragon.persist = lambda: self.save(transaction=True)
         self.simulation.presets.persist = lambda: self.save(transaction=True)
         self.simulation.skills.persist = lambda: self.save(transaction=True)
+        self.simulation.items.persist_stash = lambda: self.save(transaction=True)
         self._fingerprint = self._ownership()
         self.simulation.logs.append('[Load] Restarted in town with saved equipment')
 

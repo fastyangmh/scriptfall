@@ -154,12 +154,15 @@ def test_schema13_forward_migration_and_corruption(tmp_path):
     path=tmp_path/'save.db';app=Application.open(path,new=True,log=lambda _:None)
     app.simulation.grant_xp(sum(NORMAL_XP),'test');app.close()
     with sqlite3.connect(path) as c:
+        c.execute('DROP TABLE stash_slots')  # genuine pre-stash schema
         c.execute('ALTER TABLE characters DROP COLUMN paragon_json');c.execute('UPDATE schema_version SET version=13')
     old=Application.open(path,log=lambda _:None)
     assert old.simulation.progression.level==40 and old.simulation.paragon.view()==Paragon().view()
     old.close()
     with sqlite3.connect(path) as c:
-        assert c.execute('SELECT version FROM schema_version').fetchone()[0]==14
+        from scriptfall.persistence.migrations import CURRENT_VERSION
+        assert c.execute('SELECT version FROM schema_version').fetchone()[0]==CURRENT_VERSION
+        assert c.execute('SELECT * FROM stash_slots').fetchall()==[]
         c.execute("UPDATE characters SET paragon_json=?",('{"level":1,"xp":0,"allocations":{"max_health":2,"armor":0,"max_resource":0,"resource_regeneration":0}}',))
     with pytest.raises(PersistenceError):Application.open(path,log=lambda _:None)
 

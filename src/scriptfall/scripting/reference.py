@@ -9,6 +9,22 @@ from scriptfall.scripting.api import EventsAPI, PlayerAPI, WorldAPI
 
 # Descriptions/examples belong here; signatures and return types come from Python.
 DETAILS = {
+    "player.stash_capacity": (
+        "Current character equipment stash limit: 60, separate from the unchanged 30 carried slots.",
+        "print(len(player.stash()), player.stash_capacity)",
+    ),
+    "player.stash": (
+        "Immutable equipment observations owned by the current character, in stable stash slot order. Inspection is available outside town; stash never contributes stats or carried services.",
+        "for item in player.stash(): print(item.id, item.name)",
+    ),
+    "player.deposit": (
+        "Queue one carried equipment ID into this character's stash. Revalidates living/town/proximity, ownership, location and capacity at execution. Equipped items cannot be deposited; rejection emits stash_rejected, success item_deposited only after persistence.",
+        "if player.inventory(): player.deposit(player.inventory()[0].id)",
+    ),
+    "player.withdraw": (
+        "Queue one stashed ID into carried inventory through the same town authority and atomic persistence. Rejection emits stash_rejected; success item_withdrawn. No automatic equip or bulk transfer.",
+        "if player.stash(): player.withdraw(player.stash()[0].id)",
+    ),
     'player.minions': ('Immutable owned minion ID/type, owner identity, source skill, health, state and order. Position and target IDs are omitted when not visible to the owner. Three total, two per type; transient and never restored from saves.', 'print(player.minions())'),
     'player.focus_minions': ('Queue focus on an explicitly supplied visible enemy. Revalidated by the shared command path; no instant damage or stat changes.', 'target = world.nearest_enemy()\nif target: player.focus_minions(target)'),
     'player.regroup_minions': ('Queue legal regroup movement toward the owner. Does not teleport, heal, reset cooldowns or attack while regrouping. Focus resumes engagement.', 'player.regroup_minions()'),
@@ -509,6 +525,7 @@ DETAILS.update(
 )
 
 ITEMS = {
+    "stash", "stash_capacity", "deposit", "withdraw",
     "equipment_sets",
     "active_set_bonuses",
     "inventory",

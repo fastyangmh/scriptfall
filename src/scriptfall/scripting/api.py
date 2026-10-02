@@ -760,6 +760,21 @@ class PlayerAPI:
             ApplyLegendaryPower(item if isinstance(item, str) else item.id, power_id)
         )
 
+    @property
+    def stash_capacity(self) -> int:
+        return self._read().stash_capacity
+
+    def stash(self) -> tuple[ItemView, ...]:
+        return self._read().stash
+
+    def deposit(self, item_id: str) -> None:
+        from scriptfall.game.commands import DepositItem
+        self._submit(DepositItem(item_id, self._read().character_id))
+
+    def withdraw(self, item_id: str) -> None:
+        from scriptfall.game.commands import WithdrawItem
+        self._submit(WithdrawItem(item_id, self._read().character_id))
+
     def inventory(self) -> tuple[ItemView, ...]:
         return self._read().inventory
 

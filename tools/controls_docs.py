@@ -55,6 +55,11 @@ def markdown():
         'Blacksmith V/H selects Forge/Enhance. Salvage, Reroll and Powers have distinct',
         'tabs with selected item, cost, effect and confirmation. Equipment Set details',
         'show names, worn contribution, piece counts and ACTIVE/LOCKED thresholds.', '']
+    lines += ['Character Stash uses ordinary town interaction. Tab switches carried/stored lists,',
+        'Up/Down or pointer selects one stable item ID, and Enter/the button transfers it.',
+        'O cycles slot/name/rarity/level sort; M changes direction; P/H filter rarity/slot.',
+        '/ focuses text search; X clears filters. Search consumes gameplay and global keys;',
+        'Enter/Esc ends search, and Esc then closes. Scroll does not change item identity.', '']
     lines += ['Build Tab cycles Skills → Attributes → Presets → Paragon. Presets use N to name/save,',
         'F2 rename, Enter preview/confirm, O overwrite confirmation and Delete deletion',
         'confirmation. Esc cancels name entry or a pending operation before closing.',
@@ -62,7 +67,7 @@ def markdown():
         'Paragon unlocks at normal level 40: Up/Down inspect nodes, Enter previews then',
         'confirms one point, R previews free reset, and Esc cancels. Presets preserve',
         'current Paragon progression and allocations.', '']
-    for context in ('inventory', 'build', 'merchant', 'blacksmith', 'forge', 'enhance', 'settings', 'menu'):
+    for context in ('inventory', 'organization', 'stash', 'build', 'merchant', 'blacksmith', 'forge', 'enhance', 'settings', 'menu'):
         lines += ['### '+context.title(), '', '| Action | Binding |', '| --- | --- |']
         for action in CONTEXT_BINDINGS[context]:
             labels = ' / '.join(__import__('pygame').key.name(key).upper().replace('RETURN', 'Enter') for key in KEYMAP.keys(action, context))

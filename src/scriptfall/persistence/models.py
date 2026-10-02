@@ -72,6 +72,15 @@ class InventorySlot(Base):
                       UniqueConstraint('item_id'), CheckConstraint('position >= 0'))
 
 
+class StashSlot(Base):
+    __tablename__ = 'stash_slots'
+    character_id: Mapped[str] = mapped_column(ForeignKey('characters.id', ondelete='CASCADE'), primary_key=True)
+    position: Mapped[int] = mapped_column(primary_key=True)
+    item_id: Mapped[str]
+    __table_args__ = (ForeignKeyConstraint(['character_id', 'item_id'], ['item_instances.character_id', 'item_instances.id'], ondelete='CASCADE'),
+                      UniqueConstraint('item_id'), CheckConstraint('position BETWEEN 0 AND 59'))
+
+
 class EquipmentSlotRow(Base):
     __tablename__ = 'equipment_slots'
     character_id: Mapped[str] = mapped_column(ForeignKey('characters.id', ondelete='CASCADE'), primary_key=True)
