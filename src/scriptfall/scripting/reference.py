@@ -9,12 +9,26 @@ from scriptfall.scripting.api import EventsAPI, PlayerAPI, WorldAPI
 
 # Descriptions/examples belong here; signatures and return types come from Python.
 DETAILS = {
-    "player.set_protected": ('Set sale/salvage protection explicitly by owned stable ID. Living town character required; stashed items also require chest proximity. Persists before item_protection_changed; failure emits item_protection_rejected. ItemView.protected is immutable. Does not protect dropping, modification or other item loss.', 'player.set_protected(player.inventory()[0].id, True)'),
-    "player.preview_sell": ('Pure immutable explicit-ID Merchant quote (1–30 unique carried IDs). Exact item views, rejection reasons, Legendary/Set/enhancement warnings and aggregate Gold. No mutation/save/RNG/events. executable is false if any item or service is invalid.', 'print(player.preview_sell((player.inventory()[0].id,)))'),
-    "player.preview_salvage": ('Pure immutable explicit-ID Blacksmith quote (1–30 unique carried IDs). Exact views, per-item materials/rejections, warnings and totals. Protection, ownership/location, living town service proximity and balance limits apply.', 'print(player.preview_salvage((player.inventory()[0].id,)))'),
-    "player.sell_batch": ('Explicitly confirm a sell preview. Shared manual/Python authority revalidates exact character, IDs, item facts and transaction sequences. Stale or invalid quotes reject the whole batch; repreview. One save, all-or-nothing rollback. item_batch_completed/rejected carries immutable factual receipt (success, action, ids, Gold, materials, unlocked powers, message). Replay cannot reward twice.', 'quote = player.preview_sell((player.inventory()[0].id,))\nif quote.executable: player.sell_batch(quote)'),
-    "player.salvage_batch": ('Explicitly confirm a salvage preview under the same exact-intent, carried-only, protection, service, stale rejection and atomic save contract. Receipt reports exact aggregate materials and newly unlocked powers only after persistence succeeds.', 'quote = player.preview_salvage((player.inventory()[0].id,))\nif quote.executable: player.salvage_batch(quote)'),
-
+    "player.set_protected": (
+        "Set sale/salvage protection explicitly by owned stable ID. Living town character required; stashed items also require chest proximity. Persists before item_protection_changed; failure emits item_protection_rejected. ItemView.protected is immutable. Does not protect dropping, modification or other item loss.",
+        "player.set_protected(player.inventory()[0].id, True)",
+    ),
+    "player.preview_sell": (
+        "Pure immutable explicit-ID Merchant quote (1–30 unique carried IDs). Exact item views, rejection reasons, Legendary/Set/enhancement warnings and aggregate Gold. No mutation/save/RNG/events. executable is false if any item or service is invalid.",
+        "print(player.preview_sell((player.inventory()[0].id,)))",
+    ),
+    "player.preview_salvage": (
+        "Pure immutable explicit-ID Blacksmith quote (1–30 unique carried IDs). Exact views, per-item materials/rejections, warnings and totals. Protection, ownership/location, living town service proximity and balance limits apply.",
+        "print(player.preview_salvage((player.inventory()[0].id,)))",
+    ),
+    "player.sell_batch": (
+        "Explicitly confirm a sell preview. Shared manual/Python authority revalidates exact character, IDs, item facts and transaction sequences. Stale or invalid quotes reject the whole batch; repreview. One save, all-or-nothing rollback. item_batch_completed/rejected carries immutable factual receipt (success, action, ids, Gold, materials, unlocked powers, message). Replay cannot reward twice.",
+        "quote = player.preview_sell((player.inventory()[0].id,))\nif quote.executable: player.sell_batch(quote)",
+    ),
+    "player.salvage_batch": (
+        "Explicitly confirm a salvage preview under the same exact-intent, carried-only, protection, service, stale rejection and atomic save contract. Receipt reports exact aggregate materials and newly unlocked powers only after persistence succeeds.",
+        "quote = player.preview_salvage((player.inventory()[0].id,))\nif quote.executable: player.salvage_batch(quote)",
+    ),
     "player.stash_capacity": (
         "Current character equipment stash limit: 60, separate from the unchanged 30 carried slots.",
         "print(len(player.stash()), player.stash_capacity)",
@@ -31,9 +45,18 @@ DETAILS = {
         "Queue one stashed ID into carried inventory through the same town authority and atomic persistence. Rejection emits stash_rejected; success item_withdrawn. No automatic equip or bulk transfer.",
         "if player.stash(): player.withdraw(player.stash()[0].id)",
     ),
-    'player.minions': ('Immutable owned minion ID/type, owner identity, source skill, health, state and order. Position and target IDs are omitted when not visible to the owner. Three total, two per type; transient and never restored from saves.', 'print(player.minions())'),
-    'player.focus_minions': ('Queue focus on an explicitly supplied visible enemy. Revalidated by the shared command path; no instant damage or stat changes.', 'target = world.nearest_enemy()\nif target: player.focus_minions(target)'),
-    'player.regroup_minions': ('Queue legal regroup movement toward the owner. Does not teleport, heal, reset cooldowns or attack while regrouping. Focus resumes engagement.', 'player.regroup_minions()'),
+    "player.minions": (
+        "Immutable owned minion ID/type, owner identity, source skill, health, state and order. Position and target IDs are omitted when not visible to the owner. Three total, two per type; transient and never restored from saves.",
+        "print(player.minions())",
+    ),
+    "player.focus_minions": (
+        "Queue focus on an explicitly supplied visible enemy. Revalidated by the shared command path; no instant damage or stat changes.",
+        "target = world.nearest_enemy()\nif target: player.focus_minions(target)",
+    ),
+    "player.regroup_minions": (
+        "Queue legal regroup movement toward the owner. Does not teleport, heal, reset cooldowns or attack while regrouping. Focus resumes engagement.",
+        "player.regroup_minions()",
+    ),
     "player.paragon": (
         "Immutable character-specific level 0–20, XP, xp_required (zero at cap), capped, allocations and available_points. Unlocks at normal level 40; no Skill or attribute Points.",
         "print(player.paragon.level, player.paragon.xp, player.paragon.available_points)",
@@ -48,7 +71,7 @@ DETAILS = {
     ),
     "player.reset_paragon": (
         "Queue free town-only reset of Paragon allocations. Preserves earned level/XP, skills, attributes, gear, currencies and scripts; presets also preserve Paragon.",
-        'player.reset_paragon()',
+        "player.reset_paragon()",
     ),
     "player.equipment_sets": (
         "Frozen worn Set facts: IDs, class requirement, distinct equipped pieces and cumulative active/locked thresholds. Inventory pieces do not count.",
@@ -134,18 +157,54 @@ DETAILS = {
         "Queue clearing a slot in town; learned ranks remain.",
         "player.unequip_skill(3)",
     ),
-    "player.build_presets": ("Immutable owned recipes with valid/reason and matches_current; at most three per character. Recipes include ID/name/owner/class, allocations, all learned ranks, four slots and format_version.", "print(player.build_presets())"),
-    "player.save_build_preset": ("Queue saving the current complete build under a unique NFC/casefold name (1–24 characters, no controls). Living town only; active build unchanged.", 'player.save_build_preset("Durable")'),
-    "player.rename_build_preset": ("Queue renaming by stable owned preset ID in town; does not change active build.", 'player.rename_build_preset(player.build_presets()[0].id, "防禦")'),
-    "player.overwrite_build_preset": ("Explicitly queue replacing the selected owned recipe with the current complete build; name and ID stay. Living town only.", 'player.overwrite_build_preset(player.build_presets()[0].id)'),
-    "player.preview_build_preset": ("Pure preview using current gear: valid/reason, allocation/rank/slot differences, remaining budgets and before/after Stats. Unknown IDs raise ValueError; inapplicable recipes return a reason and no proposed stats.", 'print(player.preview_build_preset(player.build_presets()[0].id))'),
-    "player.apply_build_preset": ("Queue validated atomic free reallocation in town; includes unequipped investments. Preserve cooldowns/effects and clamp current vitals. Required save must succeed before preset_changed; failures roll back.", 'player.apply_build_preset(player.build_presets()[0].id)'),
-    "player.delete_build_preset": ("Explicitly queue deleting an owned recipe by ID in living town; active build unchanged.", 'player.delete_build_preset(player.build_presets()[0].id)'),
-    "player.attribute_points": ("Unspent level-derived attribute points, separate from Skill Points.", "print(player.attribute_points)"),
-    "player.attributes": ("Immutable Strength/Dexterity/Intelligence allocation views with per-point common and additional class modifiers.", "print(player.attributes())"),
-    "player.preview_attribute": ("Pure current-observation preview: cost, remaining budget, common/additional modifiers, before/after Stats, changes and capped/no-gain fields. Raises ValueError for invalid requests; does not spend or save.", 'print(player.preview_attribute("strength", 1))'),
-    "player.allocate_attribute": ("Queue a positive integer allocation; execution rechecks live town eligibility and budget. Saves transactionally before success; failure rolls back.", 'player.allocate_attribute("strength", 1)'),
-    "player.reset_attributes": ("Queue free town attribute reset; skills/equipment/currencies unchanged. HP/resource amounts clamp without healing.", "player.reset_attributes()"),
+    "player.build_presets": (
+        "Immutable owned recipes with valid/reason and matches_current; at most three per character. Recipes include ID/name/owner/class, allocations, all learned ranks, four slots and format_version.",
+        "print(player.build_presets())",
+    ),
+    "player.save_build_preset": (
+        "Queue saving the current complete build under a unique NFC/casefold name (1–24 characters, no controls). Living town only; active build unchanged.",
+        'player.save_build_preset("Durable")',
+    ),
+    "player.rename_build_preset": (
+        "Queue renaming by stable owned preset ID in town; does not change active build.",
+        'player.rename_build_preset(player.build_presets()[0].id, "防禦")',
+    ),
+    "player.overwrite_build_preset": (
+        "Explicitly queue replacing the selected owned recipe with the current complete build; name and ID stay. Living town only.",
+        "player.overwrite_build_preset(player.build_presets()[0].id)",
+    ),
+    "player.preview_build_preset": (
+        "Pure preview using current gear: valid/reason, allocation/rank/slot differences, remaining budgets and before/after Stats. Unknown IDs raise ValueError; inapplicable recipes return a reason and no proposed stats.",
+        "print(player.preview_build_preset(player.build_presets()[0].id))",
+    ),
+    "player.apply_build_preset": (
+        "Queue validated atomic free reallocation in town; includes unequipped investments. Preserve cooldowns/effects and clamp current vitals. Required save must succeed before preset_changed; failures roll back.",
+        "player.apply_build_preset(player.build_presets()[0].id)",
+    ),
+    "player.delete_build_preset": (
+        "Explicitly queue deleting an owned recipe by ID in living town; active build unchanged.",
+        "player.delete_build_preset(player.build_presets()[0].id)",
+    ),
+    "player.attribute_points": (
+        "Unspent level-derived attribute points, separate from Skill Points.",
+        "print(player.attribute_points)",
+    ),
+    "player.attributes": (
+        "Immutable Strength/Dexterity/Intelligence allocation views with per-point common and additional class modifiers.",
+        "print(player.attributes())",
+    ),
+    "player.preview_attribute": (
+        "Pure current-observation preview: cost, remaining budget, common/additional modifiers, before/after Stats, changes and capped/no-gain fields. Raises ValueError for invalid requests; does not spend or save.",
+        'print(player.preview_attribute("strength", 1))',
+    ),
+    "player.allocate_attribute": (
+        "Queue a positive integer allocation; execution rechecks live town eligibility and budget. Saves transactionally before success; failure rolls back.",
+        'player.allocate_attribute("strength", 1)',
+    ),
+    "player.reset_attributes": (
+        "Queue free town attribute reset; skills/equipment/currencies unchanged. HP/resource amounts clamp without healing.",
+        "player.reset_attributes()",
+    ),
     "player.respec_skills": (
         "Free town reset: starter ranks/loadout and all earned points restored.",
         "player.respec_skills()",
@@ -263,6 +322,10 @@ DETAILS = {
     "world.nearest_enemy": (
         "Nearest visible living enemy or None.",
         "enemy = world.nearest_enemy()",
+    ),
+    "world.nearest_material": (
+        "Nearest discovered ground material or None.",
+        "material = world.nearest_material()",
     ),
     "world.nearest_gold": (
         "Nearest discovered ground gold or None.",
@@ -531,7 +594,10 @@ DETAILS.update(
 )
 
 ITEMS = {
-    "stash", "stash_capacity", "deposit", "withdraw",
+    "stash",
+    "stash_capacity",
+    "deposit",
+    "withdraw",
     "equipment_sets",
     "active_set_bonuses",
     "inventory",
@@ -547,9 +613,17 @@ ITEMS = {
     "pickup_range",
 }
 SKILLS = {
-    "paragon", "preview_paragon", "allocate_paragon", "reset_paragon",
-    "build_presets", "save_build_preset", "rename_build_preset", "overwrite_build_preset",
-    "preview_build_preset", "apply_build_preset", "delete_build_preset",
+    "paragon",
+    "preview_paragon",
+    "allocate_paragon",
+    "reset_paragon",
+    "build_presets",
+    "save_build_preset",
+    "rename_build_preset",
+    "overwrite_build_preset",
+    "preview_build_preset",
+    "apply_build_preset",
+    "delete_build_preset",
     "skills",
     "unlocked_skills",
     "skill_ready",
@@ -635,12 +709,20 @@ def entries() -> tuple[APIEntry, ...]:
             )
     result.extend(
         (
-            APIEntry("items", "item.protected", "item.protected", "bool",
-                     "Protected from single/bulk sale and salvage only. Persistent canonical metadata; dropping, enhancement and reroll remain allowed. Old items default false.",
-                     "for item in player.inventory(): print(item.id, item.protected)"),
             APIEntry(
-                "items", "item.set_id", "item.set_id / item.set_piece_id / item.set_name / item.set_piece_name",
-                "str | None", "Frozen explicit Set and piece identity, or None for ordinary items. Set pieces use Rare affixes and cannot receive Legendary powers.",
+                "items",
+                "item.protected",
+                "item.protected",
+                "bool",
+                "Protected from single/bulk sale and salvage only. Persistent canonical metadata; dropping, enhancement and reroll remain allowed. Old items default false.",
+                "for item in player.inventory(): print(item.id, item.protected)",
+            ),
+            APIEntry(
+                "items",
+                "item.set_id",
+                "item.set_id / item.set_piece_id / item.set_name / item.set_piece_name",
+                "str | None",
+                "Frozen explicit Set and piece identity, or None for ordinary items. Set pieces use Rare affixes and cannot receive Legendary powers.",
                 "for item in player.inventory(): print(item.set_id, item.set_piece_id, item.set_name)",
             ),
             APIEntry(

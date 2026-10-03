@@ -52,6 +52,51 @@ readable script errors instead of failing later inside the simulation. Reading a
 snapshot; return and inspect the result on a later update. Attack pursues a visible
 target and repeats the class's basic skill. Explicit casts do not pursue targets.
 
+## Browse maintained examples
+
+Open Programming with F4 and click **Examples**. In the embedded fallback, click
+**Examples** in the editor header. Type in Search, press Enter to finish typing,
+and click the category/class filters to cycle them. Class filtering also includes
+class-independent lessons. Select a row by clicking it, or use Up/Down and Enter.
+Preview shows the stable example ID, purpose, class, prerequisites and read-only
+code. Use the wheel or Up/Down/PgUp/PgDn to scroll; Back returns to the list.
+Search typing consumes programming input, including gameplay and runtime shortcuts.
+
+**Snippet** means a teaching policy to combine with your own combat/navigation;
+**standalone** means an intended complete strategy, with the limitations listed
+in its metadata and code. Neither label guarantees success for every character.
+Unknown minimum levels are marked as unspecified. Intended-build unlock levels
+are suggestions for class strategies that can fall back to available skills;
+the two Summoner strategies require their explicitly listed equipped loadouts.
+The level-one Summoner needs Spirit Bolt and Summon Guard; the level-three mixed
+strategy needs all four rank-one skills and two town learning points. The browser
+never satisfies prerequisites for you. Some strategies configure skills/equip loot
+when you later run them; review the code first. Economy snippets can spend resources
+or salvage items only when run through ordinary gameplay authority.
+
+**Load** opens a confirmation naming the example, then replaces only the current
+character's editor buffer. It preserves the script path and is one undoable edit.
+A dirty buffer uses the existing **Save / Discard / Cancel** guard. Save must succeed
+without an external-edit conflict before replacement; failures retain the old
+buffer. Discard is explicit; Cancel preserves the document and runtime. The dirty
+marker compares the resulting buffer with the last saved file. Reading, previewing
+and loading never execute code or write the selected example or user script.
+
+After loading, switch to Editor: **Save** writes the current script; **F5 Run/Reload**
+loads the saved file and starts it. Existing Running scripts also watch saved-file
+changes, so Save can reload a running script on its next callback. Pause/stop first
+if you want to inspect a saved revision before execution. Browsing/loading does
+not change Python or simulation pause policy; preview shows runtime state. Pending
+loads are canceled when leaving the browser, hiding the window or changing the
+character/session. Existing character-switch dirty-script protection still applies.
+
+Source and packaged apps read the same generated allowlisted resources: 45 examples
+and their single canonical catalog in `scripts/examples/catalog.json`. The bundled
+`build_strategy` and `loot_filter` helpers are generated from their maintained
+repository sources, so examples 09–12 and 14 need no checkout imports. There is no
+filesystem picker or automatic import during discovery. These remain trusted local
+Python, with execution limits rather than a security sandbox.
+
 ## Controls and layout
 
 | Control | Effect |
@@ -81,7 +126,7 @@ target and repeats the class's basic skill. Explicit casts do not pursue targets
 Typing in the Programming Window never moves the character or triggers skills.
 Focus the game window to restore manual keyboard and mouse controls. The Editor,
 Console, API and Events tabs share the same editor state, bounded logs and runtime.
-F11 still offers templates in the Editor tab.
+F11 still offers templates in the Editor tab. Examples are available through the Examples tab.
 
 Opening or focusing programming does **not** pause simulation or Python. Use F6
 for script pause/resume and F7/F8 for simulation pause/step. The game always keeps

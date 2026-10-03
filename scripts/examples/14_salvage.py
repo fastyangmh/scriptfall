@@ -1,6 +1,6 @@
 """Explicit town salvage policy. Edit the policy before running on valued gear."""
 from scriptfall import player, world
-from scripts.loot_filter import should_keep
+from scriptfall.resources.loot_filter import should_keep
 
 
 def update():

@@ -135,3 +135,14 @@ F5.2 optional encounter facts: `python -m tools.f5_2_measurements` runs twelve
 initialized six-class public-runtime room fights and 1,000 completion reward samples.
 It uses temporary scripts, no player saves, unchanged runtime budgets, and refuses
 an existing output receipt. Default output: `build/validation/batch-f5-2/measurements.json`.
+
+### Maintained example resources
+
+`python -m tools.sync_examples` generates the bundled catalog, allowlisted example
+texts and two supported helpers from canonical `scripts/` material. Use
+`python -m tools.sync_examples --check` after edits; native build configuration
+checks correspondence before packaging. `tools.validate_examples` uses the same
+catalog and checks correspondence before public-runtime validation. Source and
+frozen apps use `resource_path`, without browsing the workspace or importing
+examples to enumerate them. Focused `pytest tests/test_example_browser.py` checks
+browser/document/resource behavior; the full suite is still `tools.run_tests`.

@@ -1,7 +1,7 @@
 # Example progression
 
-Run a script with `--script scripts/examples/<name>.py --auto` or copy it into
-the Programming Window. Class strategies require the matching class. These are
+Run a script with `--script scripts/examples/<name>.py --auto` or open Programming (F4), choose **Examples**, preview and explicitly Load it
+into the current editor buffer. Save and Run/Reload remain separate actions. Class strategies require the matching class. These are
 player-authored policies, not engine scores or recommended optimal builds.
 
 | Stage | Examples | Purpose |
@@ -39,9 +39,9 @@ the matching complete strategies to study target selection, generator choice,
 expanded passives and setup timing. Both sets use the same public API and ordinary
 command rules; starter here describes the policy, not a guaranteed level-1 loadout.
 
-All 44 Python examples are checked by `tools.check_docs` and executed on matching
-classes by `tools.validate_examples`. Retained scripts are independently copyable;
-shared boilerplate in full strategies keeps that property.
+All 45 Python examples are checked by `tools.check_docs` and executed on matching
+classes by `tools.validate_examples`. Full strategies retain their own boilerplate. Examples 09–12 and 14 use bundled
+helpers; those helpers are included in source and packaged installs.
 
 ## Helpers and legacy strategy
 
@@ -73,3 +73,24 @@ Copy your chosen example into an isolated character script yourself; validation
 uses temporary/runtime fixtures and never overwrites `scripts/player.py`. The
 validator uses a bare level-one starter and initialized bare level-three tactical
 loadout, through the same public runtime and unchanged scripting deadline.
+
+## Catalog and loading
+
+`catalog.json` is the authoritative metadata allowlist for all 45 examples.
+Introductory snippets, standalone strategies, class/build policies, inventory/economy
+and exploration/objective lessons have distinct labels. A snippet is not a complete
+bot. Requirements distinguish mandatory Summoner loadouts from suggested full-build
+unlock levels; unspecified minimum levels are reported honestly. Preview the exact
+code and prerequisites before loading. Browser filters include class-independent
+lessons when selecting a class.
+
+Loading changes only the current buffer and can be undone. Dirty buffers use
+Save / Discard / Cancel, with conflict-safe saves; a failed Save prevents replacement.
+Only explicit Save changes the user script. Run/Reload executes the saved file;
+already Running scripts retain their existing saved-file watching policy.
+Bundled examples remain read-only. See [the programming guide](../../SCRIPTING.md#browse-maintained-examples).
+
+Packaged copies are generated with `python -m tools.sync_examples` from this catalog
+and the canonical `scripts/build_strategy.py` / `scripts/loot_filter.py` helpers.
+`python -m tools.sync_examples --check` verifies byte correspondence; do not edit
+`src/scriptfall/resources/examples` or generated helper copies by hand.

@@ -1,0 +1,762 @@
+[
+  {
+    "id": "01_basic_combat",
+    "title": "01 Basic Combat",
+    "purpose": "A visible target attack pursues until the basic action is in range.",
+    "category": "Introduction",
+    "classes": [],
+    "kind": "snippet",
+    "minimum_level": null,
+    "skills": [],
+    "setup": "Teaching snippet: combine with your own combat/navigation policy.",
+    "resource": "01_basic_combat.py",
+    "intended_build_level": null
+  },
+  {
+    "id": "02_health_and_survival",
+    "title": "02 Health And Survival",
+    "purpose": "Example threshold policy. There are no potions; healing shrines are real objects.",
+    "category": "Introduction",
+    "classes": [],
+    "kind": "snippet",
+    "minimum_level": null,
+    "skills": [],
+    "setup": "Teaching snippet: combine with your own combat/navigation policy.",
+    "resource": "02_health_and_survival.py",
+    "intended_build_level": null
+  },
+  {
+    "id": "03_class_skills",
+    "title": "03 Class Skills",
+    "purpose": "Read skill facts; make your own targeting/resource policy.",
+    "category": "Introduction",
+    "classes": [],
+    "kind": "snippet",
+    "minimum_level": null,
+    "skills": [],
+    "setup": "Teaching snippet: combine with your own combat/navigation policy.",
+    "resource": "03_class_skills.py",
+    "intended_build_level": null
+  },
+  {
+    "id": "04_loot_pickup",
+    "title": "04 Loot Pickup",
+    "purpose": "Filter by objective rarity/level facts; no engine-defined power score.",
+    "category": "Inventory/economy",
+    "classes": [],
+    "kind": "snippet",
+    "minimum_level": null,
+    "skills": [],
+    "setup": "Teaching snippet: combine with your own combat/navigation policy.",
+    "resource": "04_loot_pickup.py",
+    "intended_build_level": null
+  },
+  {
+    "id": "05_auto_equip",
+    "title": "05 Auto Equip",
+    "purpose": "Conservative player policy: accept positive deltas with no stat losses.",
+    "category": "Inventory/economy",
+    "classes": [],
+    "kind": "snippet",
+    "minimum_level": null,
+    "skills": [],
+    "setup": "Teaching snippet: combine with your own combat/navigation policy.",
+    "resource": "05_auto_equip.py",
+    "intended_build_level": null
+  },
+  {
+    "id": "06_dungeon_explorer",
+    "title": "06 Dungeon Explorer",
+    "purpose": "Navigation lesson; enemies interrupt exploration, so add combat to continue.",
+    "category": "Exploration/objectives",
+    "classes": [],
+    "kind": "snippet",
+    "minimum_level": null,
+    "skills": [],
+    "setup": "Teaching snippet: combine with your own combat/navigation policy.",
+    "resource": "06_dungeon_explorer.py",
+    "intended_build_level": null
+  },
+  {
+    "id": "07_events",
+    "title": "07 Events",
+    "purpose": "A sequence cursor consumes retained events once, including same-tick events.",
+    "category": "Introduction",
+    "classes": [],
+    "kind": "snippet",
+    "minimum_level": null,
+    "skills": [],
+    "setup": "Teaching snippet: combine with your own combat/navigation policy.",
+    "resource": "07_events.py",
+    "intended_build_level": null
+  },
+  {
+    "id": "08_full_bot",
+    "title": "08 Full Bot",
+    "purpose": "Trusted local combat and loot example for all three classes. Enable with F5 or --auto.",
+    "category": "Standalone strategies",
+    "classes": [],
+    "kind": "standalone",
+    "minimum_level": null,
+    "skills": [],
+    "setup": "Combat/loot/navigation loop with three-run limit; equips upgrades. Uses currently available skills; no build allocation.",
+    "resource": "08_full_bot.py",
+    "intended_build_level": null
+  },
+  {
+    "id": "09_whirlwind_build",
+    "title": "09 Whirlwind Build",
+    "purpose": "Whirlwind + Echoing Blades; change 'whirlwind' to 'tank' for an armor policy.",
+    "category": "Class/build",
+    "classes": [
+      "warrior"
+    ],
+    "kind": "standalone",
+    "minimum_level": null,
+    "skills": [],
+    "setup": "Uses bundled build_strategy and 08_full_bot helpers. Prefers class skills and gear powers when available, otherwise basic attacks; equips loot but does not learn/equip skills or allocate points. Suggested powers are preferences, not prerequisites.",
+    "resource": "09_whirlwind_build.py",
+    "intended_build_level": null
+  },
+  {
+    "id": "10_crit_ranger",
+    "title": "10 Crit Ranger",
+    "purpose": "Basic Shot, crit and Splitting Arrows; try 'arrows' for Multishot/Rain.",
+    "category": "Class/build",
+    "classes": [
+      "ranger"
+    ],
+    "kind": "standalone",
+    "minimum_level": null,
+    "skills": [],
+    "setup": "Uses bundled build_strategy and 08_full_bot helpers. Prefers class skills and gear powers when available, otherwise basic attacks; equips loot but does not learn/equip skills or allocate points. Suggested powers are preferences, not prerequisites.",
+    "resource": "10_crit_ranger.py",
+    "intended_build_level": null
+  },
+  {
+    "id": "11_fire_mage",
+    "title": "11 Fire Mage",
+    "purpose": "Fireball, fire affixes and Twin Flame; no hidden target selection.",
+    "category": "Class/build",
+    "classes": [
+      "mage"
+    ],
+    "kind": "standalone",
+    "minimum_level": null,
+    "skills": [],
+    "setup": "Uses bundled build_strategy and 08_full_bot helpers. Prefers class skills and gear powers when available, otherwise basic attacks; equips loot but does not learn/equip skills or allocate points. Suggested powers are preferences, not prerequisites.",
+    "resource": "11_fire_mage.py",
+    "intended_build_level": null
+  },
+  {
+    "id": "12_frost_mage",
+    "title": "12 Frost Mage",
+    "purpose": "Frost Nova, control and Frozen Heart, with Chain Lightning between novas.",
+    "category": "Class/build",
+    "classes": [
+      "mage"
+    ],
+    "kind": "standalone",
+    "minimum_level": null,
+    "skills": [],
+    "setup": "Uses bundled build_strategy and 08_full_bot helpers. Prefers class skills and gear powers when available, otherwise basic attacks; equips loot but does not learn/equip skills or allocate points. Suggested powers are preferences, not prerequisites.",
+    "resource": "12_frost_mage.py",
+    "intended_build_level": null
+  },
+  {
+    "id": "13_fire_loot_filter",
+    "title": "13 Fire Loot Filter",
+    "purpose": "Educational filter/pickup only; combine with a combat/exploration policy.",
+    "category": "Inventory/economy",
+    "classes": [
+      "mage"
+    ],
+    "kind": "snippet",
+    "minimum_level": null,
+    "skills": [],
+    "setup": "Teaching snippet: combine with your own combat/navigation policy.",
+    "resource": "13_fire_loot_filter.py",
+    "intended_build_level": null
+  },
+  {
+    "id": "14_salvage",
+    "title": "14 Salvage",
+    "purpose": "Explicit town salvage policy. Edit the policy before running on valued gear.",
+    "category": "Inventory/economy",
+    "classes": [],
+    "kind": "snippet",
+    "minimum_level": null,
+    "skills": [],
+    "setup": "Uses bundled loot_filter helper. Town blacksmith access required. Review keep/salvage policy before running on valued gear.",
+    "resource": "14_salvage.py",
+    "intended_build_level": null
+  },
+  {
+    "id": "15_reroll",
+    "title": "15 Reroll",
+    "purpose": "Teach a specific stat preference, not a universal crafting policy.",
+    "category": "Inventory/economy",
+    "classes": [],
+    "kind": "snippet",
+    "minimum_level": null,
+    "skills": [],
+    "setup": "Teaching snippet: combine with your own combat/navigation policy. Town service/access and eligible items/resources required; see code for exact command conditions.",
+    "resource": "15_reroll.py",
+    "intended_build_level": null
+  },
+  {
+    "id": "16_legendary_library",
+    "title": "16 Legendary Library",
+    "purpose": "Apply an already extracted Mage power once, through a normal town command.",
+    "category": "Inventory/economy",
+    "classes": [],
+    "kind": "snippet",
+    "minimum_level": null,
+    "skills": [],
+    "setup": "Teaching snippet: combine with your own combat/navigation policy. Town service/access and eligible items/resources required; see code for exact command conditions.",
+    "resource": "16_legendary_library.py",
+    "intended_build_level": null
+  },
+  {
+    "id": "17_challenge_runner",
+    "title": "17 Challenge Runner",
+    "purpose": "Full public dungeon loop with a deliberately chosen finite challenge level.",
+    "category": "Exploration/objectives",
+    "classes": [],
+    "kind": "standalone",
+    "minimum_level": 20,
+    "skills": [],
+    "setup": "Requires completed normal Tier 7 for Trial 1. Uses bundled 08_full_bot navigation/combat helper; equips loot. Later trial levels require preceding completion. Inspect CHALLENGE/THEME before Run.",
+    "resource": "17_challenge_runner.py",
+    "intended_build_level": null
+  },
+  {
+    "id": "18_training",
+    "title": "18 Training",
+    "purpose": "One fixed-window measurement using ordinary attacks.",
+    "category": "Exploration/objectives",
+    "classes": [],
+    "kind": "snippet",
+    "minimum_level": null,
+    "skills": [],
+    "setup": "Town training NPC access required. Starts one training window itself; measures ordinary attacks, then prints results. No combat/navigation dungeon loop.",
+    "resource": "18_training.py",
+    "intended_build_level": null
+  },
+  {
+    "id": "19_stash",
+    "title": "19 Stash",
+    "purpose": "Inspect stash; optionally transfer one explicitly chosen ID once in town.",
+    "category": "Inventory/economy",
+    "classes": [],
+    "kind": "snippet",
+    "minimum_level": null,
+    "skills": [],
+    "setup": "Teaching snippet: combine with your own combat/navigation policy. Town service/access and eligible items/resources required; see code for exact command conditions.",
+    "resource": "19_stash.py",
+    "intended_build_level": null
+  },
+  {
+    "id": "mage_build",
+    "title": "Mage Build",
+    "purpose": "Example Mage policy: favor Intelligence/attack/resource and preserve health.",
+    "category": "Class/build",
+    "classes": [
+      "mage"
+    ],
+    "kind": "snippet",
+    "minimum_level": null,
+    "skills": [],
+    "setup": "Teaching snippet: combine with your own combat/navigation policy.",
+    "resource": "mage_build.py",
+    "intended_build_level": null
+  },
+  {
+    "id": "mage_fire",
+    "title": "Mage Fire",
+    "purpose": "mage_fire: Maintain burn on visible groups. Four shared slots.",
+    "category": "Class/build",
+    "classes": [
+      "mage"
+    ],
+    "kind": "standalone",
+    "minimum_level": null,
+    "skills": [
+      "fireball",
+      "flame_wave",
+      "burning_soul",
+      "elemental_exposure"
+    ],
+    "setup": "Finite strategy; inspect code before running. Policies may learn/equip skills in town and equip loot. Intended four-slot build: fireball, flame_wave, burning_soul, elemental_exposure. Skills are learned only when available; lower-level fallback is allowed.",
+    "resource": "mage_fire.py",
+    "intended_build_level": 1
+  },
+  {
+    "id": "mage_frost",
+    "title": "Mage Frost",
+    "purpose": "mage_frost: Establish slow before Ice Lance payoff. Four shared slots.",
+    "category": "Class/build",
+    "classes": [
+      "mage"
+    ],
+    "kind": "standalone",
+    "minimum_level": null,
+    "skills": [
+      "fireball",
+      "frost_nova",
+      "ice_lance",
+      "elemental_exposure"
+    ],
+    "setup": "Finite strategy; inspect code before running. Policies may learn/equip skills in town and equip loot. Intended four-slot build: fireball, frost_nova, ice_lance, elemental_exposure. Skills are learned only when available; lower-level fallback is allowed.",
+    "resource": "mage_frost.py",
+    "intended_build_level": 1
+  },
+  {
+    "id": "mage_lightning",
+    "title": "Mage Lightning",
+    "purpose": "mage_lightning: Close-range Mana generation and multi-target chains. Four shared slots.",
+    "category": "Class/build",
+    "classes": [
+      "mage"
+    ],
+    "kind": "standalone",
+    "minimum_level": null,
+    "skills": [
+      "arcane_pulse",
+      "lightning_orb",
+      "chain_lightning",
+      "storm_discipline"
+    ],
+    "setup": "Finite strategy; inspect code before running. Policies may learn/equip skills in town and equip loot. Intended four-slot build: arcane_pulse, lightning_orb, chain_lightning, storm_discipline. Skills are learned only when available; lower-level fallback is allowed.",
+    "resource": "mage_lightning.py",
+    "intended_build_level": 10
+  },
+  {
+    "id": "martial_counter",
+    "title": "Martial Counter",
+    "purpose": "martial_counter: Watch nearby threats, arm Counter, restore Spirit on success. Four shared slots.",
+    "category": "Class/build",
+    "classes": [
+      "martial_artist"
+    ],
+    "kind": "standalone",
+    "minimum_level": null,
+    "skills": [
+      "jab",
+      "counter",
+      "palm_strike",
+      "patient_guard"
+    ],
+    "setup": "Finite strategy; inspect code before running. Policies may learn/equip skills in town and equip loot. Intended four-slot build: jab, counter, palm_strike, patient_guard. Skills are learned only when available; lower-level fallback is allowed.",
+    "resource": "martial_counter.py",
+    "intended_build_level": 1
+  },
+  {
+    "id": "martial_counter_starter",
+    "title": "Martial Counter Starter",
+    "purpose": "Martial Counter \u2014 public API strategy, four shared slots.",
+    "category": "Class/build",
+    "classes": [
+      "martial_artist"
+    ],
+    "kind": "standalone",
+    "minimum_level": null,
+    "skills": [
+      "jab",
+      "counter",
+      "roundhouse",
+      "iron_counter"
+    ],
+    "setup": "Finite strategy; inspect code before running. Policies may learn/equip skills in town and equip loot. Intended four-slot build: jab, counter, roundhouse, iron_counter. Skills are learned only when available; lower-level fallback is allowed.",
+    "resource": "martial_counter_starter.py",
+    "intended_build_level": 1
+  },
+  {
+    "id": "martial_flurry",
+    "title": "Martial Flurry",
+    "purpose": "martial_flurry: Alternate generators, sustain Flow, spend multihits. Four shared slots.",
+    "category": "Class/build",
+    "classes": [
+      "martial_artist"
+    ],
+    "kind": "standalone",
+    "minimum_level": null,
+    "skills": [
+      "jab",
+      "palm_strike",
+      "flurry",
+      "thousand_hands"
+    ],
+    "setup": "Finite strategy; inspect code before running. Policies may learn/equip skills in town and equip loot. Intended four-slot build: jab, palm_strike, flurry, thousand_hands. Skills are learned only when available; lower-level fallback is allowed.",
+    "resource": "martial_flurry.py",
+    "intended_build_level": 1
+  },
+  {
+    "id": "martial_flurry_starter",
+    "title": "Martial Flurry Starter",
+    "purpose": "Martial Flurry \u2014 public API strategy, four shared slots.",
+    "category": "Class/build",
+    "classes": [
+      "martial_artist"
+    ],
+    "kind": "standalone",
+    "minimum_level": null,
+    "skills": [
+      "jab",
+      "flurry",
+      "roundhouse",
+      "swift_hands"
+    ],
+    "setup": "Finite strategy; inspect code before running. Policies may learn/equip skills in town and equip loot. Intended four-slot build: jab, flurry, roundhouse, swift_hands. Skills are learned only when available; lower-level fallback is allowed.",
+    "resource": "martial_flurry_starter.py",
+    "intended_build_level": 1
+  },
+  {
+    "id": "martial_spirit",
+    "title": "Martial Spirit",
+    "purpose": "martial_spirit: Build Flow, center for Spirit, consume Flow burst. Four shared slots.",
+    "category": "Class/build",
+    "classes": [
+      "martial_artist"
+    ],
+    "kind": "standalone",
+    "minimum_level": null,
+    "skills": [
+      "jab",
+      "palm_strike",
+      "spirit_burst",
+      "centering"
+    ],
+    "setup": "Finite strategy; inspect code before running. Policies may learn/equip skills in town and equip loot. Intended four-slot build: jab, palm_strike, spirit_burst, centering. Skills are learned only when available; lower-level fallback is allowed.",
+    "resource": "martial_spirit.py",
+    "intended_build_level": 1
+  },
+  {
+    "id": "martial_spirit_starter",
+    "title": "Martial Spirit Starter",
+    "purpose": "Martial Spirit \u2014 public API strategy, four shared slots.",
+    "category": "Class/build",
+    "classes": [
+      "martial_artist"
+    ],
+    "kind": "standalone",
+    "minimum_level": null,
+    "skills": [
+      "jab",
+      "roundhouse",
+      "spirit_burst",
+      "spirit_discipline"
+    ],
+    "setup": "Finite strategy; inspect code before running. Policies may learn/equip skills in town and equip loot. Intended four-slot build: jab, roundhouse, spirit_burst, spirit_discipline. Skills are learned only when available; lower-level fallback is allowed.",
+    "resource": "martial_spirit_starter.py",
+    "intended_build_level": 1
+  },
+  {
+    "id": "ranger_aoe",
+    "title": "Ranger Aoe",
+    "purpose": "ranger_aoe: Narrow corridor multihit versus wide volley. Four shared slots.",
+    "category": "Class/build",
+    "classes": [
+      "ranger"
+    ],
+    "kind": "standalone",
+    "minimum_level": null,
+    "skills": [
+      "basic_shot",
+      "multishot",
+      "piercing_shot",
+      "efficient_volley"
+    ],
+    "setup": "Finite strategy; inspect code before running. Policies may learn/equip skills in town and equip loot. Intended four-slot build: basic_shot, multishot, piercing_shot, efficient_volley. Skills are learned only when available; lower-level fallback is allowed.",
+    "resource": "ranger_aoe.py",
+    "intended_build_level": 1
+  },
+  {
+    "id": "ranger_build",
+    "title": "Ranger Build",
+    "purpose": "Example Ranger policy: favor Dexterity/speed/crit without losing attack.",
+    "category": "Class/build",
+    "classes": [
+      "ranger"
+    ],
+    "kind": "snippet",
+    "minimum_level": null,
+    "skills": [],
+    "setup": "Teaching snippet: combine with your own combat/navigation policy.",
+    "resource": "ranger_build.py",
+    "intended_build_level": null
+  },
+  {
+    "id": "ranger_crit",
+    "title": "Ranger Crit",
+    "purpose": "ranger_crit: Isolated priority targets and burst. Four shared slots.",
+    "category": "Class/build",
+    "classes": [
+      "ranger"
+    ],
+    "kind": "standalone",
+    "minimum_level": null,
+    "skills": [
+      "basic_shot",
+      "aimed_shot",
+      "keen_eye",
+      "lone_marksman"
+    ],
+    "setup": "Finite strategy; inspect code before running. Policies may learn/equip skills in town and equip loot. Intended four-slot build: basic_shot, aimed_shot, keen_eye, lone_marksman. Skills are learned only when available; lower-level fallback is allowed.",
+    "resource": "ranger_crit.py",
+    "intended_build_level": 1
+  },
+  {
+    "id": "ranger_mobility",
+    "title": "Ranger Mobility",
+    "purpose": "ranger_mobility: Slow, reposition, then attack in a primed window. Four shared slots.",
+    "category": "Class/build",
+    "classes": [
+      "ranger"
+    ],
+    "kind": "standalone",
+    "minimum_level": null,
+    "skills": [
+      "basic_shot",
+      "binding_arrow",
+      "reposition",
+      "skirmisher"
+    ],
+    "setup": "Finite strategy; inspect code before running. Policies may learn/equip skills in town and equip loot. Intended four-slot build: basic_shot, binding_arrow, reposition, skirmisher. Skills are learned only when available; lower-level fallback is allowed.",
+    "resource": "ranger_mobility.py",
+    "intended_build_level": 1
+  },
+  {
+    "id": "rogue_crit",
+    "title": "Rogue Crit",
+    "purpose": "rogue_crit: Generate Combo, approach priority victim, spend. Four shared slots.",
+    "category": "Class/build",
+    "classes": [
+      "rogue"
+    ],
+    "kind": "standalone",
+    "minimum_level": null,
+    "skills": [
+      "crippling_cut",
+      "finisher",
+      "shadowstep",
+      "deadly_precision"
+    ],
+    "setup": "Finite strategy; inspect code before running. Policies may learn/equip skills in town and equip loot. Intended four-slot build: crippling_cut, finisher, shadowstep, deadly_precision. Skills are learned only when available; lower-level fallback is allowed.",
+    "resource": "rogue_crit.py",
+    "intended_build_level": 6
+  },
+  {
+    "id": "rogue_crit_starter",
+    "title": "Rogue Crit Starter",
+    "purpose": "Rogue Crit \u2014 public API strategy, four shared slots.",
+    "category": "Class/build",
+    "classes": [
+      "rogue"
+    ],
+    "kind": "standalone",
+    "minimum_level": null,
+    "skills": [
+      "quick_strike",
+      "finisher",
+      "shadowstep",
+      "deadly_precision"
+    ],
+    "setup": "Finite strategy; inspect code before running. Policies may learn/equip skills in town and equip loot. Intended four-slot build: quick_strike, finisher, shadowstep, deadly_precision. Skills are learned only when available; lower-level fallback is allowed.",
+    "resource": "rogue_crit_starter.py",
+    "intended_build_level": 6
+  },
+  {
+    "id": "rogue_poison",
+    "title": "Rogue Poison",
+    "purpose": "rogue_poison: Maintain poison and spend Combo to spread it. Four shared slots.",
+    "category": "Class/build",
+    "classes": [
+      "rogue"
+    ],
+    "kind": "standalone",
+    "minimum_level": null,
+    "skills": [
+      "poison_blade",
+      "venom_burst",
+      "venom_mastery",
+      "toxic_momentum"
+    ],
+    "setup": "Finite strategy; inspect code before running. Policies may learn/equip skills in town and equip loot. Intended four-slot build: poison_blade, venom_burst, venom_mastery, toxic_momentum. Skills are learned only when available; lower-level fallback is allowed.",
+    "resource": "rogue_poison.py",
+    "intended_build_level": 1
+  },
+  {
+    "id": "rogue_poison_starter",
+    "title": "Rogue Poison Starter",
+    "purpose": "Rogue Poison \u2014 public API strategy, four shared slots.",
+    "category": "Class/build",
+    "classes": [
+      "rogue"
+    ],
+    "kind": "standalone",
+    "minimum_level": null,
+    "skills": [
+      "poison_blade",
+      "fan_of_knives",
+      "venom_mastery",
+      "toxic_momentum"
+    ],
+    "setup": "Finite strategy; inspect code before running. Policies may learn/equip skills in town and equip loot. Intended four-slot build: poison_blade, fan_of_knives, venom_mastery, toxic_momentum. Skills are learned only when available; lower-level fallback is allowed.",
+    "resource": "rogue_poison_starter.py",
+    "intended_build_level": 1
+  },
+  {
+    "id": "rogue_trap",
+    "title": "Rogue Trap",
+    "purpose": "rogue_trap: Prepare a trap, control approach, spread poison. Four shared slots.",
+    "category": "Class/build",
+    "classes": [
+      "rogue"
+    ],
+    "kind": "standalone",
+    "minimum_level": null,
+    "skills": [
+      "poison_trap",
+      "crippling_cut",
+      "venom_burst",
+      "prepared_traps"
+    ],
+    "setup": "Finite strategy; inspect code before running. Policies may learn/equip skills in town and equip loot. Intended four-slot build: poison_trap, crippling_cut, venom_burst, prepared_traps. Skills are learned only when available; lower-level fallback is allowed.",
+    "resource": "rogue_trap.py",
+    "intended_build_level": 6
+  },
+  {
+    "id": "rogue_trap_starter",
+    "title": "Rogue Trap Starter",
+    "purpose": "Rogue Trap \u2014 public API strategy, four shared slots.",
+    "category": "Class/build",
+    "classes": [
+      "rogue"
+    ],
+    "kind": "standalone",
+    "minimum_level": null,
+    "skills": [
+      "poison_trap",
+      "fan_of_knives",
+      "poison_blade",
+      "prepared_traps"
+    ],
+    "setup": "Finite strategy; inspect code before running. Policies may learn/equip skills in town and equip loot. Intended four-slot build: poison_trap, fan_of_knives, poison_blade, prepared_traps. Skills are learned only when available; lower-level fallback is allowed.",
+    "resource": "rogue_trap_starter.py",
+    "intended_build_level": 6
+  },
+  {
+    "id": "summoner_guard_starter",
+    "title": "Summoner Guard Starter",
+    "purpose": "Level-one Summoner: equip Spirit Bolt / Summon Guard in any two slots.",
+    "category": "Class/build",
+    "classes": [
+      "summoner"
+    ],
+    "kind": "standalone",
+    "minimum_level": 1,
+    "skills": [
+      "spirit_bolt",
+      "summon_guard"
+    ],
+    "setup": "Equip spirit_bolt, summon_guard at rank 1; enter a dungeon or active training yourself. No build, gear or point changes. No purchases or allocations required.",
+    "resource": "summoner_guard_starter.py",
+    "intended_build_level": 1
+  },
+  {
+    "id": "summoner_mixed_tactical",
+    "title": "Summoner Mixed Tactical",
+    "purpose": "Level-three+ Summoner: rank-one Bolt / Guard / Spirit / Spirit Training.",
+    "category": "Class/build",
+    "classes": [
+      "summoner"
+    ],
+    "kind": "standalone",
+    "minimum_level": 3,
+    "skills": [
+      "spirit_bolt",
+      "summon_guard",
+      "summon_spirit",
+      "spirit_training"
+    ],
+    "setup": "Equip spirit_bolt, summon_guard, summon_spirit, spirit_training at rank 1; enter a dungeon or active training yourself. No build, gear or point changes. Learn Spirit and Training in town for two points.",
+    "resource": "summoner_mixed_tactical.py",
+    "intended_build_level": 3
+  },
+  {
+    "id": "warrior_build",
+    "title": "Warrior Build",
+    "purpose": "Example Warrior trade-offs, authored as player code; not an optimal build.",
+    "category": "Class/build",
+    "classes": [
+      "warrior"
+    ],
+    "kind": "snippet",
+    "minimum_level": null,
+    "skills": [],
+    "setup": "Teaching snippet: combine with your own combat/navigation policy.",
+    "resource": "warrior_build.py",
+    "intended_build_level": null
+  },
+  {
+    "id": "warrior_burst",
+    "title": "Warrior Burst",
+    "purpose": "warrior_burst: Rally window before heavy impact. Four shared slots.",
+    "category": "Class/build",
+    "classes": [
+      "warrior"
+    ],
+    "kind": "standalone",
+    "minimum_level": null,
+    "skills": [
+      "cleave",
+      "heavy_strike",
+      "rally",
+      "battle_reserves"
+    ],
+    "setup": "Finite strategy; inspect code before running. Policies may learn/equip skills in town and equip loot. Intended four-slot build: cleave, heavy_strike, rally, battle_reserves. Skills are learned only when available; lower-level fallback is allowed.",
+    "resource": "warrior_burst.py",
+    "intended_build_level": 1
+  },
+  {
+    "id": "warrior_defensive",
+    "title": "Warrior Defensive",
+    "purpose": "warrior_defensive: Armor window and visible-attacker retaliation. Four shared slots.",
+    "category": "Class/build",
+    "classes": [
+      "warrior"
+    ],
+    "kind": "standalone",
+    "minimum_level": null,
+    "skills": [
+      "slash",
+      "bulwark",
+      "retaliatory_guard",
+      "iron_skin"
+    ],
+    "setup": "Finite strategy; inspect code before running. Policies may learn/equip skills in town and equip loot. Intended four-slot build: slash, bulwark, retaliatory_guard, iron_skin. Skills are learned only when available; lower-level fallback is allowed.",
+    "resource": "warrior_defensive.py",
+    "intended_build_level": 1
+  },
+  {
+    "id": "warrior_whirlwind",
+    "title": "Warrior Whirlwind",
+    "purpose": "warrior_whirlwind: Rage generation and area spending. Four shared slots.",
+    "category": "Class/build",
+    "classes": [
+      "warrior"
+    ],
+    "kind": "standalone",
+    "minimum_level": null,
+    "skills": [
+      "cleave",
+      "whirlwind",
+      "battle_reserves",
+      "sweeping_discipline"
+    ],
+    "setup": "Finite strategy; inspect code before running. Policies may learn/equip skills in town and equip loot. Intended four-slot build: cleave, whirlwind, battle_reserves, sweeping_discipline. Skills are learned only when available; lower-level fallback is allowed.",
+    "resource": "warrior_whirlwind.py",
+    "intended_build_level": 1
+  }
+]

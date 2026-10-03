@@ -24,6 +24,8 @@ class ProgrammingUI:
         ensure_starter(path)
         self.editor = CodeEditor(path)
         self.editor_visible, self.console_visible = editor_visible, console_visible
+        self.examples_visible = False
+        self.browser = None
         self.reference_visible = False
         self.focused = editor_visible
         self.detached = False
@@ -36,11 +38,11 @@ class ProgrammingUI:
 
     @property
     def expanded(self) -> bool:
-        return self.editor_visible or self.console_visible or self.reference_visible
+        return self.examples_visible or self.editor_visible or self.console_visible or self.reference_visible
 
     @property
     def captures_keyboard(self) -> bool:
-        return (self.detached or self.editor_visible or self.reference_visible) and self.focused
+        return (self.detached or self.examples_visible or self.editor_visible or self.reference_visible) and self.focused
 
     @property
     def size(self) -> tuple[int, int]:
@@ -48,12 +50,15 @@ class ProgrammingUI:
 
     def sync_text_input(self, *, suspended=False, reset=False, external_active=False):
         """Own SDL text entry explicitly across title/game and focus transitions."""
-        active = external_active or (self.editor_visible and self.focused and not suspended)
+        active = external_active or ((self.editor_visible or self.examples_visible) and self.focused and not suspended)
         if reset or active != self._text_input_active:
             (pygame.key.start_text_input if active else pygame.key.stop_text_input)()
             self._text_input_active = active
 
     def focus_pointer(self, x, y):
+        if self.examples_visible:
+            self.focused = True
+            return
         self.focused = bool(y >= 270 and (self.editor_visible or self.reference_visible)
                             and x < (420 if self.console_visible else 640))
 
@@ -65,7 +70,26 @@ class ProgrammingUI:
             game.logs.append('[Editor] ' + str(error))
             return True
 
+    def open_examples(self, game):
+        from scriptfall.ui.example_browser import ExampleBrowser
+        if self.browser is None:
+            self.browser = ExampleBrowser(self.editor)
+        self.browser.bind(self.editor, game)
+        self.examples_visible = self.focused = True
+        self.editor_visible = self.console_visible = self.reference_visible = False
+
     def _handle(self, event, runtime: ScriptRuntime, game, application=None) -> bool:
+        if self.examples_visible and self.focused:
+            self.browser.bind(self.editor, game)
+            result = self.browser.handle(event)
+            if result in ('back', 'loaded'):
+                self.examples_visible = False
+                self.editor_visible = True
+            return True
+        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 and self.editor_visible and self.focused and not self.detached:
+            if 0 <= event.pos[0] < 100 and 287 <= event.pos[1] < 303:
+                self.open_examples(game)
+                return True
         if event.type == pygame.KEYDOWN:
             key = event.key
             if key == KEYMAP.key('back') and self.captures_keyboard:
@@ -197,8 +221,13 @@ class ProgrammingUI:
             for index, line in enumerate(error_lines):
                 text(line, 486, error_y + line_height + index * line_height, (255, 160, 150))
         left = self.programming_rect(surface.get_size()) if detached_layout else pygame.Rect(0, 270, 420 if self.console_visible else 640, surface.get_height() - 270)
-        if self.editor_visible:
+        if self.examples_visible:
+            self.browser.bind(self.editor, game)
+            self.browser.draw(surface, left if detached_layout else surface.get_rect(), font, runtime)
+        elif self.editor_visible:
             self.editor.draw(surface, left, font)
+            if not self.detached:
+                text("Examples (click)", left.x + 5, left.y + 17, (245, 220, 150))
         elif self.reference_visible:
             pygame.draw.rect(surface, (20, 24, 35), left)
             lines = self._reference_lines(max(12, (left.width - 10) // max(1, font.size('M')[0])))

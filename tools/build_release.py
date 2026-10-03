@@ -80,6 +80,8 @@ def validate_assets(*, audio=True):
 
 
 def configuration(target, output_override=None):
+    from tools.sync_examples import sync
+    sync(check=True)
     label = 'macOS' if target == 'macos' else 'Windows'
     output = Path(output_override).resolve() if output_override else ROOT / 'dist' / f'Scriptfall-{label}-{__version__}'
     args = [sys.executable, '-m', 'PyInstaller', '--noconfirm', '--clean', '--onedir', '--windowed',
@@ -88,9 +90,14 @@ def configuration(target, output_override=None):
         '--specpath', str(ROOT / 'build'), '--collect-all', 'scriptfall',
         '--collect-submodules', 'sqlalchemy.dialects.sqlite',
         '--additional-hooks-dir', str(ROOT / 'tools' / 'hooks'),
-        '--add-data', f'{ROOT / "scripts" / "examples"}:scriptfall/resources/examples',
         '--add-data', f'{ROOT / "scripts" / "build_strategy.py"}:scriptfall/resources',
         '--add-data', f'{ROOT / "scripts" / "loot_filter.py"}:scriptfall/resources']
+    from scriptfall.scripting.examples import ExampleCatalog
+    example_root = ROOT / 'src/scriptfall/resources/examples'
+    for name in ('catalog.json', *(e.resource for e in ExampleCatalog(example_root).entries)):
+        args += ['--add-data', f'{example_root / name}:scriptfall/resources/examples']
+    args += ['--hidden-import', 'scriptfall.resources.build_strategy',
+             '--hidden-import', 'scriptfall.resources.loot_filter']
     args += ['--add-data', f'{ROOT / "build" / "release-documentation"}:scriptfall/resources']
     args += ['--add-data', f'{ROOT / "build" / "licenses"}:scriptfall/resources/licenses']
     if target == 'macos':

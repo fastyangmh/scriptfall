@@ -3,8 +3,8 @@
 from collections.abc import Callable, Mapping
 from math import hypot
 from types import MappingProxyType
-from scriptfall.game.dungeon.objectives import ObjectiveView
 
+from scriptfall.game.attributes import AttributePreview, AttributeView
 from scriptfall.game.commands import (
     ApplyLegendaryPower,
     Attack,
@@ -26,9 +26,6 @@ from scriptfall.game.commands import (
     Stop,
     UnequipItem,
 )
-from scriptfall.game.presets import BuildPresetView, BuildPresetPreview
-from scriptfall.game.attributes import AttributeView, AttributePreview
-from scriptfall.game.paragon import ParagonView, ParagonPreview
 from scriptfall.game.consumables import ConsumableView
 from scriptfall.game.crafting import (
     RerollOption,
@@ -37,20 +34,23 @@ from scriptfall.game.crafting import (
     salvage_yield,
 )
 from scriptfall.game.dungeon.maps import MapView, Tile, TileMap
+from scriptfall.game.dungeon.objectives import ObjectiveView
 from scriptfall.game.dungeon.pathfinding import NEIGHBORS, find_path
 from scriptfall.game.dungeon.world import PERCEPTION_RANGE, ObjectView
 from scriptfall.game.economy import MerchantOffer
 from scriptfall.game.enhancement import EnhancementCost, enhancement_cost
 from scriptfall.game.equipment import compare_item
 from scriptfall.game.events import EventView
+from scriptfall.game.item_safety import BatchPreview
 from scriptfall.game.items.currency import GoldView
 from scriptfall.game.items.materials import MaterialView
-from scriptfall.game.item_safety import BatchPreview
 from scriptfall.game.items.models import ItemView
-from scriptfall.game.items.sets import EquipmentSetView, SetBonusView, equipped_sets
 from scriptfall.game.items.powers import LegendaryPowerView
+from scriptfall.game.items.sets import EquipmentSetView, SetBonusView, equipped_sets
 from scriptfall.game.items.slots import EquipmentSlot
 from scriptfall.game.models import EntityView, HazardView, Snapshot
+from scriptfall.game.paragon import ParagonPreview, ParagonView
+from scriptfall.game.presets import BuildPresetPreview, BuildPresetView
 from scriptfall.game.skills import SkillView
 from scriptfall.game.stats import Stats
 from scriptfall.game.town import TownNPC
@@ -90,9 +90,13 @@ class WorldAPI:
         self._read, self._submit = read, submit
 
     def _terrain_for(self, view: MapView) -> TileMap:
-        if view is not getattr(self, '_terrain_view', None):
-            self._terrain_cache = TileMap(view.width, view.height, view.tile_size,
-                tuple(tuple(tile or Tile.WALL for tile in row) for row in view.tiles))
+        if view is not getattr(self, "_terrain_view", None):
+            self._terrain_cache = TileMap(
+                view.width,
+                view.height,
+                view.tile_size,
+                tuple(tuple(tile or Tile.WALL for tile in row) for row in view.tiles),
+            )
             self._terrain_view = view
         return self._terrain_cache
 
@@ -138,6 +142,20 @@ class WorldAPI:
         from scriptfall.game.economy import OFFERS
 
         return OFFERS if self.in_town() else ()
+
+    def nearest_material(self) -> MaterialView | None:
+        state = self._read()
+        x, y = state.player.position
+
+        return min(
+            self.material_drops(),
+            key=lambda material: (
+                hypot(material.position[0] - x, material.position[1] - y)
+                if material.position
+                else float("inf")
+            ),
+            default=None,
+        )
 
     def nearest_gold(self) -> GoldView | None:
         state = self._read()
@@ -231,13 +249,13 @@ class WorldAPI:
         """Discovered optional events with descriptions and explicit choices."""
         return tuple(o for o in self._read().objects if o.kind == "event")
 
-    def objective(self) -> 'ObjectiveView | None':
+    def objective(self) -> "ObjectiveView | None":
         """Immutable aggregate objective facts; no hidden targets or positions."""
         return self._read().objective
 
     def seals(self) -> tuple[ObjectView, ...]:
         """Only seals revealed by ordinary dungeon discovery."""
-        return tuple(o for o in self._read().objects if o.kind == 'seal')
+        return tuple(o for o in self._read().objects if o.kind == "seal")
 
     def shrines(self) -> tuple[ObjectView, ...]:
         return tuple(o for o in self._read().objects if o.kind == "shrine")
@@ -370,6 +388,7 @@ class WorldAPI:
         self, level: int, theme: str = "ashen_catacombs", seed: int | None = None
     ) -> None:
         from scriptfall.game.challenges import MAX_CHALLENGE
+
         if type(level) is not int or not 1 <= level <= MAX_CHALLENGE:
             raise ValueError(f"challenge must be between 1 and {MAX_CHALLENGE}")
         if self._submit is None:
@@ -438,11 +457,15 @@ class PlayerAPI:
     def focus_minions(self, target: EntityView | int) -> None:
         """Queue focus on an explicitly supplied visible enemy; no instant attack."""
         from scriptfall.game.commands import FocusMinions
-        self._submit(FocusMinions(target.id if isinstance(target, EntityView) else target))
+
+        self._submit(
+            FocusMinions(target.id if isinstance(target, EntityView) else target)
+        )
 
     def regroup_minions(self) -> None:
         """Queue legal regroup movement; no healing, teleport or cooldown reset."""
         from scriptfall.game.commands import RegroupMinions
+
         self._submit(RegroupMinions())
 
     def attack(self, target: EntityView | int) -> None:
@@ -540,39 +563,47 @@ class PlayerAPI:
     def preview_paragon(self, node: str, quantity: int = 1) -> ParagonPreview:
         """Pure final-stat preview of a proposed Paragon allocation."""
         from scriptfall.game.paragon import preview_snapshot
+
         return preview_snapshot(self._read(), node, quantity)
 
     def allocate_paragon(self, node: str, quantity: int = 1) -> None:
         """Queue town-only Paragon investment; live authority checks budget and cap."""
         from scriptfall.game.commands import AllocateParagon
+
         self._submit(AllocateParagon(node, quantity))
 
     def reset_paragon(self) -> None:
         """Queue a free town-only allocation reset, preserving earned progression."""
         from scriptfall.game.commands import ResetParagon
+
         self._submit(ResetParagon())
 
     @property
     def attribute_points(self) -> int:
         from scriptfall.game.attributes import available_points
+
         state = self._read()
         return available_points(state.progression.level, state.attribute_allocations)
 
     def attributes(self) -> tuple[AttributeView, ...]:
         from scriptfall.game.attributes import attribute_views
+
         state = self._read()
         return attribute_views(state.class_id, state.attribute_allocations)
 
     def preview_attribute(self, attribute: str, quantity: int = 1) -> AttributePreview:
         from scriptfall.game.attributes import preview_snapshot
+
         return preview_snapshot(self._read(), attribute, quantity)
 
     def allocate_attribute(self, attribute: str, quantity: int = 1) -> None:
         from scriptfall.game.commands import AllocateAttribute
+
         self._submit(AllocateAttribute(attribute, quantity))
 
     def reset_attributes(self) -> None:
         from scriptfall.game.commands import ResetAttributes
+
         self._submit(ResetAttributes())
 
     def build_presets(self) -> tuple[BuildPresetView, ...]:
@@ -580,26 +611,32 @@ class PlayerAPI:
 
     def save_build_preset(self, name: str) -> None:
         from scriptfall.game.commands import SaveBuildPreset
+
         self._submit(SaveBuildPreset(name))
 
     def rename_build_preset(self, preset_id: str, name: str) -> None:
         from scriptfall.game.commands import RenameBuildPreset
+
         self._submit(RenameBuildPreset(preset_id, name))
 
     def overwrite_build_preset(self, preset_id: str) -> None:
         from scriptfall.game.commands import OverwriteBuildPreset
+
         self._submit(OverwriteBuildPreset(preset_id))
 
     def preview_build_preset(self, preset_id: str) -> BuildPresetPreview:
         from scriptfall.game.presets import preview_preset
+
         return preview_preset(self._read(), preset_id)
 
     def apply_build_preset(self, preset_id: str) -> None:
         from scriptfall.game.commands import ApplyBuildPreset
+
         self._submit(ApplyBuildPreset(preset_id))
 
     def delete_build_preset(self, preset_id: str) -> None:
         from scriptfall.game.commands import DeleteBuildPreset
+
         self._submit(DeleteBuildPreset(preset_id))
 
     def respec_skills(self) -> None:
@@ -633,25 +670,32 @@ class PlayerAPI:
         raise ValueError(f"Unknown or unlearned skill: {skill_id}")
 
     def skill_ready(self, skill_id: str) -> bool:
-        from scriptfall.game.skills import skill_resource_cost
         from scriptfall.game.items.sets import active_bonuses, set_resource_cost
+        from scriptfall.game.skills import skill_resource_cost
 
         state = self._read()
-        bonuses = active_bonuses(tuple((v.slot, v.item) for v in state.equipment), state.class_id)
+        bonuses = active_bonuses(
+            tuple((v.slot, v.item) for v in state.equipment), state.class_id
+        )
         return state.player.alive and any(
             s.id == skill_id
             and s.category == "active"
             and s.unlocked
             and s.remaining_cooldown <= 1e-9
             and state.resource
-            >= set_resource_cost(s.definition, skill_resource_cost(
+            >= set_resource_cost(
                 s.definition,
-                tuple(
-                    p.definition
-                    for p in state.skills
-                    if p.unlocked and p.category == "passive"
+                skill_resource_cost(
+                    s.definition,
+                    tuple(
+                        p.definition
+                        for p in state.skills
+                        if p.unlocked and p.category == "passive"
+                    ),
                 ),
-            ), bonuses, state.combo_points)
+                bonuses,
+                state.combo_points,
+            )
             and (not s.definition.combo_spender or state.combo_points > 0)
             and (not s.definition.flow_spender or state.flow > 0)
             for s in state.skills
@@ -763,30 +807,35 @@ class PlayerAPI:
 
     def set_protected(self, item_id: str, protected: bool) -> None:
         from scriptfall.game.commands import SetItemProtected
+
         self._submit(SetItemProtected(item_id, protected, self._read().character_id))
 
     def preview_sell(self, item_ids: tuple[str, ...]) -> BatchPreview:
         from scriptfall.game.item_safety import preview_batch
-        return preview_batch(self._read(), 'sell', item_ids)
+
+        return preview_batch(self._read(), "sell", item_ids)
 
     def preview_salvage(self, item_ids: tuple[str, ...]) -> BatchPreview:
         from scriptfall.game.item_safety import preview_batch
-        return preview_batch(self._read(), 'salvage', item_ids)
+
+        return preview_batch(self._read(), "salvage", item_ids)
 
     def sell_batch(self, preview: BatchPreview) -> None:
         from scriptfall.game.commands import ExecuteItemBatch
         from scriptfall.game.item_safety import validate_preview
+
         validate_preview(preview)
-        if preview.action != 'sell':
-            raise ValueError('Expected sell preview')
+        if preview.action != "sell":
+            raise ValueError("Expected sell preview")
         self._submit(ExecuteItemBatch(preview))
 
     def salvage_batch(self, preview: BatchPreview) -> None:
         from scriptfall.game.commands import ExecuteItemBatch
         from scriptfall.game.item_safety import validate_preview
+
         validate_preview(preview)
-        if preview.action != 'salvage':
-            raise ValueError('Expected salvage preview')
+        if preview.action != "salvage":
+            raise ValueError("Expected salvage preview")
         self._submit(ExecuteItemBatch(preview))
 
     @property
@@ -798,10 +847,12 @@ class PlayerAPI:
 
     def deposit(self, item_id: str) -> None:
         from scriptfall.game.commands import DepositItem
+
         self._submit(DepositItem(item_id, self._read().character_id))
 
     def withdraw(self, item_id: str) -> None:
         from scriptfall.game.commands import WithdrawItem
+
         self._submit(WithdrawItem(item_id, self._read().character_id))
 
     def inventory(self) -> tuple[ItemView, ...]:
@@ -815,7 +866,9 @@ class PlayerAPI:
     def equipment_sets(self) -> tuple[EquipmentSetView, ...]:
         """Detached factual counts and every threshold for currently worn sets."""
         state = self._read()
-        return equipped_sets(tuple((v.slot, v.item) for v in state.equipment), state.class_id)
+        return equipped_sets(
+            tuple((v.slot, v.item) for v in state.equipment), state.class_id
+        )
 
     def active_set_bonuses(self) -> tuple[SetBonusView, ...]:
         return tuple(b for s in self.equipment_sets() for b in s.bonuses if b.active)
@@ -845,20 +898,28 @@ class PlayerAPI:
     ) -> Mapping[str, float]:
         state = self._read()
         item_id = item.id if isinstance(item, ItemView) else item
-        if state is not getattr(self, '_comparison_state', None):
+        if state is not getattr(self, "_comparison_state", None):
             parts = (state.ground_items, state.inventory, state.equipment)
-            if parts != getattr(self, '_comparison_parts', None):
+            if parts != getattr(self, "_comparison_parts", None):
                 known = {}
-                for views in (state.ground_items, state.inventory,
-                              (view.item for view in state.equipment if view.item is not None)):
+                for views in (
+                    state.ground_items,
+                    state.inventory,
+                    (view.item for view in state.equipment if view.item is not None),
+                ):
                     for view in views:
                         known.setdefault(view.id, view)
                 self._comparison_items = known
                 self._comparison_parts = parts
             self._comparison_state = state
-            context = (state.base_stats, state.primary_stat, state.intrinsic_modifiers,
-                       state.equipment, state.class_id)
-            if context != getattr(self, '_comparison_context', None):
+            context = (
+                state.base_stats,
+                state.primary_stat,
+                state.intrinsic_modifiers,
+                state.equipment,
+                state.class_id,
+            )
+            if context != getattr(self, "_comparison_context", None):
                 self._comparison_results = {}
                 self._comparison_context = context
         try:
@@ -893,7 +954,11 @@ class PlayerAPI:
 
     def choose_event(self, entity: ObjectView | str, choice: str) -> None:
         """Choose accept or leave; simulation validates discovery, range and costs."""
-        self._submit(ChooseDungeonEvent(entity.id if isinstance(entity, ObjectView) else entity, choice))
+        self._submit(
+            ChooseDungeonEvent(
+                entity.id if isinstance(entity, ObjectView) else entity, choice
+            )
+        )
 
     def explore(self) -> None:
         self._submit(Explore())

@@ -14,8 +14,13 @@ from scriptfall.game.commands import EnterDungeon
 def main():
     Path('build/validation').mkdir(parents=True, exist_ok=True)
     results = []
+    from scriptfall.scripting.examples import ExampleCatalog
+    from tools.sync_examples import sync
+    sync(check=True)
+    catalog = ExampleCatalog(Path('scripts/examples'))
     numbered = {'09':'warrior', '10':'ranger', '11':'mage', '12':'mage', '13':'mage'}
-    for path in sorted(Path('scripts/examples').glob('*.py')):
+    for example in catalog.entries:
+        path = Path('scripts/examples') / example.resource
         prefix = path.stem.split('_')[0]
         cls = 'martial_artist' if prefix == 'martial' else prefix if prefix in ('warrior','ranger','mage','rogue','summoner') else numbered.get(prefix, 'warrior')
         if cls == 'summoner':

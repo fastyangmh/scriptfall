@@ -12,7 +12,7 @@ import pygame
 from scriptfall.ui.bindings import KEYMAP
 from scriptfall.persistence.mappers import Preferences
 
-PANELS = ('Editor', 'Console', 'API', 'Events')
+PANELS = ('Editor', 'Console', 'API', 'Events', 'Examples')
 INPUT_EVENTS = (pygame.KEYDOWN, pygame.KEYUP, pygame.TEXTINPUT, pygame.TEXTEDITING,
                 pygame.MOUSEBUTTONDOWN, pygame.MOUSEBUTTONUP, pygame.MOUSEMOTION,
                 pygame.MOUSEWHEEL)
@@ -100,6 +100,9 @@ class ProgrammingWindow:
 
     def select(self, panel):
         self.panel = panel
+        self.ui.examples_visible = panel == 'Examples'
+        if panel != 'Examples' and self.ui.browser:
+            self.ui.browser.cancel()
         self.ui.editor_visible = panel == 'Editor'
         self.ui.reference_visible = panel == 'API'
         self.ui.console_visible = panel in ('Console', 'Events')
@@ -110,7 +113,7 @@ class ProgrammingWindow:
     def remember(self, application=None):
         preferences = application.preferences if application else self.preferences
         fields = dict(editor_visible=self.visible, console_visible=self.visible,
-                      programming_panel=self.panel)
+                      programming_panel='Editor' if self.panel == 'Examples' else self.panel)
         if self.window:
             width, height = self.window.size
             x, y = self.window.position
@@ -142,6 +145,8 @@ class ProgrammingWindow:
             self.visible = True
             self.focused_id = self.window.id
             self.select(panel or self.panel)
+            if self.panel == 'Examples':
+                self.ui.open_examples(game)
             try:
                 self.ui.editor.refresh()
             except OSError as error:
@@ -164,6 +169,8 @@ class ProgrammingWindow:
         if self.window:
             self.window.hide()
         self.visible = False
+        if self.ui.browser:
+            self.ui.browser.cancel()
         self.focused_id = None
         self.ui.focused = False
         self.ui.sync_text_input()
@@ -223,7 +230,11 @@ class ProgrammingWindow:
             if event.type in INPUT_EVENTS:
                 if not self.visible or self.focused_id != self.window.id:
                     return 'consumed'
-                if event.type == pygame.KEYDOWN and event.key == KEYMAP.key('programming_window'):
+                if self.ui.examples_visible and not (event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 and event.pos[1] < 28):
+                    self.ui.handle(event, runtime, game)
+                    if not self.ui.examples_visible:
+                        self.select('Editor')
+                elif event.type == pygame.KEYDOWN and event.key == KEYMAP.key('programming_window'):
                     self.open(game, application)
                 elif event.type == pygame.KEYDOWN and event.key == KEYMAP.key('back'):
                     self.close(application)
@@ -232,9 +243,13 @@ class ProgrammingWindow:
                     self.remember(application)
                 elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                     x, y = event.pos
-                    if y < 28 and x < len(PANELS) * 100:
-                        self.select(PANELS[int(x // 100)])
+                    if y < 28 and x < self.window.size[0]:
+                        self.select(PANELS[min(len(PANELS)-1, int(x // (self.window.size[0]/len(PANELS))))])
+                        if self.panel == 'Examples':
+                            self.ui.open_examples(game)
                         self.remember(application)
+                    elif self.ui.examples_visible:
+                        self.ui.handle(event, runtime, game)
                     elif self.panel == 'Editor' and self.ui.programming_rect(self.window.size).collidepoint(x, y):
                         from scriptfall.ui.fonts import programming_font
                         self.ui.editor.click(x, y, self.ui.programming_rect(self.window.size), programming_font(14),
@@ -271,7 +286,7 @@ class ProgrammingWindow:
         surface.fill((15, 18, 27))
         self.ui.draw(surface, game, runtime, font, gameplay_hud=False, detached_layout=True)
         for index, panel in enumerate(PANELS):
-            rect = pygame.Rect(index * 100, 0, 98, 28)
+            rect = pygame.Rect(index * surface.get_width() // len(PANELS), 0, surface.get_width() // len(PANELS)-2, 28)
             pygame.draw.rect(surface, (48, 64, 89) if panel == self.panel else (26, 32, 46), rect)
             surface.blit(font.render(panel, False, (220, 228, 240)), (rect.x + 8, 6))
         for index, line in enumerate((KEYMAP.hint('Cmd/Ctrl+S Save | {run_script} Run | {pause_script} Pause', None),

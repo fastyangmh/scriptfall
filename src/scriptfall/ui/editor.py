@@ -66,10 +66,20 @@ class CodeEditor:
         self.cursor = self.anchor = start + len(value)
         self.ensure_visible()
 
+    def replace_buffer(self, text: str) -> None:
+        """One undoable document edit; retains the character's path and disk baseline."""
+        if len(text) > 262144:
+            raise ValueError('Editor buffer exceeds 256 KiB')
+        previous = (self.text, self.cursor, self.anchor)
+        self.anchor, self.cursor = 0, len(self.text)
+        self.insert(text)
+        self._undo[-1] = previous
+        self.move_cursor(0)
+        self.scroll = self.column_scroll = 0
+
     def template(self, name: str) -> None:
         """Replace the buffer only; writing it requires an explicit Save."""
-        self.anchor, self.cursor = 0, len(self.text)
-        self.insert(TEMPLATES[name])
+        self.replace_buffer(TEMPLATES[name])
 
     def row_column(self) -> tuple[int, int]:
         before = self.text[:self.cursor]
