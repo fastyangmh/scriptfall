@@ -227,3 +227,10 @@ level's budget. No XP is reconstructed and points are never granted on reload
 or town return. Automatic class growth remains unchanged. See
 [Builds](BUILDS.md#attribute-allocation-f1) for the exact class benefits, pure
 preview, living-town restriction, free confirmed reset and provisional tuning.
+
+## Knight (F8)
+
+Knight adds four actives, three passives and two free starter grants. It uses the
+existing rank 1–10 gates, four shared slots, allocation/Paragon rules and three
+character-owned presets. See [the complete Knight contracts](CLASS_MECHANICS.md#knight-core-f8)
+for exact rank values, directional eligibility, attribute benefits and lifecycle.

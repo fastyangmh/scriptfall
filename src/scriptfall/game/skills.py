@@ -77,6 +77,8 @@ class SkillDefinition:
     poison_duration: float = 0
     poison_multiplier: float = 0
     trap_lifetime: float = 0
+    guard_duration: float = 0
+    zone_duration: float = 0
     counter_window: float = 0
     passive_hook: str = ''
     passive_value: float = 0
@@ -133,6 +135,8 @@ class SkillDefinition:
             slow_duration=self.slow_duration * duration_scale,
             poison_duration=self.poison_duration * duration_scale,
             trap_lifetime=self.trap_lifetime * duration_scale,
+            guard_duration=min(2, self.guard_duration * duration_scale),
+            zone_duration=min(4, self.zone_duration * duration_scale),
             counter_window=self.counter_window * duration_scale,
             resource_gain=self.resource_gain * (1 + .05 * (rank - 1)),
             poison_multiplier=self.poison_multiplier * damage_scale,
@@ -164,6 +168,7 @@ class SkillDefinition:
 
 # New actives cost a point to learn. Original starter grants remain unchanged.
 CLASS_ACTIVES = MappingProxyType({
+    'knight': ('judgment', 'sanctuary'),
     'summoner': ('summon_spirit', 'spirit_ward'),
     'warrior': ('cleave', 'heavy_strike', 'bulwark', 'rally'),
     'ranger': ('aimed_shot', 'piercing_shot', 'binding_arrow', 'reposition'),
@@ -173,6 +178,16 @@ CLASS_ACTIVES = MappingProxyType({
 })
 
 _ACTIVE_SKILLS = {
+    'knight_strike': SkillDefinition('knight_strike', 'Knight Strike', .65, 0, 0, 1, 20, 0, Targeting.SINGLE,
+        factual_tags=('melee',), description='Free ordinary melee attack; no Resolve required.'),
+    'shield_guard': SkillDefinition('shield_guard', 'Shield Guard', 10, 0, 0, 0, 150, 0, Targeting.DIRECTION,
+        guard_duration=1.2, cone_cosine=.5, factual_tags=('defensive', 'guard'),
+        description='Instant committed 120-degree frontal guard; move at half speed. Visible direct physical attacks deal 50% damage. Gain up to 6 Resolve per hit, 18 per window. Duration capped at 2s.'),
+    'judgment': SkillDefinition('judgment', 'Judgment', 4, 24, 0, 2.2, 26, 0, Targeting.SINGLE,
+        unlock_level=3, factual_tags=('melee', 'resolve'), description='Resolve-funded melee burst; normal range and visibility rules.'),
+    'sanctuary': SkillDefinition('sanctuary', 'Sanctuary', 20, 18, 0, 0, 0, 32, Targeting.SELF,
+        unlock_level=5, zone_duration=2.5, factual_tags=('defensive', 'resolve'),
+        description='One fixed owner-only zone, replaced on recast. Within 32 units direct damage is reduced 20%; leaving loses protection. Duration capped at 4s; combined reduction capped at 60%.'),
     'spirit_bolt': SkillDefinition('spirit_bolt', 'Spirit Bolt', .7, 0, 2, .8, 110, 0, Targeting.SINGLE,
         DamageType.LIGHTNING, description='Free direct lightning attack; damage scales with rank.'),
     'summon_guard': SkillDefinition('summon_guard', 'Summon Guard', 4, 24, 0, 0, 0, 0, Targeting.SELF,
@@ -297,6 +312,7 @@ def _passive(id, name, modifiers=(), tags=(), *, hook="", value=0, description="
 
 
 CLASS_PASSIVES = MappingProxyType({
+    'knight': ('tempered_blade', 'steadfast', 'resolve_discipline'),
     'summoner': ('mana_discipline', 'bound_vigor', 'spirit_training'),
     'warrior': ('battle_training', 'iron_skin', 'rage_flow', 'endurance', 'retaliatory_guard', 'battle_reserves', 'sweeping_discipline', 'cry_discipline'),
     'ranger': ('keen_eye', 'volley_training', 'fleet_foot', 'endurance', 'lone_marksman', 'efficient_volley', 'skirmisher', 'binding_focus'),
@@ -305,6 +321,12 @@ CLASS_PASSIVES = MappingProxyType({
     'martial_artist': ('swift_hands', 'flowing_form', 'spirit_discipline', 'measured_sequence', 'iron_counter', 'thousand_hands', 'fleet_stance', 'endurance', 'patient_guard', 'burst_discipline'),
 })
 SKILLS = MappingProxyType({**_ACTIVE_SKILLS,
+    'steadfast': _passive('steadfast', 'Steadfast', hook='sanctuary_armor', value=3,
+        description='Inside your Sanctuary: +3 armor per rank through five, +1.5 thereafter; no stacking.'),
+    'resolve_discipline': _passive('resolve_discipline', 'Resolve Discipline', hook='tag_efficiency', tag='resolve', value=.04,
+        description='Judgment and Sanctuary cost 4% less per rank through five, 2% thereafter; shared efficiency cap 50%.'),
+    'tempered_blade': _passive('tempered_blade', 'Tempered Blade', (StatModifier('attack_power', flat=1),),
+        description='Equipped: +1 attack power per rank through five, +0.5 thereafter.'),
     'bound_vigor': _passive('bound_vigor', 'Bound Vigor', hook='minion_health', value=.04,
         description='Equipped: minion maximum health +4% per rank through five, +2% thereafter; never heals.'),
     'spirit_training': _passive('spirit_training', 'Spirit Training', hook='minion_damage', value=.04,

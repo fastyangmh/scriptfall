@@ -179,8 +179,11 @@ def preview_preset(state, preset_id):
         raise ValueError('Unknown preset ID for this character')
     try:
         proposed = resolve_build(recipe, state.character_id, state.class_id, state.progression.level)
+        from scriptfall.game.combat.effects import knight_position_modifiers
+        position_modifiers = knight_position_modifiers(state.player.effects, state.player.position,
+            recipe.skill_slots, dict(recipe.skill_ranks))
         after = calculate_stats(state.base_stats, state.primary_stat, state.preset_base_modifiers +
-                                proposed.passive_modifiers + state.temporary_stat_modifiers + proposed.allocation_modifiers)
+                                proposed.passive_modifiers + state.temporary_stat_modifiers + proposed.allocation_modifiers + position_modifiers)
         reason = ''
     except ValueError as error:
         proposed, after, reason = None, None, str(error)
@@ -244,7 +247,10 @@ class BuildPresets:
                 if proposed is not None:
                     # One complete stat calculation; no intermediate clamp/reset/cast.
                     temporary = tuple(m for effect in game.player.effects for m in effect.stat_modifiers)
-                    stats.set_build_modifiers(proposed.allocation_modifiers, proposed.passive_modifiers + temporary)
+                    from scriptfall.game.combat.effects import knight_position_modifiers
+                    position_modifiers = knight_position_modifiers(game.player.effects,
+                        (game.player.x, game.player.y), recipe.skill_slots, dict(recipe.skill_ranks))
+                    stats.set_build_modifiers(proposed.allocation_modifiers, proposed.passive_modifiers + temporary + position_modifiers)
                     game.attributes.allocations = recipe.attribute_allocations
                     book.ranks, book.slots, book.skill_points = dict(recipe.skill_ranks), list(recipe.skill_slots), proposed.skill_points
                 self.records = records
@@ -255,6 +261,7 @@ class BuildPresets:
                  stats.allocation_modifiers, stats.effect_modifiers, stats.derived, stats.health, stats.resource) = old
                 raise ValueError('Preset save failed') from error
             if proposed is not None:
+                game.reconcile_knight()
                 game.minions.reconcile(game)
             game.emit('preset_changed', 0, preset_id=recipe.id, action=type(command).__name__)
             game.logs.append('[Presets] ' + type(command).__name__)

@@ -157,10 +157,19 @@ class Simulation:
 
     def reset_mechanics(self) -> None:
         self.skills.mechanics.reset()
-        self.player.effects[:] = [e for e in self.player.effects if e.id not in ('counter_ready', 'mobility_passive')]
+        self.player.effects[:] = [e for e in self.player.effects if e.id not in ('counter_ready', 'mobility_passive', 'shield_guard', 'sanctuary')]
+
+    def reconcile_knight(self):
+        self.player.effects[:] = [e for e in self.player.effects
+            if e.id not in ('shield_guard', 'sanctuary') or
+            (self.player.hp > 0 and e.id in self.skills.slots)]
+        self.sync_effect_stats()
 
     def sync_effect_stats(self) -> None:
-        modifiers = self.skills.passive_modifiers() + tuple(m for e in self.player.effects for m in e.stat_modifiers)
+        from scriptfall.game.combat.effects import knight_position_modifiers
+        position_modifiers = knight_position_modifiers(self.player.effects,
+            (self.player.x, self.player.y), self.skills.slots, self.skills.ranks)
+        modifiers = position_modifiers + self.skills.passive_modifiers() + tuple(m for e in self.player.effects for m in e.stat_modifiers)
         if modifiers != self.player.stats.effect_modifiers:
             self.player.stats.set_effect_modifiers(modifiers)
 
@@ -317,6 +326,9 @@ class Simulation:
         if self.player.hp > 0 or self._player_death_recorded:
             return
         self._player_death_recorded = True
+        if self.class_definition.id == "knight":
+            self.reset_mechanics()
+            self.sync_effect_stats()
         self.minions.clear(self)
         layout = self.world.layout
         context = dict(run=self.world.run, map_kind=self.world.kind,
@@ -494,7 +506,7 @@ class Simulation:
                 if report_failure or not self.logs or self.logs[-1] != message:
                     self.logs.append(message)
 
-    def enemy_damage(self, enemy: Entity, damage_type, multiplier: float = 1, target=None) -> DamageEvent:
+    def enemy_damage(self, enemy: Entity, damage_type, multiplier: float = 1, target=None, *, direct=True) -> DamageEvent:
         if target is not None and target is not self.player:
             event = apply_damage(DamageRequest(enemy.id, target.id, damage_type, 0, multiplier), enemy, target, self.rng)
             self._record_damage(event)
@@ -503,7 +515,34 @@ class Simulation:
         if counter:
             self.player.effects.remove(counter)
             multiplier *= .35
-        event = apply_damage(DamageRequest(enemy.id, 0, damage_type, 0, multiplier), enemy, self.player, self.rng)
+        from dataclasses import replace
+        from scriptfall.game.combat.damage import calculate_damage
+        from math import dist
+        self.sync_effect_stats()
+        event = calculate_damage(DamageRequest(enemy.id, 0, damage_type, 0, multiplier),
+                                 enemy.stats.derived, self.player.stats.derived, self.rng)
+        guard = next((e for e in self.player.effects if e.id == 'shield_guard' and e.remaining > 1e-9), None)
+        eligible = (direct and enemy.hp > 0 and any(e is enemy for e in self.enemies) and enemy.id != self.player.id
+                    and self.world.visible((self.player.x, self.player.y), (enemy.x, enemy.y)))
+        guarded = False
+        if eligible and guard and damage_type == DamageType.PHYSICAL:
+            dx, dy = enemy.x-self.player.x, enemy.y-self.player.y
+            length = hypot(dx, dy)
+            guarded = length > 0 and (dx*guard.direction[0]+dy*guard.direction[1])/length >= guard.cone_cosine-1e-12
+        zone = next((e for e in self.player.effects if e.id == 'sanctuary' and e.remaining > 1e-9
+                     and dist(e.position, (self.player.x, self.player.y)) <= e.radius), None)
+        reduction = min(.6, (.5 if guarded else 0) + (.2 if eligible and zone else 0))
+        prevented = event.amount * reduction
+        event = replace(event, amount=event.amount-prevented)
+        self.player.hp -= event.amount
+        if guarded and prevented > 0:
+            gain = min(6, prevented, 18-guard.resolve_generated)
+            guard.resolve_generated += gain
+            self.skills.mechanics.restore_resource(self.player, gain)
+            self.emit('knight_guarded', 0, prevented=prevented, resolve_gain=gain)
+        if self.player.hp <= 0:
+            self.player.effects[:] = [e for e in self.player.effects if e.id not in ('shield_guard', 'sanctuary')]
+
         self._record_damage(event)
         self.training.mechanic('damage_taken', event.amount)
         if counter and self.player.hp > 0:
@@ -619,7 +658,10 @@ class Simulation:
                 self.sync_effect_stats()
                 if not self.skills.persist():
                     raise ValueError('Build save failed')
-                self.reset_mechanics()
+                if self.class_definition.id == "knight":
+                    self.reconcile_knight()
+                else:
+                    self.reset_mechanics()
                 self.minions.reconcile(self)
                 self.emit('build_changed', 0, action=type(command).__name__)
                 self.logs.append('[Build] ' + type(command).__name__)
@@ -735,6 +777,8 @@ class Simulation:
         else:
             self._move(self.player, self._direction[0] * self.player.speed * dt,
                        self._direction[1] * self.player.speed * dt, dt)
+        if self.class_definition.id == "knight":
+            self.sync_effect_stats()
         self.world.discover((self.player.x, self.player.y))
         self.minions.update(self, dt)
         if self.world.kind == 'dungeon':

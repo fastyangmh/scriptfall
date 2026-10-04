@@ -90,6 +90,22 @@ def draw_world(surface: pygame.Surface, state: Snapshot, font: pygame.font.Font,
         rejection = next((e for e in reversed(state.events) if e.type in ('skill_rejected', 'minion_order_rejected') and state.tick-e.tick<180), None)
         if rejection:
             surface.blit(font.render(str(rejection.data['message'])[:55], False, (255, 189, 130)), (8, 32))
+    if state.class_id == 'knight':
+        from math import atan2, acos
+        guard = next((e for e in state.player.effects if e.id == 'shield_guard'), None)
+        zone = next((e for e in state.player.effects if e.id == 'sanctuary'), None)
+        readiness = next((s.remaining_cooldown for s in state.skill_catalog if s.id == 'shield_guard'), 0)
+        surface.blit(font.render(f'Guard {guard.remaining:.1f}s' if guard else f'Guard PHYS 120deg CD {readiness:.1f}s', False, (119, 211, 224)), (8, 8))
+        if guard:
+            angle = atan2(guard.direction[1], guard.direction[0])
+            half = acos(guard.cone_cosine)
+            center = (round(state.player.position[0]-ox), round(state.player.position[1]-oy))
+            points = [center] + [(round(center[0]+26*cos(angle-half+2*half*i/24)),
+                                  round(center[1]+26*sin(angle-half+2*half*i/24))) for i in range(25)]
+            pygame.draw.lines(surface, (119, 211, 224), False, points+[center], 1)
+        if zone:
+            pygame.draw.circle(surface, (119, 211, 224), (round(zone.position[0]-ox), round(zone.position[1]-oy)), round(zone.radius), 1)
+            surface.blit(font.render(f'Sanctuary {zone.remaining:.1f}s', False, (119, 211, 224)), (8, 20))
     live_ids = {e.id for e in state.enemies}
     for tick, entity in presentation.corpses:
         if entity.id in live_ids:

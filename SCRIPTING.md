@@ -1154,3 +1154,31 @@ replay rejects rather than awarding again. `item_batch_completed` or
 `gold`, `materials`, `unlocked` power IDs and `message`; failure reports zero
 committed rewards. Protection success/failure emits `item_protection_changed` /
 `item_protection_rejected`. Default inventory iteration remains slot order.
+
+## Knight controls and factual views (F8)
+
+Use the existing four directional skill-slot controls for Shield Guard. Point in
+the intended facing direction when casting; movement never rotates its coverage.
+There is no new key binding or unequipped guard input. Resolve is displayed through
+the normal resource quantity/cap HUD, and the world overlay shows readiness,
+remaining guard time, committed 120-degree coverage and fixed Sanctuary boundary.
+
+Python submits the same command: `player.cast('shield_guard', direction=(1, 0))`
+or an explicitly visible target. Use `player.attack(enemy)` for ordinary melee,
+`player.cast('judgment', target=enemy)` within range, and
+`player.cast('sanctuary')` to establish a fixed owner-only position.
+`player.resource`, `player.max_resource`, `player.resource_name`,
+`player.available_skills()` and `player.skill_ready(...)` expose normal cost,
+rank and cooldown facts.
+
+`player.effects()` returns immutable detached status views. Shield Guard includes
+`direction`, `cone_cosine`, `remaining` and `resolve_generated`; Sanctuary includes
+`position`, `radius` and `remaining`. None of these reads changes resource or
+reveals hidden intentions. The existing per-callback observation snapshot reuse
+continues unchanged. `knight_guarded` events contain prevented damage and bounded
+gain without an enemy identity. No direction recommendation or rotation API exists.
+
+The two [Knight examples](scripts/examples/README.md#knight-core-examples) provide
+a level-one starter and a level-five Resolve strategy. The example browser loads
+a buffer only; execution still requires explicit Run/Reload. See
+[exact formulas and lifecycle](docs/gameplay/CLASS_MECHANICS.md#knight-core-f8).

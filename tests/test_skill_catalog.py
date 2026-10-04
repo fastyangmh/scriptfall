@@ -66,8 +66,8 @@ def cast(game,id):
 def test_expanded_rosters_preserve_starters_points_and_four_slots(class_id):
     game=arena(class_id)
     definition=CLASSES[class_id]
-    assert len(definition.active_skills)==(4 if class_id=='summoner' else 8)
-    assert len(definition.passives) in ((3,) if class_id=='summoner' else (8,10))
+    assert len(definition.active_skills)==(4 if class_id in ('summoner', 'knight') else 8)
+    assert len(definition.passives) in ((3,) if class_id in ('summoner', 'knight') else (8,10))
     assert set(game.skills.ranks)==set(definition.skills)
     assert game.skills.slots==list(definition.skills[:4])+[None]*max(0,4-len(definition.skills))
     assert game.skills.skill_points==40
@@ -81,6 +81,7 @@ def test_expanded_rosters_preserve_starters_points_and_four_slots(class_id):
 @pytest.mark.parametrize('active_count',range(5))
 def test_every_active_passive_mix_retains_four_slots_and_rejects_fifth(class_id,active_count):
     game=arena(class_id)
+    active_count=max(active_count, 4-len(CLASSES[class_id].passives))
     ids=CLASSES[class_id].active_skills[-4:][:active_count]+CLASSES[class_id].passives[:4-active_count]
     equip(game,ids)
     assert len(game.skills.slots)==4

@@ -81,7 +81,7 @@ class Entity:
         return self.stats.derived.movement_speed
 
     def view(self) -> EntityView:
-        effects = tuple(StatusView(e.id, e.duration, e.source, e.remaining, e.movement_multiplier, e.stat_modifiers, e.tick_interval, e.tick_remaining, e.tick_damage)
+        effects = tuple(StatusView(e.id, e.duration, e.source, e.remaining, e.movement_multiplier, e.stat_modifiers, e.tick_interval, e.tick_remaining, e.tick_damage, e.direction, e.position, e.radius, e.cone_cosine, e.resolve_generated)
                         for e in self.effects)
         return EntityView(self.id, self.name, (self.x, self.y), self.hp, self.max_hp, effects, self.monster_id, self.elite, self.is_boss, self.level, self.elite_modifiers, self.reach, self.cooldown)
 

@@ -160,6 +160,8 @@ class Application:
         """End the transient encounter and retain the current persistent build."""
         if not self.save():
             raise PersistenceError('Cannot restart: save failed')
+        self.simulation.reset_mechanics()
+        self.simulation.sync_effect_stats()
         self.simulation.minions.clear(self.simulation)
         self.simulation.world.objective = None
         self.simulation.commands.drain()
@@ -177,6 +179,8 @@ class Application:
         try:
             return self.save()
         finally:
+            self.simulation.reset_mechanics()
+            self.simulation.sync_effect_stats()
             self.simulation.world.objective = None
             self.simulation.minions.clear(self.simulation)
             self.simulation.commands.drain()

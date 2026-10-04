@@ -20,7 +20,9 @@ def update():
 The current source version is **0.4.0**,
 with scripting API **1.0** and save schema **16**.
 
-Six classes are playable: **Warrior, Ranger, Mage, Rogue, Martial Artist and Summoner**.
+Seven classes are playable: **Warrior, Ranger, Mage, Rogue, Martial Artist, Summoner and Knight**.
+Knight uses Resolve, a committed frontal guard and a finite defensive position; see
+[the Knight rules](docs/gameplay/CLASS_MECHANICS.md#knight-core-f8).
 Summoner is a bounded core with four actives, three passives and two transient
 minion types; see [its gameplay rules](docs/gameplay/CLASS_MECHANICS.md#summoner-core-f4).
 Each has eight active skills; Warrior/Ranger/Mage have eight passives each,
@@ -50,7 +52,7 @@ Apple-notarized; distribution limitations are recorded in the
 Native/frozen acceptance for the current stabilization changes remains
 environment-blocked; no new validation candidate has been built. See the
 [current acceptance report](docs/releases/v0.4.0/STABILIZATION_ACCEPTANCE.md).
-The current source includes all six classes listed above; Summoner native/frozen acceptance is pending.
+The current source includes all seven classes listed above; Summoner and Knight native/frozen acceptance is pending.
 
 In the current build, WASD/arrows move, Space attacks, 1–4 use equipped
 actives, F collects nearby loot and E interacts. Approach town NPCs before using

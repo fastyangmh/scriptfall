@@ -35,8 +35,8 @@ def test_catalog_correspondence_and_skill_requirements():
     source=ExampleCatalog(ROOT/'scripts/examples')
     packaged=ExampleCatalog()
     assert source.entries == packaged.entries
-    assert len(source.entries)==45
-    assert sync(check=True)==45
+    assert len(source.entries)==47
+    assert sync(check=True)==47
     assert {p.stem for p in (ROOT/'scripts/examples').glob('*.py')}==set(source.by_id)
     for e in source.entries:
         assert e.title and e.purpose and e.setup

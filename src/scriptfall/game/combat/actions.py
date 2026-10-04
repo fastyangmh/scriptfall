@@ -168,6 +168,12 @@ class SkillBook:
                     current_mods = view.definition.passive_modifiers
                     next_mods = view.next_rank.passive_modifiers
                     delta = tuple(StatModifier(m.stat, -m.flat, -m.percent) for m in current_mods) + next_mods
+                    if s == 'steadfast':
+                        from scriptfall.game.combat.effects import knight_position_modifiers
+                        position = (caster.x, caster.y)
+                        old_position = knight_position_modifiers(caster.effects, position, self.slots, self.ranks)
+                        next_position = knight_position_modifiers(caster.effects, position, self.slots, {**self.ranks, s: rank+1})
+                        delta += tuple(StatModifier(m.stat, -m.flat, -m.percent) for m in old_position) + next_position
                     stats = caster.stats
                     next_stats = calculate_stats(stats.base, stats.primary, stats.modifiers + stats.level_modifiers +
                         stats.equipment_modifiers + stats.effect_modifiers + stats.allocation_modifiers + stats.paragon_modifiers + delta)
@@ -208,6 +214,13 @@ def prepare_skill(skill, caster, book, powers=None, sets=None):
     skill = book.mechanics.prepare(skill, book)
     if sets is not None:
         skill = sets.prepare(skill, book.mechanics)
+    if skill.guard_duration or skill.zone_duration:
+        from dataclasses import replace
+        # Attack speed has no global upper cap. Shorten defensive windows in
+        # the shared preview/action preparation, never alter cooldown rules.
+        limit = skill_cooldown(skill, caster) * .6
+        skill = replace(skill, guard_duration=min(skill.guard_duration, limit),
+                        zone_duration=min(skill.zone_duration, limit))
     return skill
 
 
@@ -251,6 +264,12 @@ def cast_skill(command: CastSkill, caster: Entity, enemies: list[Entity],
         if prepare_summon is None:
             raise CastRejected('summon requires owned map validation')
         summon = prepare_summon(skill)
+    if skill.guard_duration and command.target_id is not None:
+        from dataclasses import replace
+        target = next(e for e in enemies if e.id == command.target_id)
+        if target.x == caster.x and target.y == caster.y:
+            raise CastRejected('invalid direction')
+        command = replace(command, target_id=None, direction=(target.x-caster.x, target.y-caster.y))
     poisoned = any(any(e.id == 'poison' for e in t.effects) for t in targets)
     burning_before = {t.id for t in targets if any(e.id == 'burn' and e.remaining > 1e-9 for e in t.effects)}
     caster.stats.resource -= skill.resource_cost

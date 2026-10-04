@@ -22,8 +22,15 @@ def main():
     for example in catalog.entries:
         path = Path('scripts/examples') / example.resource
         prefix = path.stem.split('_')[0]
-        cls = 'martial_artist' if prefix == 'martial' else prefix if prefix in ('warrior','ranger','mage','rogue','summoner') else numbered.get(prefix, 'warrior')
-        if cls == 'summoner':
+        cls = 'martial_artist' if prefix == 'martial' else prefix if prefix in ('warrior','ranger','mage','rogue','summoner','knight') else numbered.get(prefix, 'warrior')
+        if cls == 'knight':
+            game = Simulation(cls, 123, start='town', progression=Progression(example.minimum_level))
+            configure(game, example.skills)
+            entrance = next(o for o in game.world.object_views() if o.kind == 'entrance')
+            game.player.x, game.player.y = entrance.position
+            game._command(EnterDungeon(tier=1))
+            assert game.world.kind == 'dungeon'
+        elif cls == 'summoner':
             tactical = path.stem == 'summoner_mixed_tactical'
             game = Simulation(cls, 123, start='town', progression=Progression(3 if tactical else 1))
             if tactical:

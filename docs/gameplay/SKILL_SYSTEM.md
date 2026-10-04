@@ -97,3 +97,10 @@ conditional hooks retain their documented trigger conditions. None previews
 future target selection or refunds. The existing cooldown countdown stays separate.
 Balance is provisional; initialized level-40 fixtures do not establish natural
 progression or human acceptance.
+
+## Knight (F8)
+
+Knight adds four actives, three passives and two free starter grants. It uses the
+existing rank 1–10 gates, four shared slots, allocation/Paragon rules and three
+character-owned presets. See [the complete Knight contracts](CLASS_MECHANICS.md#knight-core-f8)
+for exact rank values, directional eligibility, attribute benefits and lifecycle.

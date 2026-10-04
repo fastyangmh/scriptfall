@@ -14,6 +14,11 @@ class StatusEffect:
     tick_interval: float = 0
     tick_remaining: float = 0
     tick_damage: float = 0
+    direction: tuple[float, float] | None = None
+    position: tuple[float, float] | None = None
+    radius: float = 0
+    cone_cosine: float = .5
+    resolve_generated: float = 0
 
 
 @dataclass(frozen=True)
@@ -27,6 +32,11 @@ class StatusView:
     tick_interval: float = 0
     tick_remaining: float = 0
     tick_damage: float = 0
+    direction: tuple[float, float] | None = None
+    position: tuple[float, float] | None = None
+    radius: float = 0
+    cone_cosine: float = .5
+    resolve_generated: float = 0
 
 
 def advance_effects(entity, dt):
@@ -47,3 +57,16 @@ def advance_effects(entity, dt):
         effect.remaining -= dt
     entity.effects[:] = [e for e in entity.effects if e.remaining > 1e-9]
     return tuple(requests)
+
+
+def knight_position_modifiers(effects, position, slots, ranks):
+    """Pure final-build armor contribution, shared by stats and build previews."""
+    from math import dist
+    if 'sanctuary' not in slots or 'steadfast' not in slots:
+        return ()
+    zone = next((e for e in effects if e.id == 'sanctuary' and e.remaining > 1e-9
+                 and dist(e.position, position) <= e.radius), None)
+    if zone is None:
+        return ()
+    from scriptfall.game.skills import SKILLS
+    return (StatModifier('armor', flat=SKILLS['steadfast'].at_rank(ranks['steadfast']).passive_value),)

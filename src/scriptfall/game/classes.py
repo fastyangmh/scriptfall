@@ -31,6 +31,12 @@ class ClassDefinition:
 
 
 CLASSES = MappingProxyType({
+    'knight': ClassDefinition('knight', 'Knight', 'Resolve', 3, 'strength',
+        Stats(max_health=100, max_resource=60, strength=10, armor=8,
+              attack_power=10, movement_speed=85, resource_regeneration=3),
+        ('knight_strike', 'shield_guard'),
+        description='Committed frontal guard and finite defensive positions; shield equipment is optional.',
+        growth=(('max_health', 10), ('strength', 3), ('armor', .5), ('max_resource', 1))),
     'summoner': ClassDefinition('summoner', 'Summoner', 'Mana', 9, 'intelligence',
         Stats(max_health=80, max_resource=100, intelligence=12, armor=4,
               attack_power=8, movement_speed=85, critical_chance=.05, resource_regeneration=9),

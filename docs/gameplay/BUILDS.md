@@ -360,3 +360,10 @@ stats, Set counts or powers. Withdraw before equipping or using carried-item
 services; deposit never unequips and withdrawal never switches equipment. Build
 presets retain their existing allocations/skills behavior without gear capture.
 See [organization, access and Python rules](../../SCRIPTING.md#inventory-organization-and-character-stash).
+
+## Knight (F8)
+
+Knight adds four actives, three passives and two free starter grants. It uses the
+existing rank 1–10 gates, four shared slots, allocation/Paragon rules and three
+character-owned presets. See [the complete Knight contracts](CLASS_MECHANICS.md#knight-core-f8)
+for exact rank values, directional eligibility, attribute benefits and lifecycle.

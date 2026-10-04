@@ -218,3 +218,127 @@ become ordinary Rare gear; existing-class loot streams retain their rules.
 Town summons can attack the immortal training dummy, never service NPCs or award
 progression. Rendering uses original geometric minion markers and existing licensed
 Mage/icon placeholders, declared in the asset manifest.
+
+## Knight core (F8)
+
+Knight (`knight`) uses Strength and the ordinary primary resource **Resolve**.
+Base: 100 HP, 60 Resolve, 3 Resolve/second, 8 armor, 10 Strength, 10 base attack
+power and 85 movement speed. Shared primary conversion adds 5 attack power at
+level one. Each level adds 10 HP, 3 Strength, 0.5 armor and 1 Resolve capacity.
+Regeneration continues during combat; a zero-cost attack and guard prevent a
+resource deadlock. No second resource ledger or counter tokens exist.
+
+| Skill | Availability | Rank-one contract |
+| --- | --- | --- |
+| Knight Strike (`knight_strike`) | Free learned/equipped starter | Physical melee, range 20, 1× attack power, cost 0, 0.65s cooldown |
+| Shield Guard (`shield_guard`) | Free learned/equipped starter | Directional guard, cost 0, 1.2s active duration, 10s cooldown |
+| Judgment (`judgment`) | Learn at level 3 | Physical melee, range 26, 2.2× attack power, cost 24 Resolve, 4s cooldown |
+| Sanctuary (`sanctuary`) | Learn at level 5 | Fixed radius 32 at caster position, cost 18 Resolve, 2.5s duration, 20s cooldown |
+| Steadfast (`steadfast`) | Learn at level 1; passive slot | +3 armor per rank while inside own Sanctuary |
+| Resolve Discipline (`resolve_discipline`) | Learn at level 1; passive slot | 4% cost reduction per rank for Judgment/Sanctuary |
+| Tempered Blade (`tempered_blade`) | Learn at level 1; passive slot | +1 attack power per rank |
+
+All seven share the existing four active/passive slots. Guard is an ordinary
+active and grants no free input outside its equipped slot. Ordinary Attack uses
+Knight Strike under the existing basic-attack fallback: if unequipped, rank one;
+if equipped, learned rank. Starter rank-one grants do not consume the two initial
+Skill Points. Additional learning and upgrades use the unchanged point budget.
+
+### Guard geometry and damage
+
+Activation has no preparation delay and commits a normalized cast direction.
+A direction vector or explicit visible target may be used; invalid/zero direction
+rejects before costs or cooldown. A target-direction cast uses the same normal
+150-unit targeting range. Protection never rotates automatically. Movement is
+allowed at half speed during the active window; the cone moves with the Knight.
+
+The eligible source must be a living owned hostile in the current enemy roster,
+visible from the Knight, with a nonzero displacement. Use its authoritative world
+position at hit resolution. A direct physical attack is frontal when the dot
+product of the committed facing and normalized source displacement is **>= 0.5**,
+an inclusive 120-degree cone (60 degrees either side). Flank/rear attacks receive
+no guard reduction. Coincident, absent or hidden sources are explicitly excluded.
+The UI draws this same angle around the current player position; the indicator
+radius is illustrative and does not impose an incoming-attack distance limit.
+
+Guard reduces eligible damage by 50% after the normal single armor/type/critical
+calculation. It never runs a second damage calculation, rerolls a critical,
+reflects damage or retaliates. Each synchronous damage event is resolved once.
+Resolve gain is `min(6, prevented damage, remaining 18-point window budget)`.
+The budget consumes the qualifying gain even if the resource cap prevents its
+storage. There is no retained enemy object, observation side effect or per-tick
+hit replay. With Sanctuary active the combined prevented damage is used, still
+subject to these event/window limits. The ordinary resource-cap clamp applies.
+
+Only direct incoming combat uses this path. Damage-over-time, ground blasts,
+self-damage, event costs (including Blood Altar), friendly effects, arbitrary HP
+changes and zero-damage probes generate no Resolve. Elemental direct attacks do
+not qualify for Shield Guard. Reads and repeated UI rendering generate nothing.
+
+### Sanctuary and bounds
+
+Sanctuary is one refreshable status instance at a fixed cast position. A successful
+recast replaces it; it cannot multiply. While within its inclusive 32-unit radius,
+the owner takes 20% less visible direct hostile damage of any damage type.
+Shield Guard plus Sanctuary is capped at 60% reduction, never immunity. Leaving
+loses protection and Steadfast armor; returning during the same finite instance
+restores their applicability. DoT, ground hazards and event payments are excluded
+from zone damage reduction too. The zone has no party, aggro or taunt behavior.
+Steadfast armor uses normal armor semantics for all damage while applicable.
+
+Guard rank duration is capped at 2s; Sanctuary at 4s. Because attack speed has no
+global upper cap, both actual durations additionally cap at **60% of their new
+cast's effective cooldown**. This shortens defenses at extreme haste without
+altering cooldown formulas or countdowns. The preview reports the same duration.
+No rank, haste or cooldown-reduction combination provides continuous protection.
+
+Ranks 1–10 use shared level gates 1/1/1/1/1/21/25/30/35/40 (also respecting each
+skill unlock level) and incremental point costs 1/1/1/1/1/2/2/3/3/4. Shared damage
+scales are 1/1.1/1.2/1.35/1.5, then +0.1 per rank; duration scales are
+1/1.1/1.2/1.3/1.5, then +0.05, subject to the defense caps. Cost/cooldown factors
+are 1/1/0.95/0.9/0.85, then -0.02 per rank (0.75 at ten). Passive continuous
+scaling uses full ranks through five, then half increments: 7.5× at rank ten.
+Thus Steadfast reaches 22.5 armor, Tempered Blade 7.5 attack power and Resolve
+Discipline 30% cost reduction; shared cost-efficiency cap remains 50%.
+
+### Builds, saves and equipment
+
+Allocation-only Knight benefits supplement unchanged shared attribute conversion:
+Strength +2 HP/+0.25 armor per point; Dexterity +0.002 critical chance; Intelligence
++1 Resolve capacity/+0.1 regeneration. Strength remains the primary attribute
+(+0.5 attack power per point). Forty-level allocation budget remains 39 points.
+A Strength allocation favors melee/durability; Intelligence favors repeated Resolve
+spending. Critical chance caps at 1; the shared cooldown-reduction cap is 0.75.
+No Knight allocation changes other class profiles or grants additional points.
+Paragon uses the existing +10 HP/+1 armor/+2 capacity/+0.2 regeneration nodes and
+ordinary vitals clamps, with no additional Skill or attribute points.
+
+Guard-oriented: Strike/Guard/Sanctuary/Steadfast with Strength allocation.
+Resolve-oriented: Strike/Judgment/Sanctuary/Resolve Discipline with Intelligence
+allocation. They have different slot tradeoffs; neither needs all passives.
+Controlled initialized measurements and progression limitations are recorded in
+the [F8 report](../releases/v0.4.0/FEATURE_F8_REPORT.md).
+
+The three character-owned presets retain the complete learned-rank configuration,
+allocations and four slots. Saving a recipe leaves combat state alone. Applying
+a valid recipe preserves existing cooldowns and surviving defense instances,
+including their original facing, remaining duration and window budget. Removing
+the relevant equipped skill cancels its instance **after** persistence succeeds.
+Failed preset/build/reset saves retain old effects, stats, vitals and cooldowns;
+no reset/reapply grants duration, healing or Resolve. Passive changes affect only
+normal current stat resolution. A subsequent A→B→A does not recreate an effect.
+
+Class validators derive eligibility from the class catalog. Save schema remains
+16, scripting API 1.0 and application 0.4.0; static content requires no migration.
+Progression and recipes persist; guard/zone instances never do. Town restoration,
+fresh process, death, map/run exit and runtime teardown clear transient defenses.
+Knight kills use the ordinary exactly-once XP/Paragon/loot/objective path;
+defensive events are not kills and do not advance Purge.
+
+Existing ordinary gear is compatible under current rules. Shield Guard is a class
+ability, available without owning a shield; optional shield equipment supplies
+its normal armor only. A shield never grants the ability to another class.
+There are no dedicated Knight Legendary powers or Sets in F8; generic powers
+retain their explicit eligibility. Knight Legendary loot rolls become ordinary Rare gear, following the existing
+Summoner core policy; no off-class power is assigned. Existing item identities
+and effects are unchanged.

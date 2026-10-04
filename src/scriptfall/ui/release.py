@@ -23,7 +23,8 @@ LEARN = (
     'The editor shows Running. Try changing your strategy!',
     'Tutorial is optional. Manual play is always available.',
 )
-CLASS_INFO = {'warrior': 'Melee / durable / Strength',
+CLASS_INFO = {'knight': 'Melee / committed frontal guard / Resolve / Strength',
+              'warrior': 'Melee / durable / Strength',
               'ranger': 'Ranged / mobile / Dexterity',
               'mage': 'Spells / elemental / Intelligence',
               **{id: c.description for id, c in CLASSES.items() if c.description}}

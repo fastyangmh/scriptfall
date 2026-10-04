@@ -150,6 +150,17 @@ class CombatMechanics:
                   duration=skill.poison_duration, tick_damage=damage)
 
     def after_cast(self, command, skill, caster, targets, events, book, poisoned):
+        if skill.guard_duration:
+            from math import hypot
+            dx, dy = command.direction
+            length = hypot(dx, dy)
+            caster.effects[:] = [e for e in caster.effects if e.id != 'shield_guard']
+            caster.effects.append(StatusEffect('shield_guard', skill.guard_duration, caster.id,
+                skill.guard_duration, .5, direction=(dx/length, dy/length), cone_cosine=skill.cone_cosine))
+        if skill.zone_duration:
+            caster.effects[:] = [e for e in caster.effects if e.id != 'sanctuary']
+            caster.effects.append(StatusEffect('sanctuary', skill.zone_duration, caster.id,
+                skill.zone_duration, 1, position=(caster.x, caster.y), radius=skill.area_of_effect))
         if skill.trap_lifetime:
             self.traps.append(Trap(command.position, skill,
                 skill.damage + caster.damage * skill.damage_multiplier,

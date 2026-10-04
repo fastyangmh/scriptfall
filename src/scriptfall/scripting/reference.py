@@ -583,7 +583,7 @@ DETAILS.update(
             "print(player.flow_remaining)",
         ),
         "player.effects": (
-            "Immutable active status views, including the Counter reaction window.",
+            "Immutable active status views, including Counter and Knight defenses. Shield Guard exposes committed unit direction, cone_cosine (0.5), remaining time and resolve_generated (window budget). Sanctuary exposes fixed position, radius and remaining time. Reads never generate Resolve or reveal hidden intentions.",
             "for effect in player.effects(): print(effect.id, effect.remaining)",
         ),
         "player.traps": (

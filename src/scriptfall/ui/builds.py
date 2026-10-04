@@ -102,6 +102,14 @@ class BuildPanel:
             return [modifier_label(m) for m in skill.passive_modifiers] + (
                 [f'Hook {skill.passive_hook}: {skill.passive_value:g}'] + wrap(skill.description, 38)
                 if skill.passive_hook else [])
+        if skill.guard_duration or skill.zone_duration:
+            return ['Owner-only defense; no DoT/hazards',
+                    f'Cost {skill.resource_cost:g} / CD {skill.cooldown:g}s',
+                    f'Guard {skill.guard_duration:.2f}s / zone {skill.zone_duration:.2f}s',
+                    'Guard: committed 120 deg / half speed',
+                    'Physical direct visible hits: -50%',
+                    'Resolve: <=6/hit, <=18/window',
+                    'Zone: radius 32 / total reduction <=60%']
         if skill.summon_type:
             return [f'{skill.summon_type.title()} HP/attack rank scale {skill.summon_power:.2f}x',
                     f'Cost {skill.resource_cost:g} / CD {skill.cooldown:g}s',
@@ -144,7 +152,7 @@ class BuildPanel:
         skill = state.skill_catalog[self.selected]
         cost = (f'+{skill.next_rank_cost}pt @Lv{skill.next_rank_level}' if skill.next_rank else 'max rank') if skill.learned else f'learn {skill.next_rank_cost}pt'
         text(f'Lv {skill.unlock_level} / max {skill.definition.max_rank} / {cost}', 238, 40)
-        for i, fact in enumerate(self.facts(skill.definition)):
+        for i, fact in enumerate(self.facts(skill.effective_definition or skill.definition)):
             text(fact, 238, 54 + i * 12)
         for i, line in enumerate(wrap('Tags: ' + ', '.join(skill.tags), 38)[:2]):
             text(line, 238, 128 + i * 12)

@@ -758,5 +758,43 @@
     "setup": "Finite strategy; inspect code before running. Policies may learn/equip skills in town and equip loot. Intended four-slot build: cleave, whirlwind, battle_reserves, sweeping_discipline. Skills are learned only when available; lower-level fallback is allowed.",
     "resource": "warrior_whirlwind.py",
     "intended_build_level": 1
+  },
+  {
+    "id": "knight_starter",
+    "title": "Knight Guard Starter",
+    "purpose": "Free melee with deliberate visible frontal guards.",
+    "category": "Class/build",
+    "classes": [
+      "knight"
+    ],
+    "kind": "standalone",
+    "minimum_level": 1,
+    "skills": [
+      "knight_strike",
+      "shield_guard"
+    ],
+    "setup": "Equip listed skills in town. No gear required; enable explicitly in a dungeon or training.",
+    "resource": "knight_starter.py",
+    "intended_build_level": 1
+  },
+  {
+    "id": "knight_resolve",
+    "title": "Knight Resolve Position",
+    "purpose": "Spend Resolve on melee burst while holding a finite Sanctuary.",
+    "category": "Class/build",
+    "classes": [
+      "knight"
+    ],
+    "kind": "standalone",
+    "minimum_level": 5,
+    "skills": [
+      "knight_strike",
+      "judgment",
+      "sanctuary",
+      "resolve_discipline"
+    ],
+    "setup": "Equip listed skills in town. No gear required; enable explicitly in a dungeon or training.",
+    "resource": "knight_resolve.py",
+    "intended_build_level": 5
   }
 ]

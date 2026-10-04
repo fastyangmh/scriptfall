@@ -193,7 +193,7 @@ print(player.flow_remaining)
 
 ### `player.effects()`
 
-Immutable active status views, including the Counter reaction window.
+Immutable active status views, including Counter and Knight defenses. Shield Guard exposes committed unit direction, cone_cosine (0.5), remaining time and resolve_generated (window budget). Sanctuary exposes fixed position, radius and remaining time. Reads never generate Resolve or reveal hidden intentions.
 
 Returns: `tuple`.
 
@@ -585,6 +585,16 @@ Returns: `tuple[scriptfall.game.economy.MerchantOffer, ...]`.
 
 ```python
 print(world.merchant_offers())
+```
+
+### `world.nearest_material()`
+
+Nearest discovered ground material or None.
+
+Returns: `scriptfall.game.items.materials.MaterialView | None`.
+
+```python
+material = world.nearest_material()
 ```
 
 ### `world.nearest_gold()`

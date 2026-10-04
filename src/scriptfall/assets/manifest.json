@@ -105,7 +105,12 @@
     "icon_spirit_bolt": "ui/icon_fireball.png",
     "icon_summon_guard": "ui/icon_war_cry.png",
     "icon_summon_spirit": "ui/icon_chain_lightning.png",
-    "icon_spirit_ward": "ui/icon_war_cry.png"
+    "icon_spirit_ward": "ui/icon_war_cry.png",
+    "icon_knight_strike": "ui/icon_slash.png",
+    "icon_shield_guard": "ui/icon_counter.png",
+    "icon_judgment": "ui/icon_heavy_strike.png",
+    "icon_sanctuary": "ui/icon_bulwark.png",
+    "knight": "characters/warrior.png"
   },
   "actors": {
     "warrior": {
@@ -505,6 +510,28 @@
       ]
     },
     "ember_cantor": {
+      "size": [
+        16,
+        24
+      ],
+      "states": [
+        "idle",
+        "walk",
+        "attack",
+        "cast",
+        "hit",
+        "death",
+        "dash",
+        "charge"
+      ],
+      "directions": [
+        "down",
+        "up",
+        "left",
+        "right"
+      ]
+    },
+    "knight": {
       "size": [
         16,
         24

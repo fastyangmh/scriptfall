@@ -12,6 +12,10 @@ from scriptfall.persistence.mappers import Preferences
 from scriptfall.game.items.powers import LEGENDARY_POWERS
 
 SKILL_EFFECTS = {
+    'knight_strike': ('slash', (231, 218, 178), 20),
+    'shield_guard': ('pulse', (119, 211, 224), 22),
+    'judgment': ('slash', (242, 190, 96), 26),
+    'sanctuary': ('pulse', (119, 211, 224), 32),
     'cleave': ('slash', (231, 218, 178), 35),
     'heavy_strike': ('slash', (247, 179, 87), 24),
     'bulwark': ('pulse', (119, 211, 224), 28),

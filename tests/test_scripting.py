@@ -476,7 +476,7 @@ def update():
 def test_educational_examples_load_and_execute_through_public_api(path):
     is_build = path.stem.endswith('_build')
     class_id = {'09': 'warrior', '10': 'ranger', '11': 'mage', '12': 'mage', '13': 'mage'}.get(path.stem.split('_')[0])
-    game = Simulation(class_id or (path.stem.split('_')[0] if is_build else 'warrior'))
+    game = Simulation('knight' if path.stem.startswith('knight_') else class_id or (path.stem.split('_')[0] if is_build else 'warrior'))
     scriptfall.bind(game)
     if is_build:
         # A continued character may already have both rings and another candidate.

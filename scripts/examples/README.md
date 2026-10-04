@@ -94,3 +94,14 @@ Packaged copies are generated with `python -m tools.sync_examples` from this cat
 and the canonical `scripts/build_strategy.py` / `scripts/loot_filter.py` helpers.
 `python -m tools.sync_examples --check` verifies byte correspondence; do not edit
 `src/scriptfall/resources/examples` or generated helper copies by hand.
+
+## Knight core examples
+
+- [Knight starter](knight_starter.py): level one, Knight Strike / Shield Guard;
+  deliberate guards toward a visible nearby threat and free melee attacks.
+- [Knight Resolve position](knight_resolve.py): level five, Knight Strike /
+  Judgment / Sanctuary / Resolve Discipline; hold a finite position and spend
+  Resolve on burst. Intelligence allocation is optional.
+
+Both use only public APIs, preserve the build, and require explicit runtime
+activation. Loading from the catalog changes the editor buffer only.

@@ -166,7 +166,7 @@ class MonsterAI:
                         blast = brain.blast_position
                         if (dist(blast, (game.player.x, game.player.y)) <= definition.ground_radius
                                 and terrain.line_clear(terrain.cell(*blast), terrain.cell(game.player.x, game.player.y), game.world.closed_doors)):
-                            game.enemy_damage(enemy, DamageType.FIRE, 2)
+                            game.enemy_damage(enemy, DamageType.FIRE, 2, direct=False)
                         brain.blast_position = None
                 else:
                     brain.ground_timer -= dt
