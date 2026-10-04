@@ -210,3 +210,98 @@ Historical F7 discrepancies remain **E — unresolved attribution / insufficient
 baseline evidence**, separately retained. This feature does not infer a writer,
 data loss, harmlessness or resolution and does not reopen that investigation.
 Work stops after F8.
+
+## Starter Validation — 2026-10-05
+
+Bounded headless check at HEAD `ecced0971307b5866d4bb54d60eef34f3f18cf7b`.
+Initial index and working tree were clean. HEAD, both empty patches, initial status
+and SHA-256 hashes of actual tracked files are retained under
+`build/validation/knight-starter-20261005/`, alongside the disposable probe and raw
+`results.json` (encounters, combat events, incoming vectors, lethal hits and terminal
+states). This section is the only tracked change. Output is independently verified
+Git-ignored; new databases and runtime script copies used a resolved temporary
+root, never normal user-data paths. Original saves, backups, settings and Python
+scripts were not modified. F7 remains **E — unresolved attribution**.
+
+**Reconciliation.** The old “Fresh L1” fixture was `Simulation('knight', 123,
+start='town', progression=Progression(1))`, with free rank-one Strike/Guard equipped,
+no gear/allocation/Paragon grants, 100 HP, 60 Resolve, 60 capacity and 3/s regeneration.
+It ran the maintained starter example, including target-directed Guard within 35
+units, ordinary attacks, and Potion attempts below 40% only when owned. It started
+with zero Potions. Tier 1, seed 123 is ordinary Ashen Catacombs, no challenge:
+19 initial enemies including Fast Skeleton, Armored Zombie and Grave Warden;
+full roster/positions and later spawned Skeletons are retained in raw evidence.
+It naturally reached level 3; “L1” describes its start, not a locked level.
+
+The normal title-screen host uses `Application.open`, which constructs a fresh
+`SaveState`, restores it through the shared simulation and captures/saves it.
+The existing `test_fresh_creation_save_reload_character_isolation` already covers
+Knight grants, four slots, resource defaults, save/reload and isolation. Existing
+three-run progression campaigns cover Warrior/Ranger/Mage, not default Knight;
+example-runtime validation does not establish starter dungeon completion.
+Both Knight examples were reviewed: the Resolve example requires its documented
+level-five loadout and is not a default starter policy.
+
+**Missing coverage.** New cases called `Application.open(new=True, class_id='knight')`
+with disposable databases. All default build/vitals facts match the bare fixture:
+Strike/Guard rank one in slots 0/1, two empty slots, two unspent skill points,
+zero allocated attributes, no equipment, zero Potions. No extra grants, purchases,
+loot pickup/equipment or build edits were made. Ordinary XP/level growth remained
+active. Seeds **123, 7, 42** were selected before execution. Both policies used
+identical navigation, callback cadence (six ticks), 30,000-tick limit and Potion
+policy. A removes only Guard casting from the starter source; B is the unchanged
+public starter example. Entry placement is headless setup, not title-screen acceptance.
+
+| Seed | Policy | Outcome / ticks / simulation seconds | Damage dealt / received | Guard casts / guarded hits | Guard budget / stored gain / time regeneration |
+| --- | --- | --- | --- | --- | --- |
+| 123 | A attack | Death / 3,675 / 61.250 | 716.270 / 101.017 | 0 / 0 | 0 / 0 / 2.000 |
+| 123 | B starter | Death / 3,695 / 61.583 | 716.270 / 102.045 | 5 / 4 | 5.112 / 0 / 2.000 |
+| 7 | A attack | Death / 5,667 / 94.450 | 786.555 / 100.921 | 0 / 0 | 0 / 0 / 3.000 |
+| 7 | B starter | Death / 5,753 / 95.883 | 824.111 / 100.888 | 6 / 11 | 10.364 / 0 / 3.000 |
+| 42 | A attack | Complete / 3,619 / 60.317 | 801.285 / 91.938 | 0 / 0 | 0 / 0 / 3.150 |
+| 42 | B starter | Complete / 3,115 / 51.917 | 753.821 / 89.751 | 4 / 6 | 6.881 / 0 / 3.100 |
+
+Each death row has exactly one death; completion rows have none. Every case spent
+zero Resolve and used zero Potions, with no runtime errors or rejection events.
+The event/log receipts retain command rejection checks. Guard budget is consumed
+at full resource even when no gain can be stored; time generation follows natural
+capacity growth. These totals are not DPS comparisons.
+
+One instrumented bare-seed-123 replay exactly matches the old 3,695-tick defeat,
+damage totals, five casts/four guards and resource accounting. At tick 3,635 a
+visible Grave Warden hit from `(19.808, 0)`, dot 1 against committed `(1, 0)`,
+was halved to 1.472 damage. At 3,661 a Skeleton dealt 1.472 with Guard inactive;
+at 3,695 the Warden dealt lethal physical damage 2.945 from the same frontal
+vector, with Guard inactive and 0.900 HP remaining. This is combat defeat, not a
+timeout or execution limit. The default application case reproduces it exactly.
+Seed-7 A dies to Warden; B dies to a frontal Skeleton with Guard inactive.
+Active-window fire hits and seed-7 rear physical hit (dot -0.479) correctly remain
+unguarded. No direction/eligibility defect was demonstrated. Death returns to town
+with restored HP/Resolve: seed 123 ends level 3 at 120/62; seed 7 level 4 at 130/63;
+seed 42 completes at level 5 and 140/64. Town vitals are not survival HP.
+
+**Disposition and checks.** No demonstrated starting-grant, example prerequisite,
+Guard/resource or early-game correctness defect warrants source/example changes.
+Design question: should an unchanged, gear-free starter policy reliably finish
+ordinary Tier-1 boss encounters on seeds 123/7, or should it teach legal equipment
+and build progression? This bounded check does not answer that numerical design
+question or validate human reaction/readability.
+
+Reused the F8 2,645-case complete-suite receipt and existing 43-flow/12 six-class
+comparison evidence for the implemented F8 commit; source/tests remain unchanged.
+Reran the focused Knight checks: **51 passed**. The repository has targeted pytest
+checks, not a configured separate fast/full marker split; `tools.run_tests` collects
+and verifies the complete suite. The 51-case run is a subset, not a full-suite rerun.
+The first disposable probe failed at application close because direct simulation
+ticks had omitted entry observation before return-to-town. Its original harness
+and error are retained; one bounded harness retry observed/saved entry while its
+layout existed. This is a harness correction, not a production root-cause repair;
+no seed, gameplay rule or execution budget changed. Documentation and whitespace
+checks were rerun after this append.
+
+Native/frozen acceptance remains **pending**; no new desktop evidence or repeated
+blocked display probe. Knight core now has sufficient automated default-starter
+creation, legal XP progression, Guard accounting and completion/defeat evidence
+to close this bounded validation. This does not establish natural full-game
+progression, human balance/usability or release acceptance. No Git/release/version
+operations or next-feature work were performed. Stop after this check.
