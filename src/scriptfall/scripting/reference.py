@@ -562,6 +562,10 @@ DETAILS.update(
 
 DETAILS.update(
     {
+        "player.mark": (
+            "Owned immutable mark timer or None. Target ID is hidden outside current visibility. ready reports factual simulation readiness; no automatic strike.",
+            "print(player.mark)",
+        ),
         "player.combo_points": (
             "Current factual Combo Points; zero for other mechanics.",
             "print(player.combo_points)",

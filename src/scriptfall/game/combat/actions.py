@@ -132,7 +132,7 @@ class SkillBook:
         context = None
         if caster is not None:
             context = (caster.stats.derived, tuple(self.ranks.items()), tuple(self.slots), self.level,
-                       self.mechanics.combo_points, self.mechanics.flow,
+                       self.mechanics.combo_points, self.mechanics.flow, self.mechanics.mark is not None,
                        tuple(e.id for e in caster.effects), tuple(powers.active) if powers else (),
                        tuple(sets.active) if sets else ())
         active = next((e.remaining for e in caster.effects if e.id == 'berserk' and e.remaining > 1e-9), 0) if caster is not None and s == 'berserk' else 0
@@ -203,8 +203,11 @@ class SkillBook:
 
 
 def apply_damage(request: DamageRequest, attacker: Entity, target: Entity,
-                 rng: Random) -> DamageEvent:
+                 rng: Random, *, book=None, skill=None, command=None) -> DamageEvent:
     event = calculate_damage(request, attacker.stats.derived, target.stats.derived, rng)
+    if book is not None and book.mechanics.mark is not None:
+        from scriptfall.game.combat.assassin import consume_mark
+        event = consume_mark(event, attacker, skill, command, book)
     target.hp -= event.amount
     return event
 
@@ -214,8 +217,14 @@ def prepare_skill(skill, caster, book, powers=None, sets=None):
 
     Target-dependent damage, refunds and future procs are deliberately excluded.
     """
+    if skill.id == 'patient_mark' and book.mechanics.mark is not None:
+        raise CastRejected('one mark already active; wait for consumption or expiry')
     if skill.id == 'berserk' and any(e.id == 'berserk' and e.remaining > 1e-9 for e in caster.effects):
         raise CastRejected('Berserk is active; benefit and drawback expire together')
+    if skill.id == 'patient_mark':
+        from dataclasses import replace
+        from scriptfall.game.combat.assassin import MARK_PREPARATION, MARK_WINDOW, MARK_BONUS
+        skill = replace(skill, buff_duration=MARK_PREPARATION, slow_duration=MARK_WINDOW + book.mechanics.value(book, 'mark_window'), status_bonus=MARK_BONUS)
     if powers is not None:
         skill = powers.prepare(skill, caster)
     skill = book.mechanics.prepare(skill, book)
@@ -294,7 +303,11 @@ def cast_skill(command: CastSkill, caster: Entity, enemies: list[Entity],
         summon()
     if movement:
         movement()
-    if skill.buff_duration:
+    if skill.id == 'patient_mark':
+        from scriptfall.game.combat.assassin import TargetMark
+        book.mechanics.mark = TargetMark(caster.id, targets[0].id, skill.buff_duration, skill.slow_duration, skill.status_bonus, book.action_sequence + 1)
+        book.mechanics.fact('mark_applied', 'marks_applied', preparation=skill.buff_duration, window=skill.slow_duration)
+    if skill.buff_duration and skill.id != 'patient_mark':
         caster.effects[:] = [e for e in caster.effects if e.id != skill.id]
         caster.effects.append(StatusEffect(skill.id, skill.buff_duration, caster.id, skill.buff_duration, 1, skill.buff_modifiers))
     events = []
@@ -307,7 +320,8 @@ def cast_skill(command: CastSkill, caster: Entity, enemies: list[Entity],
                 break
             request = DamageRequest(caster.id, target.id, skill.damage_type,
                                     skill.damage * factor, skill.damage_multiplier * factor)
-            events.append(apply_damage(request, caster, target, rng))
+            events.append(apply_damage(request, caster, target, rng,
+                book=book, skill=skill, command=command))
         book.mechanics.poison(target, caster, skill, caster.damage * skill.poison_multiplier)
         book.mechanics.burn(target, caster, skill, caster.damage * skill.burn_multiplier)
         if skill.slow_duration and target.hp > 0:

@@ -32,6 +32,12 @@ class ClassDefinition:
 
 
 CLASSES = MappingProxyType({
+    'assassin': ClassDefinition('assassin', 'Assassin', 'Energy', 7, 'dexterity',
+        Stats(max_health=88, max_resource=70, dexterity=12, armor=5,
+              attack_power=10, movement_speed=103, critical_chance=.12, resource_regeneration=7),
+        ('assassin_cut', 'patient_mark'),
+        description='Prepare one target, then deliberately consume a finite opportunity with a direct strike.',
+        growth=(('max_health', 9), ('dexterity', 3), ('attack_power', 1))),
     'barbarian': ClassDefinition('barbarian', 'Barbarian', 'Fury', FURY_BASE_REGENERATION, 'strength',
         Stats(max_health=110, max_resource=FURY_BASE_CAPACITY, strength=10, armor=6,
               attack_power=10, movement_speed=90, resource_regeneration=FURY_BASE_REGENERATION),

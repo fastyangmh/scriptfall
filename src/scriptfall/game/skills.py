@@ -1,4 +1,5 @@
 """Immutable ranked active/passive content and factual targeting metadata."""
+from scriptfall.game.combat.assassin import MARK_RANGE, MARK_PREPARATION, MARK_WINDOW, MARK_BONUS
 from scriptfall.game.combat.barbarian import FURY_STRIKE_GAIN, HEAVY_SWING_COST, GROUND_SLAM_COST, BERSERK_COST
 from dataclasses import dataclass, replace
 from enum import StrEnum
@@ -132,8 +133,8 @@ class SkillDefinition:
             burn_multiplier=self.burn_multiplier * damage_scale,
             resource_restore=self.resource_restore * duration_scale,
             damage_multiplier=self.damage_multiplier * damage_scale,
-            buff_duration=self.buff_duration * duration_scale,
-            slow_duration=self.slow_duration * duration_scale,
+            buff_duration=self.buff_duration if self.id == 'patient_mark' else self.buff_duration * duration_scale,
+            slow_duration=self.slow_duration if self.id == 'patient_mark' else self.slow_duration * duration_scale,
             poison_duration=self.poison_duration * duration_scale,
             trap_lifetime=self.trap_lifetime * duration_scale,
             guard_duration=min(2, self.guard_duration * duration_scale),
@@ -169,6 +170,7 @@ class SkillDefinition:
 
 # New actives cost a point to learn. Original starter grants remain unchanged.
 CLASS_ACTIVES = MappingProxyType({
+    'assassin': ('precision_strike', 'measured_step'),
     'barbarian': ('ground_slam', 'berserk'),
     'knight': ('judgment', 'sanctuary'),
     'summoner': ('summon_spirit', 'spirit_ward'),
@@ -180,6 +182,15 @@ CLASS_ACTIVES = MappingProxyType({
 })
 
 _ACTIVE_SKILLS = {
+    'assassin_cut': SkillDefinition('assassin_cut', 'Assassin Cut', .65, 0, 0, .9, 20, 0, Targeting.SINGLE,
+        factual_tags=('melee',), description='Free melee; first positive primary hit consumes a ready owned mark.'),
+    'patient_mark': SkillDefinition('patient_mark', 'Patient Mark', 5, 8, 0, 0, MARK_RANGE, 0, Targeting.SINGLE,
+        buff_duration=MARK_PREPARATION, slow_duration=MARK_WINDOW, status_bonus=MARK_BONUS, rank_cooldown=(1, .95, .9, .85, .8), factual_tags=('preparation',),
+        description='One visible hostile or dummy. Prepare 1s, then 2s ready; +75% resolved direct damage once. Active recasts reject.'),
+    'precision_strike': SkillDefinition('precision_strike', 'Precision Strike', 3, 18, 0, 1.8, 24, 0, Targeting.SINGLE,
+        unlock_level=3, factual_tags=('melee', 'precision'), description='Ordinary Energy-funded hit; can consume a ready mark. No health execution.'),
+    'measured_step': SkillDefinition('measured_step', 'Measured Step', 6, 10, 0, 0, 45, 0, Targeting.POSITION,
+        unlock_level=5, movement_distance=45, rank_cooldown=(1, .975, .95, .9, .85), factual_tags=('mobility',), description='Short move over clear discovered floor; no invulnerability.'),
     'fury_strike': SkillDefinition('fury_strike', 'Fury Strike', .65, 0, 0, .9, 20, 0, Targeting.SINGLE,
         resource_gain=FURY_STRIKE_GAIN, factual_tags=('melee', 'generator'), description='Free melee. One positive direct hit grants ranked Fury once per cast; empty swings grant none.'),
     'heavy_swing': SkillDefinition('heavy_swing', 'Heavy Swing', 2, HEAVY_SWING_COST, 0, 2.2, 24, 0, Targeting.SINGLE,
@@ -324,6 +335,7 @@ def _passive(id, name, modifiers=(), tags=(), *, hook="", value=0, description="
 
 
 CLASS_PASSIVES = MappingProxyType({
+    'assassin': ('patient_focus', 'energy_reserve', 'light_footwork'),
     'barbarian': ('thick_hide', 'measured_fury', 'reckless_power'),
     'knight': ('tempered_blade', 'steadfast', 'resolve_discipline'),
     'summoner': ('mana_discipline', 'bound_vigor', 'spirit_training'),
@@ -334,6 +346,12 @@ CLASS_PASSIVES = MappingProxyType({
     'martial_artist': ('swift_hands', 'flowing_form', 'spirit_discipline', 'measured_sequence', 'iron_counter', 'thousand_hands', 'fleet_stance', 'endurance', 'patient_guard', 'burst_discipline'),
 })
 SKILLS = MappingProxyType({**_ACTIVE_SKILLS,
+    'patient_focus': _passive('patient_focus', 'Patient Focus', hook='mark_window', value=.1,
+        description='Ready window +0.1s per rank through five, +0.05s thereafter; preparation stays 1s.'),
+    'energy_reserve': _passive('energy_reserve', 'Energy Reserve', (StatModifier('resource_regeneration', flat=.6),),
+        description='Energy regeneration +0.6 per rank through five, +0.3 thereafter.'),
+    'light_footwork': _passive('light_footwork', 'Light Footwork', (StatModifier('movement_speed', percent=.02),),
+        description='Movement speed +2% per rank through five, +1% thereafter; uses the ordinary stat resolver.'),
     'steadfast': _passive('steadfast', 'Steadfast', hook='sanctuary_armor', value=3,
         description='Inside your Sanctuary: +3 armor per rank through five, +1.5 thereafter; no stacking.'),
     'resolve_discipline': _passive('resolve_discipline', 'Resolve Discipline', hook='tag_efficiency', tag='resolve', value=.04,

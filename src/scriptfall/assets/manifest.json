@@ -115,7 +115,12 @@
     "icon_fury_strike": "ui/icon_slash.png",
     "icon_heavy_swing": "ui/icon_heavy_strike.png",
     "icon_ground_slam": "ui/icon_bulwark.png",
-    "icon_berserk": "ui/icon_counter.png"
+    "icon_berserk": "ui/icon_counter.png",
+    "assassin": "characters/rogue.png",
+    "icon_assassin_cut": "ui/icon_quick_strike.png",
+    "icon_patient_mark": "ui/icon_finisher.png",
+    "icon_precision_strike": "ui/icon_quick_strike.png",
+    "icon_measured_step": "ui/icon_shadowstep.png"
   },
   "actors": {
     "warrior": {
@@ -559,6 +564,28 @@
       ]
     },
     "barbarian": {
+      "size": [
+        16,
+        24
+      ],
+      "states": [
+        "idle",
+        "walk",
+        "attack",
+        "cast",
+        "hit",
+        "death",
+        "dash",
+        "charge"
+      ],
+      "directions": [
+        "down",
+        "up",
+        "left",
+        "right"
+      ]
+    },
+    "assassin": {
       "size": [
         16,
         24

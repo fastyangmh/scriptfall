@@ -10,6 +10,7 @@ ZERO_ALLOCATIONS = tuple((id, 0) for id in ATTRIBUTE_IDS)
 # Flat bonuses per allocated point, additional to +1 attribute and the existing
 # primary-attribute conversion. All existing attribute sources keep their rules.
 PROFILES = MappingProxyType({
+    'assassin': ((('max_health', 2.), ('armor', .25)), (('critical_damage', .005),), (('max_resource', 1.), ('resource_regeneration', .1))),
     'barbarian': ((('max_health', 2.), ('armor', .25)), (('critical_chance', .002),), (('max_resource', 1.), ('resource_regeneration', .1))),
     'knight': ((('max_health', 2.), ('armor', .25)), (('critical_chance', .002),), (('max_resource', 1.), ('resource_regeneration', .1))),
     'summoner': ((('max_health', 2.), ('armor', .25)), (('critical_chance', .002),), (('max_resource', 1.), ('resource_regeneration', .1))),
@@ -132,6 +133,8 @@ class Attributes:
                 game.player.stats.set_allocation_modifiers(allocation_modifiers(game.class_definition.id, old))
                 game.player.stats.health, game.player.stats.resource = vitals
                 raise ValueError('Attribute save failed') from error
+            if game.class_definition.id == 'assassin':
+                game.skills.mechanics.cancel_mark('successful attribute change')
             game.emit('attributes_changed', 0, action=type(command).__name__)
             game.logs.append('[Attributes] ' + type(command).__name__)
         except ValueError as error:

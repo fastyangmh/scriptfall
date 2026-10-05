@@ -141,6 +141,16 @@ Returns: `float`.
 print(player.max_resource)
 ```
 
+### `player.mark`
+
+Owned immutable mark timer or None. Target ID is hidden outside current visibility. ready reports factual simulation readiness; no automatic strike.
+
+Returns: `scriptfall.game.combat.assassin.MarkView | None`.
+
+```python
+print(player.mark)
+```
+
 ### `player.combo_points`
 
 Current factual Combo Points; zero for other mechanics.

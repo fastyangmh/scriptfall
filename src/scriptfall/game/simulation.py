@@ -160,6 +160,7 @@ class Simulation:
         self.player.effects[:] = [e for e in self.player.effects if e.id not in ('counter_ready', 'mobility_passive', 'shield_guard', 'sanctuary', 'berserk')]
 
     def reconcile_knight(self):
+        self.skills.mechanics.reconcile_mark(self)
         self.player.effects[:] = [e for e in self.player.effects
             if e.id not in ('shield_guard', 'sanctuary', 'berserk') or
             (self.player.hp > 0 and e.id in self.skills.slots)]
@@ -233,6 +234,7 @@ class Simulation:
                         tuple(m for e in self.player.effects if e.id != 'berserk' or e.id in self.skills.slots for m in e.stat_modifiers), self.paragon.view(),
                         self.player.stats.modifiers + self.player.stats.level_modifiers + self.player.stats.equipment_modifiers +
                         self.player.stats.effect_modifiers + self.player.stats.allocation_modifiers,
+                        mark=self.skills.mechanics.mark.view({e.id for e in self._visible_enemies()}) if self.skills.mechanics.mark else None,
                         minions=self.minions.views(self), minion_order=self.minions.order,
                         minion_focus=self.minions.focus if any(e.id == self.minions.focus for e in self._visible_enemies()) else None,
                         objective=self.world.objective.view() if self.world.objective else None,
@@ -326,7 +328,7 @@ class Simulation:
         if self.player.hp > 0 or self._player_death_recorded:
             return
         self._player_death_recorded = True
-        if self.class_definition.id in ("knight", "barbarian"):
+        if self.class_definition.id in ("knight", "barbarian", "assassin"):
             self.reset_mechanics()
             self.sync_effect_stats()
         self.minions.clear(self)
@@ -397,6 +399,7 @@ class Simulation:
                     entity.y += sy
 
     def _record_damage(self, event: DamageEvent) -> None:
+        self.skills.mechanics.reconcile_mark(self)
         self.damage_events.append(event)
         dummy = next((e for e in self.enemies if e.id == event.target_id and e.monster_id == 'training_dummy'), None)
         if dummy is not None:
@@ -463,6 +466,7 @@ class Simulation:
 
     def _cast(self, command: CastSkill, report_failure: bool = True, basic_attack: bool = False) -> None:
         try:
+            self.skills.mechanics.reconcile_mark(self)
             self.sync_powers()
             before_effects = {effect.id: effect.remaining for effect in self.player.effects}
             origin = (self.player.x, self.player.y)
@@ -471,6 +475,8 @@ class Simulation:
             aim = command.position or ((target.x, target.y) if target else origin)
             before_resource = self.player.stats.resource
             events = cast_skill(command, self.player, visible_enemies, self.skills, self.rng, self._prepare_skill_movement, self.powers, basic_attack=basic_attack, prepare_placement=self._validate_skill_placement, sets=self.sets, prepare_summon=lambda skill: self.minions.prepare(self, skill))
+            if self.skills.mechanics.mark is not None:
+                self.skills.mechanics.mark.run = self.world.run
             self.sync_effect_stats()
             self.training.cast(max(0, before_resource - self.player.stats.resource), self.skills.passive_modifiers())
             self.logs.append(f'[Skill] Casting {SKILLS[command.skill_id].name}')
@@ -662,7 +668,9 @@ class Simulation:
                 self.sync_effect_stats()
                 if not self.skills.persist():
                     raise ValueError('Build save failed')
-                if self.class_definition.id in ("knight", "barbarian"):
+                if self.class_definition.id == "assassin":
+                    self.skills.mechanics.cancel_mark("successful skill build change")
+                if self.class_definition.id in ("knight", "barbarian", "assassin"):
                     self.reconcile_knight()
                 else:
                     self.reset_mechanics()

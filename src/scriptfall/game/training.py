@@ -33,6 +33,11 @@ class TrainingView:
     slow_seconds: float = 0
     retaliations: int = 0
     legendary_activations: int = 0
+    marks_applied: int = 0
+    marks_matured: int = 0
+    marks_consumed: int = 0
+    marks_expired: int = 0
+    qualifying_bonus_hits: int = 0
 
     @property
     def dps(self):

@@ -376,3 +376,12 @@ Fury Strike / Heavy Swing / Measured Fury / Thick Hide. Berserk offense (level
 five): Fury Strike / Heavy Swing / Berserk / Reckless Power. See the
 [complete Fury, rank, attribute and lifecycle contracts](CLASS_MECHANICS.md#barbarian-core-f9).
 No dedicated Barbarian Legendary/Set content is included.
+
+## Assassin (F10)
+
+Four actives: Assassin Cut, Patient Mark, Precision Strike, Measured Step. Three
+passives: Patient Focus, Energy Reserve, Light Footwork. Two legal free starter
+grants; normal four shared slots, ranks 1–10, attributes, presets and Paragon.
+See [the complete Energy/mark/build contract](CLASS_MECHANICS.md#assassin-core-f10).
+Prepared marks are transient and cancel only after successful build persistence.
+Dedicated Assassin Legendary/Set content and native/frozen acceptance are pending.

@@ -117,3 +117,10 @@ activation. Loading from the catalog changes the editor buffer only.
 Both require explicit loading/enabling, make no build edits and require no gear.
 They work with dungeon navigation and ordinary training. Neither promises a clear
 on every seed or modifies the user's player.py automatically.
+
+## Assassin core examples
+
+- [Assassin starter](assassin_starter.py): actual level-one Cut/Mark defaults.
+- [Assassin mobile](assassin_mobile.py): level-five Mark/Precision/Step/Energy Reserve;
+  explicitly configure in town, then enable. Basic attack uses its legal rank-one
+  fallback. Both use public APIs and never edit a build or load automatically.

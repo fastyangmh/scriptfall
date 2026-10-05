@@ -6,6 +6,7 @@ state. Passives contribute only while equipped; traps snapshot ranked cast facts
 from dataclasses import dataclass, field, replace
 from math import dist
 from scriptfall.game.classes import CLASSES
+from scriptfall.game.combat.assassin import TargetMark
 from scriptfall.game.combat.damage import DamageRequest
 from scriptfall.game.combat.effects import StatusEffect
 from scriptfall.game.combat.targeting import CastRejected
@@ -43,6 +44,7 @@ class CombatMechanics:
     last_technique: str = ''
     traps: list[Trap] = field(default_factory=list)
     last_fury_action: tuple | None = None
+    mark: TargetMark | None = None
     emit: object = None
     measure: object = None
 
@@ -63,6 +65,7 @@ class CombatMechanics:
         self.flow_remaining = 0
         self.last_technique = ''
         self.traps.clear()
+        self.cancel_mark('owner reset')
         self.last_fury_action = None
 
     def fact(self, event, metric=None, count=1, **data):
@@ -250,7 +253,35 @@ class CombatMechanics:
                 caster.effects.append(StatusEffect('mobility_passive', 2, caster.id, 2, 1, modifiers))
                 self.fact('passive_triggered', 'passive_triggers', modifiers=modifiers)
 
+    def cancel_mark(self, reason):
+        if self.mark is not None:
+            self.mark = None
+            self.fact('mark_expired', 'marks_expired', reason=reason)
+
+    def reconcile_mark(self, game):
+        mark = self.mark
+        if mark is None:
+            return
+        if (game.player.hp <= 0 or mark.owner_id != game.player.id or
+                (mark.run is not None and mark.run != game.world.run) or
+                'patient_mark' not in game.skills.slots or
+                not any(e.id == mark.target_id and e.hp > 0 for e in game.enemies)):
+            self.cancel_mark('owner, source, run or target invalid')
+
     def advance(self, dt, game):
+        self.reconcile_mark(game)
+        if self.mark is not None:
+            mark = self.mark
+            if mark.run is None:
+                mark.run = game.world.run
+            preparing = mark.preparation_remaining > 1e-9
+            elapsed = min(dt, mark.preparation_remaining)
+            mark.preparation_remaining = max(0, mark.preparation_remaining - dt)
+            mark.ready_remaining = max(0, mark.ready_remaining - (dt - elapsed))
+            if preparing and mark.preparation_remaining <= 1e-9:
+                self.fact('mark_ready', 'marks_matured')
+            if mark.ready_remaining <= 1e-9:
+                self.cancel_mark('window expired')
         if self.flow:
             self.flow_remaining = max(0, self.flow_remaining - dt)
             if self.flow_remaining <= 1e-9:

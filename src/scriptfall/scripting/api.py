@@ -1,4 +1,5 @@
 """Public facades expose detached values and command submission only."""
+from scriptfall.game.combat.assassin import MarkView
 
 from collections.abc import Callable, Mapping
 from math import hypot
@@ -486,6 +487,10 @@ class PlayerAPI:
     @property
     def max_resource(self) -> float:
         return self._read().max_resource
+
+    @property
+    def mark(self) -> MarkView | None:
+        return self._read().mark
 
     @property
     def combo_points(self) -> int:

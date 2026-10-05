@@ -90,6 +90,18 @@ def draw_world(surface: pygame.Surface, state: Snapshot, font: pygame.font.Font,
         rejection = next((e for e in reversed(state.events) if e.type in ('skill_rejected', 'minion_order_rejected') and state.tick-e.tick<180), None)
         if rejection:
             surface.blit(font.render(str(rejection.data['message'])[:55], False, (255, 189, 130)), (8, 32))
+    if state.class_id == 'assassin':
+        mark = state.mark
+        label = ('Mark preparing %.1fs' % mark.preparation_remaining if mark and not mark.ready else
+                 'Mark ready %.1fs (+%.0f%%)' % (mark.ready_remaining, mark.bonus*100) if mark else 'Mark: none')
+        surface.blit(font.render(label, False, (220, 180, 240)), (8, 8))
+        if mark and mark.target_id is not None:
+            target = next((e for e in state.enemies if e.id == mark.target_id), None)
+            if target:
+                pygame.draw.circle(surface, (220, 180, 240), (round(target.position[0]-ox), round(target.position[1]-oy)), 13, 1)
+        feedback = next((e for e in reversed(state.events) if e.type in ('skill_rejected', 'mark_expired', 'mark_consumed') and state.tick-e.tick<180), None)
+        if feedback:
+            surface.blit(font.render(str(feedback.data.get('message', feedback.type))[:55], False, (255, 189, 130)), (8, 20))
     if state.class_id == 'barbarian':
         burst = next(s for s in state.skill_catalog if s.id == 'berserk')
         text = (f'Berserk {burst.active_remaining:.1f}s AP +25% / incoming +20%' if burst.active_remaining else

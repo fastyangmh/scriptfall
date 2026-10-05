@@ -153,3 +153,9 @@ level-one attack/starter policies on preselected seeds 123/7/42, then two declar
 initialized level-20/tier-3/no-gear rank-three builds with matching allocations.
 It records capped and eligible Fury, damage/deaths/outcomes, active seconds,
 rejections and callback/simulation timings without changing runtime budgets.
+
+F10: `python -m tools.f10_measurements --output build/validation/f10-new/measurements.json`
+uses disposable databases, real new Assassin defaults, fixed seeds 123/7/42,
+attack and legal-mark starter policies, and two initialized level-20 builds.
+All outcomes and mark/resource/damage/rejection/runtime evidence are retained;
+these fixtures do not establish natural progression or native acceptance.

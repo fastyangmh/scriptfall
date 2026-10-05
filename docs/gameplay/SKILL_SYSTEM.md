@@ -1,6 +1,6 @@
 # Skill points, ranks and loadouts
 
-Current version `0.4.0`, API 1.0, schema 14. The five established classes each have eight
+Current version `0.4.0`, API 1.0, schema 16. The five established classes each have eight
 actives; passive counts are 8/8/8/10/10 for Warrior/Ranger/Mage/Rogue/Martial Artist.
 Summoner adds a bounded four-active/three-passive core with two free starter grants.
 Summoner adds a bounded four-active/three-passive core with two free starter grants.
@@ -112,3 +112,12 @@ Ground Slam learns at three, Berserk at five; Thick Hide, Measured Fury and
 Reckless Power use ordinary passive learning and slots. All use current rank
 1–10 costs/gates and four shared slots. See
 [the complete class contracts](CLASS_MECHANICS.md#barbarian-core-f9).
+
+## Assassin (F10)
+
+Four actives: Assassin Cut, Patient Mark, Precision Strike, Measured Step. Three
+passives: Patient Focus, Energy Reserve, Light Footwork. Two legal free starter
+grants; normal four shared slots, ranks 1–10, attributes, presets and Paragon.
+See [the complete Energy/mark/build contract](CLASS_MECHANICS.md#assassin-core-f10).
+Prepared marks are transient and cancel only after successful build persistence.
+Dedicated Assassin Legendary/Set content and native/frozen acceptance are pending.

@@ -1,6 +1,6 @@
 # Rogue and Martial Artist mechanics
 
-The five expanded classes and bounded Summoner, Knight and Barbarian cores share
+The five expanded classes and bounded Summoner, Knight, Barbarian and Assassin cores share
 skill points (2 per level), ranks 1–10, four active/passive
 slots, equipment, Legendary extraction/application, dungeon rules and Python
 commands. Existing characters keep their definitions and saved builds. Version
@@ -153,7 +153,7 @@ conversions are unchanged. The per-point formulas and caps are listed in
 ## Summoner core (F4)
 
 Summoner (`summoner`) uses Mana and Intelligence. Base stats: 80 HP, 100 Mana,
-12 Intelligence, 4 armor, 8 attack power before the common Intelligence conversion,
+12 Intelligence, 4 armor, 8 attack power before the common attribute conversion,
 85 movement speed, 5% critical chance and 9 Mana/second. Each normal level adds
 8 HP, 3 Intelligence, 3 maximum Mana and 1 attack power. Normal progression,
 Paragon, equipment, town services, Trials and build resets use the common systems.
@@ -439,3 +439,87 @@ stated level-five four-slot build. Examples never edit builds, automatically loa
 or replace player scripts. See [F9 evidence](../releases/v0.4.0/FEATURE_F9_REPORT.md)
 for bounded starter and initialized build outcomes, distinct from human balance
 or full natural progression certification.
+
+## Assassin core (F10)
+
+Assassin (`assassin`) uses Dexterity and **Energy**: base capacity 70,
+regeneration 7/sec, 88 HP, 5 armor, movement 103. Level growth adds 9 HP,
+3 Dexterity and 1 attack power. Normal equipment, common attribute conversion,
+allocation and shared Paragon resource effects remain active. Creation/load/town
+use the normal full-resource policy. No second meter or Combo Points are added.
+Rogue currently generates three Combo Points, spends them on finishers and uses
+refreshable poison/traps; Assassin commits to one timed target opportunity instead.
+
+| Active | Rank-one cost / cooldown | Effect |
+| --- | --- | --- |
+| Assassin Cut (`assassin_cut`) | 0 / 0.65s | 0.9x melee, range 20; free starter |
+| Patient Mark (`patient_mark`) | 8 / 5s | visible hostile or training dummy, range 100; free starter |
+| Precision Strike (`precision_strike`) | 18 / 3s | 1.8x melee, range 24; learn at level 3 |
+| Measured Step (`measured_step`) | 10 / 6s | move at most 45 over clear discovered floor; learn at level 5 |
+
+Two starter grants occupy slots 0/1, with two empty slots and the normal two
+level-one Skill Points. Basic Attack retains the existing equipped ranked /
+unequipped rank-one semantics and works with zero Energy. All seven skills use
+existing rank-1–10 gates and incremental point costs; later actives cost a point
+to learn. Damage, costs and cooldowns use the shared rank tables. Mark has a
+separate conservative rank cooldown table (1/.95/.9/.85/.8 through rank five,
+then -.02 per rank), but its preparation never shortens with rank or haste.
+Effective previews and countdowns use normal speed/CDR rules.
+
+**One mark**, owned by the current runtime/player/run, stores stable target ID,
+cast action identity and snapshot timing/bonus; it retains no enemy object.
+Preparation is **1 simulation second**, followed by **2 seconds ready**. Commands
+execute in queue order after that tick's clock advance: marking and attacking in
+the same tick gives ordinary damage; an attack at the maturity boundary qualifies.
+Expiration at the end of the ready window takes precedence over queued attacks.
+Active recasts reject without moving the mark, spending Energy or resetting time.
+
+The first **positive owner-origin primary single-target direct hit** by Cut or
+Precision on the selected marked target receives **+75% of its resolved damage**
+(including normal critical/armor calculation), and consumes once. Preparation hits
+remain ordinary. One multi-hit action amplifies only its first positive eligible
+hit. Other area victims, chain victims, periodic damage, secondary powers/Sets,
+friendly actors, self damage and event health payments never consume. Rejected
+or zero-damage hits leave the mark. Damage resolves once with one ordinary RNG
+roll, then ownership clears before downstream proc/reward hooks. No health-based
+execution or automatic strike is supplied; ordinary kills follow exactly-once
+XP/Paragon/loot/objective handling. Marking/expiry never advances Purge.
+
+Passives require normal shared slots: **Patient Focus** adds .1s ready time per
+rank through five, .05s thereafter (maximum 2.75s total); **Energy Reserve** adds
+.6 Energy/sec per rank through five, .3 thereafter; **Light Footwork** adds 2%
+movement speed per rank through five, 1% thereafter using ordinary stat limits.
+The mark snapshots its ready window and fixed bonus at cast; ordinary strike
+stats remain live. No refunds or stacking mark versions are introduced.
+
+Allocation-only bonuses, additional to common conversions: Strength +2 HP and
++.25 armor; Dexterity +.005 critical damage; Intelligence +1 capacity and +.1
+Energy/sec. Strength defense, Dexterity offense and Intelligence sustain are
+available without changing other profiles. Final attribute/rank previews use the
+normal cap/rounding resolver; shared Paragon nodes, caps and rewards are unchanged.
+
+Presets save only the persistent build recipe. Saving/previewing is pure.
+Successful skill changes (including upgrades/reset), preset applications (even
+identical), attribute or Paragon changes conservatively cancel any mark **after
+persistence succeeds**; existing cooldown/resource policies remain. Failed saves
+restore the prior build/vitals and exact mark; pending unrelated autosave work
+survives. Thus preparation cannot be carried across a build swap or restarted for
+free. Equipment affects ordinary live damage under its existing eligibility rules.
+
+Target death, owner death, expiry, source removal, run/map exit, character switch,
+restart/training reset and teardown clear transient ownership. Save/load never
+persists targets or timers; schema remains 16 (text class IDs validated by catalog,
+no database constraint/migration needed). Old items/characters are untouched.
+
+Marking grants no vision. `player.mark` is an immutable owned timer or `None`;
+its `target_id` becomes `None` outside current visibility. Its `ready` property is
+factual, with no optimal target/timing helper. Acquisition/attacks still require
+ordinary visibility, range and geometry. HUD shows preparation/ready time and a
+ring only on a currently visible marked enemy; standard skill slots and Build
+previews show costs, cooldowns and rejection. No extra free marking key exists.
+
+Ordinary equipment/stash/protection/crafting/events/objectives use existing
+systems. There are no dedicated Assassin Legendary powers/Sets; their rolls use
+the existing bounded-class Rare fallback. Rogue-only content is not reassigned.
+Existing licensed Rogue art/icons are aliases. No stealth, invulnerability,
+dual wield, facing rules, new damage types or content/cap expansion is included.

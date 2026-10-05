@@ -207,5 +207,5 @@ def test_historical_rank_one_to_five_definition_receipt():
     # Recorded from clean HEAD 709d8c7 before F2; no regenerated expected values.
     import hashlib,json
     from dataclasses import asdict
-    records={s:[{k:v for k,v in asdict(d.at_rank(r)).items() if k not in ('summon_type','summon_power','guard_duration','zone_duration')} for r in range(1,6)] for s,d in SKILLS.items() if s not in CLASSES['summoner'].active_skills+CLASSES['summoner'].passives+CLASSES['knight'].active_skills+CLASSES['knight'].passives+CLASSES['barbarian'].active_skills+CLASSES['barbarian'].passives}
+    records={s:[{k:v for k,v in asdict(d.at_rank(r)).items() if k not in ('summon_type','summon_power','guard_duration','zone_duration')} for r in range(1,6)] for s,d in SKILLS.items() if s not in CLASSES['summoner'].active_skills+CLASSES['summoner'].passives+CLASSES['knight'].active_skills+CLASSES['knight'].passives+CLASSES['barbarian'].active_skills+CLASSES['barbarian'].passives+CLASSES['assassin'].active_skills+CLASSES['assassin'].passives}
     assert hashlib.sha256(json.dumps(records,sort_keys=True).encode()).hexdigest()=='15c18126f6bebda7b22e88270b79d970f7781e34afb337c9748644c58b9cac51'

@@ -834,5 +834,43 @@
     "setup": "Equip listed skills in town. No gear required; enable explicitly in a dungeon or training.",
     "resource": "barbarian_berserk.py",
     "intended_build_level": 5
+  },
+  {
+    "id": "assassin_starter",
+    "title": "Assassin Starter",
+    "purpose": "Prepare a visible target and deliberately consume its opportunity.",
+    "category": "Class/build",
+    "classes": [
+      "assassin"
+    ],
+    "kind": "standalone",
+    "minimum_level": 1,
+    "skills": [
+      "assassin_cut",
+      "patient_mark"
+    ],
+    "setup": "Equip listed skills in town. No gear required; explicitly enable in a dungeon or training.",
+    "resource": "assassin_starter.py",
+    "intended_build_level": 1
+  },
+  {
+    "id": "assassin_mobile",
+    "title": "Assassin Mobile",
+    "purpose": "Precision windows with Energy investment and short retreat movement.",
+    "category": "Class/build",
+    "classes": [
+      "assassin"
+    ],
+    "kind": "standalone",
+    "minimum_level": 5,
+    "skills": [
+      "patient_mark",
+      "precision_strike",
+      "measured_step",
+      "energy_reserve"
+    ],
+    "setup": "Equip listed skills in town. No gear required; explicitly enable in a dungeon or training.",
+    "resource": "assassin_mobile.py",
+    "intended_build_level": 5
   }
 ]

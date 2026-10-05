@@ -12,6 +12,10 @@ from scriptfall.persistence.mappers import Preferences
 from scriptfall.game.items.powers import LEGENDARY_POWERS
 
 SKILL_EFFECTS = {
+    'assassin_cut': ('slash', (199, 173, 226), 20),
+    'patient_mark': ('cold', (220, 180, 240), 12),
+    'precision_strike': ('slash', (244, 124, 183), 24),
+    'measured_step': ('trail', (174, 131, 217), 8),
     'fury_strike': ('slash', (230, 146, 99), 20),
     'heavy_swing': ('slash', (249, 111, 76), 24),
     'ground_slam': ('cold', (219, 170, 100), 30),

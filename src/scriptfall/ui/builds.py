@@ -102,6 +102,12 @@ class BuildPanel:
             return [modifier_label(m) for m in skill.passive_modifiers] + (
                 [f'Hook {skill.passive_hook}: {skill.passive_value:g}'] + wrap(skill.description, 38)
                 if skill.passive_hook else [])
+        if skill.id == 'patient_mark':
+            return [f'Cost {skill.resource_cost:g} Energy / CD {skill.cooldown:g}s',
+                    f'Prepare {skill.buff_duration:g}s / ready {skill.slow_duration:g}s',
+                    f'Bonus {skill.status_bonus:+.0%} / range {skill.range:g}',
+                    'One visible hostile or dummy', 'First positive Cut / Precision hit only',
+                    'Active recasts reject; build changes cancel']
         if skill.id == 'berserk':
             from scriptfall.game.combat.barbarian import BERSERK_INCOMING_MULTIPLIER, BERSERK_RECOVERY
             offense = sum(m.percent for m in skill.buff_modifiers if m.stat == 'attack_power')

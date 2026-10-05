@@ -264,6 +264,8 @@ class BuildPresets:
                  stats.allocation_modifiers, stats.effect_modifiers, stats.derived, stats.health, stats.resource) = old
                 raise ValueError('Preset save failed') from error
             if proposed is not None:
+                if game.class_definition.id == "assassin":
+                    book.mechanics.cancel_mark("successful preset apply")
                 game.reconcile_knight()
                 game.minions.reconcile(game)
             game.emit('preset_changed', 0, preset_id=recipe.id, action=type(command).__name__)

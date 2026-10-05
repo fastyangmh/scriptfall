@@ -96,13 +96,20 @@ def test_passives_apply_only_equipped_and_cannot_cast(class_id):
     command(game, LearnSkill(passive))
     assert game.player.stats.derived == baseline
     command(game, EquipSkill(passive, 3))
-    assert game.player.stats.derived != baseline
+    if passive == 'patient_focus':
+        from scriptfall.game.combat.actions import prepare_skill
+        assert game.player.stats.derived == baseline
+        assert prepare_skill(game.skills.definition('patient_mark'),game.player,game.skills).slow_duration == pytest.approx(2.1)
+    else:
+        assert game.player.stats.derived != baseline
     before = game.player.stats.resource
     command(game, CastSkill(passive))
     assert 'cannot be cast' in game.logs[-1]
     assert game.player.stats.resource == before
     command(game, UnequipSkill(3))
     assert game.player.stats.derived == baseline
+    if passive == 'patient_focus':
+        assert prepare_skill(game.skills.definition('patient_mark'),game.player,game.skills).slow_duration == 2
 
 
 def test_empty_loadout_keeps_ordinary_attack_and_cast_restriction():
@@ -290,9 +297,9 @@ def test_rank_definitions_are_factual_immutable_and_data_driven(skill_id):
     one=original.at_rank(1);five=original.at_rank(5)
     assert one==original
     assert five.damage_multiplier==pytest.approx(one.damage_multiplier*1.5)
-    assert five.cooldown==pytest.approx(one.cooldown*.85)
+    assert five.cooldown==pytest.approx(one.cooldown*original.rank_cooldown[4])
     assert five.resource_cost==pytest.approx(one.resource_cost*.85)
-    assert five.buff_duration==pytest.approx(one.buff_duration*1.5)
+    assert five.buff_duration==pytest.approx(one.buff_duration if skill_id == 'patient_mark' else one.buff_duration*1.5)
     if original.category=='passive':
         assert all(m.flat==pytest.approx(n.flat*5) and m.percent==pytest.approx(n.percent*5)
                    for m,n in zip(five.passive_modifiers,one.passive_modifiers))

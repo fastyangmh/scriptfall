@@ -105,6 +105,8 @@ class Paragon:
                 game.player.stats.set_paragon_modifiers(self.modifiers())
                 game.player.stats.health, game.player.stats.resource = vitals
                 raise ValueError('Paragon save failed') from error
+            if game.class_definition.id == 'assassin':
+                game.skills.mechanics.cancel_mark('successful Paragon change')
             game.emit('paragon_changed', 0, action=type(command).__name__)
             game.logs.append('[Paragon] ' + type(command).__name__)
         except ValueError as error:

@@ -1182,3 +1182,9 @@ The two [Knight examples](scripts/examples/README.md#knight-core-examples) provi
 a level-one starter and a level-five Resolve strategy. The example browser loads
 a buffer only; execution still requires explicit Run/Reload. See
 [exact formulas and lifecycle](docs/gameplay/CLASS_MECHANICS.md#knight-core-f8).
+
+Assassin F10: `player.mark` returns an immutable owned timer or None, with
+`preparation_remaining`, `ready_remaining`, `ready`, `bonus`, and fog-filtered
+`target_id`. Use ordinary `player.cast('patient_mark', target=enemy)` in a normal
+slot; choose the later eligible hit yourself. See
+[Assassin rules](docs/gameplay/CLASS_MECHANICS.md#assassin-core-f10).

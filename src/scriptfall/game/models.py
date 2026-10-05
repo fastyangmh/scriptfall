@@ -1,4 +1,5 @@
 """Domain state and detached read models; no graphics dependencies."""
+from scriptfall.game.combat.assassin import MarkView
 from scriptfall.game.paragon import ParagonView
 from dataclasses import dataclass, field
 from math import hypot
@@ -148,6 +149,7 @@ class Snapshot:
     skill_slots: tuple[str | None, ...] = (None, None, None, None)
     combo_points: int = 0
     max_combo_points: int = 0
+    mark: MarkView | None = field(default=None, kw_only=True)
     flow: int = 0
     max_flow: int = 0
     flow_remaining: float = 0
