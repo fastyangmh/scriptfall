@@ -2,9 +2,11 @@
 from collections import deque
 from dataclasses import dataclass
 from math import dist
+from weakref import ref
 from typing import TYPE_CHECKING, Callable
 from scriptfall.game.dungeon.pathfinding import NEIGHBORS, find_path
 from scriptfall.game.dungeon.world import WorldState
+from scriptfall.game.dungeon.maps import Cell
 
 if TYPE_CHECKING:
     from scriptfall.game.models import Entity
@@ -15,11 +17,26 @@ class Route:
     goal: tuple[float, float]
     revision: int
     points: deque[tuple[float, float]]
+    closed: frozenset[Cell]
+    known: frozenset[Cell] | None
+    player: bool
+    position: tuple[float, float]
+    failed: bool = False
+    retry_remaining: float = 0
+
+
+FAILED_RETRY_SECONDS = 0.25
 
 
 class Navigator:
     def __init__(self) -> None:
         self.routes: dict[int, Route] = {}
+        self._world = self._terrain = None
+        self._run = None
+
+    def reset(self) -> None:
+        self.routes.clear()
+        self._world = self._terrain = self._run = None
 
     def clear(self, entity_id: int) -> None:
         self.routes.pop(entity_id, None)
@@ -28,6 +45,12 @@ class Navigator:
                 move: Callable[['Entity', float, float, float], None], player: bool = False,
                 chase: bool = False) -> bool:
         terrain = world.terrain
+        # Weak identities prevent old worlds/maps being retained by navigation.
+        if (self._world is None or self._world() is not world
+                or (self._terrain() if self._terrain else None) is not terrain
+                or self._run != world.run):
+            self.reset()
+            self._world, self._terrain, self._run = ref(world), ref(terrain) if terrain else None, world.run
         if terrain is None:
             move(entity, goal[0] - entity.x, goal[1] - entity.y, dt)
             return True
@@ -38,18 +61,36 @@ class Navigator:
         old_cell = terrain.cell(*route.goal) if route else goal_cell
         shifted = max(abs(goal_cell[0] - old_cell[0]), abs(goal_cell[1] - old_cell[1]))
         changed = shifted > 1 if chase and route and route.points else route is not None and route.goal != goal
-        if route is None or route.revision != world.revision or changed:
-            allowed = frozenset(world.discovered) if player else None
-            cells = find_path(terrain, terrain.cell(entity.x, entity.y), terrain.cell(*goal), world.closed_doors, allowed)
-            if not cells:
+        closed = world.closed_doors
+        position = (entity.x, entity.y)
+        knowledge_changed = route is not None and player and route.known is not None and (
+            route.known != world.discovered if route.failed else not route.known <= world.discovered)
+        invalid = (route is None or route.revision != world.revision or changed
+                   or route.closed != closed or route.player != player or knowledge_changed
+                   or (route.position != position and
+                       (not route.failed or terrain.cell(*route.position) != terrain.cell(*position))))
+        # Count active navigation simulation time, never wall-clock/render time.
+        # Changed inputs retry immediately; an identical failure waits 0.25s.
+        if route is not None and route.failed and not invalid:
+            route.retry_remaining = max(0, route.retry_remaining - dt)
+            if route.retry_remaining > 1e-9:
                 return False
-            points = deque(terrain.center(cell) for cell in cells[1:])
-            route = Route(goal, world.revision, points)
+            invalid = True
+        if invalid:
+            allowed = frozenset(world.discovered) if player else None
+            cells = find_path(terrain, terrain.cell(*position), goal_cell, closed, allowed)
+            # A failed replan replaces old waypoints, never leaves them active.
+            route = Route(goal, world.revision, deque(terrain.center(cell) for cell in cells[1:]),
+                          closed, (frozenset(cells) if cells else allowed) if player else None,
+                          player, position, not bool(cells), FAILED_RETRY_SECONDS if not cells else 0)
             self.routes[entity.id] = route
+            if route.failed:
+                return False
         while route.points and dist((entity.x, entity.y), route.points[0]) < 0.01:
             route.points.popleft()
         destination = route.points[0] if route.points else goal
         move(entity, destination[0] - entity.x, destination[1] - entity.y, dt)
+        route.position = (entity.x, entity.y)
         return True
 
 

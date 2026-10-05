@@ -116,11 +116,17 @@ class MonsterAI:
     def update(self, game: 'Simulation', dt: float) -> None:
         terrain = game.world.terrain
         assert terrain is not None
+        owned = {enemy.id for enemy in game.enemies}
+        for entity_id in tuple(self.brains):
+            if entity_id not in owned:
+                self.brains.pop(entity_id)
+                game.navigator.clear(entity_id)
         for enemy in tuple(game.enemies):
             brain = self.brains.get(enemy.id)
             if brain is None:
                 brain = self.brains[enemy.id] = Brain((enemy.x, enemy.y))
             if enemy.hp <= 0:
+                game.navigator.clear(enemy.id)
                 brain.state = 'dead'
                 brain.special_position = None
                 brain.blast_position = None

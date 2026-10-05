@@ -205,7 +205,7 @@ class Simulation:
     def clear_navigation(self) -> None:
         self.minions.clear(self)
         self._destination, self._direction, self._target, self._exploring = None, (0, 0), None, False
-        self.navigator.routes.clear()
+        self.navigator.reset()
         self.ai.brains.clear()
 
     def clear_legendary_transients(self):
@@ -520,6 +520,8 @@ class Simulation:
                       legendary_power_id=event.legendary_power_id)
         if target.id == self.player.id and target.hp == 0:
             self._record_player_death(event)
+        if target.hp == 0:
+            self.navigator.clear(target.id)
         if target.hp == 0 and target.id != self.player.id and target.id not in self._processed_deaths:
             if target.id != self.player.id:
                 self._processed_deaths.add(target.id)
@@ -915,6 +917,10 @@ class Simulation:
             self._destination, self._exploring = None, False
             self.navigator.clear(self.player.id)
         target = next((e for e in self._visible_enemies() if e.id == self._target), None) if self._target is not None else None
+        if (self._target is not None and target is None
+                and not any(e.id == self._target and e.hp > 0 for e in self.enemies)):
+            self._target = None
+            self.navigator.clear(self.player.id)
         if target:
             primary = SKILLS[self.skills.skill_ids[0]]
             if self.player.distance(target) > primary.range:

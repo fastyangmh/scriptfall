@@ -41,6 +41,19 @@ circles and observable effects feed both rendering and scripting. See
 room/corridor content; navigation and interactions use domain geometry. Challenge,
 progression, crafting and training components compose the same simulation.
 
+Navigation uses deterministic four-neighbor Manhattan A* with heap ties ordered
+by cost and cell coordinates. Each simulation Navigator retains one route or
+failed request per entity ID. World/terrain identity and run changes clear its
+state; weak identity references do not retain discarded maps. Routes also track
+world revision, closed doors, discovery needed by the path, player movement rules,
+and last followed position. Changed inputs or displacement replan; pursuit keeps
+the existing one-cell target tolerance while waypoints remain. Identical failed
+requests retry after 0.25 seconds of active navigation simulation time, with
+immediate retry on destination/origin-cell, geometry, run or knowledge changes.
+A failed replan replaces old waypoints. Death, roster removal and lifecycle
+cleanup release navigation state. Accepted Evade cancels player navigation;
+it does not request a path or automatically resume movement.
+
 ## Five classes and builds
 
 `game/classes.py` contains immutable definitions for Warrior, Ranger, Mage, Rogue
