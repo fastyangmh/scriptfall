@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 from types import MappingProxyType
 from scriptfall.game.stats import PrimaryStat, Stats
+from scriptfall.game.combat.barbarian import FURY_BASE_CAPACITY, FURY_BASE_REGENERATION
 
 
 @dataclass(frozen=True)
@@ -31,6 +32,12 @@ class ClassDefinition:
 
 
 CLASSES = MappingProxyType({
+    'barbarian': ClassDefinition('barbarian', 'Barbarian', 'Fury', FURY_BASE_REGENERATION, 'strength',
+        Stats(max_health=110, max_resource=FURY_BASE_CAPACITY, strength=10, armor=6,
+              attack_power=10, movement_speed=90, resource_regeneration=FURY_BASE_REGENERATION),
+        ('fury_strike', 'heavy_swing'),
+        description='Generate Fury with deliberate melee hits; spend on heavy blows or commit to vulnerable Berserk windows.',
+        growth=(('max_health', 10), ('strength', 3), ('armor', .5), ('max_resource', 1))),
     'knight': ClassDefinition('knight', 'Knight', 'Resolve', 3, 'strength',
         Stats(max_health=100, max_resource=60, strength=10, armor=8,
               attack_power=10, movement_speed=85, resource_regeneration=3),

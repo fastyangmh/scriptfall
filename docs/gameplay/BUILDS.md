@@ -367,3 +367,12 @@ Knight adds four actives, three passives and two free starter grants. It uses th
 existing rank 1–10 gates, four shared slots, allocation/Paragon rules and three
 character-owned presets. See [the complete Knight contracts](CLASS_MECHANICS.md#knight-core-f8)
 for exact rank values, directional eligibility, attribute benefits and lifecycle.
+
+## Barbarian (F9)
+
+Four actives and three passives share the current four slots, ranks 1–10,
+attributes, three atomic presets and bounded Paragon. Controlled spending:
+Fury Strike / Heavy Swing / Measured Fury / Thick Hide. Berserk offense (level
+five): Fury Strike / Heavy Swing / Berserk / Reckless Power. See the
+[complete Fury, rank, attribute and lifecycle contracts](CLASS_MECHANICS.md#barbarian-core-f9).
+No dedicated Barbarian Legendary/Set content is included.

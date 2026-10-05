@@ -66,8 +66,8 @@ def cast(game,id):
 def test_expanded_rosters_preserve_starters_points_and_four_slots(class_id):
     game=arena(class_id)
     definition=CLASSES[class_id]
-    assert len(definition.active_skills)==(4 if class_id in ('summoner', 'knight') else 8)
-    assert len(definition.passives) in ((3,) if class_id in ('summoner', 'knight') else (8,10))
+    assert len(definition.active_skills)==(4 if class_id in ('summoner', 'knight', 'barbarian') else 8)
+    assert len(definition.passives) in ((3,) if class_id in ('summoner', 'knight', 'barbarian') else (8,10))
     assert set(game.skills.ranks)==set(definition.skills)
     assert game.skills.slots==list(definition.skills[:4])+[None]*max(0,4-len(definition.skills))
     assert game.skills.skill_points==40

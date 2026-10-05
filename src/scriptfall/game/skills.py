@@ -1,4 +1,5 @@
 """Immutable ranked active/passive content and factual targeting metadata."""
+from scriptfall.game.combat.barbarian import FURY_STRIKE_GAIN, HEAVY_SWING_COST, GROUND_SLAM_COST, BERSERK_COST
 from dataclasses import dataclass, replace
 from enum import StrEnum
 from types import MappingProxyType
@@ -168,6 +169,7 @@ class SkillDefinition:
 
 # New actives cost a point to learn. Original starter grants remain unchanged.
 CLASS_ACTIVES = MappingProxyType({
+    'barbarian': ('ground_slam', 'berserk'),
     'knight': ('judgment', 'sanctuary'),
     'summoner': ('summon_spirit', 'spirit_ward'),
     'warrior': ('cleave', 'heavy_strike', 'bulwark', 'rally'),
@@ -178,6 +180,16 @@ CLASS_ACTIVES = MappingProxyType({
 })
 
 _ACTIVE_SKILLS = {
+    'fury_strike': SkillDefinition('fury_strike', 'Fury Strike', .65, 0, 0, .9, 20, 0, Targeting.SINGLE,
+        resource_gain=FURY_STRIKE_GAIN, factual_tags=('melee', 'generator'), description='Free melee. One positive direct hit grants ranked Fury once per cast; empty swings grant none.'),
+    'heavy_swing': SkillDefinition('heavy_swing', 'Heavy Swing', 2, HEAVY_SWING_COST, 0, 2.2, 24, 0, Targeting.SINGLE,
+        factual_tags=('melee', 'spender'), description='Spend Fury for one heavy physical blow.'),
+    'ground_slam': SkillDefinition('ground_slam', 'Ground Slam', 6, GROUND_SLAM_COST, 0, 1.1, 0, 30, Targeting.AROUND_PLAYER,
+        unlock_level=3, slow_duration=2, slow_multiplier=.65, factual_tags=('melee', 'area', 'spender'),
+        description='Small physical area hit and a refreshable 35% movement slow; no knockback.'),
+    'berserk': SkillDefinition('berserk', 'Berserk', 14, BERSERK_COST, 0, 0, 0, 0, Targeting.SELF,
+        unlock_level=5, buff_duration=3, buff_modifiers=(StatModifier('attack_power', percent=.25),),
+        factual_tags=('support', 'burst'), description='+25% attack power and +20% eligible incoming combat damage together. At least 4s recovery after the window; active recasts reject.'),
     'knight_strike': SkillDefinition('knight_strike', 'Knight Strike', .65, 0, 0, 1, 20, 0, Targeting.SINGLE,
         factual_tags=('melee',), description='Free ordinary melee attack; no Resolve required.'),
     'shield_guard': SkillDefinition('shield_guard', 'Shield Guard', 10, 0, 0, 0, 150, 0, Targeting.DIRECTION,
@@ -312,6 +324,7 @@ def _passive(id, name, modifiers=(), tags=(), *, hook="", value=0, description="
 
 
 CLASS_PASSIVES = MappingProxyType({
+    'barbarian': ('thick_hide', 'measured_fury', 'reckless_power'),
     'knight': ('tempered_blade', 'steadfast', 'resolve_discipline'),
     'summoner': ('mana_discipline', 'bound_vigor', 'spirit_training'),
     'warrior': ('battle_training', 'iron_skin', 'rage_flow', 'endurance', 'retaliatory_guard', 'battle_reserves', 'sweeping_discipline', 'cry_discipline'),
@@ -331,6 +344,9 @@ SKILLS = MappingProxyType({**_ACTIVE_SKILLS,
         description='Equipped: minion maximum health +4% per rank through five, +2% thereafter; never heals.'),
     'spirit_training': _passive('spirit_training', 'Spirit Training', hook='minion_damage', value=.04,
         description='Equipped: minion attack power +4% per rank through five, +2% thereafter; no owner procs.'),
+    'thick_hide': _passive('thick_hide', 'Thick Hide', (StatModifier('armor', flat=2),), description='Equipped: +2 armor per rank through five, +1 thereafter.'),
+    'measured_fury': _passive('measured_fury', 'Measured Fury', tags=('spender',), hook='tag_efficiency', tag='spender', value=.04, description='Ordinary Fury spenders cost 4% less per rank through five; 2% thereafter. Berserk is excluded.'),
+    'reckless_power': _passive('reckless_power', 'Reckless Power', (StatModifier('attack_power', flat=1),), description='Equipped: +1 attack power per rank through five, +0.5 thereafter. Supports committed offense.'),
     'mana_discipline': _passive('mana_discipline', 'Mana Discipline', (StatModifier('resource_regeneration', flat=.6),),
         description='Owner Mana regeneration +0.6 per rank through five, +0.3 thereafter.'),
     'retaliatory_guard': _passive('retaliatory_guard', 'Retaliatory Guard', tags=('defensive', 'retaliation'), hook='retaliation', value=.15, description='Per rank: retaliate for 15% attack damage during a defensive skill buff; visible attackers only.'),
@@ -403,6 +419,8 @@ class SkillView:
     next_effective_cooldown: float | None = None
     next_effective_stats: Stats | None = None
     capped_stat_fields: tuple[str, ...] = ()
+    active_remaining: float = 0
+    recovery_remaining: float = 0
 
     @property
     def effective_resource_cost(self) -> float | None:

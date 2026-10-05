@@ -146,3 +146,10 @@ catalog and checks correspondence before public-runtime validation. Source and
 frozen apps use `resource_path`, without browsing the workspace or importing
 examples to enumerate them. Focused `pytest tests/test_example_browser.py` checks
 browser/document/resource behavior; the full suite is still `tools.run_tests`.
+
+F9: `python -m tools.f9_measurements --output build/validation/f9-new/measurements.json`
+refuses existing evidence. It uses actual disposable Application creation for
+level-one attack/starter policies on preselected seeds 123/7/42, then two declared
+initialized level-20/tier-3/no-gear rank-three builds with matching allocations.
+It records capped and eligible Fury, damage/deaths/outcomes, active seconds,
+rejections and callback/simulation timings without changing runtime budgets.

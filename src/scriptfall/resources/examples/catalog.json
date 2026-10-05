@@ -796,5 +796,43 @@
     "setup": "Equip listed skills in town. No gear required; enable explicitly in a dungeon or training.",
     "resource": "knight_resolve.py",
     "intended_build_level": 5
+  },
+  {
+    "id": "barbarian_starter",
+    "title": "Barbarian Starter",
+    "purpose": "Generate Fury then spend on heavy blows.",
+    "category": "Class/build",
+    "classes": [
+      "barbarian"
+    ],
+    "kind": "standalone",
+    "minimum_level": 1,
+    "skills": [
+      "fury_strike",
+      "heavy_swing"
+    ],
+    "setup": "Equip listed skills in town. No gear required; enable explicitly in a dungeon or training.",
+    "resource": "barbarian_starter.py",
+    "intended_build_level": 1
+  },
+  {
+    "id": "barbarian_berserk",
+    "title": "Barbarian Berserk",
+    "purpose": "Commit Fury to offensive windows with increased incoming combat damage.",
+    "category": "Class/build",
+    "classes": [
+      "barbarian"
+    ],
+    "kind": "standalone",
+    "minimum_level": 5,
+    "skills": [
+      "fury_strike",
+      "heavy_swing",
+      "berserk",
+      "reckless_power"
+    ],
+    "setup": "Equip listed skills in town. No gear required; enable explicitly in a dungeon or training.",
+    "resource": "barbarian_berserk.py",
+    "intended_build_level": 5
   }
 ]

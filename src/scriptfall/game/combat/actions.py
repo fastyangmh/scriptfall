@@ -24,6 +24,7 @@ class SkillBook:
     class_id: str = ''
     mechanics: CombatMechanics = field(init=False, repr=False)
     persist: object = field(default=lambda: True, repr=False, compare=False)
+    action_sequence: int = field(default=0, init=False, repr=False)
     _definitions: dict = field(default_factory=dict, init=False, repr=False)
     _views: dict = field(default_factory=dict, init=False, repr=False, compare=False)
 
@@ -134,6 +135,9 @@ class SkillBook:
                        self.mechanics.combo_points, self.mechanics.flow,
                        tuple(e.id for e in caster.effects), tuple(powers.active) if powers else (),
                        tuple(sets.active) if sets else ())
+        active = next((e.remaining for e in caster.effects if e.id == 'berserk' and e.remaining > 1e-9), 0) if caster is not None and s == 'berserk' else 0
+        if s == 'berserk':
+            context = (context, active)
         previous = self._views.get(s)
         base_signature = (rank, cooldown, unlocked, slot, SKILLS[s].max_rank, self.skill_points, context)
         if previous is not None and previous[0] == base_signature:
@@ -147,7 +151,8 @@ class SkillBook:
         if previous is None or previous[0] != base_signature:
             view = SkillView(self.definition(s), cooldown, unlocked, rank, slot,
                 self._rank_definition(s, rank + 1) if rank < SKILLS[s].max_rank else None,
-                effective, effective_cooldown, reason)
+                effective, effective_cooldown, reason, active_remaining=active,
+                recovery_remaining=max(0, cooldown-active) if s == 'berserk' else 0)
             if view.next_rank:
                 required = rank_requirement(SKILLS[s], rank + 1)
                 cost = rank_point_cost(rank + 1)
@@ -209,6 +214,8 @@ def prepare_skill(skill, caster, book, powers=None, sets=None):
 
     Target-dependent damage, refunds and future procs are deliberately excluded.
     """
+    if skill.id == 'berserk' and any(e.id == 'berserk' and e.remaining > 1e-9 for e in caster.effects):
+        raise CastRejected('Berserk is active; benefit and drawback expire together')
     if powers is not None:
         skill = powers.prepare(skill, caster)
     skill = book.mechanics.prepare(skill, book)
@@ -226,7 +233,11 @@ def prepare_skill(skill, caster, book, powers=None, sets=None):
 
 def skill_cooldown(skill, caster):
     """Duration of a new cast; never recalculates an existing countdown."""
-    return skill.cooldown * (1 - caster.stats.derived.cooldown_reduction) / caster.stats.derived.attack_speed
+    duration = skill.cooldown * (1 - caster.stats.derived.cooldown_reduction) / caster.stats.derived.attack_speed
+    if skill.id == 'berserk':
+        from scriptfall.game.combat.barbarian import BERSERK_RECOVERY
+        duration = max(duration, skill.buff_duration + BERSERK_RECOVERY)
+    return duration
 
 
 def cast_skill(command: CastSkill, caster: Entity, enemies: list[Entity],
@@ -304,7 +315,8 @@ def cast_skill(command: CastSkill, caster: Entity, enemies: list[Entity],
             target.effects[:] = [e for e in target.effects if e.id != 'frost_slow']
             target.effects.append(StatusEffect('frost_slow', skill.slow_duration, caster.id,
                                                skill.slow_duration, skill.slow_multiplier))
-    book.mechanics.after_cast(command, skill, caster, targets, events, book, poisoned)
+    book.action_sequence += 1
+    book.mechanics.after_cast(command, skill, caster, targets, events, book, poisoned, action_id=book.action_sequence)
     if sets is not None:
         sets.after_cast(skill, caster, events, book.mechanics, burning_before)
     if powers is not None:

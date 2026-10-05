@@ -681,6 +681,7 @@ class PlayerAPI:
             s.id == skill_id
             and s.category == "active"
             and s.unlocked
+            and (s.id != 'berserk' or s.active_remaining <= 1e-9)
             and s.remaining_cooldown <= 1e-9
             and state.resource
             >= set_resource_cost(

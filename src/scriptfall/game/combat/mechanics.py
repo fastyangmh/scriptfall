@@ -42,6 +42,7 @@ class CombatMechanics:
     flow_remaining: float = 0
     last_technique: str = ''
     traps: list[Trap] = field(default_factory=list)
+    last_fury_action: tuple | None = None
     emit: object = None
     measure: object = None
 
@@ -62,6 +63,7 @@ class CombatMechanics:
         self.flow_remaining = 0
         self.last_technique = ''
         self.traps.clear()
+        self.last_fury_action = None
 
     def fact(self, event, metric=None, count=1, **data):
         if self.emit:
@@ -149,7 +151,7 @@ class CombatMechanics:
         self.fact('poison_applied', 'poison_applications', target_id=target.id,
                   duration=skill.poison_duration, tick_damage=damage)
 
-    def after_cast(self, command, skill, caster, targets, events, book, poisoned):
+    def after_cast(self, command, skill, caster, targets, events, book, poisoned, *, action_id=None):
         if skill.guard_duration:
             from math import hypot
             dx, dy = command.direction
@@ -169,6 +171,15 @@ class CombatMechanics:
             self.fact('trap_placed', position=command.position, radius=skill.area_of_effect, remaining=skill.trap_lifetime)
             return
         successful = bool(events)
+        if self.class_id == 'barbarian':
+            from scriptfall.game.combat.barbarian import FURY_GENERATORS, FURY_PER_ACTION_CAP
+            identity = (caster.id, action_id)
+            positive = any(e.source_id == caster.id and e.amount > 0 and
+                           any(t.id == e.target_id for t in targets) for e in events)
+            successful = (positive and skill.id in FURY_GENERATORS and action_id is not None
+                          and (self.last_fury_action is None or action_id > self.last_fury_action[1]))
+            if successful:
+                self.last_fury_action = identity
         if successful and skill.combo_gain and self.max_combo_points:
             gained = min(self.max_combo_points - self.combo_points, skill.combo_gain)
             self.combo_points += gained
@@ -199,6 +210,8 @@ class CombatMechanics:
                 gain += self.value(book, 'generator_gain')
                 if self.value(book, 'generator_gain'):
                     self.fact('passive_triggered', 'passive_triggers', hook='generator_gain', skill_id=skill.id)
+            if self.class_id == 'barbarian':
+                gain = min(FURY_PER_ACTION_CAP, gain)
             refund = min(skill.resource_cost * .5, self.value(book, 'poison_refund')) if poisoned else 0
             if 'multihit' in skill.tags:
                 refund += len(events) * self.value(book, 'multihit_refund')
@@ -208,7 +221,11 @@ class CombatMechanics:
             if any(book.ranks.get(s, 0) > 5 for s in book.slots if s and
                    book.definition(s).passive_hook == 'multihit_refund'):
                 refund = min(refund, skill.resource_cost * .75)
+            before_resource = caster.stats.resource
             self.restore_resource(caster, gain + refund)
+            if self.class_id == 'barbarian' and gain:
+                self.fact('fury_generated', skill_id=skill.id, action_id=action_id,
+                          budget=gain, stored=caster.stats.resource-before_resource)
             if refund:
                 self.fact('passive_triggered', 'passive_triggers', resource_restored=refund)
         if skill.resource_restore:

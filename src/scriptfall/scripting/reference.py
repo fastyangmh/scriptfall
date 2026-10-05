@@ -264,7 +264,7 @@ DETAILS = {
         'player.cast("fireball", world.nearest_enemy())',
     ),
     "player.skills": (
-        "Frozen equipped skill views in slot order, including locked starter skills. definition, resource_cost and cooldown are ranked nominal values. effective_definition, effective_resource_cost and effective_cooldown describe current pre-target cast preparation; None with preview_reason means a mechanic requirement is inactive, or a passive has no cast preview. remaining_cooldown is the existing countdown. Effective values do not promise cast eligibility, target damage, refunds or future procs.",
+        "Frozen equipped skill views in slot order, including locked starter skills. definition, resource_cost and cooldown are ranked nominal values. effective_definition, effective_resource_cost and effective_cooldown describe current pre-target cast preparation; None with preview_reason means a mechanic requirement is inactive, or a passive has no cast preview. remaining_cooldown is the existing countdown. Berserk exposes active_remaining and recovery_remaining (countdown minus active window); its paired effect grants +25% attack power and +20% eligible incoming combat damage. Fury Strike generates ranked Fury on positive owner hits once per action, capped at 15. Effective values do not promise cast eligibility, target damage, refunds or future procs.",
         "for skill in player.skills(): print(skill.id, skill.unlocked)",
     ),
     "player.unlocked_skills": (

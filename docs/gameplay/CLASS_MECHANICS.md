@@ -1,9 +1,10 @@
 # Rogue and Martial Artist mechanics
 
-The five established classes share skill points (2 per level), ranks 1–10, four active/passive
+The five expanded classes and bounded Summoner, Knight and Barbarian cores share
+skill points (2 per level), ranks 1–10, four active/passive
 slots, equipment, Legendary extraction/application, dungeon rules and Python
 commands. Existing characters keep their definitions and saved builds. Version
-is `0.4.0`; database schema is 14; scripting API remains 1.0.
+is `0.4.0`; database schema is 16; scripting API remains 1.0.
 
 ## Rogue
 
@@ -342,3 +343,99 @@ There are no dedicated Knight Legendary powers or Sets in F8; generic powers
 retain their explicit eligibility. Knight Legendary loot rolls become ordinary Rare gear, following the existing
 Summoner core policy; no off-class power is assigned. Existing item identities
 and effects are unchanged.
+
+## Barbarian core (F9)
+
+Barbarian (`barbarian`) uses Strength and the existing primary resource **Fury**.
+Base: 110 HP, 60 Fury, 10 Strength, 6 armor, 10 base attack power (15 after
+common primary conversion), movement speed 90. Per level: +10 HP, +3 Strength,
++0.5 armor and +1 capacity. Intrinsic Fury regeneration is **zero**. Additive
+regeneration from equipment, allocated Intelligence and shared Paragon remains
+fully effective; it is distinct from direct attack generation. Creation, normal
+load and town-return use the existing full-resource restoration policy. Build
+changes keep absolute HP/Fury and clamp to new maxima, never refill them.
+
+| Active / stable ID | Availability | Rank-one contract |
+| --- | --- | --- |
+| Fury Strike / `fury_strike` | Free learned/equipped level-one grant | Free physical melee, range 20, 0.9× attack, 0.65s cooldown; positive direct owner hits generate 10 Fury once per action. |
+| Heavy Swing / `heavy_swing` | Free learned/equipped level-one grant | Physical melee, range 24, 2.2× attack, 20 Fury, 2s cooldown. |
+| Ground Slam / `ground_slam` | Learn at level 3 | Physical area radius 30, 1.1× attack, 15 Fury, 6s cooldown; refreshable 35% movement slow for 2s. No knockback. |
+| Berserk / `berserk` | Learn at level 5 | Self effect, 30 Fury, nominal 14s cooldown; +25% attack-power modifier and +20% eligible incoming damage for 3s. |
+
+Fury Strike follows existing basic-attack semantics: equipped uses learned rank;
+unequipped ordinary Attack uses rank one. All seven skills share four slots.
+Free grants spend none of the two initial Skill Points. The shared rank 1–10
+level gates, incremental costs and damage/cost/cooldown/duration tables apply.
+Strike gain grows 5% per rank step, capped at **15 per action**, irrespective of
+victim/hit count. Only positive damage events from this designated owner attack
+qualify, before unrelated Legendary after-cast damage. A monotonic action ID and
+source identity reject duplicate/old grant processing; no enemy references are
+retained. Resource-cap waste consumes that action's opportunity. The
+`fury_generated` fact distinguishes eligible budget from stored gain. No extra
+RNG or damage calculation is used. Empty, rejected, zero-damage, periodic,
+minion, self-damage and health-payment actions generate nothing. Training dummy
+hits follow the same rule and continue granting no XP, loot or objective credit.
+
+Berserk's benefit/drawback form one finite effect. Its attack-power modifier uses
+the ordinary additive-percent stat calculation. Incoming damage is multiplied
+by 1.2 **after** ordinary armor/type/critical resolution, without recalculating
+or rerolling. Eligible hits are direct combat from a living hostile currently
+owned by the enemy roster and visible at resolution, of any damage type. Hidden,
+unknown, friendly-target, zero-effect, DoT, ground hazards and event health
+payments are excluded. This is a provisional offensive commitment, not defense,
+reflection, healing or a new damage type.
+
+Ranked duration uses the shared table (3s at rank one, 5.25s at ten). New cast
+cooldown is `max(shared ranked/haste/CDR cooldown, ranked duration + 4s)`.
+Existing countdowns do not recalculate when stats change. Recasting during an
+active window is rejected. Thus arbitrary supported haste cannot remove the
+four-second post-window recovery. `SkillView.active_remaining` and
+`recovery_remaining` expose the active time and remaining countdown minus active
+time separately; both are zero for other skills. `remaining_cooldown` still
+reports total time until readiness. Current effective values come from the same
+preparation used by casts. The Build panel and HUD show these facts, drawback and
+rejections. Manual slots and Python `cast`/`attack` share authoritative commands;
+queries remain detached/pure and use existing callback snapshot reuse.
+
+| Passive / stable ID | Equipped rank-one effect |
+| --- | --- |
+| Thick Hide / `thick_hide` | +2 armor per rank through five, +1 per rank thereafter. |
+| Measured Fury / `measured_fury` | Heavy Swing/Ground Slam cost −4% per rank through five, −2% thereafter; existing 50% efficiency cap. Berserk is excluded. |
+| Reckless Power / `reckless_power` | +1 attack power per rank through five, +0.5 thereafter. |
+
+Allocation-only bonuses: each Strength adds +2 max HP/+0.25 armor; Dexterity
+adds +0.002 critical chance; Intelligence adds +1 Fury capacity/+0.1 Fury per
+second. Common +1 attribute and Strength's primary +0.5 base attack conversion
+also apply; existing caps and final-stat previews are reused. Other class profiles
+are unchanged. Shared bounded Paragon, stash, protection, crafting, rewards and
+objective owner attribution are unchanged. There are no new points or nodes.
+
+Complete preset save/preview/apply preserves unequipped rank investments, ordered
+slots, allocations and current Paragon/gear/currencies/scripts. Saving alone does
+not affect combat. Successful build changes retain Berserk if still equipped,
+without refreshing it. Removing/resetting its source cancels **both** benefit and
+drawback only after persistence succeeds, preserving cooldown/recovery. Failed
+transactions restore exact build/stats/vitals and leave the effect/countdown
+untouched. Preset previews account for pair removal using actual final stats.
+Town/map return, death (including periodic), training reset, character replacement
+and runtime teardown clear transient effects/action identity under existing
+lifecycle policy; no persistent post-death penalty is added.
+
+Current schema is **16**; existing unconstrained text class IDs and catalog-based
+validators require no migration. Durable builds persist; active Berserk, cooldowns
+and action identities do not. Old characters/items are unchanged. Ordinary item
+bases and generic stats work; Barbarian has **no dedicated Legendary powers or
+Sets**. Its Legendary loot rolls use the existing bounded-core Rare fallback.
+Existing class-specific content is not reassigned. Rendering reuses licensed
+Warrior/icon aliases and existing small effect visuals; native/frozen acceptance
+remains pending.
+
+Legal directions: controlled spending equips Fury Strike, Heavy Swing, Measured
+Fury and Thick Hide; committed offense equips Fury Strike, Heavy Swing, Berserk
+and Reckless Power (level five). Neither passive set is mandatory. The
+[level-one starter](../../scripts/examples/barbarian_starter.py) uses creation
+slots; the [burst policy](../../scripts/examples/barbarian_berserk.py) needs the
+stated level-five four-slot build. Examples never edit builds, automatically load
+or replace player scripts. See [F9 evidence](../releases/v0.4.0/FEATURE_F9_REPORT.md)
+for bounded starter and initialized build outcomes, distinct from human balance
+or full natural progression certification.

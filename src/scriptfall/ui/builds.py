@@ -102,6 +102,23 @@ class BuildPanel:
             return [modifier_label(m) for m in skill.passive_modifiers] + (
                 [f'Hook {skill.passive_hook}: {skill.passive_value:g}'] + wrap(skill.description, 38)
                 if skill.passive_hook else [])
+        if skill.id == 'berserk':
+            from scriptfall.game.combat.barbarian import BERSERK_INCOMING_MULTIPLIER, BERSERK_RECOVERY
+            offense = sum(m.percent for m in skill.buff_modifiers if m.stat == 'attack_power')
+            return [f'Cost {skill.resource_cost:g} Fury / base CD {skill.cooldown:g}s',
+                    f'Window {skill.buff_duration:g}s / attack power {offense:+.0%}',
+                    f'Incoming combat {BERSERK_INCOMING_MULTIPLIER-1:+.0%}',
+                    'Direct living visible hostile hits',
+                    'No DoT, ground or health payments',
+                    f'Recovery >= {BERSERK_RECOVERY:g}s after active',
+                    'Active recasts reject; remove cancels pair']
+        if skill.id == 'fury_strike':
+            from scriptfall.game.combat.barbarian import FURY_PER_ACTION_CAP
+            return [f'Damage {skill.damage_multiplier:g}x / range {skill.range:g}',
+                    f'Free / cooldown {skill.cooldown:g}s',
+                    f'Positive owner hit: +{skill.resource_gain:g} Fury',
+                    f'Once per action / cap {FURY_PER_ACTION_CAP:g}',
+                    'Empty or zero damage: no Fury']
         if skill.guard_duration or skill.zone_duration:
             return ['Owner-only defense; no DoT/hazards',
                     f'Cost {skill.resource_cost:g} / CD {skill.cooldown:g}s',
@@ -160,7 +177,7 @@ class BuildPanel:
             effective = skill.effective_definition
             text(f'Now cost {effective.resource_cost:g} / CD {skill.effective_cooldown:.2f}s' if effective else
                  skill.preview_reason, 238, 146, (153, 217, 198))
-            text(f'Remaining {skill.remaining_cooldown:.2f}s / target effects extra', 238, 158)
+            text(f'Active {skill.active_remaining:.2f}s / recovery {skill.recovery_remaining:.2f}s' if skill.id == 'berserk' else f'Remaining {skill.remaining_cooldown:.2f}s / target effects extra', 238, 158)
         elif skill.next_effective_stats:
             text('Next stats: ' + ', '.join(f'{m.stat} {getattr(skill.next_effective_stats,m.stat):g}'
                 for m in skill.next_rank.passive_modifiers)[:38], 238, 146)

@@ -157,11 +157,11 @@ class Simulation:
 
     def reset_mechanics(self) -> None:
         self.skills.mechanics.reset()
-        self.player.effects[:] = [e for e in self.player.effects if e.id not in ('counter_ready', 'mobility_passive', 'shield_guard', 'sanctuary')]
+        self.player.effects[:] = [e for e in self.player.effects if e.id not in ('counter_ready', 'mobility_passive', 'shield_guard', 'sanctuary', 'berserk')]
 
     def reconcile_knight(self):
         self.player.effects[:] = [e for e in self.player.effects
-            if e.id not in ('shield_guard', 'sanctuary') or
+            if e.id not in ('shield_guard', 'sanctuary', 'berserk') or
             (self.player.hp > 0 and e.id in self.skills.slots)]
         self.sync_effect_stats()
 
@@ -169,7 +169,7 @@ class Simulation:
         from scriptfall.game.combat.effects import knight_position_modifiers
         position_modifiers = knight_position_modifiers(self.player.effects,
             (self.player.x, self.player.y), self.skills.slots, self.skills.ranks)
-        modifiers = position_modifiers + self.skills.passive_modifiers() + tuple(m for e in self.player.effects for m in e.stat_modifiers)
+        modifiers = position_modifiers + self.skills.passive_modifiers() + tuple(m for e in self.player.effects if e.id != 'berserk' or e.id in self.skills.slots for m in e.stat_modifiers)
         if modifiers != self.player.stats.effect_modifiers:
             self.player.stats.set_effect_modifiers(modifiers)
 
@@ -230,7 +230,7 @@ class Simulation:
                         self.player.stats.equipment_modifiers + self.player.stats.effect_modifiers + self.player.stats.paragon_modifiers,
                         self.character_id, self.character_name, presets,
                         self.player.stats.modifiers + self.player.stats.level_modifiers + self.player.stats.equipment_modifiers + self.player.stats.paragon_modifiers,
-                        tuple(m for e in self.player.effects for m in e.stat_modifiers), self.paragon.view(),
+                        tuple(m for e in self.player.effects if e.id != 'berserk' or e.id in self.skills.slots for m in e.stat_modifiers), self.paragon.view(),
                         self.player.stats.modifiers + self.player.stats.level_modifiers + self.player.stats.equipment_modifiers +
                         self.player.stats.effect_modifiers + self.player.stats.allocation_modifiers,
                         minions=self.minions.views(self), minion_order=self.minions.order,
@@ -326,7 +326,7 @@ class Simulation:
         if self.player.hp > 0 or self._player_death_recorded:
             return
         self._player_death_recorded = True
-        if self.class_definition.id == "knight":
+        if self.class_definition.id in ("knight", "barbarian"):
             self.reset_mechanics()
             self.sync_effect_stats()
         self.minions.clear(self)
@@ -533,7 +533,11 @@ class Simulation:
                      and dist(e.position, (self.player.x, self.player.y)) <= e.radius), None)
         reduction = min(.6, (.5 if guarded else 0) + (.2 if eligible and zone else 0))
         prevented = event.amount * reduction
-        event = replace(event, amount=event.amount-prevented)
+        amount = event.amount - prevented
+        if eligible and any(e.id == 'berserk' and e.remaining > 1e-9 for e in self.player.effects):
+            from scriptfall.game.combat.barbarian import BERSERK_INCOMING_MULTIPLIER
+            amount *= BERSERK_INCOMING_MULTIPLIER
+        event = replace(event, amount=amount)
         self.player.hp -= event.amount
         if guarded and prevented > 0:
             gain = min(6, prevented, 18-guard.resolve_generated)
@@ -541,7 +545,7 @@ class Simulation:
             self.skills.mechanics.restore_resource(self.player, gain)
             self.emit('knight_guarded', 0, prevented=prevented, resolve_gain=gain)
         if self.player.hp <= 0:
-            self.player.effects[:] = [e for e in self.player.effects if e.id not in ('shield_guard', 'sanctuary')]
+            self.player.effects[:] = [e for e in self.player.effects if e.id not in ('shield_guard', 'sanctuary', 'berserk')]
 
         self._record_damage(event)
         self.training.mechanic('damage_taken', event.amount)
@@ -658,7 +662,7 @@ class Simulation:
                 self.sync_effect_stats()
                 if not self.skills.persist():
                     raise ValueError('Build save failed')
-                if self.class_definition.id == "knight":
+                if self.class_definition.id in ("knight", "barbarian"):
                     self.reconcile_knight()
                 else:
                     self.reset_mechanics()

@@ -90,6 +90,14 @@ def draw_world(surface: pygame.Surface, state: Snapshot, font: pygame.font.Font,
         rejection = next((e for e in reversed(state.events) if e.type in ('skill_rejected', 'minion_order_rejected') and state.tick-e.tick<180), None)
         if rejection:
             surface.blit(font.render(str(rejection.data['message'])[:55], False, (255, 189, 130)), (8, 32))
+    if state.class_id == 'barbarian':
+        burst = next(s for s in state.skill_catalog if s.id == 'berserk')
+        text = (f'Berserk {burst.active_remaining:.1f}s AP +25% / incoming +20%' if burst.active_remaining else
+                f'Berserk recovery {burst.recovery_remaining:.1f}s' if burst.recovery_remaining else 'Berserk ready' if burst.learned and burst.equipped and burst.unlocked and burst.effective_resource_cost is not None and state.resource >= burst.effective_resource_cost else 'Berserk: inspect Build requirements')
+        surface.blit(font.render(text, False, (238, 153, 110)), (8, 8))
+        rejection = next((e for e in reversed(state.events) if e.type == 'skill_rejected' and state.tick-e.tick<180), None)
+        if rejection:
+            surface.blit(font.render(str(rejection.data['message'])[:55], False, (255, 189, 130)), (8, 20))
     if state.class_id == 'knight':
         from math import atan2, acos
         guard = next((e for e in state.player.effects if e.id == 'shield_guard'), None)

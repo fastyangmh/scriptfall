@@ -54,7 +54,7 @@ def roll_loot(table: LootTable, rng: Random, *, class_id: str | None = None) -> 
     level = rng.randint(*table.item_level_range)
     # This bounded class has no Legendary roster. Convert its Legendary rolls
     # to ordinary Rare gear rather than borrowing another class's powers.
-    if rarity == Rarity.LEGENDARY and class_id in ('summoner', 'knight'):
+    if rarity == Rarity.LEGENDARY and class_id in ('summoner', 'knight', 'barbarian'):
         rarity = Rarity.RARE
     if rarity == Rarity.LEGENDARY:
         power_ids = tuple(id for id, weight in table.legendary_power_weights if weight > 0) if table.legendary_power_weights is not None else tuple(LEGENDARY_POWERS)

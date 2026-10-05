@@ -104,3 +104,11 @@ Knight adds four actives, three passives and two free starter grants. It uses th
 existing rank 1–10 gates, four shared slots, allocation/Paragon rules and three
 character-owned presets. See [the complete Knight contracts](CLASS_MECHANICS.md#knight-core-f8)
 for exact rank values, directional eligibility, attribute benefits and lifecycle.
+
+## Barbarian (F9)
+
+Fury Strike and Heavy Swing are free learned/equipped level-one grants.
+Ground Slam learns at three, Berserk at five; Thick Hide, Measured Fury and
+Reckless Power use ordinary passive learning and slots. All use current rank
+1–10 costs/gates and four shared slots. See
+[the complete class contracts](CLASS_MECHANICS.md#barbarian-core-f9).

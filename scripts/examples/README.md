@@ -105,3 +105,15 @@ and the canonical `scripts/build_strategy.py` / `scripts/loot_filter.py` helpers
 
 Both use only public APIs, preserve the build, and require explicit runtime
 activation. Loading from the catalog changes the editor buffer only.
+
+## Barbarian core examples
+
+- [Barbarian starter](barbarian_starter.py): level-one defaults, Fury Strike /
+  Heavy Swing; generate with ordinary attacks and spend within range.
+- [Barbarian Berserk](barbarian_berserk.py): level five, Fury Strike / Heavy Swing /
+  Berserk / Reckless Power. Learn/equip the last two in town (two points). Commit
+  Fury to offensive windows with +20% eligible incoming combat damage.
+
+Both require explicit loading/enabling, make no build edits and require no gear.
+They work with dungeon navigation and ordinary training. Neither promises a clear
+on every seed or modifies the user's player.py automatically.

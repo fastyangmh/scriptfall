@@ -110,7 +110,12 @@
     "icon_shield_guard": "ui/icon_counter.png",
     "icon_judgment": "ui/icon_heavy_strike.png",
     "icon_sanctuary": "ui/icon_bulwark.png",
-    "knight": "characters/warrior.png"
+    "knight": "characters/warrior.png",
+    "barbarian": "characters/warrior.png",
+    "icon_fury_strike": "ui/icon_slash.png",
+    "icon_heavy_swing": "ui/icon_heavy_strike.png",
+    "icon_ground_slam": "ui/icon_bulwark.png",
+    "icon_berserk": "ui/icon_counter.png"
   },
   "actors": {
     "warrior": {
@@ -532,6 +537,28 @@
       ]
     },
     "knight": {
+      "size": [
+        16,
+        24
+      ],
+      "states": [
+        "idle",
+        "walk",
+        "attack",
+        "cast",
+        "hit",
+        "death",
+        "dash",
+        "charge"
+      ],
+      "directions": [
+        "down",
+        "up",
+        "left",
+        "right"
+      ]
+    },
+    "barbarian": {
       "size": [
         16,
         24
