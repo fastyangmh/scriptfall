@@ -4,6 +4,7 @@ from math import cos, sin
 from scriptfall.game.dungeon.maps import Tile
 from scriptfall.game.models import Snapshot
 from scriptfall.ui.items import draw_ground_loot
+from scriptfall.ui.bindings import KEYMAP
 from scriptfall.game.dungeon.themes import DEFAULT_THEME
 
 VIEWPORT = (360, 210)
@@ -126,6 +127,16 @@ def draw_world(surface: pygame.Surface, state: Snapshot, font: pygame.font.Font,
         if zone:
             pygame.draw.circle(surface, (119, 211, 224), (round(zone.position[0]-ox), round(zone.position[1]-oy)), round(zone.radius), 1)
             surface.blit(font.render(f'Sanctuary {zone.remaining:.1f}s', False, (119, 211, 224)), (8, 20))
+    evade = state.evade
+    label = f'Evade [{KEYMAP.label("evade")}] {evade.charges}/{evade.max_charges}'
+    if evade.next_charge_seconds:
+        label += f' +1 in {evade.next_charge_seconds:.1f}s'
+    surface.blit(font.render(label, False, (119, 211, 224)), (8, 44))
+    feedback = next((e for e in reversed(state.events) if e.type in ('evade_dodged', 'evade_rejected') and state.tick-e.tick < 60), None)
+    if feedback:
+        surface.blit(font.render('Dodged' if feedback.type == 'evade_dodged' else str(feedback.data['message']), False, (255, 189, 130)), (8, 56))
+    if evade.active:
+        pygame.draw.circle(surface, (119, 211, 224), (round(state.player.position[0]-ox), round(state.player.position[1]-oy)), 12, 1)
     live_ids = {e.id for e in state.enemies}
     for tick, entity in presentation.corpses:
         if entity.id in live_ids:

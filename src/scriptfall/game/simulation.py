@@ -8,7 +8,7 @@ from scriptfall.game.training import TrainingMeasurement
 from scriptfall.game.commands import CRAFT_COMMAND_TYPES, BUILD_COMMAND_TYPES
 from scriptfall.game.items.powers import LEGENDARY_POWERS
 from scriptfall.game.classes import CLASSES
-from scriptfall.game.commands import Attack, CastSkill, Command, CommandQueue, ITEM_COMMAND_TYPES, WORLD_COMMAND_TYPES, Move, MoveTo, PickupItem, Stop
+from scriptfall.game.commands import Attack, CastSkill, Command, CommandQueue, ITEM_COMMAND_TYPES, WORLD_COMMAND_TYPES, Move, MoveTo, Evade, PickupItem, Stop
 from scriptfall.game.combat.actions import SkillBook, apply_damage, cast_skill
 from scriptfall.game.combat.effects import advance_effects
 from scriptfall.game.combat.damage import DamageEvent, DamageRequest
@@ -53,6 +53,8 @@ class Simulation:
         from scriptfall.game.presets import BuildPresets
         self.character_id, self.character_name = str(UUID(int=loot_namespace)), "Player"
         self.presets = BuildPresets()
+        from scriptfall.game.evade import EvadeState
+        self.evade = EvadeState()
         self.training = TrainingMeasurement()
         from scriptfall.game.economy import Economy
         self.economy = Economy()
@@ -316,7 +318,7 @@ class Simulation:
                         minions=self.minions.views(self), minion_order=self.minions.order,
                         minion_focus=self.minions.focus if any(e.id == self.minions.focus for e in self._visible_enemies()) else None,
                         objective=self.world.objective.view() if self.world.objective else None,
-                        loot_filter=self.loot_filter, auto_loot_policy=self.auto_loot_policy,
+                        evade=self.evade.view(), loot_filter=self.loot_filter, auto_loot_policy=self.auto_loot_policy,
                         auto_loot_enabled=self.auto_loot_enabled, auto_loot_status=self.auto_loot_status,
                         stash=self.items.stash_views(), stash_capacity=self.items.stash.capacity, destructive_services=available_services(self))
 
@@ -407,6 +409,7 @@ class Simulation:
     def _record_player_death(self, damage=None) -> None:
         if self.player.hp > 0 or self._player_death_recorded:
             return
+        self.evade.clear_window()
         self._player_death_recorded = True
         if self.class_definition.id in ("knight", "barbarian", "assassin"):
             self.reset_mechanics()
@@ -456,14 +459,14 @@ class Simulation:
         self.commands.drain()
         self.logs.append('[Death] Dungeon failed; returned to town with XP and items retained')
 
-    def _move(self, entity: Entity, dx: float, dy: float, dt: float) -> None:
+    def _move(self, entity: Entity, dx: float, dy: float, dt: float, *, distance_limit=None, known_only=False) -> None:
         length = hypot(dx, dy)
         if length:
             # Neutral statuses (poison, burn, chants) must not cancel haste.
             # The minimum non-neutral multiplier still gives slows precedence.
             slow = min((e.movement_multiplier for e in entity.effects
                         if e.movement_multiplier != 1), default=1)
-            distance = min(length, entity.speed * slow * dt)
+            distance = min(length, entity.speed * slow * dt if distance_limit is None else distance_limit)
             terrain = self.world.terrain
             if terrain is None:
                 entity.x = max(8, min(self.width - 8, entity.x + dx / length * distance))
@@ -474,9 +477,9 @@ class Simulation:
             sx, sy = dx / length * distance / steps, dy / length * distance / steps
             closed = self.world.closed_doors
             for _ in range(steps):
-                if terrain.can_stand(entity.x + sx, entity.y, closed):
+                if terrain.can_stand(entity.x + sx, entity.y, closed) and (not known_only or terrain.cell(entity.x + sx, entity.y) in self.world.discovered):
                     entity.x += sx
-                if terrain.can_stand(entity.x, entity.y + sy, closed):
+                if terrain.can_stand(entity.x, entity.y + sy, closed) and (not known_only or terrain.cell(entity.x, entity.y + sy) in self.world.discovered):
                     entity.y += sy
 
     def _record_damage(self, event: DamageEvent) -> None:
@@ -598,6 +601,15 @@ class Simulation:
             event = apply_damage(DamageRequest(enemy.id, target.id, damage_type, 0, multiplier), enemy, target, self.rng)
             self._record_damage(event)
             return event
+        # Resolve avoidance before RNG, Counter, Guard, damage and successful-hit procs.
+        # Membership identifies an authoritative hostile source; visibility only redacts feedback.
+        if (direct and self.player.hp > 0 and self.evade.active and enemy.hp > 0
+                and enemy.id != self.player.id and any(e is enemy for e in self.enemies)):
+            visible = self.world.visible((self.player.x, self.player.y), (enemy.x, enemy.y))
+            event = DamageEvent(enemy.id, self.player.id, damage_type, 0.0, False, dodged=True)
+            self.emit('evade_dodged', enemy.id if visible else None, self.player.id,
+                      damage_type=str(damage_type))
+            return event
         counter = next((e for e in self.player.effects if e.id == 'counter_ready' and e.remaining > 1e-9), None)
         if counter:
             self.player.effects.remove(counter)
@@ -698,6 +710,7 @@ class Simulation:
     def start_training(self, *, permanent=False):
         if self.world.kind != 'town':
             raise ValueError('training requires town')
+        self.evade.clear_window()
         self.clear_navigation()
         self.skills.cooldowns.clear()
         self.player.effects.clear()
@@ -715,7 +728,44 @@ class Simulation:
             self.enemies[0].x, self.enemies[0].y = self.world.terrain.center(NPCS['town:dummy'].cell)
         self.emit('training_started', 0)
 
+    def _evade(self, command):
+        from scriptfall.game.evade import DISTANCE
+        reason = ''
+        if self.player.hp <= 0:
+            reason = 'player is dead'
+        elif not all(isfinite(v) for v in (command.dx, command.dy)) or not hypot(command.dx, command.dy):
+            reason = 'explicit nonzero finite direction required'
+        elif self.evade.active:
+            reason = 'Evade already active'
+        elif not self.evade.charges:
+            reason = 'no charges'
+        if not reason:
+            scale = max(abs(command.dx), abs(command.dy))
+            ux, uy = command.dx / scale, command.dy / scale
+            length = hypot(ux, uy)
+            dx, dy = ux / length * DISTANCE, uy / length * DISTANCE
+            before = (self.player.x, self.player.y)
+            self._move(self.player, dx, dy, 0, distance_limit=DISTANCE, known_only=True)
+            if before == (self.player.x, self.player.y):
+                reason = 'movement blocked or undiscovered'
+            else:
+                self.evade.consume()
+                self._destination, self._direction, self._target, self._exploring = None, (0, 0), None, False
+                self.navigator.clear(self.player.id)
+                self.world.discover((self.player.x, self.player.y))
+                self.emit('evade_started', self.player.id, position=(self.player.x, self.player.y),
+                          distance=hypot(self.player.x-before[0], self.player.y-before[1]),
+                          charges=self.evade.charges)
+                return
+        # Repeated unavailable input updates one bounded status; no log/notification flood.
+        if self.evade.status != reason:
+            self.emit('evade_rejected', self.player.id, message=reason)
+        self.evade.status = reason
+
     def _command(self, command: Command) -> None:
+        if isinstance(command, Evade):
+            self._evade(command)
+            return
         from scriptfall.game.commands import SAFETY_COMMAND_TYPES, SetItemProtected
         if isinstance(command, SAFETY_COMMAND_TYPES):
             from scriptfall.game.item_safety import set_protected, execute_batch
@@ -833,6 +883,7 @@ class Simulation:
         self._notice_remaining = max(0, self._notice_remaining - dt)
         if not self._notice_remaining:
             self.level_notice = ''
+        self.evade.advance(dt)
         self.skills.advance(dt)
         self.consumables.advance(dt)
         if self.training.view.active:

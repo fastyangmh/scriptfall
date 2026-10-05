@@ -23,7 +23,9 @@ class DamageEvent:
     damage_type: DamageType
     amount: float
     critical: bool
+    # Attempt consumed, but no successful-hit effects may run.
     legendary_power_id: str | None = None
+    dodged: bool = False
 
 
 def calculate_damage(request: DamageRequest, attacker: Stats, defender: Stats,

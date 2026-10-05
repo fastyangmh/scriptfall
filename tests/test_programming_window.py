@@ -213,3 +213,12 @@ def test_focusing_reopening_restores_only_minimized_windows(host):
     shell.route(pygame.event.Event(pygame.WINDOWMINIMIZED, window=proxy), runtime, game)
     shell.open(game)
     assert proxy.restore_calls == 1 and not shell.minimized
+
+
+def test_evade_key_is_owned_by_focused_window(host):
+    shell,ui,game,runtime=host;shell.open(game)
+    assert shell.route(key(pygame.K_c,shell.window),runtime,game)=='programming'
+    assert shell.route(key(pygame.K_c,shell.main),runtime,game)=='consumed'
+    assert not game.commands.pending() and game.evade.charges==2
+    shell.route(pygame.event.Event(pygame.WINDOWFOCUSGAINED,window=shell.main),runtime,game)
+    assert shell.route(key(pygame.K_c,shell.main),runtime,game)=='game'

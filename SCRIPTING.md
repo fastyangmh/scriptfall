@@ -268,6 +268,9 @@ inventory, dictionary or list leaks through the payloads.
 | --- | --- |
 | enemy_spotted, boss_spawned | target ID, frozen enemy view; boss_spawned is published at first visible discovery, never at hidden generation |
 | enemy_damaged, player_damaged | amount, critical, damage_type, observed impact position, nullable legendary_power_id; an unseen incoming source has ID None |
+| evade_started | player source ID, resulting position, actual distance and remaining charges |
+| evade_rejected | player source ID and factual message; repeated identical rejection is suppressed |
+| evade_dodged | player target ID, damage_type, source ID only if currently visible; no successful-hit damage event or proc |
 | enemy_died, boss_killed | target ID, frozen dead enemy view |
 | player_died, run_failed | preceding run, map_kind, position; seed/tier/theme/challenge when a layout exists; death damage_type only when known, unseen/unknown source ID None; run_failed only for dungeon deaths |
 | player_healed | amount; source shrine/exit ID |
@@ -1227,3 +1230,11 @@ load show-all and Auto-Loot off. Python exposes frozen `player.loot_filter`,
 configuration changes use the manual settings panel. Ordinary pickup and Auto-Loot
 share the existing deferred application-save lifecycle: failed saves retain live
 ownership for retry, rather than rolling back or acknowledging durable storage.
+
+Universal Evade uses an explicit world-space direction: `player.evade((1, -1))`
+or a cardinal name such as `player.evade("east")`. It moves up to 40 units with
+normal geometry/known-terrain authority and grants a 0.20-second direct-enemy-hit
+window. Two transient charges recharge sequentially every four simulation seconds.
+Inspect frozen `player.evade_state` for charges, next-charge seconds, active window
+and effective constants. This exposes no future attacks or hidden enemies. DoT,
+hazards and HP costs still apply. See [the combat contract](docs/gameplay/SKILL_SYSTEM.md#universal-evade).

@@ -6,6 +6,8 @@ from scriptfall.game.skills import DamageType
 
 
 def on_hit(game, enemy, event, target=None) -> None:
+    if event.dodged:
+        return
     target = game.player if target is None else target
     for id in enemy.elite_modifiers:
         modifier = ELITE_DEFINITIONS[id]

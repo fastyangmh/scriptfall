@@ -448,6 +448,20 @@ class PlayerAPI:
         ]
         self._submit(Move(dx, dy))
 
+    @property
+    def evade_state(self):
+        """Immutable charge, recharge and current-window facts; no prediction."""
+        return self._read().evade
+
+    def evade(self, direction: str | tuple[float, float]) -> None:
+        """Queue explicit cardinal or world-space vector intent."""
+        from scriptfall.game.commands import Evade
+        if isinstance(direction, str):
+            direction = {"north": (0, -1), "south": (0, 1), "east": (1, 0), "west": (-1, 0)}[direction]
+        if not isinstance(direction, (tuple, list)) or len(direction) != 2:
+            raise TypeError('Direction must contain two numbers or be a cardinal name')
+        self._submit(Evade(*direction))
+
     def stop(self) -> None:
         self._submit(Stop())
 

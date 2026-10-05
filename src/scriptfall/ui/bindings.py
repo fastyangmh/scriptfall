@@ -10,7 +10,7 @@ import warnings
 DEFAULT_BINDINGS = MappingProxyType({
     'move_up': ('w', 'up'), 'move_left': ('a', 'left'),
     'move_down': ('s', 'down'), 'move_right': ('d', 'right'),
-    'basic_attack': ('space',),
+    'basic_attack': ('space',), 'evade': ('c',),
     **{f'skill_slot_{i}': (str(i),) for i in range(1, 5)},
     'focus_minions': ('g',), 'regroup_minions': ('h',),
     'use_health_potion': ('q',), 'interact': ('e',), 'pickup': ('f',),
@@ -194,7 +194,7 @@ def controls_lines(keymap=KEYMAP):
     return (
         'MOVEMENT', f'{"/".join(k(a) for a in ("move_up", "move_left", "move_down", "move_right"))} or arrows | click move / attack / interact',
         'COMBAT', f'{k("basic_attack")} attack | {"/".join(k(f"skill_slot_{i}") for i in range(1, 5))} slots (passives do not cast)',
-        f'{k("use_health_potion")} Potion | Shift+skill aim at pointer',
+        f'{k("use_health_potion")} Potion | {k("evade")} Evade toward pointer | Shift+skill aim',
         'TOWN', f'{k("interact")} interact / dummy reset | {k("pickup")} collect loot',
         keymap.hint('{previous_tier} {next_tier} tier | {theme} theme | {trials} Trials'),
         'UI', f'{k("inventory")} Inventory | {k("build_panel")} Build | {k("settings")} Settings | {k("back")} Back/Pause',

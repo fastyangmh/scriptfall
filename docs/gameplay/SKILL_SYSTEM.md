@@ -122,3 +122,63 @@ See [the complete Energy/mark/build contract](CLASS_MECHANICS.md#assassin-core-f
 Prepared marks are transient and cancel only after successful build persistence.
 F11 provides dedicated Assassin Legendary powers; no dedicated Sets are added.
 Native/frozen acceptance remains pending. See [F11 rules](CLASS_MECHANICS.md#f11-dedicated-legendary-mechanics).
+
+## Universal Evade
+
+All nine classes have Evade outside their four skill/passive slots. Press **C**
+toward the world pointer, or submit `player.evade("east")` / `player.evade((dx, dy))`.
+Direction is explicit, finite and normalized; diagonal intent has the same distance.
+Zero directions and a pointer outside the world viewport reject without cost.
+There is no target selection or automatic dodge policy.
+
+Evade performs up to **40 world units** immediately using ordinary two-unit axis
+collision sweeps. It slides along walls, stops at map boundaries, closed doors and
+undiscovered tiles, and rejects fully blocked movement without consuming a charge.
+Narrow passages use the existing three-unit actor clearance. It does not teleport,
+pathfind, move minions or extend visibility. Only the existing discovery routine
+runs at the resulting position. Its fixed displacement ignores speed/slow scaling;
+status effects remain active afterward.
+
+The pool starts at **2 charges**. Each accepted action consumes one; missing charges
+restore **sequentially every 4 simulation seconds** from the first consumption.
+Spending the second charge does not restart the first recharge. Haste, cooldown
+reduction, attributes, Paragon, gear and presets do not alter or refill this state.
+Town permits Evade and recharge. Successful and rejected map transitions, and training resets,
+clear the active window; successful transitions preserve charges and recharge, like
+ordinary skill cooldowns. Death, host shutdown and character switching clear the
+window without refilling. Process load/restart creates a fresh full pool, following
+non-persistent skill cooldowns. Active windows are never saved; schema remains 16.
+Stopping/pausing Python alone does not cancel a manually initiated action.
+
+The defensive window is **[start, start + 0.20 seconds)**. Timer boundaries use the
+existing simulation tolerance of 1e-9 seconds. Each tick advances old timers and
+DoT first, drains explicit commands FIFO, then performs movement and enemy attack
+resolution. Thus an accepted Evade precedes enemy hits on that tick, while a DoT
+that already resolved cannot be undone. Hits at expiry land normally. Multiple
+qualifying hits within one window can dodge without additional charge consumption.
+The reposition finishes immediately; the remaining window continues at the new
+position. Repeating Evade during an active window rejects without refreshing it.
+
+Only authoritative direct hits from living, owned hostile enemies against the
+living player qualify, including direct enemy specials and elemental hits. DoT,
+persistent ground hazards, self/friendly/invalid sources, event HP costs and scripted
+health changes do not qualify. Dodge resolves before damage calculation and RNG,
+Counter consumption, Guard/Resolve, Berserk incoming modification and hit procs.
+A dodged attack consumes the enemy's normal attack/recovery; it deals zero damage,
+heals no attacker and applies no successful-hit slow, retaliation or resource proc.
+One `evade_dodged` fact reports the outcome with a source ID only when currently
+visible. No future attacks, trajectories or hidden sources become public.
+
+Current casts/basic attacks commit immediately; there is no pending cast/channel
+lock to interrupt or refund. Evade is legal during ordinary movement, Guard,
+Berserk, Mark preparation and minion orders. It clears only player movement/pursuit;
+later explicit movement/attack commands may resume normally, even in the same tick.
+It changes no skill cooldown, cost or harmful effect. Dead-player attempts reject.
+Evade is separate from Shield Guard and Measured Step; Counter remains armed on a
+dodged hit, Mark and Berserk remain active, and Summoner minions keep their orders.
+
+The compact HUD shows charges, seconds until the next charge, rejection/dodge
+feedback and a short ring while active. Held/repeated keys do not retrigger; text
+fields, modal panels and Programming Window focus own their keys. The immutable
+`player.evade_state` exposes charge/window/distance/recharge/status facts without
+incoming-attack prediction. Existing scripts behave identically without Evade input.

@@ -22,6 +22,7 @@ a player remapping page and global preference persistence are future work.
 | Action | Binding |
 | --- | --- |
 | Basic Attack | SPACE |
+| Evade | C |
 | Skill Slot 1 | 1 |
 | Skill Slot 2 | 2 |
 | Skill Slot 3 | 3 |
@@ -71,6 +72,9 @@ a player remapping page and global preference persistence are future work.
 Active skills use their slot key. Passive and empty slots never cast.
 G focuses Summoner minions on the enemy under the pointer; H regroups without attacking.
 Orders never teleport, heal or reset cooldowns; editor focus consumes typing.
+C Evades toward the world pointer: up to 40 units, two charges, fixed sequential 4s recharge.
+The 0.20s window avoids direct enemy hits, not DoT, hazards or HP costs. No auto direction.
+Fully blocked/zero directions consume nothing. UI and editor focus consume the key.
 Shift + a slot aims at the pointer where the skill supports it.
 Q submits the authoritative Health Potion command: 30% HP, 30-second cooldown,
 maximum stack five. It does not edit HP in the UI.

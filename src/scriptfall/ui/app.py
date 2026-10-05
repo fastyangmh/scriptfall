@@ -464,6 +464,12 @@ def _launch(paths, logger, force_title=False) -> bool:
                         ox, oy = presentation.offset
                         pointer_aim = (pointer[0] + ox, pointer[1] + oy) if pointer and pointer[0] < VIEWPORT[0] and pointer[1] < VIEWPORT[1] else None
                         simulation.commands.submit(minion_order(simulation.snapshot(), action_name, pointer_aim))
+                    elif action_name == 'evade':
+                        from scriptfall.ui.input import evade_direction
+                        pointer = transform.point(pygame.mouse.get_pos())
+                        ox, oy = presentation.offset
+                        aim = (pointer[0] + ox, pointer[1] + oy) if pointer and pointer[0] < VIEWPORT[0] and pointer[1] < VIEWPORT[1] else None
+                        simulation.commands.submit(evade_direction((simulation.player.x, simulation.player.y), aim))
                     elif action_name == 'use_health_potion':
                         simulation.commands.submit(gameplay_action('use_health_potion'))
                     elif action_name == 'pickup':
@@ -619,6 +625,8 @@ def _launch(paths, logger, force_title=False) -> bool:
                 running = False
     finally:
         try:
+            if 'simulation' in locals():
+                simulation.evade.clear_window()
             if 'runtime' in locals():
                 runtime.stop()
             if 'programming_window' in locals():

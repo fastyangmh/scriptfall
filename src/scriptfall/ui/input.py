@@ -24,6 +24,12 @@ def minion_order(state, action, pointer=None):
     return FocusMinions(target.id if target else -2147483648)
 
 
+def evade_direction(position, pointer):
+    """Pointer is an explicit world-space direction, never an auto-target."""
+    from scriptfall.game.commands import Evade
+    return Evade(pointer[0] - position[0], pointer[1] - position[1]) if pointer is not None else Evade(0, 0)
+
+
 def movement(left: bool, right: bool, up: bool, down: bool) -> Move:
     return Move(int(right) - int(left), int(down) - int(up))
 

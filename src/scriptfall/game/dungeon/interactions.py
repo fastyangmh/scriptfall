@@ -21,6 +21,7 @@ class WorldActions:
 
     def execute(self, command: ChooseDungeonEvent | Interact | EnterDungeon | ExitDungeon | Explore) -> None:
         game, world = self.game, self.game.world
+        obj = None
         try:
             if game.player.hp <= 0:
                 raise ValueError('player is dead')
@@ -115,6 +116,7 @@ class WorldActions:
                 game.items.rng = Random(seed ^ 0x5C71FA11 ^ (world.run << 32) ^ game.loot_namespace)
                 game.rng = Random(seed ^ 0xC0B47)
                 game.clear_navigation()
+                game.evade.clear_window()
                 game.reset_mechanics()
                 world.discover(position)
                 game.logs.append(f'[World] Entered {world.name} seed={seed} tier={tier}')
@@ -140,6 +142,7 @@ class WorldActions:
                 game.items.ground.clear()
                 game.items.pickup_schedule.clear()
                 game.clear_navigation()
+                game.evade.clear_window()
                 game.reset_mechanics()
                 game.player.effects.clear()
                 game.sync_effect_stats()
@@ -183,4 +186,6 @@ class WorldActions:
                 game.logs.append(f'[World] Activated {obj.effect} shrine')
                 game.emit('shrine_activated', 0, obj.id, effect=obj.effect)
         except ValueError as error:
+            if isinstance(command, (EnterDungeon, ExitDungeon)) or (obj is not None and obj.kind in ('entrance', 'exit')):
+                game.evade.clear_window()
             game.logs.append(f'[World] {type(command).__name__} rejected: {error}')

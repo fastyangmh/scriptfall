@@ -1,5 +1,6 @@
 """Stable public scripting facades, bound to the active game by its host."""
 from typing import TYPE_CHECKING
+from weakref import ref
 from scriptfall.version import __version__
 from scriptfall.scripting.api import PlayerAPI, WorldAPI, EventsAPI
 from scriptfall.scripting.observations import observed_read
@@ -25,10 +26,16 @@ player = PlayerAPI(_unbound_read, _unbound_submit)
 world = WorldAPI(_unbound_read, _unbound_submit)
 events = EventsAPI(_unbound_read)
 api_version = '1.0'
+_bound_simulation = None
 
 
 def bind(simulation: "Simulation") -> None:
     """Host-only wiring; never returned through the gameplay API."""
+    global _bound_simulation
+    previous = _bound_simulation() if _bound_simulation else None
+    if previous is not None and previous is not simulation:
+        previous.evade.clear_window()
+    _bound_simulation = ref(simulation)
     read = observed_read(simulation.snapshot)
     player._read = read
     player._submit = simulation.commands.submit

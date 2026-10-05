@@ -586,3 +586,14 @@ before Berserk, and Measured Step recovery from one ready-Mark consumption.
 The ordinary caps, frontal geometry, Berserk drawback and primary Mark boundary
 remain authoritative. Set transients share successful-build and reset cleanup
 with F11 powers; gear ownership stays outside build presets.
+
+## Universal Evade interactions
+
+[Evade](SKILL_SYSTEM.md#universal-evade) occupies no skill slot. Knight Guard keeps
+its normal directional geometry after movement; avoided hits grant no Resolve or
+Guard Set/Legendary activation. Barbarian Berserk persists, including its incoming
+damage drawback on hits outside the window. Assassin Mark preparation persists;
+Evade neither counts as Measured Step nor triggers its powers/Sets. Summoner minions
+keep their positions/orders until normal updates, without automatic Regroup/Focus.
+Martial Artist Counter remains armed and produces no counter/resource benefit from
+a dodged hit. Ranger/Mage mobility and ranged positioning skills remain separate.

@@ -250,6 +250,14 @@ DETAILS = {
         "Maximum carried item count.",
         "print(player.inventory_capacity)",
     ),
+    "player.evade": (
+        "Queue universal Evade: explicit cardinal name or (dx, dy), normalized in world space. Up to 40 units, 0.20s direct-enemy-hit window, two charges, sequential fixed 4s recharge. Geometry/known terrain may shorten movement; fully blocked intents consume nothing.",
+        'player.evade((1, -1))',
+    ),
+    "player.evade_state": (
+        "Frozen charges, max_charges, next_charge_seconds, active, distance, window_seconds, recharge_seconds and status. No incoming-hit prediction. Charges survive map changes; active windows do not. Fresh process starts full.",
+        'print(player.evade_state)',
+    ),
     "player.move": (
         "Queue movement in north/south/east/west direction.",
         'player.move("east")',

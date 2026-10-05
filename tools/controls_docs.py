@@ -14,7 +14,7 @@ def markdown():
         'a player remapping page and global preference persistence are future work.', '']
     groups = {
         'Movement': ('move_up', 'move_left', 'move_down', 'move_right'),
-        'Combat': ('basic_attack', *(f'skill_slot_{i}' for i in range(1, 5)), 'use_health_potion', 'focus_minions', 'regroup_minions'),
+        'Combat': ('basic_attack', 'evade', *(f'skill_slot_{i}' for i in range(1, 5)), 'use_health_potion', 'focus_minions', 'regroup_minions'),
         'Town and world': ('interact', 'pickup', 'previous_tier', 'next_tier', 'theme', 'trials'),
         'UI': ('inventory', 'build_panel', 'settings', 'back', 'loot_labels', 'toggle_log', 'restart'),
         'Programming': ('programming_window', 'run_script', 'pause_script', 'stop_script', 'pause_simulation',
@@ -29,6 +29,9 @@ def markdown():
     lines += ['Active skills use their slot key. Passive and empty slots never cast.',
         'G focuses Summoner minions on the enemy under the pointer; H regroups without attacking.',
         'Orders never teleport, heal or reset cooldowns; editor focus consumes typing.',
+        'C Evades toward the world pointer: up to 40 units, two charges, fixed sequential 4s recharge.',
+        'The 0.20s window avoids direct enemy hits, not DoT, hazards or HP costs. No auto direction.',
+        'Fully blocked/zero directions consume nothing. UI and editor focus consume the key.',
         'Shift + a slot aims at the pointer where the skill supports it.',
         'Q submits the authoritative Health Potion command: 30% HP, 30-second cooldown,',
         'maximum stack five. It does not edit HP in the UI.', '',

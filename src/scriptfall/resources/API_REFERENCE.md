@@ -60,6 +60,26 @@ Returns: `tuple[float, float]`.
 x, y = player.position
 ```
 
+### `player.evade_state`
+
+Frozen charges, max_charges, next_charge_seconds, active, distance, window_seconds, recharge_seconds and status. No incoming-hit prediction. Charges survive map changes; active windows do not. Fresh process starts full.
+
+Returns: `inspect._empty`.
+
+```python
+print(player.evade_state)
+```
+
+### `player.evade(direction: str | tuple[float, float])`
+
+Queue universal Evade: explicit cardinal name or (dx, dy), normalized in world space. Up to 40 units, 0.20s direct-enemy-hit window, two charges, sequential fixed 4s recharge. Geometry/known terrain may shorten movement; fully blocked intents consume nothing.
+
+Returns: `None`.
+
+```python
+player.evade((1, -1))
+```
+
 ### `player.minions()`
 
 Immutable owned minion ID/type, owner identity, source skill, health, state and order. Position and target IDs are omitted when not visible to the owner. Three total, two per type; transient and never restored from saves.
