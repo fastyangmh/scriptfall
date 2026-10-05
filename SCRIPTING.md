@@ -1188,3 +1188,14 @@ Assassin F10: `player.mark` returns an immutable owned timer or None, with
 `target_id`. Use ordinary `player.cast('patient_mark', target=enemy)` in a normal
 slot; choose the later eligible hit yourself. See
 [Assassin rules](docs/gameplay/CLASS_MECHANICS.md#assassin-core-f10).
+
+### Dedicated Legendary observations (F11)
+
+`player.equipment()` and carried/stashed item views expose immutable
+`item.legendary_power` with stable `id`, `name`, exact `description` and `class_id`.
+Class eligibility is explicit: off-class equipment retains identity and ordinary
+stats but does not activate its power. Identical equipped power IDs activate once.
+The [generated catalog](API_REFERENCE.md#legendary-power-catalog) includes the
+eight new Summoner/Knight/Barbarian/Assassin powers. Effective skill cost/damage
+previews use the same preparation as casts. Temporary effects never enter presets
+or saves; accepted commands use the shared manual/Python combat pipeline.

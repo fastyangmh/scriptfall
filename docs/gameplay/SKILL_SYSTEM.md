@@ -120,4 +120,5 @@ passives: Patient Focus, Energy Reserve, Light Footwork. Two legal free starter
 grants; normal four shared slots, ranks 1–10, attributes, presets and Paragon.
 See [the complete Energy/mark/build contract](CLASS_MECHANICS.md#assassin-core-f10).
 Prepared marks are transient and cancel only after successful build persistence.
-Dedicated Assassin Legendary/Set content and native/frozen acceptance are pending.
+F11 provides dedicated Assassin Legendary powers; no dedicated Sets are added.
+Native/frozen acceptance remains pending. See [F11 rules](CLASS_MECHANICS.md#f11-dedicated-legendary-mechanics).

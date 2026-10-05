@@ -348,7 +348,8 @@ uses Bolt/Guard/Spirit/Training, with two ordinary learn purchases. Both example
 require you to configure the declared slots; neither changes your build. Ordinary
 HP/attack/armor gear can affect summons through permanent owner stats, while
 owner combat powers and elemental/critical/speed bonuses do not transfer. Generic
-equipment compatibility does not imply dedicated Summoner Legendary/Set content.
+equipment compatibility does not grant off-class combat powers. F11 adds two
+dedicated Summoner powers, described in the [Legendary mechanics](CLASS_MECHANICS.md#f11-dedicated-legendary-mechanics).
 
 
 ## Equipment stash (F6.1)
@@ -375,7 +376,8 @@ attributes, three atomic presets and bounded Paragon. Controlled spending:
 Fury Strike / Heavy Swing / Measured Fury / Thick Hide. Berserk offense (level
 five): Fury Strike / Heavy Swing / Berserk / Reckless Power. See the
 [complete Fury, rank, attribute and lifecycle contracts](CLASS_MECHANICS.md#barbarian-core-f9).
-No dedicated Barbarian Legendary/Set content is included.
+F11 adds Berserk Economy for burst-window Fury spending and Measured Slam for
+controlled spending outside Berserk; no Sets are added.
 
 ## Assassin (F10)
 
@@ -384,4 +386,23 @@ passives: Patient Focus, Energy Reserve, Light Footwork. Two legal free starter
 grants; normal four shared slots, ranks 1–10, attributes, presets and Paragon.
 See [the complete Energy/mark/build contract](CLASS_MECHANICS.md#assassin-core-f10).
 Prepared marks are transient and cancel only after successful build persistence.
-Dedicated Assassin Legendary/Set content and native/frozen acceptance are pending.
+F11 adds Patient Followthrough for ready-Mark followups and Measured Reserves
+for Measured Step Energy recovery. No dedicated Sets are added; native/frozen
+acceptance remains pending.
+
+## F11 Legendary build directions
+
+Summoner can coordinate Guard then Spirit hits for a bounded Mana window or
+use Regroup for a short minion repositioning burst. Knight can save a spender for
+a successful frontal Guard opportunity or prepare offense with Sanctuary.
+Barbarian can concentrate Heavy Swing spending during Berserk or favor Ground
+Slam outside it. Assassin can time a second attack after consuming a ready Mark
+or trade Step's cost for movement and a short Energy recovery window. All four
+remain playable without dedicated powers. See the [exact class rules](CLASS_MECHANICS.md#f11-dedicated-legendary-mechanics)
+and [generated catalog](../../API_REFERENCE.md#legendary-power-catalog).
+
+The maintained controlled measurements use identical rank-one level-40 builds,
+zero attributes/Paragon, the same ring rolls, seed seven and a twelve-second
+immortal-dummy encounter across baseline/Power 1/Power 2. They measure the
+intended mechanic, damage, incoming damage, deaths, potions and duration; they do
+not establish natural progression balance or human/frozen acceptance.

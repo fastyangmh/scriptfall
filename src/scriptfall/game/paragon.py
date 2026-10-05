@@ -107,6 +107,7 @@ class Paragon:
                 raise ValueError('Paragon save failed') from error
             if game.class_definition.id == 'assassin':
                 game.skills.mechanics.cancel_mark('successful Paragon change')
+            game.clear_legendary_transients()
             game.emit('paragon_changed', 0, action=type(command).__name__)
             game.logs.append('[Paragon] ' + type(command).__name__)
         except ValueError as error:
@@ -117,7 +118,9 @@ def preview_snapshot(state, node, quantity=1):
     p = Paragon(state.paragon.level, state.paragon.xp, state.paragon.allocations)
     proposed = p.proposed(node, quantity)
     p.allocations = proposed
-    after = calculate_stats(state.base_stats, state.primary_stat, state.paragon_preview_modifiers + p.modifiers())
+    from scriptfall.game.combat.legendary import without_dedicated_modifiers
+    after = calculate_stats(state.base_stats, state.primary_stat, state.paragon_preview_modifiers +
+                            p.modifiers() + without_dedicated_modifiers(state.player.effects))
     return ParagonPreview(state.paragon.level, state.paragon.available_points, node,
         dict(state.paragon.allocations)[node], quantity, p.view().available_points,
         StatModifier(node, flat=NODES[node]*quantity), NODE_CAP, state.stats, after,
@@ -126,4 +129,6 @@ def preview_snapshot(state, node, quantity=1):
 
 def preview_reset_snapshot(state):
     """Pure reset final stats; preserves earned progression and other systems."""
-    return calculate_stats(state.base_stats, state.primary_stat, state.paragon_preview_modifiers)
+    from scriptfall.game.combat.legendary import without_dedicated_modifiers
+    return calculate_stats(state.base_stats, state.primary_stat, state.paragon_preview_modifiers +
+                           without_dedicated_modifiers(state.player.effects))

@@ -159,3 +159,10 @@ uses disposable databases, real new Assassin defaults, fixed seeds 123/7/42,
 attack and legal-mark starter policies, and two initialized level-20 builds.
 All outcomes and mark/resource/damage/rejection/runtime evidence are retained;
 these fixtures do not establish natural progression or native acceptance.
+
+F11: `python -m tools.f11_measurements --output build/validation/batch-f11/new.json`
+refuses existing evidence. It runs twelve fixed 12-second initialized comparisons
+(four classes × no dedicated power/Power 1/Power 2), then requires exact replay.
+Identical level/rank/allocation/Paragon/ring-roll/seed/encounter inputs isolate the
+power. Damage and resource/Guard/Mark/minion/order facts are measurements, not
+natural progression or native/frozen certification.

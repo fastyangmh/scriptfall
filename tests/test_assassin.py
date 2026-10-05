@@ -147,6 +147,8 @@ def test_multihit_primary_only_and_recursive_proc_boundary():
             assert g.skills.mechanics.mark is None
             return (DamageRequest(0,1,original.damage_type,5,0,'secondary'),)
         def on_kills(self,*a):pass
+        def trigger(self, hook, caster):
+            assert hook == 'mark_prime' and g.skills.mechanics.mark is None
     ge=cast_skill(CastSkill('assassin_cut',target_id=1),g.player,g.enemies,g.skills,g.rng,powers=Powers())
     he=cast_skill(CastSkill('assassin_cut',target_id=1),h.player,h.enemies,h.skills,h.rng)
     assert ge[0].amount==pytest.approx(he[0].amount*1.75)

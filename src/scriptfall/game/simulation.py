@@ -155,11 +155,25 @@ class Simulation:
         self.navigator.routes.clear()
         self.ai.brains.clear()
 
+    def clear_legendary_transients(self):
+        changed = self.powers.clear_transients(self.player)
+        for minion in self.minions.owned:
+            minion.actor.effects[:] = [e for e in minion.actor.effects if not e.id.startswith('power:')]
+            modifiers = tuple(m for e in minion.actor.effects for m in e.stat_modifiers)
+            if modifiers != minion.actor.stats.effect_modifiers:
+                minion.actor.stats.set_effect_modifiers(modifiers)
+        for enemy in self.enemies:
+            enemy.effects[:] = [e for e in enemy.effects if e.id != 'concord_guard']
+        if changed:
+            self.sync_effect_stats()
+
     def reset_mechanics(self) -> None:
+        self.clear_legendary_transients()
         self.skills.mechanics.reset()
         self.player.effects[:] = [e for e in self.player.effects if e.id not in ('counter_ready', 'mobility_passive', 'shield_guard', 'sanctuary', 'berserk')]
 
     def reconcile_knight(self):
+        self.clear_legendary_transients()
         self.skills.mechanics.reconcile_mark(self)
         self.player.effects[:] = [e for e in self.player.effects
             if e.id not in ('shield_guard', 'sanctuary', 'berserk') or
@@ -178,6 +192,16 @@ class Simulation:
         needs_enemies = (self.powers.revision != self.items.equipment.revision or
                          any(p.hook == PowerHook.NEARBY_ARMOR for p in self.powers.active))
         self.powers.sync(self.items.equipment, self.player, self._visible_enemies() if needs_enemies else [])
+        active_ids = {'power:' + p.id for p in self.powers.active}
+        for minion in self.minions.owned:
+            minion.actor.effects[:] = [e for e in minion.actor.effects
+                                      if not e.id.startswith('power:') or e.id in active_ids]
+            modifiers = tuple(m for e in minion.actor.effects for m in e.stat_modifiers)
+            if modifiers != minion.actor.stats.effect_modifiers:
+                minion.actor.stats.set_effect_modifiers(modifiers)
+        if 'power:bound_concord' not in active_ids:
+            for enemy in self.enemies:
+                enemy.effects[:] = [e for e in enemy.effects if e.id != 'concord_guard']
         self.sync_effect_stats()
 
     def _visible_enemies(self) -> list[Entity]:
@@ -547,10 +571,17 @@ class Simulation:
         self.player.hp -= event.amount
         if guarded and prevented > 0:
             gain = min(6, prevented, 18-guard.resolve_generated)
+            if guard.resolve_generated == 0 and self.player.hp > 0:
+                self.powers.trigger(PowerHook.GUARD_PRIME, self.player)
+                for power in self.powers.active:
+                    if power.hook == PowerHook.GUARD_PRIME:
+                        self.emit('legendary_triggered', 0, power_id=power.id)
+                        self.training.mechanic('legendary_activations', 1)
             guard.resolve_generated += gain
             self.skills.mechanics.restore_resource(self.player, gain)
             self.emit('knight_guarded', 0, prevented=prevented, resolve_gain=gain)
         if self.player.hp <= 0:
+            self.clear_legendary_transients()
             self.player.effects[:] = [e for e in self.player.effects if e.id not in ('shield_guard', 'sanctuary', 'berserk')]
 
         self._record_damage(event)

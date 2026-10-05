@@ -310,6 +310,7 @@ def cast_skill(command: CastSkill, caster: Entity, enemies: list[Entity],
     if skill.buff_duration and skill.id != 'patient_mark':
         caster.effects[:] = [e for e in caster.effects if e.id != skill.id]
         caster.effects.append(StatusEffect(skill.id, skill.buff_duration, caster.id, skill.buff_duration, 1, skill.buff_modifiers))
+    mark_before = book.mechanics.mark
     events = []
     for target in targets:
         if skill.damage == 0 and skill.damage_multiplier == 0:
@@ -339,6 +340,11 @@ def cast_skill(command: CastSkill, caster: Entity, enemies: list[Entity],
             if target.hp > 0:
                 events.append(apply_damage(request, caster, target, rng))
         powers.on_kills(skill, targets, book)
+        if mark_before is not None and book.mechanics.mark is None:
+            from scriptfall.game.items.powers import PowerHook
+            for power_id in powers.trigger(PowerHook.MARK_PRIME, caster) or ():
+                book.mechanics.fact('legendary_triggered', 'legendary_activations',
+                                    power_id=power_id, action_id=book.action_sequence)
     return tuple(events)
 
 

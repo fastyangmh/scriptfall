@@ -7,6 +7,12 @@ from scriptfall.game.stats import StatModifier
 
 
 class PowerHook(StrEnum):
+    GUARD_PRIME = 'guard_prime'
+    MARK_PRIME = 'mark_prime'
+    BERSERK_COST = 'berserk_cost'
+    CALM_COST = 'calm_cost'
+    MINION_PAIR = 'minion_pair'
+    ORDER_BUFF = 'order_buff'
     ECHO = 'echo'
     SPLIT = 'split'
     KILL_REFUND = 'kill_refund'
@@ -61,6 +67,33 @@ R = ARMOR | ACCESSORIES | frozenset((ItemType.BOW,))
 M = ARMOR | ACCESSORIES | frozenset((ItemType.STAFF, ItemType.WAND, ItemType.FOCUS))
 H = PowerHook
 LEGENDARY_POWERS = MappingProxyType({p.id: p for p in (
+    LegendaryPowerDefinition('bound_concord', 'Bound Concord',
+        'Summoner: positive Spirit hit within 2s of an owned Guard hit on the same enemy grants +4 Mana regen/s for 2s. Once per 4s; no stacking.',
+        'summoner', M, H.MINION_PAIR, duration=2,
+        modifiers=(StatModifier('resource_regeneration', flat=4),)),
+    LegendaryPowerDefinition('regrouping_stride', 'Regrouping Stride',
+        'Summoner: accepted Regroup grants existing owned minions +50% movement speed for 2s. Once per 6s; no stacking or new summons.',
+        'summoner', M, H.ORDER_BUFF, duration=2,
+        modifiers=(StatModifier('movement_speed', percent=.5),)),
+    LegendaryPowerDefinition('guarded_rebuke', 'Guarded Rebuke',
+        'Knight: first positive frontal Shield Guard prevention per guard primes the next damaging cast: +35% damage within 2s. One opportunity; no stacking.',
+        'knight', W, H.GUARD_PRIME, 'shield_guard', .35, duration=2),
+    LegendaryPowerDefinition('sanctified_advance', 'Sanctified Advance',
+        'Knight: Sanctuary primes the next damaging cast: +30% damage within 3s. One opportunity per cast; no stacking.',
+        'knight', W, H.PRIME, 'sanctuary', .3, duration=3),
+    LegendaryPowerDefinition('berserk_economy', 'Berserk Economy',
+        'Barbarian: each accepted Heavy Swing costs 50% less Fury during Berserk. No stacking. Berserk duration, recovery and +20% incoming damage remain.',
+        'barbarian', W, H.BERSERK_COST, 'heavy_swing', .5),
+    LegendaryPowerDefinition('measured_slam', 'Measured Slam',
+        'Barbarian: each accepted Ground Slam costs 25% less Fury outside Berserk. No stacking; normal cooldown.',
+        'barbarian', W, H.CALM_COST, 'ground_slam', .25),
+    LegendaryPowerDefinition('patient_followthrough', 'Patient Followthrough',
+        'Assassin: positive primary consumption of a ready owned Mark primes the next damaging cast: +25% damage within 2s. One opportunity; no stacking or secondary triggers.',
+        'assassin', W, H.MARK_PRIME, 'patient_mark', .25, duration=2),
+    LegendaryPowerDefinition('measured_reserves', 'Measured Reserves',
+        'Assassin: accepted Measured Step grants +4 Energy regen/s for 2s. One refreshable effect per cast; normal Step cost and cooldown; no stacking.',
+        'assassin', W, H.BUFF, 'measured_step', duration=2,
+        modifiers=(StatModifier('resource_regeneration', flat=4),)),
     LegendaryPowerDefinition('binding_cover', 'Binding Cover',
         'Binding Arrow hitting at least two visible enemies grants 25 armor for two seconds.',
         'ranger', R, H.MULTI_BUFF, 'binding_arrow', duration=2,

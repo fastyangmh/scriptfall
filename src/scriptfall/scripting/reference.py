@@ -482,7 +482,7 @@ DETAILS.update(
             "print(player.materials())",
         ),
         "player.legendary_powers": (
-            "Frozen unlocked power views.",
+            "Frozen unlocked power views. class_id states eligibility; possessing a power never grants another class mechanic. Equipped duplicate IDs activate once.",
             "print(player.legendary_powers())",
         ),
         "player.salvage_yield": (
@@ -742,7 +742,7 @@ def entries() -> tuple[APIEntry, ...]:
                 "item.legendary_power",
                 "item.legendary_power",
                 "LegendaryPowerView | None",
-                "Frozen power ID, name, description and class_id. Old Legendaries may have no power. No item score.",
+                "Frozen power ID, name, description and class_id. Only the matching class activates it; equipped duplicate IDs apply once. Inspect equipped items through player.equipment(). Old Legendaries may have no power. No item score.",
                 "for item in player.inventory():\n    if item.legendary_power: print(item.legendary_power.id, item.legendary_power.description)",
             ),
             APIEntry(
@@ -820,6 +820,15 @@ def markdown() -> str:
                     "```",
                     "",
                 ]
+    from scriptfall.game.items.powers import LEGENDARY_POWERS
+    output += ["## Legendary power catalog", "",
+               "Static power IDs persist without reroll on load. Power eligibility uses class, equipment type and minimum item level. Different powers follow their explicit mechanics; identical equipped IDs activate once. Set pieces cannot carry powers.", "",
+               "| ID | Class | Eligible equipment types | Minimum item level | Effect |",
+               "| --- | --- | --- | --- | --- |"]
+    for power in LEGENDARY_POWERS.values():
+        types = ", ".join(sorted(str(t) for t in power.allowed_item_types))
+        output.append(f"| `{power.id}` | {power.class_id} | {types} | {power.min_item_level} | {power.description} |")
+    output.append("")
     return "\n".join(output)
 
 

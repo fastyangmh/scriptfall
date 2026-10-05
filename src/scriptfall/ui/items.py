@@ -308,8 +308,13 @@ class ItemPanel:
                     formatted = stat_value(state.stats, name)
                     text(f'{name.replace("_", " ")}: {formatted}', x, y + 12 + row * 11)
             powers = [view for view in state.equipment if view.item and view.item.legendary_power]
+            seen = set()
             for index, view in enumerate(powers):
-                text(f'{view.slot}: {view.item.legendary_power.name}',
+                power = view.item.legendary_power
+                label = (' [class inactive]' if power.class_id != state.class_id else
+                         ' [duplicate]' if power.id in seen else '')
+                seen.add(power.id)
+                text(f'{view.slot}: {power.name}{label}',
                      12 + (index // 5) * 232, 197 + (index % 5) * 10, RARITY_COLORS[Rarity.LEGENDARY])
             text('Damage: bonuses; crit damage: multiplier. Resists: ratings.', 12, 246)
             text(KEYMAP.hint('{stats} item inspection | {inventory} close | {back} back', 'inventory'), 12, 258)
@@ -368,7 +373,8 @@ class ItemPanel:
         else:
             text('Select an item to inspect base stats, affixes and modifiers.', 12, 155)
         if item and item.legendary_power:
-            text('POWER: ' + item.legendary_power.name, 12, 224, RARITY_COLORS[Rarity.LEGENDARY])
+            text('POWER: ' + item.legendary_power.name + ' / ' + item.legendary_power.class_id +
+                 (' [inactive]' if item.legendary_power.class_id != state.class_id else ''), 12, 224, RARITY_COLORS[Rarity.LEGENDARY])
             for index, line in enumerate(wrap(item.legendary_power.description, 98)):
                 text(line, 12, 237 + index * 10)
         if item and item.set_id:

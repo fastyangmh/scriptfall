@@ -104,9 +104,20 @@ def preview_allocation(level, allocations, class_id, base, primary, modifiers, a
 
 
 def preview_snapshot(state, attribute, quantity=1):
-    return preview_allocation(state.progression.level, state.attribute_allocations, state.class_id,
+    from dataclasses import replace
+    from scriptfall.game.combat.legendary import without_dedicated_modifiers
+    view = preview_allocation(state.progression.level, state.attribute_allocations, state.class_id,
                               state.base_stats, state.primary_stat, state.attribute_preview_modifiers,
                               attribute, quantity)
+    removed = without_dedicated_modifiers(state.player.effects)
+    if not removed:
+        return view
+    proposed = proposed_allocations(state.progression.level, state.attribute_allocations, attribute, quantity)
+    after = calculate_stats(state.base_stats, state.primary_stat, state.attribute_preview_modifiers +
+                            removed + allocation_modifiers(state.class_id, proposed))
+    changes = tuple((f.name, getattr(view.before, f.name), getattr(after, f.name)) for f in fields(Stats)
+                    if getattr(view.before, f.name) != getattr(after, f.name))
+    return replace(view, after=after, changes=changes)
 
 
 class Attributes:
@@ -135,6 +146,7 @@ class Attributes:
                 raise ValueError('Attribute save failed') from error
             if game.class_definition.id == 'assassin':
                 game.skills.mechanics.cancel_mark('successful attribute change')
+            game.clear_legendary_transients()
             game.emit('attributes_changed', 0, action=type(command).__name__)
             game.logs.append('[Attributes] ' + type(command).__name__)
         except ValueError as error:

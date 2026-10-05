@@ -214,8 +214,9 @@ does not change them. Owner death, map transitions, training reset, character/ru
 replacement and teardown clear minions and routes. Active minion HP, positions,
 orders and AI never enter character saves or presets. Loading spawns none.
 
-Summoner has no class Legendary powers or Sets in F4. Its Legendary loot rolls
-become ordinary Rare gear; existing-class loot streams retain their rules.
+Summoner has two dedicated F11 Legendary powers, Bound Concord and Regrouping
+Stride, and no Sets. Normal eligible Legendary generation now attaches these
+powers; unsupported equipment still uses the established Rare fallback.
 Town summons can attack the immortal training dummy, never service NPCs or award
 progression. Rendering uses original geometric minion markers and existing licensed
 Mage/icon placeholders, declared in the asset manifest.
@@ -339,10 +340,9 @@ defensive events are not kills and do not advance Purge.
 Existing ordinary gear is compatible under current rules. Shield Guard is a class
 ability, available without owning a shield; optional shield equipment supplies
 its normal armor only. A shield never grants the ability to another class.
-There are no dedicated Knight Legendary powers or Sets in F8; generic powers
-retain their explicit eligibility. Knight Legendary loot rolls become ordinary Rare gear, following the existing
-Summoner core policy; no off-class power is assigned. Existing item identities
-and effects are unchanged.
+Knight has two dedicated F11 Legendary powers, Guarded Rebuke and Sanctified
+Advance, and no Sets. Eligible Legendary rolls use these powers; unsupported
+equipment uses the existing Rare fallback. Old item identities remain unchanged.
 
 ## Barbarian core (F9)
 
@@ -424,8 +424,9 @@ lifecycle policy; no persistent post-death penalty is added.
 Current schema is **16**; existing unconstrained text class IDs and catalog-based
 validators require no migration. Durable builds persist; active Berserk, cooldowns
 and action identities do not. Old characters/items are unchanged. Ordinary item
-bases and generic stats work; Barbarian has **no dedicated Legendary powers or
-Sets**. Its Legendary loot rolls use the existing bounded-core Rare fallback.
+bases and generic stats work; Barbarian has two dedicated F11 Legendary powers,
+Berserk Economy and Measured Slam, and no Sets. Eligible Legendary rolls use
+these powers; unsupported equipment retains the established Rare fallback.
 Existing class-specific content is not reassigned. Rendering reuses licensed
 Warrior/icon aliases and existing small effect visuals; native/frozen acceptance
 remains pending.
@@ -519,7 +520,61 @@ ring only on a currently visible marked enemy; standard skill slots and Build
 previews show costs, cooldowns and rejection. No extra free marking key exists.
 
 Ordinary equipment/stash/protection/crafting/events/objectives use existing
-systems. There are no dedicated Assassin Legendary powers/Sets; their rolls use
-the existing bounded-class Rare fallback. Rogue-only content is not reassigned.
+systems. Assassin has two dedicated F11 Legendary powers, Patient Followthrough
+and Measured Reserves, and no Sets. Eligible Legendary rolls use these powers;
+unsupported equipment retains the established Rare fallback. Rogue content is not reassigned.
 Existing licensed Rogue art/icons are aliases. No stealth, invulnerability,
 dual wield, facing rules, new damage types or content/cap expansion is included.
+
+## F11 dedicated Legendary mechanics
+
+The [generated catalog](../../API_REFERENCE.md#legendary-power-catalog) lists all
+33 stable IDs, supported equipment and exact effects. Each of Summoner, Knight,
+Barbarian and Assassin has exactly two dedicated powers. Ordinary armor and
+accessories support all eight; Summoner additionally uses staff/wand/focus, and
+the other three use sword/axe/shield. All eight start at item level one.
+
+Bound Concord requires a positive Guard hit, then a positive Spirit hit on the
+same enemy before two seconds elapse. The contributing Guard must still be owned
+and alive. The Spirit consumes the marker; it gives the owner +4 Mana regen/s for
+two seconds, at most once per four seconds. Regrouping Stride gives existing owned
+minions +50% movement speed for two seconds after accepted Regroup, at most once
+per six seconds. Focus does not trigger it; new summons do not inherit it. These
+explicit minion effects are separate from permanent owner-stat inheritance.
+
+Guarded Rebuke rewards the first qualifying prevented frontal physical hit per
+Shield Guard, using the existing damage outcome. It primes one damaging cast for
++35% damage within two seconds. Sanctuary primes one damaging cast for +30%
+damage within three seconds through Sanctified Advance; leaving the zone changes
+ordinary defense and does not cancel this offensive opportunity. Both primes
+multiply if consumed together (1.35 × 1.30); they do not change Resolve gain or
+Guard/Sanctuary mitigation.
+
+Berserk Economy halves Heavy Swing's Fury cost during active Berserk. Measured
+Slam reduces Ground Slam cost by 25% outside Berserk. These conditions are
+exclusive. Normal passive cost reduction follows the power's modified cost in
+the shared cast/preview pipeline. Neither changes Fury generation, damage,
+cooldowns, Berserk duration/recovery, or its +20% incoming-damage drawback.
+
+Patient Followthrough grants one +25% damaging-cast prime for two seconds only
+after authoritative positive primary consumption of a ready owned Mark. The
+consuming cast does not spend the new prime, including its remaining multihits.
+Secondary damage and periodic effects cannot grant it. Measured Reserves grants
++4 Energy regen/s for two seconds after accepted Measured Step. Its normal cost,
+movement validation and cooldown remain. Step can coexist with the Mark followup
+without consuming it because Step deals no damage.
+
+Duplicate equipped IDs activate once. Wrong-class items preserve their IDs and
+class eligibility in immutable views and saves, while their combat power remains
+inactive. The stash is character-local and rejects cross-character commands;
+there is no shared cross-class transfer feature. The established Forge rule checks
+unlock, equipment type and item level; it permits explicit off-class power
+replacement. Such an item keeps the chosen class eligibility and stays inactive
+for its current owner. No item is retargeted on load.
+
+F11 effects, minion markers and gates are transient: ordinary time advances them;
+unequip, death, run/training reset and teardown clear them. Successful skill or
+preset applications, attribute changes/resets and Paragon changes clear F11
+transients after persistence succeeds. Failed saves preserve the prior legal
+state and emit no committed proc. Saving a preset alone does not change combat
+state or capture equipment. No schema/API/application version changes are needed.

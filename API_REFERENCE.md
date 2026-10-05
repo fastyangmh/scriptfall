@@ -373,7 +373,7 @@ print(player.materials())
 
 ### `player.legendary_powers()`
 
-Frozen unlocked power views.
+Frozen unlocked power views. class_id states eligibility; possessing a power never grants another class mechanic. Equipped duplicate IDs activate once.
 
 Returns: `tuple[scriptfall.game.items.powers.LegendaryPowerView, ...]`.
 
@@ -1215,7 +1215,7 @@ for item in player.inventory(): print(item.name, item.enhancement_level, item.ba
 
 ### `item.legendary_power`
 
-Frozen power ID, name, description and class_id. Old Legendaries may have no power. No item score.
+Frozen power ID, name, description and class_id. Only the matching class activates it; equipped duplicate IDs apply once. Inspect equipped items through player.equipment(). Old Legendaries may have no power. No item score.
 
 Returns: `LegendaryPowerView | None`.
 
@@ -1617,3 +1617,43 @@ Returns: `tuple[tuple[float, float], ...]`.
 ```python
 path = world.path_to(100, 105)
 ```
+
+## Legendary power catalog
+
+Static power IDs persist without reroll on load. Power eligibility uses class, equipment type and minimum item level. Different powers follow their explicit mechanics; identical equipped IDs activate once. Set pieces cannot carry powers.
+
+| ID | Class | Eligible equipment types | Minimum item level | Effect |
+| --- | --- | --- | --- | --- |
+| `bound_concord` | summoner | amulet, boots, chest, focus, gloves, helmet, ring, staff, wand | 1 | Summoner: positive Spirit hit within 2s of an owned Guard hit on the same enemy grants +4 Mana regen/s for 2s. Once per 4s; no stacking. |
+| `regrouping_stride` | summoner | amulet, boots, chest, focus, gloves, helmet, ring, staff, wand | 1 | Summoner: accepted Regroup grants existing owned minions +50% movement speed for 2s. Once per 6s; no stacking or new summons. |
+| `guarded_rebuke` | knight | amulet, axe, boots, chest, gloves, helmet, ring, shield, sword | 1 | Knight: first positive frontal Shield Guard prevention per guard primes the next damaging cast: +35% damage within 2s. One opportunity; no stacking. |
+| `sanctified_advance` | knight | amulet, axe, boots, chest, gloves, helmet, ring, shield, sword | 1 | Knight: Sanctuary primes the next damaging cast: +30% damage within 3s. One opportunity per cast; no stacking. |
+| `berserk_economy` | barbarian | amulet, axe, boots, chest, gloves, helmet, ring, shield, sword | 1 | Barbarian: each accepted Heavy Swing costs 50% less Fury during Berserk. No stacking. Berserk duration, recovery and +20% incoming damage remain. |
+| `measured_slam` | barbarian | amulet, axe, boots, chest, gloves, helmet, ring, shield, sword | 1 | Barbarian: each accepted Ground Slam costs 25% less Fury outside Berserk. No stacking; normal cooldown. |
+| `patient_followthrough` | assassin | amulet, axe, boots, chest, gloves, helmet, ring, shield, sword | 1 | Assassin: positive primary consumption of a ready owned Mark primes the next damaging cast: +25% damage within 2s. One opportunity; no stacking or secondary triggers. |
+| `measured_reserves` | assassin | amulet, axe, boots, chest, gloves, helmet, ring, shield, sword | 1 | Assassin: accepted Measured Step grants +4 Energy regen/s for 2s. One refreshable effect per cast; normal Step cost and cooldown; no stacking. |
+| `binding_cover` | ranger | amulet, boots, bow, chest, gloves, helmet, ring | 1 | Binding Arrow hitting at least two visible enemies grants 25 armor for two seconds. |
+| `pulse_reserves` | mage | amulet, boots, chest, focus, gloves, helmet, ring, staff, wand | 1 | Arcane Pulse hitting at least two visible enemies grants 5 Mana regeneration per second for three seconds. |
+| `rallied_impact` | warrior | amulet, axe, boots, chest, gloves, helmet, ring, shield, sword | 1 | Rally primes the next damaging cast within three seconds for 40% more damage. |
+| `moving_sights` | ranger | amulet, boots, bow, chest, gloves, helmet, ring | 1 | Reposition primes the next damaging cast within three seconds for 35% more damage. |
+| `lasting_embers` | mage | amulet, boots, chest, focus, gloves, helmet, ring, staff, wand | 1 | Burn applications last two additional seconds. |
+| `shadow_opportunity` | rogue | amulet, axe, boots, chest, gloves, helmet, ring, shield, sword | 1 | Shadowstep primes the next damaging cast within three seconds for 35% more damage. |
+| `centered_force` | martial_artist | amulet, axe, boots, chest, gloves, helmet, ring, shield, sword | 1 | Centering primes the next damaging cast within three seconds for 40% more damage. |
+| `assassins_edge` | rogue | amulet, axe, boots, chest, gloves, helmet, ring, shield, sword | 1 | Combo finishers deal 25% more damage. |
+| `lingering_venom` | rogue | amulet, axe, boots, chest, gloves, helmet, ring, shield, sword | 1 | Poison applications last two additional seconds. |
+| `prepared_ambush` | rogue | amulet, axe, boots, chest, gloves, helmet, ring, shield, sword | 1 | Traps gain 12 radius and two seconds of lifetime. |
+| `flowing_fists` | martial_artist | amulet, axe, boots, chest, gloves, helmet, ring, shield, sword | 1 | Multihit techniques resolve one additional hit. |
+| `counter_rhythm` | martial_artist | amulet, axe, boots, chest, gloves, helmet, ring, shield, sword | 1 | Counter grants 20 armor for one second. |
+| `spirit_crescendo` | martial_artist | amulet, axe, boots, chest, gloves, helmet, ring, shield, sword | 1 | Spirit techniques deal 20% more damage. |
+| `whirlwind_echo` | warrior | amulet, axe, boots, chest, gloves, helmet, ring, shield, sword | 1 | Whirlwind immediately echoes each surviving victim for 50% skill damage. |
+| `blood_rush` | warrior | amulet, axe, boots, chest, gloves, helmet, ring, shield, sword | 10 | A Charge kill refunds 75% of its remaining cooldown. |
+| `iron_fortress` | warrior | amulet, axe, boots, chest, gloves, helmet, ring, shield, sword | 1 | Gain 35 armor while at least two visible enemies are within 60 units. |
+| `battle_cry` | warrior | amulet, axe, boots, chest, gloves, helmet, ring, shield, sword | 10 | War Cry also grants 40% attack speed for six seconds. |
+| `splitting_arrows` | ranger | amulet, boots, bow, chest, gloves, helmet, ring | 1 | Basic Shot hits one additional visible enemy within 40 units of its target for 60% damage. |
+| `endless_volley` | ranger | amulet, boots, bow, chest, gloves, helmet, ring | 1 | Multishot hitting two enemies grants 35% attack speed for three seconds. |
+| `shadow_step` | ranger | amulet, boots, bow, chest, gloves, helmet, ring | 10 | Dash grants 30 percentage points of critical chance for three seconds. |
+| `storm_of_arrows` | ranger | amulet, boots, bow, chest, gloves, helmet, ring | 10 | Rain of Arrows immediately strikes surviving victims again for 50% skill damage. |
+| `twin_flame` | mage | amulet, boots, chest, focus, gloves, helmet, ring, staff, wand | 1 | Fireball creates a second explosion of radius 24 for 40% skill damage, centered on its aim. |
+| `frozen_heart` | mage | amulet, boots, chest, focus, gloves, helmet, ring, staff, wand | 1 | Frost Nova slows to 25% speed for 3.5 seconds and grants 20 armor and 25 cold resistance for four seconds. |
+| `arcane_momentum` | mage | amulet, boots, chest, focus, gloves, helmet, ring, staff, wand | 10 | Teleport primes the next damaging cast within five seconds for 50% more skill damage. |
+| `chain_reaction` | mage | amulet, boots, chest, focus, gloves, helmet, ring, staff, wand | 10 | Chain Lightning can bounce to one additional visible enemy. |

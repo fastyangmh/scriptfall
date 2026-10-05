@@ -40,6 +40,8 @@ class OwnedMinion:
     plan_remaining: float = 0
     goal: tuple | None = None
     signature: Stats | None = None
+    attack_sequence: int = 0
+    legendary_sequence: int = 0
 
 
 class Minions:
@@ -69,6 +71,9 @@ class Minions:
                     or game.skills.level < SKILLS[m.source_skill].unlock_level or m.actor.hp <= 0):
                 self.owned.remove(m)
                 game.navigator.clear(m.actor.id)
+        guards = {m.actor.id for m in self.owned if m.type == 'guard'}
+        for enemy in game.enemies:
+            enemy.effects[:] = [e for e in enemy.effects if e.id != 'concord_guard' or e.source in guards]
         if not self.owned:
             self.order, self.focus = 'follow', None
 
@@ -157,6 +162,8 @@ class Minions:
             for m in self.owned:
                 m.target_id, m.goal, m.plan_remaining = None, None, 0
                 game.navigator.clear(m.actor.id)
+            if self.order == 'regroup':
+                game.powers.regroup(game)
             game.emit('minion_order', 0, self.focus, order=self.order)
         except ValueError as error:
             game.logs.append('[Minions] rejected: ' + str(error))
@@ -188,7 +195,9 @@ class Minions:
         visible = game._visible_enemies()
         if self.focus is not None and not any(e.id == self.focus for e in visible):
             self.order, self.focus = 'follow', None
+        active_ids = {'power:' + p.id for p in game.powers.active}
         for m in tuple(self.owned):
+            m.actor.effects[:] = [e for e in m.actor.effects if not e.id.startswith('power:') or e.id in active_ids]
             self.refresh(game, m)
             a = m.actor
             for request in advance_effects(a, dt):
@@ -196,6 +205,9 @@ class Minions:
                 game._record_damage(apply_damage(request, attacker, a, game.rng))
             if a.hp <= 0:
                 continue
+            modifiers = tuple(mod for effect in a.effects for mod in effect.stat_modifiers)
+            if modifiers != a.stats.effect_modifiers:
+                a.stats.set_effect_modifiers(modifiers)
             a.cooldown = max(0, a.cooldown - dt)
             m.plan_remaining -= dt
             if m.plan_remaining <= 0:
@@ -215,7 +227,10 @@ class Minions:
                 m.state = 'engage'
                 if a.cooldown <= 1e-9:
                     a.cooldown = 1 / a.stats.derived.attack_speed
-                    game._record_damage(apply_damage(DamageRequest(a.id, target.id, a.damage_type, 0, 1), a, target, game.rng))
+                    m.attack_sequence += 1
+                    event = apply_damage(DamageRequest(a.id, target.id, a.damage_type, 0, 1), a, target, game.rng)
+                    game.powers.minion_hit(game, m, target, event)
+                    game._record_damage(event)
             elif m.goal and (target is not None or a.distance(game.player) > 28):
                 m.state = 'regroup' if self.order == 'regroup' else 'follow'
                 # Failed searches retry only on the planning interval.

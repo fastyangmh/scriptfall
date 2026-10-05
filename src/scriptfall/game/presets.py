@@ -182,8 +182,10 @@ def preview_preset(state, preset_id):
         from scriptfall.game.combat.effects import knight_position_modifiers
         position_modifiers = knight_position_modifiers(state.player.effects, state.player.position,
             recipe.skill_slots, dict(recipe.skill_ranks))
+        from scriptfall.game.combat.legendary import dedicated_effect
         temporary = tuple(m for effect in state.player.effects
-            if effect.id != 'berserk' or effect.id in recipe.skill_slots for m in effect.stat_modifiers)
+            if not dedicated_effect(effect) and (effect.id != 'berserk' or effect.id in recipe.skill_slots)
+            for m in effect.stat_modifiers)
         after = calculate_stats(state.base_stats, state.primary_stat, state.preset_base_modifiers +
                                 proposed.passive_modifiers + temporary + proposed.allocation_modifiers + position_modifiers)
         reason = ''
@@ -248,8 +250,10 @@ class BuildPresets:
             try:
                 if proposed is not None:
                     # One complete stat calculation; no intermediate clamp/reset/cast.
+                    from scriptfall.game.combat.legendary import dedicated_effect
                     temporary = tuple(m for effect in game.player.effects
-                        if effect.id != 'berserk' or effect.id in recipe.skill_slots for m in effect.stat_modifiers)
+                        if not dedicated_effect(effect) and (effect.id != 'berserk' or effect.id in recipe.skill_slots)
+                        for m in effect.stat_modifiers)
                     from scriptfall.game.combat.effects import knight_position_modifiers
                     position_modifiers = knight_position_modifiers(game.player.effects,
                         (game.player.x, game.player.y), recipe.skill_slots, dict(recipe.skill_ranks))
