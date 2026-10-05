@@ -1,6 +1,6 @@
 # Equipment Sets
 
-Five sets exist, one per class. Each has four pieces: helmet, chest, gloves and
+Nine sets exist, one per playable class. Each has four pieces: helmet, chest, gloves and
 boots. Membership uses stable `set_id` and `set_piece_id` fields, independent of
 names and rarity. Pieces are Rare equipment with ordinary 3–4 affixes and existing
 base-stat formulas.
@@ -20,6 +20,10 @@ casts use the current thresholds.
 | Ashwalker / Mage | Fire skills with burn extend that burn by 2 seconds | Maximum Mana +15 | Fire casts hitting an already burning target restore 5 Mana once |
 | Venomknife / Rogue | Combo generators gain one extra point, still capped at 3 | Poison duration +2 seconds | Finishers cast at 3 Combo Points cost 50% less Energy |
 | Flowweaver / Martial Artist | Spirit generators restore 2 more Spirit on a hit | Successful non-spending Flow techniques retain Flow one extra second | Multihit techniques cast at 3 Flow gain one hit |
+| Concordant Host / Summoner (`concordant`) | Summon Guard/Spirit cost 10% less Mana | Owned Guard/Spirit maximum health +15%; refresh never heals | Accepted Focus with both living types gives current minions +20% attack speed for 2s, once per 6s |
+| Vigilant Bastion / Knight (`vigilant`) | Judgment costs 10% less Resolve | Sanctuary radius +8 | First positive frontal guarded hit primes one Sanctuary cast within 2s: duration +1s, capped at 4s and 60% of cooldown |
+| Tempered Fury / Barbarian (`tempered`) | Heavy Swing costs 10% less Fury | Ground Slam radius +6 | A positive paid Heavy Swing/Ground Slam outside Berserk primes Berserk within 3s: duration +1s including drawback; once per 8s; at least 4s recovery |
+| Wayfarer's Measure / Assassin (`wayfarer`) | Measured Step costs 20% less Energy | Precision Strike range +6 | Positive primary consumption of a ready owned Mark reduces equipped Measured Step remaining cooldown by 2s once, floored at zero |
 
 Flame Wave establishes burn for Ashwalker; Fireball can then hit a burning target
 for its four-piece refund. The set does not add burn to a skill without burn.
@@ -33,6 +37,10 @@ Misses and rejected casts grant no on-hit refunds or generations. Class caps app
 | Ashwalker | Cloth Hood | Mage Robe | Leather Gloves | Travel Boots |
 | Venomknife | Leather Hood | Leather Armor | Leather Gloves | Travel Boots |
 | Flowweaver | Leather Hood | Leather Armor | Leather Gloves | Travel Boots |
+| Concordant Host | Cloth Hood | Mage Robe | Leather Gloves | Travel Boots |
+| Vigilant Bastion | Iron Helmet | Plate Chest | Iron Gauntlets | Iron Boots |
+| Tempered Fury | Iron Helmet | Plate Chest | Iron Gauntlets | Iron Boots |
+| Wayfarer's Measure | Leather Hood | Leather Armor | Leather Gloves | Travel Boots |
 
 Piece names combine set name and slot. IDs use `set_id:slot`, such as
 `ashwalker:chest`. These reuse existing bases and equipment slots. No class,
@@ -94,7 +102,41 @@ Combo, Flow, resources, effects and skills together with Set facts. Ranked
 `skill.definition` remains a definition before equipment effects; there is no
 best-set or build-score API.
 
-Save schema **9** adds two nullable item identity columns through a forward-only
+The original schema **9** added two nullable item identity columns through a forward-only
 migration. Schema 5/6/7/8 equipment defaults to non-Set membership, preserving
 enhancement, Gold, materials, potions, builds, Legendary libraries and scripts.
 Current version is **0.4.0**, scripting API **1.0**.
+
+
+## Dedicated class timing and lifecycle
+
+F12 uses the existing canonical equipped count with no second cache. Removing a
+threshold clears its pending Set opportunities, gates and minion effects through
+the authoritative equipment refresh. Minion health refresh clamps current health,
+never heals. Newly summoned minions do not inherit an existing Focus window.
+Rejected/hidden-target orders grant nothing, and Focus spam cannot refresh its gate.
+Guard geometry and normal skill-slot requirements remain unchanged.
+
+Accepted Sanctuary and Berserk consume their pending opportunities. Already cast
+zones/Berserk retain their finite durations; future casts use current thresholds.
+Berserk's +20% incoming damage applies throughout its extended window and its
+cooldown still reserves at least four seconds after that window. Ready Marks are
+consumed only by the existing positive primary hit boundary, once for multihits;
+no secondary damage or DoT can refund Step. No Set automatically casts a skill,
+creates minions, consumes another Mark or generates Fury/Resolve.
+
+F11 powers remain optional and independent. Concord/Regroup effects coexist with
+Focus attack speed; Knight damage primes coexist with the Sanctuary extension;
+Barbarian cost discounts multiply with ordinary Set efficiency while calm/Berserk
+conditions stay exclusive; Assassin followthrough and Step regeneration coexist
+with the one Mark cooldown refund. These hooks never re-enter damage resolution
+or draw RNG to detect a trigger.
+
+Death, map/run/training reset and character teardown clear transient Set state.
+Successful skill/preset/attribute/Paragon changes clear pending opportunities after
+persistence succeeds; failed transactions preserve prior state. Saving/previewing
+a preset grants no gear and never refreshes effects. Observation remains immutable.
+
+Current schema remains **16**: generic Set IDs already serialize, so F12 requires
+no migration. Existing items retain their identities; no automatic conversion,
+reroll, historical migration edit or application/API version change occurs.

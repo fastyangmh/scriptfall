@@ -185,3 +185,9 @@ and transaction sequences. Stale intent requires repreview; new loot cannot join
 One synchronous save commits aggregate rewards or restores the entire batch.
 Receipts acknowledge success only after persistence and failed replay grants
 nothing. See [the scripting contract](../../SCRIPTING.md#item-protection-and-bulk-salesalvage).
+
+
+F12's four dedicated Sets reuse the existing class-filtered Set drop category and
+Rare service rules. Stable membership survives stash, enhancement and rerolls;
+protected pieces obey the same bulk-action exclusions. No Set crafting, new
+currency, retroactive assignment or collection reward is added. See [Sets](SETS.md).

@@ -103,6 +103,30 @@ EQUIPMENT_SETS = MappingProxyType({s.id: s for s in (
              (3, 'Successful Flow techniques retain Flow for one additional second.', 'flow_retention', 1, ()),
              (4, 'Multihit techniques gain one hit when cast at 3 Flow.', 'flow_hit', 1, ()),
          )),
+    _set('concordant', 'Concordant Host', 'summoner',
+         ('cloth_hood', 'mage_robe', 'leather_gloves', 'travel_boots'), (
+             (2, 'Summon Guard and Summon Spirit cost 10% less Mana.', 'summon_efficiency', .1, ()),
+             (3, 'Guard/Spirit max health +15%; refresh never heals.', 'minion_health', .15, ()),
+             (4, 'Focus, live Guard+Spirit: minions +20% attack speed, 2s; once/6s.', 'focus_coordination', .2, ()),
+         )),
+    _set('vigilant', 'Vigilant Bastion', 'knight',
+         ('iron_helmet', 'plate_chest', 'iron_gauntlets', 'iron_boots'), (
+             (2, 'Judgment costs 10% less Resolve.', 'judgment_efficiency', .1, ()),
+             (3, 'Sanctuary radius increases by 8.', 'sanctuary_radius', 8, ()),
+             (4, 'First frontal block: Sanctuary within 2s +1s (max 4s/60% cooldown).', 'guard_sanctuary', 1, ()),
+         )),
+    _set('tempered', 'Tempered Fury', 'barbarian',
+         ('iron_helmet', 'plate_chest', 'iron_gauntlets', 'iron_boots'), (
+             (2, 'Heavy Swing costs 10% less Fury.', 'swing_efficiency', .1, ()),
+             (3, 'Ground Slam radius increases by 6.', 'slam_radius', 6, ()),
+             (4, 'Paid calm hit: Berserk within 3s +1s; drawback, >=4s recovery; once/8s.', 'calm_berserk', 1, ()),
+         )),
+    _set('wayfarer', "Wayfarer's Measure", 'assassin',
+         ('leather_hood', 'leather_armor', 'leather_gloves', 'travel_boots'), (
+             (2, 'Measured Step costs 20% less Energy.', 'step_efficiency', .2, ()),
+             (3, 'Precision Strike range increases by 6.', 'precision_range', 6, ()),
+             (4, 'Ready Mark consumed: equipped Step cooldown -2s once (min 0).', 'mark_step', 2, ()),
+         )),
 )})
 SET_PIECES = MappingProxyType({p.id: (s, p) for s in EQUIPMENT_SETS.values() for p in s.pieces})
 
@@ -167,6 +191,10 @@ def set_resource_cost(skill, cost, bonuses, combo_points=0):
     """Same factual affordability formula in combat and Python readiness."""
     for bonus in bonuses:
         if (bonus.hook == 'ranged_efficiency' and 'ranged' in skill.tags
-                or bonus.hook == 'finisher_efficiency' and skill.combo_spender and combo_points == 3):
+                or bonus.hook == 'finisher_efficiency' and skill.combo_spender and combo_points == 3
+                or bonus.hook == 'summon_efficiency' and skill.id in ('summon_guard', 'summon_spirit')
+                or bonus.hook == 'judgment_efficiency' and skill.id == 'judgment'
+                or bonus.hook == 'swing_efficiency' and skill.id == 'heavy_swing'
+                or bonus.hook == 'step_efficiency' and skill.id == 'measured_step'):
             cost *= 1 - bonus.value
     return cost

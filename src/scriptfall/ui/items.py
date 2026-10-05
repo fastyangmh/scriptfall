@@ -90,9 +90,7 @@ def set_tooltip_lines(state, item):
                        and any(v.item and v.item.id == item.id for v in state.equipment))
     worn = any(v.item and v.item.id == item.id for v in state.equipment)
     contribution = 'Equipped piece' if contributes else 'Equipped piece: not counted' if worn else 'Stashed piece: not counted' if any(i.id == item.id for i in state.stash) else 'Carried piece: not counted'
-    title = f'{definition.name}: {count}/4 | {contribution}'
-    if state.class_id != definition.class_id:
-        title += ' | Requires ' + definition.class_id
+    title = f'{definition.name}: {count}/4 | Requires {definition.class_id} | {contribution}'
     return (title, *(f'[{"ACTIVE" if facts and facts.bonuses[i].active else "LOCKED"}] {b.pieces}: {b.description}'
                      for i, b in enumerate(definition.bonuses)))
 

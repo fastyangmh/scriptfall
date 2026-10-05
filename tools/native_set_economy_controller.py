@@ -72,7 +72,7 @@ def screenshot(name):
 def update():
     global stage, wait
     assert pygame.display.get_driver() == 'cocoa'
-    assert len(EQUIPMENT_SETS) == 5
+    assert len(EQUIPMENT_SETS) == 9
     if stage not in (12, 21, 22) and not focus_game():
         return
     facts = {e.type for e in events.recent(512)}

@@ -103,7 +103,7 @@ Both manual and Python batch actions revalidate service access and unchanged
 quotes, persist once, and roll back the whole batch on failure. See
 [the F6.2 contract](SCRIPTING.md#item-protection-and-bulk-salesalvage).
 Guaranteed +5 Blacksmith enhancement and Merchant Health Potions are implemented.
-Five [Equipment Sets](docs/gameplay/SETS.md) add cumulative equipped 2/3/4-piece
+Nine [Equipment Sets](docs/gameplay/SETS.md) add cumulative equipped 2/3/4-piece
 class bonuses, normal enhancement/reroll/salvage/sale and factual Python inspection.
 Blacksmith H opens Enhance (Shift+H from bulk Salvage; H there filters slots) and V returns to Forge; see
 [economy rules and controls](docs/gameplay/ECONOMY.md). Visuals and audio remain placeholders.

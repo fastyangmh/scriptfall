@@ -133,7 +133,7 @@ class SkillBook:
         if caster is not None:
             context = (caster.stats.derived, tuple(self.ranks.items()), tuple(self.slots), self.level,
                        self.mechanics.combo_points, self.mechanics.flow, self.mechanics.mark is not None,
-                       tuple(e.id for e in caster.effects), tuple(powers.active) if powers else (),
+                       tuple((e.id, e.remaining > 1e-9) for e in caster.effects), tuple(powers.active) if powers else (),
                        tuple(sets.active) if sets else ())
         active = next((e.remaining for e in caster.effects if e.id == 'berserk' and e.remaining > 1e-9), 0) if caster is not None and s == 'berserk' else 0
         if s == 'berserk':
@@ -229,7 +229,7 @@ def prepare_skill(skill, caster, book, powers=None, sets=None):
         skill = powers.prepare(skill, caster)
     skill = book.mechanics.prepare(skill, book)
     if sets is not None:
-        skill = sets.prepare(skill, book.mechanics)
+        skill = sets.prepare(skill, book.mechanics, caster)
     if skill.guard_duration or skill.zone_duration:
         from dataclasses import replace
         # Attack speed has no global upper cap. Shorten defensive windows in
@@ -334,6 +334,7 @@ def cast_skill(command: CastSkill, caster: Entity, enemies: list[Entity],
     book.mechanics.after_cast(command, skill, caster, targets, events, book, poisoned, action_id=book.action_sequence)
     if sets is not None:
         sets.after_cast(skill, caster, events, book.mechanics, burning_before)
+        sets.committed(skill, caster, events, book, mark_before is not None and book.mechanics.mark is None)
     if powers is not None:
         for request in powers.after_cast(command, skill, caster, targets, enemies):
             target = next(e for e in enemies if e.id == request.target_id)

@@ -1,15 +1,18 @@
-"""Five-class integrated economy and Set campaign acceptance."""
+"""Nine-class integrated economy and Set campaign acceptance."""
 from dataclasses import replace
 from collections import Counter
 import json
 from math import dist
 from pathlib import Path
+from random import Random
 import tempfile
 from uuid import UUID
 import scriptfall
 from scriptfall.application import Application
 from scriptfall.game.commands import EquipItem, UnequipItem, EnhanceItem, BuyItem, SellItem, UseConsumable, EnterDungeon
 from scriptfall.game.economy import sell_price
+from scriptfall.game.items.generation import generate_item
+from scriptfall.game.items.models import Rarity
 from scriptfall.game.items.loot import LOOT_PROFILES
 from scriptfall.game.items.sets import EQUIPMENT_SETS
 from scriptfall.game.town import NPCS
@@ -17,6 +20,16 @@ from scriptfall.persistence.mappers import restore, logical_snapshot
 from scriptfall.scripting.runtime import ScriptRuntime
 from tools.balance_report import benchmark_state
 from tools.economy_scenarios import approach
+
+
+def equipment_fixture(class_id):
+    if class_id not in ('summoner', 'knight', 'barbarian', 'assassin'):
+        return benchmark_state(class_id).equipment
+    # Later classes use declared ordinary Rare gear, without borrowing a power.
+    template = benchmark_state('mage' if class_id == 'summoner' else 'warrior')
+    return tuple((slot, generate_item(item.base_id, Rarity.RARE, 37,
+                                      Random(100 + index), class_id=class_id))
+                 for index, (slot, item) in enumerate(template.equipment))
 
 
 def scenario(set_id):
@@ -28,7 +41,7 @@ def scenario(set_id):
         root = Path(directory); path = root/'save.db'
         app = Application.open(path, new=True, class_id=definition.class_id, seed=123,
             character_id=str(UUID(int=124, version=4)), log=lambda _: None)
-        state = replace(app.capture(), equipment=benchmark_state(definition.class_id).equipment,
+        state = replace(app.capture(), equipment=equipment_fixture(definition.class_id),
             level=20, skill_points=None, skill_ranks=(), skill_slots=())
         app.simulation = restore(state, loot_profiles=profiles)
         game = app.simulation
@@ -62,9 +75,9 @@ def scenario(set_id):
                     rewards['set_drops'] += 1
             pieces = {i.set_piece_id: i for i in (*game.items.inventory.items(), *(i for _, i in game.items.equipment.items()))
                       if i.set_id == set_id}
-            if game.world.kind == 'town' and game.world.completed_runs and len(pieces) >= 3:
+            if game.world.kind == 'town' and game.world.completed_runs and len(pieces) == 4:
                 break
-        assert game.world.kind == 'town' and len(pieces) >= 3, (set_id, list(game.logs), list(pieces))
+        assert game.world.kind == 'town' and len(pieces) == 4, (set_id, list(game.logs), list(pieces))
         selected = [pieces[p.id] for p in definition.pieces if p.id in pieces][:3]
         for item in selected:
             if any(i.id == item.id for i in game.items.inventory.items()):
@@ -81,6 +94,13 @@ def scenario(set_id):
         approach(app, NPCS['town:merchant'])
         carried = next((i for i in game.items.inventory.items()
                         if not i.set_id and i.id not in starting_item_ids), None)
+        if carried is None:
+            # Later-class loot currently has no reserved Legendary drops; the
+            # boosted Set category can fill every carried slot with Set pieces.
+            # Sell one earned surplus copy while retaining all four chosen IDs.
+            kept = {item.id for item in pieces.values()}
+            carried = next((i for i in game.items.inventory.items()
+                            if i.id not in starting_item_ids and i.id not in kept), None)
         sold_price = 0
         if carried is not None:
             sold_price = sell_price(carried)
@@ -95,7 +115,7 @@ def scenario(set_id):
         assert logical_snapshot(app.capture()) == snapshot
         assert [b.pieces for b in scriptfall.player.active_set_bonuses()] == [2, 3]
         game.commands.submit(UnequipItem(definition.pieces[0].slot)); app.tick()
-        assert [b.pieces for b in scriptfall.player.active_set_bonuses()] == [2]
+        assert [b.pieces for b in scriptfall.player.active_set_bonuses()] == [2], (set_id, len(game.items.inventory.items()), tuple(game.logs)[-5:])
         game.commands.submit(EquipItem(selected[0].id)); app.tick()
         assert [b.pieces for b in scriptfall.player.active_set_bonuses()] == [2, 3]
         fourth = pieces[definition.pieces[3].id]

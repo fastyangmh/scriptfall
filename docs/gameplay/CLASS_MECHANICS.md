@@ -578,3 +578,11 @@ preset applications, attribute changes/resets and Paragon changes clear F11
 transients after persistence succeeds. Failed saves preserve the prior legal
 state and emit no committed proc. Saving a preset alone does not change combat
 state or capture equipment. No schema/API/application version changes are needed.
+
+
+F12's dedicated [Sets](SETS.md) add optional command and timing choices: mixed
+Guard/Spirit Focus windows, Sanctuary after a guarded hit, calm Fury spending
+before Berserk, and Measured Step recovery from one ready-Mark consumption.
+The ordinary caps, frontal geometry, Berserk drawback and primary Mark boundary
+remain authoritative. Set transients share successful-build and reset cleanup
+with F11 powers; gear ownership stays outside build presets.

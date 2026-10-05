@@ -97,7 +97,8 @@ class Minions:
                        and game.skills.level >= SKILLS[s].unlock_level and SKILLS[s].passive_hook == hook)
         guard = type == 'guard'
         return Stats(max_health=((45 if guard else 28) + owner.max_health * (.45 if guard else .25))
-                         * power * (1 + passive('minion_health')),
+                         * power * (1 + passive('minion_health'))
+                         * (1 + sum(b.value for b in game.sets.active if b.hook == 'minion_health')),
                      attack_power=((3 if guard else 4) + owner.attack_power * (.45 if guard else .55))
                          * power * (1 + passive('minion_damage')),
                      armor=(6 if guard else 2) + owner.armor * (.35 if guard else .15),
@@ -162,6 +163,8 @@ class Minions:
             for m in self.owned:
                 m.target_id, m.goal, m.plan_remaining = None, None, 0
                 game.navigator.clear(m.actor.id)
+            if self.order == 'focus':
+                game.sets.focus(game)
             if self.order == 'regroup':
                 game.powers.regroup(game)
             game.emit('minion_order', 0, self.focus, order=self.order)

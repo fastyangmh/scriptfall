@@ -828,6 +828,14 @@ def markdown() -> str:
     for power in LEGENDARY_POWERS.values():
         types = ", ".join(sorted(str(t) for t in power.allowed_item_types))
         output.append(f"| `{power.id}` | {power.class_id} | {types} | {power.min_item_level} | {power.description} |")
+    from scriptfall.game.items.sets import EQUIPMENT_SETS
+    output += ["", "## Equipment Set catalog", "",
+               "Rare helmet/chest/gloves/boots; cumulative 2/3/4-piece thresholds require valid equipped pieces and the matching class. Inventory and stash do not count. IDs persist under schema 16 without migration.", "",
+               "| ID | Name | Class | 2 pieces | 3 pieces | 4 pieces |",
+               "| --- | --- | --- | --- | --- | --- |"]
+    for definition in EQUIPMENT_SETS.values():
+        descriptions = " | ".join(b.description for b in definition.bonuses)
+        output.append(f"| `{definition.id}` | {definition.name} | {definition.class_id} | {descriptions} |")
     output.append("")
     return "\n".join(output)
 

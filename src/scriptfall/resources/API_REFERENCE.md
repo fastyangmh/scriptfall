@@ -1657,3 +1657,19 @@ Static power IDs persist without reroll on load. Power eligibility uses class, e
 | `frozen_heart` | mage | amulet, boots, chest, focus, gloves, helmet, ring, staff, wand | 1 | Frost Nova slows to 25% speed for 3.5 seconds and grants 20 armor and 25 cold resistance for four seconds. |
 | `arcane_momentum` | mage | amulet, boots, chest, focus, gloves, helmet, ring, staff, wand | 10 | Teleport primes the next damaging cast within five seconds for 50% more skill damage. |
 | `chain_reaction` | mage | amulet, boots, chest, focus, gloves, helmet, ring, staff, wand | 10 | Chain Lightning can bounce to one additional visible enemy. |
+
+## Equipment Set catalog
+
+Rare helmet/chest/gloves/boots; cumulative 2/3/4-piece thresholds require valid equipped pieces and the matching class. Inventory and stash do not count. IDs persist under schema 16 without migration.
+
+| ID | Name | Class | 2 pieces | 3 pieces | 4 pieces |
+| --- | --- | --- | --- | --- | --- |
+| `stormforged` | Stormforged | warrior | Cleave generates 3 additional Rage on a hit. | Whirlwind radius increases by 12. | Whirlwind restores 4 Rage per hit target, up to 8 per cast. |
+| `volleyguard` | Volleyguard | ranger | Damaging ranged skills cost 10% less Energy. | Multishot widens its cone: targeting cosine decreases by 0.15. | Multishot restores 2 Energy per hit target, up to 6 per cast. |
+| `ashwalker` | Ashwalker | mage | Fire skills extend their burn by 2 seconds. | Maximum Mana increases by 15. | A fire cast hitting an already burning target restores 5 Mana once. |
+| `venomknife` | Venomknife | rogue | Combo generators gain one additional point, respecting the cap. | Poison skills extend their poison by 2 seconds. | Finishers cast at 3 Combo Points cost 50% less Energy. |
+| `flowweaver` | Flowweaver | martial_artist | Spirit generators restore 2 additional Spirit on a hit. | Successful Flow techniques retain Flow for one additional second. | Multihit techniques gain one hit when cast at 3 Flow. |
+| `concordant` | Concordant Host | summoner | Summon Guard and Summon Spirit cost 10% less Mana. | Guard/Spirit max health +15%; refresh never heals. | Focus, live Guard+Spirit: minions +20% attack speed, 2s; once/6s. |
+| `vigilant` | Vigilant Bastion | knight | Judgment costs 10% less Resolve. | Sanctuary radius increases by 8. | First frontal block: Sanctuary within 2s +1s (max 4s/60% cooldown). |
+| `tempered` | Tempered Fury | barbarian | Heavy Swing costs 10% less Fury. | Ground Slam radius increases by 6. | Paid calm hit: Berserk within 3s +1s; drawback, >=4s recovery; once/8s. |
+| `wayfarer` | Wayfarer's Measure | assassin | Measured Step costs 20% less Energy. | Precision Strike range increases by 6. | Ready Mark consumed: equipped Step cooldown -2s once (min 0). |

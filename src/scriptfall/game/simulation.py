@@ -156,7 +156,9 @@ class Simulation:
         self.ai.brains.clear()
 
     def clear_legendary_transients(self):
-        changed = self.powers.clear_transients(self.player)
+        had_set = any(e.id.startswith('set:') for e in self.player.effects)
+        self.sets.clear(self)
+        changed = self.powers.clear_transients(self.player) or had_set
         for minion in self.minions.owned:
             minion.actor.effects[:] = [e for e in minion.actor.effects if not e.id.startswith('power:')]
             modifiers = tuple(m for e in minion.actor.effects for m in e.stat_modifiers)
@@ -189,6 +191,7 @@ class Simulation:
             self.player.stats.set_effect_modifiers(modifiers)
 
     def sync_powers(self) -> None:
+        self.sets.sync(self)
         needs_enemies = (self.powers.revision != self.items.equipment.revision or
                          any(p.hook == PowerHook.NEARBY_ARMOR for p in self.powers.active))
         self.powers.sync(self.items.equipment, self.player, self._visible_enemies() if needs_enemies else [])
@@ -572,6 +575,7 @@ class Simulation:
         if guarded and prevented > 0:
             gain = min(6, prevented, 18-guard.resolve_generated)
             if guard.resolve_generated == 0 and self.player.hp > 0:
+                self.sets.guarded(self)
                 self.powers.trigger(PowerHook.GUARD_PRIME, self.player)
                 for power in self.powers.active:
                     if power.hook == PowerHook.GUARD_PRIME:

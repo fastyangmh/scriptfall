@@ -1,6 +1,6 @@
 # Current class builds and rank milestones
 
-The five established classes retain their resources, level caps and exactly four equipped active/passive slots. Existing starter IDs are free rank-one grants; new actives and passives cost one point to learn. Ranks 2–5 cost one point; ranks 6–10 cost 2/2/3/3/4 points at levels 21/25/30/35/40. Respec in town is free and restores the historical starter build. Static definitions remain Python data; current save schema is 14. [Equipment Sets](SETS.md) add class-specific equipped thresholds.
+All nine playable classes retain their resources, level caps and exactly four equipped active/passive slots. Existing starter IDs are free rank-one grants; new actives and passives cost one point to learn. Ranks 2–5 cost one point; ranks 6–10 cost 2/2/3/3/4 points at levels 21/25/30/35/40. Respec in town is free and restores the historical starter build. Static definitions remain Python data; current save schema is 16. [Equipment Sets](SETS.md) add class-specific equipped thresholds.
 
 ## Active roster
 
@@ -406,3 +406,13 @@ zero attributes/Paragon, the same ring rolls, seed seven and a twelve-second
 immortal-dummy encounter across baseline/Power 1/Power 2. They measure the
 intended mechanic, damage, incoming damage, deaths, potions and duration; they do
 not establish natural progression balance or human/frozen acceptance.
+
+
+F12 adds one dedicated [Equipment Set](SETS.md) for each later class. Concordant
+Host rewards commanding a mixed Guard/Spirit group; Vigilant Bastion rewards
+casting Sanctuary soon after a frontal guarded hit; Tempered Fury rewards spending
+Fury before committing to Berserk; Wayfarer's Measure rewards ready-Mark consumption
+while Measured Step is recovering. All use cumulative 2/3/4 armor-piece thresholds.
+The classes retain their ordinary mechanics with no Set equipped. Presets still
+exclude equipment. Initialized comparisons establish deterministic timing and
+resource differences, not natural progression balance or mandatory builds.

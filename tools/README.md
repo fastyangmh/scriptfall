@@ -166,3 +166,13 @@ refuses existing evidence. It runs twelve fixed 12-second initialized comparison
 Identical level/rank/allocation/Paragon/ring-roll/seed/encounter inputs isolate the
 power. Damage and resource/Guard/Mark/minion/order facts are measurements, not
 natural progression or native/frozen certification.
+
+
+F12: `python -m tools.f12_measurements --output build/validation/batch-f12/new.json`
+refuses existing evidence and requires exact replay of 36 initialized 12-second
+comparisons (four classes × no power/each F11 power × 0/2/4 Set pieces). Four Rare
+armor bases/rolls/modifiers remain identical across each class, so only membership
+changes between thresholds. It records damage, resource, minion, Guard, Berserk,
+Mark, cooldown-refund and outcome facts; it is not natural progression acceptance.
+The maintained Set/economy driver now enumerates nine Sets, expanding combined
+headless coverage from 43 to 47 flows without changing individual runtime budgets.

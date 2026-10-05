@@ -18,6 +18,8 @@ if TYPE_CHECKING:
 
 def dedicated_effect(effect):
     """Pure F11 identification for committed build cleanup and final previews."""
+    if effect.id.startswith('set:'):
+        return True
     power = LEGENDARY_POWERS.get(effect.id.removeprefix('power:').removesuffix(':cooldown'))
     return effect.id.startswith('power:') and power is not None and power.class_id in (
         'summoner', 'knight', 'barbarian', 'assassin')
