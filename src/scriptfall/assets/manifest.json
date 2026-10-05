@@ -606,6 +606,28 @@
         "left",
         "right"
       ]
+    },
+    "summoner": {
+      "size": [
+        16,
+        24
+      ],
+      "states": [
+        "idle",
+        "walk",
+        "attack",
+        "cast",
+        "hit",
+        "death",
+        "dash",
+        "charge"
+      ],
+      "directions": [
+        "down",
+        "up",
+        "left",
+        "right"
+      ]
     }
   },
   "sounds": {

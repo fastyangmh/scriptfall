@@ -61,7 +61,7 @@ Warrior/Ranger/Mage and 336 for Rogue/Martial Artist; the retained 80-point supp
 requires selection, including costs of unequipped ranks. No extra point supply
 or retroactive cost is introduced. The rank-five loadouts above retain their costs.
 
-| Level | Earned (all five classes) | Highest new rank gate | Four starter slots cost / left | Four paid slots cost / left |
+| Level | Earned (all nine classes) | Highest new rank gate | Four starter slots cost / left | Four paid slots cost / left |
 | --- | --- | --- | --- | --- |
 | 1 | 2 | 1 | 0 / 2 | 4 / insufficient |
 | 10 | 20 | 5 | 16 / 4 | 20 / 0 |

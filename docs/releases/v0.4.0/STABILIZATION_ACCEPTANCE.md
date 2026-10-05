@@ -1,322 +1,250 @@
-# Combined F1–F5 integration candidate and desktop acceptance
+# Combined F1–F10 nine-class candidate and owner acceptance
 
-2026-10-03 (Asia/Taipei). Implemented F1–F5 scope is frozen at F5.3.
-This is one bounded validation candidate, not a versioned RC or stable release.
-Native source and frozen interactive acceptance remain pending. No gameplay,
-balance, version, dependency installation, Git index, commit, tag or publication
-changes are authorized or performed by this handoff.
+2026-10-05 (Asia/Tokyo). **F1–F10 feature development is frozen.** This is one
+integration validation candidate, not a release or a new feature batch. Application
+**0.4.0**, schema **16**, API **1.0** remain unchanged. No version proposal is
+applied, and no staging, commits, tags, pushes or publication are performed.
+Native source, frozen and extracted-frozen interaction are **UNTESTED**; there
+are no USER_REPORTED results. Static inspection cannot fill those columns.
 
-## Identity and evidence
+## Source identity and bounded changes
 
-Actual application **0.4.0**, schema **14**, public API **1.0**, verified from
-`version.py`, `persistence/migrations.py` and `scriptfall.api_version`.
-HEAD is `067fbaf286aa186792321b340c2085eac3e86536`.
-The initial tree/index were clean; candidate contents are recorded individually,
-including intended nonignored files, assets, lock, examples, tests, tools and
-packaged documentation, rather than identified by HEAD alone. Private saves,
-user scripts, logs and caches are excluded. The source snapshot identity is
-`1e72512651d1` **prefix only**; use the full hash in `source-identity.json`.
-The output directory is `build/validation/integration-1e72512651d1/` (ignored).
-`candidate-inputs.json` records the final documentation correction separately
-and supplies the definitive build-input snapshot. The application version stays
-0.4.0; snapshot and artifact hashes distinguish this candidate from older apps.
+HEAD: `7d9dd68b4a6714608cd048971fccb89cc9088db0` (completed F10). Initial index and
+worktree were clean. Raw evidence is in the new ignored directory
+`build/validation/integration-nine-ab9732f95112/`, abbreviated **candidate root**
+below. The initial 589-file snapshot identity is
+`ab9732f95112dc6344aaa6f3074007eafc4e1a66eaa3080bdb25271f396b14dc`.
+The definitive build inputs and full identity are in `candidate-inputs.json`;
+HEAD alone does not identify this uncommitted candidate. Inputs include source,
+assets, lock/build configuration, all canonical/bundled examples and helpers,
+generated API/control metadata, tests/tools and documentation. Saves, private
+scripts/settings, logs, caches, environments and unrelated files are excluded.
+`source-snapshot/` is the isolated build checkout, with all intended changes.
 
-The existing interpreter resolves `scriptfall.__file__` to this checkout's
-`src/scriptfall/__init__.py`; installed metadata also reports 0.4.0. Python 3.13.2,
-macOS 26.6.2 arm64, PyInstaller 6.22.3. Dependencies were not reinstalled/updated.
-`uv.lock` and installed distribution inventory are retained in the manifest.
+The existing `.venv/bin/python` imports this checkout's Scriptfall, version 0.4.0;
+Python 3.13.2, native macOS arm64, PyInstaller 6.22.3. Distribution inventory and
+lock hash are recorded. No dependency/environment reinstall or update occurred.
 
-Final F5.3 receipts are reused: **2,354 tests**, no failures/errors/skips,
-every collected case executed once; **43** maintained headless flows (25 campaign,
-3 mobility, 10 natural economy, 5 Set economy); **44** public examples; **23** save
-layouts; **18** six-class/objective completions. Boss Hunt's six-class gameplay
-results match the preceding baseline excluding new objective metadata. These
-are automated evidence, not GUI behavior or natural progression balance.
-Current clean contents match the committed F5.3 changes and reported final path
-set; the report and retained receipts tie evidence to that change set. F5.3 did
-not retain an independent per-file final manifest, so this is report/commit
-provenance, not a claimed cryptographic comparison to a historical tested
-snapshot. Receipt hashes and the F5.3 commit patch are retained. No full-suite
-rerun solely for integration naming.
+One actual product defect was reproduced: Summoner had a Mage sprite alias but
+no actor animation metadata, causing `AssetError: summoner/idle/down` in the live
+renderer. The small correction adds the existing Mage actor alias; it changes no
+skills, balance or content asymmetry. Nine parametrized renderer tests now check
+all ordinary states/directions. Two stale documentation phrases now distinguish
+the five expanded catalogs and the nine-class shared Skill Point budget. This
+handoff replaces the obsolete six-class/schema-14 acceptance document in place;
+its previous bytes remain in `previous-stabilization-acceptance.md`. No previous
+app, ZIP, report or validation receipt is overwritten.
 
-| Frozen feature group | Applicable automated evidence at F5.3 source | Remaining native/frozen coverage |
+Nine registries agree: **Warrior, Ranger, Mage, Rogue, Martial Artist, Summoner,
+Knight, Barbarian, Assassin**. Creation/selection, resource labels, starting grants,
+skill/rank/profile catalogs, preset owner/class validation, save validation,
+example filters/prerequisites and assets were checked. The five expanded catalogs
+retain eight actives; the four bounded cores retain four actives/three passives.
+Shared four slots/ranks 1–10 and Paragon limits are unchanged. Dedicated powers/
+Sets are not invented or reassigned. Existing subset lists in historical scenario
+and native-controller tools describe their supported fixtures, not the playable
+roster; those tools are not used as all-nine-class acceptance controllers.
+
+## Small evidence map
+
+F10's **2,912-test**, 43-flow, 51-example, 23-layout and 16-prior-class comparison
+receipts remain supporting evidence at the committed F10 source. Its final patch
+and committed additions/report establish provenance; no independent historical
+per-file manifest is claimed. Receipt hashes are retained in `reused-evidence.json`.
+The Summoner presentation correction warranted one complete final suite:
+**2,921 passed**, zero failures/errors/skips, every collected case once, **31.556s**.
+This count includes nine added rendering cases; it is not added to the old suite
+or focused counts. The real Assassin starter outcomes are reused, not rerun or
+rebalanced for wins. Historical F7 remains **E — unresolved attribution**.
+
+| Frozen group | Applicable automated coverage / supported save paths | Remaining source/frozen work |
 | --- | --- | --- |
-| F1 attributes; F1.1 ranks | Attribute/skill-build contracts in final suite; build audit (15 fixtures, 91 skills × 10 ranks) | Preview, exact quotes, allocation/reset and rejection readability |
-| F2 presets | Preset contracts and persistence in final suite; F2 report's initialized replay scenarios are historical supporting evidence | Preview/apply/cancel, persistence and dirty transitions |
-| F3 Paragon | Paragon contracts in final suite; F3 initialized scenarios are supporting evidence | Progress/allocation/reset and preset preservation |
-| F4 Summoner | Minion/class/lifecycle contracts, current 18 objective runs including minion participation; F4 report | Discovery, cap feedback, focus/regroup, reconciliation, rewards, reload cleanup |
-| F5.1 events; F5.2 optional encounters | 49 event tests and encounter/objective contracts in final suite; campaigns | Decision UI, refusal/failure independence, Elite Hunt/Trial Chamber feedback |
-| F5.3 objectives | 32 objective tests, 18 completions, six-class Boss Hunt equality | Requirements/progress, fog-safe seals, completion/return |
-| Shared save/editor | Final suite persistence/migration/lifecycle/editor contracts; 23 layouts | Actual typing/paste/focus, dirty exits, normal quit/fresh Continue |
+| F1 attributes/ranks; F2 presets; F3 Paragon | Final suite: budgets, rank gates/previews, complete recipes/rollback/owner isolation, shared capped progression; progression/presets saved in schema 16 | Preview/readability, allocate/reset/apply/reject, Paragon preserved |
+| F4 Summoner | Final minion/lifecycle tests; new all-nine actor rendering regression; minions never persisted | Summon caps/focus/regroup, visible feedback, death/reload cleanup |
+| F5 events/optional encounters/objectives | Final event/encounter/objective tests; reused 43 maintained flows; three current objective seeds verified | Representative decisions, refusal/failure independence, progress/seal fog |
+| F6 stash/organization/protection/bulk | Final stash/item-safety tests: canonical ownership, protected rejections, preview purity, atomic commit/rollback; schema 15→16 coverage | Sort/filter, exact bulk preview/confirmation, cancel and protected feedback |
+| F7 example browser/editor safety | Final example/browser/programming tests, 51 synchronized examples/API; dirty buffer/save/reload protection | Filter/prerequisites, explicit safe loading, focus, dirty exit |
+| F8 Knight | Final guard/zone/preset/restart/rollback tests; transient effects/cooldowns absent after restore | Guard/zone directions, feedback and cleanup |
+| F9 Barbarian | Final Fury/Berserk paired-effect/recovery/preset/death/restart tests; no balance change | Benefit/drawback/window/recovery and removal |
+| F10 Assassin | Final 62 mark tests plus common rendering coverage; timers/targets never persisted; documented starter outcomes retained | Preparation/ready/one-hit/fog/recast and build/removal behavior |
+| Shared persistence/package | Final migration/layout/editor tests, reused 23 current-schema layouts; nine-class round trips; representative consistent-copy schema 14→16 upgrade; current package static inspection | Owner's own supported-save copy, normal quit/fresh-process Continue, extracted runtime |
 
-Maintained commands use `.venv/bin/python -m tools.<name>`: `run_tests --output
-<directory>`, `campaigns`, `mobility_parity`, `natural_economy_campaigns`,
-`set_economy_scenarios`, `validate_examples`, `save_layouts`, `build_audit`,
-`strategy_measurements`, `f5_3_measurements`, `check_docs`, `controls_docs --check`.
-Reuse final receipts under `build/validation/batch-f5-3/`; earlier F1–F4 reports
-are supporting historical evidence only. Focused checks and original failures
-for this assembly are retained under the integration directory.
+Actual maintained full command: `.venv/bin/python -m tools.run_tests --workers 8
+--output build/validation/integration-nine-ab9732f95112/full-suite`.
+No fast/full marker split is configured; focused selections are subsets.
+Focused presentation/example/documentation/release checks: **154 passed**.
+**18** nine-class fixed optional-encounter fixtures exactly match a disposable
+read-only HEAD archive after the metadata correction; no combat expectation changed.
+The reused 43 flows/51 runtime examples/23 layouts overlap suite contracts and are
+reported separately, not summed as independent tests. Current static example/API/
+controls checks and package-byte checks address candidate resource evidence.
 
-## Capability, safe source launch and fixtures
+Original F10 failures/retries remain linked by receipt hashes and the F10 report.
+Assembly attempts are also retained: raw fixture helper initially lacked repository
+imports, then assumed every example declared a minimum level; catalog inspection
+confirmed existing separate intended-build prerequisites. A retained attempt hit
+its own already-created empty directory. The next identified missing Summoner
+actor metadata (reproduced separately as the product defect above), and another
+used nonexistent fixture base `leather_boots`; corrected to existing `travel_boots`.
+Fresh final fixtures succeeded without altering failed outputs. These preparation
+errors are not native/input failures. No assertions, skips, deadlines or balance
+coefficients were changed to make results green. Any later build/static retry is
+recorded in `artifact-results.json` and its original logs rather than hidden.
 
-One current CoreGraphics query succeeded and returned **zero active displays**.
-No GUI launch/retry, offscreen acceptance, input injection, permission grant or
-OS setting change occurred. Build capability is assessed independently below.
-Input source, actual display/scale, IME and physical versus automated input must
-be recorded on the interactive Mac; they have not been exercised here.
+## Verified isolation and prepared fixtures
 
-Required source entry point, from `/Users/austin_yang/Desktop/scriptfall`:
+Explicit `--user-data` resolves before logging, overrides normal data selection,
+and disables working-directory legacy save/script imports when `--legacy-root`
+is omitted. Database/adjacent migration backups, UUID scripts, database-backed
+preferences/window settings and logs/rotations stay under that root. Do not use
+external `--database`/`--script` paths, `--legacy-root`, or bare normal-data launch
+for this acceptance. Frozen entry uses the same `ui.app.main`; static byte checks
+verify shared inputs, while actual frozen parsing/interaction remains UNTESTED.
+No original user save/backup/settings/script is an execution input or write.
 
-```sh
-.venv/bin/python -m scriptfall
-```
+`fixture-results.json` records freshly prepared **schema-16** fixtures under
+`fixtures-final/`, with successful logical reopen and exact script-byte checks:
 
-The bare command can select developer/legacy data and must not be used for this
-acceptance. The exact supported isolated alternative (owner approved on 2026-10-03 solely for this acceptance run) is:
+- `nine-class-level-one`: nine real creation defaults in one database, for title
+  selection/Continue. A fresh empty root is also prepared by the setup below.
+- `mage-level-40`, `summoner-level-40`, `knight-level-40`, `barbarian-level-40`,
+  `assassin-level-40`: **initialized boundary fixtures, not natural progression**.
+  Legal ranks 10, 39 allocated attribute points, two legal persistent presets,
+  initialized Paragon 3/15,999 XP (one XP below its next threshold), one allocated
+  resource node/two available points, ordinary initialized items across equipment,
+  inventory and stash, one protected inventory item. No borrowed powers/Sets.
+  Restore is town-only with no minions/guard/zone/Berserk/mark/cooldowns.
+- `supported-schema-14`: synthetic supported old-save fixture, not a user save.
+  SQLite read-only source plus backup API made `supported-upgrade-copy`; only the
+  copy migrated to 16. Original database/script hashes stayed unchanged, backup
+  and logical round trip passed. Existing broader migration coverage is reused.
 
-```sh
-.venv/bin/python -m scriptfall --user-data "$PWD/build/validation/integration-1e72512651d1/desktop-source"
-```
+Use the current `fixtures-final/enter-*.py` helpers only by explicit buffer load,
+save/run once, then stop automation. Current tier-one default-theme seeds:
+**0 Boss Hunt** (1 Boss; Blood Altar/Trial Chamber), **1 Purge** (19 initial
+hostiles), **5 Seal Breaker** (3 seals plus Boss; Cursed Cache/Elite Hunt).
+Optional actors do not enlarge Purge membership. Discover normally; host fixture
+coordinates/state are not public vision. These are not Boss-free dungeon modes.
+No old schema-14 high-level fixture is silently reused.
 
-`--user-data` resolves database/adjacent backups, UUID character scripts,
-database-backed preferences/window settings and logs/diagnostics under that
-root. Explicit isolation disables automatic working-directory legacy imports;
-omit `--legacy-root` and external `--database`/`--script` paths. No invented flags
-or variables. The owner explicitly approved this exact isolation argument on 2026-10-03.
-No interactive launch has occurred.
-
-Prepared small isolated fixtures (see `fixture-results.json`): Warrior level 1
-**new character**, Mage and Summoner level 40 **initialized high-level fixtures**.
-Existing grant-XP/save/reload tooling patterns were reused; exact logical state,
-town restoration and starter script bytes survive reopen. No fixture claims
-natural progression balance. Make a directory copy of one fixture before each
-interactive session, then pass the copied directory as `--user-data`; never run
-source and frozen simultaneously against a database. Six-class title creation
-needs only fresh level-one characters, not six high-level saves.
-
-The level-40 fixtures also have initialized Paragon level 3, 9,999 XP and
-three unallocated points, prepared through `simulation.grant_xp` and verified
-on reopen; a small earned XP reward can demonstrate the next threshold. No grind
-is required. These initialized points do not prove natural progression balance. Objective starter scripts under
-`fixtures/enter-*.py` explicitly select normal public entry seeds: **0 Boss Hunt,
-1 Purge, 5 Seal Breaker**, tier 1, default theme. Paste a starter script into the
-copied character's Programming Window, save/run once to enter, then stop automation
-and perform the manual checks. Source fixture preparation verified actual kinds
-and requirement counts 1/19/3. `objective-fixtures.json` records placement:
-seed 0 includes Blood Altar and Trial Chamber; seed 5 includes Cursed Cache and
-Elite Hunt. Coordinates are host fixture setup evidence, not permission to expose
-undiscovered objects through the public API. Use ordinary exploration.
-
-Original saves/backups/settings/scripts have not been opened or altered. No real
-existing-save copy was needed for fixture creation. Existing-copy migration
-acceptance remains explicit: on the Mac, use SQLite's read-only source connection
-and backup API to make a consistent copy, copy associated scripts byte-for-byte,
-then migrate only that copy. Record original/copy character, item/roll/+N/balance
-and script hashes before/after. The final suite's migration evidence is reused;
-it does not substitute for this owner's particular save comparison.
-
-## One combined interactive record
-
-Every actual column below is **pending**. The operator records observed results,
-screenshots/log paths and evidence type per row: user manual report, automated
-native controller, or source inspection. Source inspection and headless passes
-cannot fill a native pass. Use representative combinations; no class × objective
-× theme × preset Cartesian run. Repeat affected rows against the frozen candidate
-and a separately extracted ZIP with a fresh isolated data copy.
-
-| Step / representative fixture | Expected observation | Source actual | Frozen / extracted ZIP actual |
-| --- | --- | --- | --- |
-| 1. Fresh root: create/select all six classes at smoke depth | Correct names, resources and starter skills; selection persists | Pending | Pending |
-| 2. Mage 40: attributes and high ranks | Preview leaves state unchanged; allocate/reset and high-rank level/attribute requirements and costs match action; rejected actions preserve state | Pending | Pending |
-| 3. Mage 40: presets and initialized Paragon points | Preview/cancel unchanged; apply matches preview; save/reopen retains preset; allocation/progression correct; preset application preserves Paragon | Pending | Pending |
-| 4. Summoner 40: example discovery and commands | Starter/tactical examples discoverable; caps reject with useful feedback; focus/regroup work; skill/build changes reconcile source minions | Pending | Pending |
-| 5. Summoner combat and reload | Owner/minion kills reward exactly once; save/normal quit/fresh Continue restores town and no transient minions | Pending | Pending |
-| 6. Seed 0 Blood Altar or seed 5 Cursed Cache | One representative F5.1 decision shows cost/result and respects ordinary discovery/authority | Pending | Pending |
-| 7. Seed 0 Trial Chamber and seed 5 Elite Hunt | State/start/success readable; one refusal or failure leaves mandatory completion possible; optional actors do not enlarge Purge membership | Pending | Pending |
-| 8. Seeds 0/1/5 objective runs | Boss Hunt requires Boss; Purge counts initial required hostiles including Boss; Seal Breaker requires three seals AND Boss; progress/completion/exit correct | Pending | Pending |
-| 9. Seed 5 fog/seals, representative boss/seal order | Undiscovered seals absent from public queries/minimap; discovered click/E works once; completed seals cannot repeat; no completion before both seal and Boss requirements | Pending | Pending |
-| 10. Programming Window in one representative run | Ordinary typing and external multiline paste; Save/Reload; controlled syntax error and recovery; correct game/editor focus, no stuck inputs | Pending | Pending |
-| 11. Dirty script exit/dialog | Save/Discard/Cancel each preserves intended file/buffer and destination; save failure retains recoverable buffer | Pending | Pending |
-| 12. Existing-save copy and fresh-process Continue | Character/items/balances/script bytes preserved after supported migration; save/normal quit/new process selects intended character in town | Pending | Pending |
-
-Summoner tactical examples may require learned/equipped skills: use their declared
-requirements, not silently weakened scripts. Optional encounters remain independent
-of mandatory completion. These are **not Boss-free dungeon modes**. Town-only
-restoration is unchanged; returning to town without transient minions is policy,
-not automatically save loss. Keep original failed attempts and bounded retries;
-do not remove assertions, widen budgets or infer deadline root causes from a pass.
-
-## Frozen candidate and disposition
-
-Supported build command (existing tooling; unchanged application version):
+On the owner's desktop, from `/Users/austin_yang/Desktop/scriptfall`, create the
+three independent acceptance roots once. Setup refuses existing destinations and
+symlinks and copies only closed, verified fixtures; it never reads normal data:
 
 ```sh
-.venv/bin/python -m tools.build_release --platform macos --output-dir build/validation/integration-1e72512651d1/frozen
-```
-
-Build/static results, actual bundle/ZIP paths, SHA-256, signing and notarization
-status are recorded in `artifact-results.json` and the final disposition below.
-A build/static inspection never counts as executed frozen gameplay. For desktop
-launch use the built `Scriptfall.app/Contents/MacOS/Scriptfall` executable with
-`--user-data <fresh isolated copy>`; repeat using the extracted ZIP's executable.
-Older frozen apps cannot certify F1–F5.
-
-Known environment limitation: no active display. Historical Ranger/Mage deadline
-root causes remain unresolved; sidebar readability/focus and human pacing remain
-unaccepted. No new runtime defect has been reproduced by this assembly. Original
-F5.3 fixture/measurement/baseline failures and corrected receipts remain intact;
-no balance/assertion/budget changes were made. Scope excludes additional classes,
-skills, powers, Sets, Paragon content, events/objectives, density/tier changes,
-preset import/export, tuning, redesign or cleanup.
-
-Owner decisions remaining: execute/record the
-combined native and frozen/extracted acceptance, compare an existing save copy,
-review human pacing and inherited observations, select any eventual release
-version/signing/notarization and perform Git/release operations manually. No user
-acceptance or risk acceptance is inferred. Stable-release readiness is not claimed.
-Stop after this candidate and handoff; no recurring gate or feature batch follows.
-
-Final assembly disposition: **Built and statically inspected; interactive frozen
-acceptance pending.** Bundle: `build/validation/integration-1e72512651d1/frozen/Scriptfall.app`.
-Validation ZIP: `build/validation/integration-1e72512651d1/Scriptfall-integration.zip`;
-full checksums and bundle-file manifest are in `artifact-results.json`.
-Ad-hoc signing/strict verification is recorded; no Developer ID or notarization
-was performed. Assets, all 44 examples, canonical/package API, control docs and
-license/notice resources are checked by bytes against inputs. Hygiene excludes
-user databases, caches, editable metadata and validation logs from the bundle.
-Source/frozen/extracted interactive checks: **not executed**.
-
-Focused documentation/controls checks and 61 persistence/release tests passed;
-fixture creation/reopen and explicit objective selection passed. The first test
-command referenced nonexistent `test_migrations.py`/`test_paths.py` and ran no tests;
-the corrected command uses maintained `test_persistence.py`/`test_release.py`.
-Both receipts remain. First packaging attempt failed on PyInstaller's external
-cache permission; one bounded retry used supported `PYINSTALLER_CONFIG_DIR`
-inside the ignored integration directory, without dependency changes or broader
-permissions. Use that same cache environment prefix if this context is reused.
-The prior combined handoff is retained byte-for-byte as
-`previous-stabilization-acceptance.md` in the integration directory, including
-historical unresolved observations and earlier acceptance provenance.
-
-Packaging correction: `tools/build_release.py` now rebases the relocated
-`examples/README.md` through the existing documentation alias resolver. Initial
-bundle link inspection found `../../docs/gameplay/BUILDS.md` missing from that
-relocated directory; the original `scripts/examples/README.md` was already valid.
-This changes packaging only; gameplay evidence remains applicable. Bundle docs
-were refreshed, ad-hoc signed and rechecked without another gameplay build.
-Affected release/docs checks were rerun. The static helper's initial invocation
-also failed to import repository `tools` from `/tmp`; the corrected repository
-invocation and original broken-link receipt are retained, without passing them
-off as product runtime failures.
-
-## Resumed owner-operated desktop handoff — 2026-10-03
-
-**TOOL_OBSERVED, static only:** before this handoff edit, all 502 files match
-`candidate-inputs.json`, definitive snapshot
-`68783dad5140cdc90397613e95133bfc206780d6fc95fda0b80ea339a3d95a3e`.
-Initial snapshot remains
-`1e72512651d11ca0b94165c775f84052167d0d3f342a42f02ec1c00c333e130c`.
-Current HEAD is `fec5ceec2dc0ca797031337533d67e2ec4676891`; initial status was
-clean. The two differences from the initial manifest are the documented packaging
-correction and handoff. The definitive candidate inputs are unchanged; no rebuild
-or full-suite rerun is warranted. This acceptance text update is outside the
-preserved package; do not refresh bundle documentation during acceptance.
-
-Actual ZIP SHA-256:
-`a6e84799f34dc26a79351b6b93731af15a9ac53619109c320a80fd42afac6fbd`.
-All 498 recorded bundle files match in the built app, extracted app and archive.
-The ZIP actually contains `frozen/Scriptfall.app`; existing extracted executable
-is `extracted/frozen/Scriptfall.app/Contents/MacOS/Scriptfall`.
-Both bundles pass current strict/deep signature verification. Signing is ad-hoc,
-TeamIdentifier unset; existing record says notarization was not performed.
-Version/schema/API remain 0.4.0/14/1.0. Raw verification is retained in
-`build/validation/integration-1e72512651d1/acceptance-resume-verification.json`.
-
-No agent GUI-control tool is available and no new usable interactive session has
-been established. The prior zero-display condition was not reprobed; no app was
-launched and no native input, permission or OS setting was changed. Use the local
-Mac desktop commands below. This is the existing checklist's executable handoff,
-not another validation phase. Source, built-frozen and extracted-frozen rows 1–12
-are all **UNTESTED**. There are no USER_REPORTED results in this resumed run.
-
-Isolation is verified by source inspection: explicit `--user-data` is resolved
-before logging, overrides environment/default root selection, and suppresses
-working-directory legacy save AND script imports when `--legacy-root` is omitted.
-Database is `<root>/scriptfall.db`, upgrade backup is adjacent `.db.bak`, settings
-are database-backed, scripts are `<root>/scripts/<UUID>/player.py`, logs and their
-rotations are `<root>/logs/`. The frozen entry imports the same `ui.app.main`;
-retained frozen runtime byte evidence matches the source, so this is verified
-shared argument handling, not an assumption from source CLI behavior. Actual
-frozen parsing/desktop launch remains UNTESTED. Omit all other launch arguments.
-Normal user data was not read or changed. Existing-save migration comparison is
-UNTESTED; owner approval here does not authorize reading normal saves to create it.
-
-On the interactive Mac, run this setup once from the repository. It refuses any
-existing acceptance destination, preserves prepared fixtures, rejects symlinks,
-and creates independent data roots without accessing normal saves:
-
-```sh
-cd /Users/austin_yang/Desktop/scriptfall
 .venv/bin/python - <<'PYSETUP'
 from pathlib import Path
 import shutil
-base = Path('build/validation/integration-1e72512651d1')
+base = Path('build/validation/integration-nine-ab9732f95112')
+fixtures = base / 'fixtures-final'
+names = ('nine-class-level-one', 'mage-level-40', 'summoner-level-40',
+         'knight-level-40', 'barbarian-level-40', 'assassin-level-40',
+         'supported-schema-14')
 roots = [base / name for name in ('desktop-source', 'desktop-frozen', 'desktop-extracted')]
-fixtures = [base / 'fixtures' / name for name in ('mage-level-40', 'summoner-level-40')]
-assert all(p.is_dir() for p in fixtures), 'Missing verified fixture; stop'
-assert not any(p.is_symlink() for root in fixtures for p in [root, *root.rglob('*')]), 'Symlink; stop'
-assert not any(p.exists() or p.is_symlink() for p in roots), 'Existing acceptance data; preserve it and stop'
+assert all((fixtures / name).is_dir() for name in names), 'Missing final fixture; stop'
+assert not any(p.is_symlink() for p in [fixtures, *fixtures.rglob('*')]), 'Symlink; stop'
+assert not any(p.exists() or p.is_symlink() for p in roots), 'Existing acceptance data; preserve and stop'
 for root in roots:
     root.mkdir()
-    for fixture in fixtures:
-        shutil.copytree(fixture, root / fixture.name)
+    (root / 'fresh').mkdir()
+    for name in names:
+        shutil.copytree(fixtures / name, root / name)
 PYSETUP
 ```
 
-Exact fresh-root source command (row 1):
+Required source entry point remains `.venv/bin/python -m scriptfall`. Exact fresh
+isolated source command:
 
 ```sh
-.venv/bin/python -m scriptfall --user-data "$PWD/build/validation/integration-1e72512651d1/desktop-source"
+.venv/bin/python -m scriptfall --user-data "$PWD/build/validation/integration-nine-ab9732f95112/desktop-source/fresh"
 ```
 
-Exact built frozen command, after quitting source normally:
+For prepared data replace only `fresh` with one copied fixture name. Quit normally
+before changing roots; never run two processes against one database.
+
+## Final-source build and artifact inspection
+
+The current host supports a GUI-free native macOS build. No unchanged display
+probe is repeated and no GUI/runtime candidate launch is attempted. Build uses
+existing `tools.build_release`, the locked interpreter, a new `source-snapshot/`
+checkout, candidate-local build/docs/notices/cache paths and `frozen/` output.
+The root checkout's older build/notice/release outputs are not touched.
+
+For an owner rebuild using the preserved snapshot, choose a new output (this
+command refuses existing owner output/cache). It preserves the authoritative
+0.4.0 version and uses the repository-supported build arguments:
 
 ```sh
-"$PWD/build/validation/integration-1e72512651d1/frozen/Scriptfall.app/Contents/MacOS/Scriptfall" --user-data "$PWD/build/validation/integration-1e72512651d1/desktop-frozen"
+scriptfall_checkout="$PWD"
+scriptfall_candidate="$scriptfall_checkout/build/validation/integration-nine-ab9732f95112"
+test ! -e "$scriptfall_candidate/owner-build" && test ! -e "$scriptfall_candidate/owner-build-cache" && (
+  cd "$scriptfall_candidate/source-snapshot"
+  PYINSTALLER_CONFIG_DIR="$scriptfall_candidate/owner-build-cache" \
+  PYTHONPATH="$PWD/src:$PWD" \
+  "$scriptfall_checkout/.venv/bin/python" -m tools.build_release --platform macos \
+    --output-dir "$scriptfall_candidate/owner-build"
+)
 ```
 
-Exact extracted candidate command, after quitting the built app normally:
+Definitive candidate paths: `frozen/Scriptfall.app`,
+`Scriptfall-nine-class-integration.zip`, and
+`extracted/frozen/Scriptfall.app`. Full SHA-256 is in `SHA256SUMS.txt` and
+`artifact-results.json`; the archive and extracted-file identities are verified.
+Disposition: **Built and statically inspected; native/frozen interaction pending.**
+The static receipt records nine runtime registries, 51 examples and helpers,
+137 assets plus all-nine actor definitions, generated API/control metadata,
+source/embedded-code identity, notices/licenses, package hygiene and strict/deep
+bundle signature verification. Signing is **ad-hoc**, not Developer ID;
+notarization is **not performed**. No legal-clearance or runtime acceptance claim.
+Bundle documentation and manifest refer to this final-source candidate; source
+snapshot identity distinguishes it from older apps also displaying 0.4.0.
+
+After source quit, exact frozen and extracted commands are:
 
 ```sh
-"$PWD/build/validation/integration-1e72512651d1/extracted/frozen/Scriptfall.app/Contents/MacOS/Scriptfall" --user-data "$PWD/build/validation/integration-1e72512651d1/desktop-extracted"
+"$PWD/build/validation/integration-nine-ab9732f95112/frozen/Scriptfall.app/Contents/MacOS/Scriptfall" --user-data "$PWD/build/validation/integration-nine-ab9732f95112/desktop-frozen/fresh"
+"$PWD/build/validation/integration-nine-ab9732f95112/extracted/frozen/Scriptfall.app/Contents/MacOS/Scriptfall" --user-data "$PWD/build/validation/integration-nine-ab9732f95112/desktop-extracted/fresh"
 ```
 
-For rows 2–3, quit normally and use the same executable/argument form with
-`/mage-level-40` appended to its corresponding data root. For rows 4–9 use
-`/summoner-level-40`. These are initialized level-40 fixtures with initialized
-Paragon, not natural progression. Paste the existing `fixtures/enter-*.py` through
-the Programming Window for the matching objective rows. Never recopy a fixture
-over an exercised root. For fresh-process Continue, rerun the SAME command/data
-root after normal quit; do not repeat setup or restore fixtures.
+Replace `fresh` with that branch's own fixture copy as needed. An older app cannot
+validate F10. Executing one command does not imply the others passed.
 
-Begin with row 1: create/select Warrior, Ranger, Mage, Martial Artist, Rogue and Summoner
-at smoke depth through the title UI; inspect each class's names, resources and
-starter skills. Select Summoner, save and quit normally, rerun the same source
-command, then Continue. Expected: intended selection persists and resumes in town.
-Record actual observations before proceeding. Follow the existing rows in order
-with their expected observations; repeat separately for built and extracted apps.
-Record display/scale, input source/IME and physical input alongside each run.
-Owner reports must be labeled USER_REPORTED; only directly inspected evidence is
-TOOL_OBSERVED. Unperformed subchecks remain UNTESTED. If no usable desktop is
-available, stop here without attempting a launch.
+## One combined owner-operated record
 
-Original verification-helper failures: one summary helper treated the fixture
-JSON list as an object; one archive helper assumed the wrong ZIP prefix. Bounded
-corrections used the observed JSON shape and archive layout and completed static
-checks. These are test-controller errors, not product failures; no runtime retry
-occurred. Historical failures/retries above remain intact. No new product defect
-was observed. Interactive save/script preservation, pacing, focus, clipboard,
-error recovery and migration acceptance remain UNTESTED. The candidate is ready
-for owner-operated acceptance, **not ready for a stable-release decision** while
-required interactions remain unperformed. No source/package changes, Git writes,
-release actions or automatic repairs were performed.
+Record each actual result, fixture/candidate identity, observation, screenshot/log
+path and evidence kind only after execution. Owner observations become
+**USER_REPORTED** only after receiving the actual report; agent tool observations
+must be labeled separately. Current rows are all **UNTESTED**. Repeat the bounded
+rows against source and the final extracted frozen candidate; do not require a
+class × theme × objective × build Cartesian matrix.
+
+| Step / fixture | Expected observation | Source | Final extracted frozen |
+| --- | --- | --- | --- |
+| 1. Fresh / nine-class level-one copy | Create/select all nine at smoke depth; correct names/resource/grants, four slots; chosen character persists | UNTESTED | UNTESTED |
+| 2. Summoner 40 | Summon visible guards/spirits; cap feedback, focus/regroup, source removal; no renderer error or duplicate rewards | UNTESTED | UNTESTED |
+| 3. Knight 40 | Committed guard/zone benefit, direction/range/cost/rejection, leaving zone and source cleanup | UNTESTED | UNTESTED |
+| 4. Barbarian 40 | Zero-Fury basic generation; Berserk benefit/drawback together, finite active/recovery, removal; ordinary cooldown policy | UNTESTED | UNTESTED |
+| 5. Assassin 40 / legal level-one smoke | Preparation then ready window, one qualifying hit, rejected recast, expiry and fog-safe ring; zero-Energy basic; Precision/Step costs/walls | UNTESTED | UNTESTED |
+| 6. Mage 40; other boundary fixture as needed | Attribute/rank preview is pure and matches action/caps; reset/rejections; preset A/B apply/cancel/persistence; shared Paragon preserved and next threshold | UNTESTED | UNTESTED |
+| 7. Boundary items / stash and services | Sort/filter, stash ownership, protected sale/salvage refusal; exact atomic bulk preview; cancel and confirm, no duplicate item/spend | UNTESTED | UNTESTED |
+| 8. Example browser / one editor | All class filters and prerequisites; explicit safe buffer load, dirty Save/Discard/Cancel; no automatic build/script execution | UNTESTED | UNTESTED |
+| 9. Seeds 0/1/5, representative runs | Boss Hunt/Purge/Seal requirements/progress/exit; fog-safe seals, representative Boss/seal ordering | UNTESTED | UNTESTED |
+| 10. One event and one optional encounter | Cost/result readable; refusal or failure leaves mandatory completion possible; optional actors do not enlarge Purge | UNTESTED | UNTESTED |
+| 11. Programming Window | Typing/multiline paste/focus, Save/Reload, syntax-error recovery, dirty-buffer exit/save failure; no stuck movement | UNTESTED | UNTESTED |
+| 12. Normal quit/fresh-process Continue | Persistent build/items/stash/protection/Paragon/script bytes survive; returns to town, no restored transient combat state | UNTESTED | UNTESTED |
+| 13. Synthetic schema-14 copy; separately approved owner-save copy | Upgrade only a consistent copy; preserve original database/script bytes; verify character/items/rolls/balances/settings before/after | UNTESTED | UNTESTED |
+
+For an owner's real save, first select the source explicitly and make a SQLite
+read-only backup into a **new** acceptance root; copy associated scripts by bytes.
+Never copy a live database as a loose file or launch against its original path.
+Record original/copy hashes/logical state, schema and script hashes before/after.
+No owner save is selected/read by this task. The synthetic headless upgrade is
+supporting coverage, not acceptance of a particular user save.
+
+Remaining owner decisions: perform/record source and extracted-frozen acceptance,
+review human pacing/readability, test the selected supported-save copy, choose any
+future release version, signing/notarization and manually perform Git/release work.
+No human balance, package certification, release readiness or risk acceptance is
+claimed. Historical Ranger/Mage deadlines and F7 attribution remain unresolved;
+no new attribution claim is made. Stop after this candidate/handoff; no F11,
+starter rerun, recurring audit phase or new balance development follows.

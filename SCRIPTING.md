@@ -647,7 +647,7 @@ foundational public strategies, timing rules and stacking policies.
 
 ## Ranked skills and builds
 
-The five classes each have eight active skills. Additional actives are unlearned
+The five expanded classes each have eight active skills. Additional actives are unlearned
 until purchased for one skill point in town; original starter grants and the
 four equipped active/passive slots remain unchanged. Upgrades cost one point,
 and free town respec restores the original starter build. New skills are never

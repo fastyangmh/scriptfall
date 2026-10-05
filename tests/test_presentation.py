@@ -10,6 +10,7 @@ import pytest
 import scriptfall
 from scriptfall.application import Application
 from scriptfall.game.commands import Attack, CastSkill
+from scriptfall.game.classes import CLASSES
 from scriptfall.game.events import EventBuffer
 from scriptfall.game.items.generation import generate_item
 from scriptfall.game.items.models import Rarity
@@ -385,3 +386,17 @@ def test_conditional_legendary_feedback_requires_actual_activation(display):
     assert not fact.data['hits'] and not fact.data['powers']
     scene = Presentation(audio=False); scene.update(game.snapshot())
     assert not any(e.kind == 'power' for e in scene.effects)
+
+
+@pytest.mark.parametrize('class_id', tuple(CLASSES))
+def test_playable_class_has_complete_actor_animation(display, class_id):
+    """A sprite alias alone is insufficient: the live renderer needs actor rows."""
+    game = Simulation(class_id, start='town')
+    state = game.snapshot()
+    scene = Presentation(audio=False)
+    scene.update(state)
+    assert scene.actor_sprite(state.player, state).get_size() == (16, 24)
+    for animation in ('idle', 'walk', 'attack', 'cast', 'hit', 'death', 'dash', 'charge'):
+        for direction in ('down', 'up', 'left', 'right'):
+            assert scene.assets.animation(class_id, animation, direction, 0).get_size() == (16, 24)
+    draw_world(pygame.Surface((480, 270)), state, pygame.font.Font(None, 12), scene)
