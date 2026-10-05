@@ -89,6 +89,15 @@ def markdown():
         'Developer-only launch flags and acceptance controllers are documented separately;',
         'there are no cheat/spawn keys or keyboard simulation APIs. Controller support',
         'and a player remapping page are not available in v0.4.', '']
+    lines += ['## Ground loot settings', '',
+        'The existing settings panel scrolls with Up/Down; Left/Right toggles the selected rule.',
+        'Show ground rules default to all categories: Common, Magic, Rare, Legendary, Set,',
+        'Gold and materials. Set membership takes precedence over rarity. Hide affects',
+        'markers, labels and click/F selection only; explicit script pickup by ID remains valid.',
+        'Auto-Loot defaults off, with an independent Gold/materials-only policy. Enabled',
+        'Auto-Loot uses current sight and the normal 24-unit radius, never equip/sell/salvage.',
+        'The HUD displays enabled/full-inventory status. Full equipment stays on the ground.',
+        'Rules use existing global settings shared by characters in the same database.', '']
     return '\n'.join(lines)
 
 

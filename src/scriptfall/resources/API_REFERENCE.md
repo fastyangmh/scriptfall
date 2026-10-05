@@ -1013,6 +1013,46 @@ for event in events.after(last_id): print(event.type)
 
 ## items
 
+### `player.loot_filter`
+
+Immutable ground presentation booleans: common, magic, rare, legendary, set, gold, materials. Sets use their separate rule. World queries remain independent.
+
+Returns: `inspect._empty`.
+
+```python
+print(player.loot_filter)
+```
+
+### `player.auto_loot_policy`
+
+Immutable independent pickup category booleans; no equipment scoring or automatic equipment actions.
+
+Returns: `inspect._empty`.
+
+```python
+print(player.auto_loot_policy)
+```
+
+### `player.auto_loot_enabled`
+
+Opt-in nearby pickup; disabled by default. Existing pickup radius and sight rules apply.
+
+Returns: `bool`.
+
+```python
+print(player.auto_loot_enabled)
+```
+
+### `player.auto_loot_status`
+
+Factual last scan status; inventory-full drops remain in world. Pickup uses the normal deferred application save lifecycle.
+
+Returns: `str`.
+
+```python
+print(player.auto_loot_status)
+```
+
 ### `player.pickup_range`
 
 Maximum pickup distance.

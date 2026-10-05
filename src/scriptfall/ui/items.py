@@ -51,7 +51,11 @@ def loot_labels(items, font, offset=(0, 0)):
 
 def draw_ground_loot(surface: pygame.Surface, state: Snapshot, font: pygame.font.Font,
                      offset: tuple[int, int] = (0, 0), *, assets=None, visible=True) -> None:
+    if state.auto_loot_enabled:
+        surface.blit(font.render(state.auto_loot_status or 'Auto-Loot enabled', False, (242, 220, 147)), (4, 184))
     for item in state.ground_items:
+        if not state.loot_filter.allows(item):
+            continue
         if item.position is None:
             continue
         x, y = round(item.position[0] - offset[0]), round(item.position[1] - offset[1])
@@ -62,7 +66,7 @@ def draw_ground_loot(surface: pygame.Surface, state: Snapshot, font: pygame.font
         else:
             pygame.draw.polygon(surface, color, ((x, y - 3), (x + 3, y), (x, y + 3), (x - 3, y)))
     if visible:
-        for item, label, pos, marker in loot_labels(state.ground_items, font, offset):
+        for item, label, pos, marker in loot_labels((i for i in state.ground_items if state.loot_filter.allows(i)), font, offset):
             pygame.draw.line(surface, (74, 69, 61), marker, pos)
             pygame.draw.rect(surface, (15, 17, 24), (*pos, label.get_width() + 2, 10))
             surface.blit(label, pos)

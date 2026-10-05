@@ -47,6 +47,22 @@ class Preferences:
     programming_x: int | None = None
     programming_y: int | None = None
     programming_panel: str = 'Editor'
+    auto_loot: bool = False
+    loot_show_common: bool = True
+    loot_auto_common: bool = False
+    loot_show_magic: bool = True
+    loot_auto_magic: bool = False
+    loot_show_rare: bool = True
+    loot_auto_rare: bool = False
+    loot_show_legendary: bool = True
+    loot_auto_legendary: bool = False
+    loot_show_set: bool = True
+    loot_auto_set: bool = False
+    loot_show_gold: bool = True
+    loot_auto_gold: bool = True
+    loot_show_materials: bool = True
+    loot_auto_materials: bool = True
+
 
 
 @dataclass(frozen=True)
@@ -228,6 +244,10 @@ def validate(state: SaveState) -> None:
                 raise PersistenceError('Invalid programming window position')
         if state.preferences.programming_panel not in ('Editor', 'Console', 'API', 'Events'):
             raise PersistenceError('Invalid programming panel')
+        from scriptfall.game.loot_policy import CATEGORIES
+        if any(type(getattr(state.preferences, name)) is not bool for name in
+               ('auto_loot', *(prefix + c for prefix in ('loot_show_', 'loot_auto_') for c in CATEGORIES))):
+            raise PersistenceError('Invalid loot preferences')
         positions = [position for position, _ in state.inventory]
         slots = [slot for slot, _ in state.equipment]
         if (len(positions) != len(set(positions)) or any(type(p) is not int or not 0 <= p < Inventory().capacity for p in positions)
@@ -279,6 +299,7 @@ def restore(state: SaveState, *, loot_profiles=None) -> Simulation:
     validate(state)
     game = Simulation(state.class_id, state.seed, start='town', loot_namespace=UUID(state.character_id).int,
                       progression=Progression(state.level, state.experience), loot_profiles=loot_profiles)
+    game.configure_loot(state.preferences)
     game.character_id, game.character_name = state.character_id, state.name
     game.presets.records = state.build_presets
     from scriptfall.game.attributes import allocation_modifiers

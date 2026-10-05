@@ -724,6 +724,22 @@ class PlayerAPI:
         return self._read().stats
 
     @property
+    def loot_filter(self):
+        return self._read().loot_filter
+
+    @property
+    def auto_loot_policy(self):
+        return self._read().auto_loot_policy
+
+    @property
+    def auto_loot_enabled(self) -> bool:
+        return self._read().auto_loot_enabled
+
+    @property
+    def auto_loot_status(self) -> str:
+        return self._read().auto_loot_status
+
+    @property
     def pickup_range(self) -> float:
         return self._read().pickup_range
 

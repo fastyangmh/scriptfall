@@ -22,6 +22,7 @@ class Application:
         self.simulation.skills.persist = lambda: self.save(transaction=True)
         self.simulation.items.persist_stash = lambda: self.save(transaction=True)
         self.preferences = state.preferences
+        self.simulation.configure_loot(self.preferences)
         self.runs = list(state.runs)
         self.waypoints = state.waypoints
         self._observed_run = state.entered_runs
@@ -154,6 +155,7 @@ class Application:
         self.preferences = replace(presentation or self.preferences,
             **{name: value for name, value in dict(automation=automation, show_log=show_log,
                 editor_visible=editor_visible, console_visible=console_visible).items() if value is not None})
+        self.simulation.configure_loot(self.preferences)
         self.save()
 
     def restart(self) -> None:
@@ -166,6 +168,7 @@ class Application:
         self.simulation.world.objective = None
         self.simulation.commands.drain()
         self.simulation = restore(self.state)
+        self.simulation.configure_loot(self.preferences)
         self.simulation.economy.persist = lambda: self.save(transaction=True)
         self.simulation.attributes.persist = lambda: self.save(transaction=True)
         self.simulation.paragon.persist = lambda: self.save(transaction=True)

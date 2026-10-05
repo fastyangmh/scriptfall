@@ -291,6 +291,7 @@ def _launch(paths, logger, force_title=False) -> bool:
             if forge.open:
                 panel.open = builds.open = False
             accumulator += min(clock.tick(60) / 1000, 0.25)
+            simulation.configure_loot(preferences)
             if application and preferences != application.preferences:
                 preferences = application.preferences
                 presentation.configure(preferences)

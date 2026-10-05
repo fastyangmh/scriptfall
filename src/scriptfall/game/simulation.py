@@ -95,6 +95,12 @@ class Simulation:
         self._direction = (0.0, 0.0)
         self._target: int | None = None
         self.ticks = 0
+        from scriptfall.game.loot_policy import LootPolicy
+        self.loot_filter = LootPolicy()
+        self.auto_loot_policy = LootPolicy(False, False, False, False, False)
+        self.auto_loot_enabled = False
+        self.auto_loot_status = ''
+        self._auto_loot_elapsed = 0
         self.events = EventBuffer()
         self.skills.mechanics.emit = self.emit
         self.skills.mechanics.measure = self.training.mechanic
@@ -111,6 +117,51 @@ class Simulation:
             self.width, self.height = 384, 256
             self.player.x, self.player.y = self.world.terrain.center((11, 8))
             self.ensure_town_dummy()
+
+    def configure_loot(self, preferences):
+        if preferences == getattr(self, "_loot_preferences", None):
+            return
+        self._loot_preferences = preferences
+        from scriptfall.game.loot_policy import LootPolicy
+        self.loot_filter = LootPolicy.from_preferences(preferences, 'loot_show_')
+        self.auto_loot_policy = LootPolicy.from_preferences(preferences, 'loot_auto_')
+        self.auto_loot_enabled = preferences.auto_loot
+        self.auto_loot_status = ''
+
+    def auto_loot_scan(self):
+        if not self.auto_loot_enabled or self.player.hp <= 0 or self._auto_loot_elapsed < .25:
+            return
+        self._auto_loot_elapsed = 0
+        self.auto_loot_status = 'Auto-Loot enabled'
+        # Fair bounded scheduling index stores only live stable IDs, no ownership.
+        from scriptfall.game.items.views import item_view
+        from math import dist
+        for _ in range(min(64, len(self.items.pickup_schedule))):
+            identity, _ = self.items.pickup_schedule.popitem(last=False)
+            if identity in self.items.ground:
+                self.items.pickup_schedule[identity] = None
+            ground = self.items.ground.get(identity)
+            if ground is None or dist((self.player.x, self.player.y), ground.position) > PICKUP_RANGE:
+                continue
+            if not self.world.known(ground.position) or not self.world.visible((self.player.x, self.player.y), ground.position):
+                continue
+            view = item_view(ground.item, ground.position, ground.id)
+            if not self.auto_loot_policy.allows(view):
+                continue
+            from scriptfall.game.items.models import ItemView
+            if isinstance(view, ItemView) and self.items.inventory.full:
+                self.auto_loot_status = 'Auto-Loot: inventory full'
+                continue
+            from scriptfall.game.items.currency import GoldView
+            from scriptfall.game.items.materials import MaterialView, MAX_MATERIAL
+            from scriptfall.game.economy import MAX_GOLD
+            if isinstance(view, GoldView) and self.economy.wallet.gold + view.amount > MAX_GOLD:
+                self.auto_loot_status = 'Auto-Loot: gold balance full'
+                continue
+            if isinstance(view, MaterialView) and self.crafting.balances[view.material_id] + view.quantity > MAX_MATERIAL:
+                self.auto_loot_status = 'Auto-Loot: material balance full'
+                continue
+            self._command(PickupItem(identity))
 
     def next_enemy_id(self) -> int:
         self._enemy_id += 1
@@ -265,6 +316,8 @@ class Simulation:
                         minions=self.minions.views(self), minion_order=self.minions.order,
                         minion_focus=self.minions.focus if any(e.id == self.minions.focus for e in self._visible_enemies()) else None,
                         objective=self.world.objective.view() if self.world.objective else None,
+                        loot_filter=self.loot_filter, auto_loot_policy=self.auto_loot_policy,
+                        auto_loot_enabled=self.auto_loot_enabled, auto_loot_status=self.auto_loot_status,
                         stash=self.items.stash_views(), stash_capacity=self.items.stash.capacity, destructive_services=available_services(self))
 
     def grant_xp(self, amount: int, source: str) -> None:
@@ -392,6 +445,7 @@ class Simulation:
         self.enemies.clear()
         self.prune_enemy_bookkeeping()
         self.items.ground.clear()
+        self.items.pickup_schedule.clear()
         self.clear_navigation()
         self.player.effects.clear()
         self.reset_mechanics()
@@ -770,6 +824,7 @@ class Simulation:
         if not isfinite(dt) or dt <= 0 or dt > 0.1:
             raise ValueError('Tick duration must be in (0, 0.1]')
         self.ticks += 1
+        self._auto_loot_elapsed = getattr(self, "_auto_loot_elapsed", 0) + dt
         if self.world.kind == 'town' and self.training.view.duration and not self.training.view.active and any(e.id != -1 for e in self.enemies):
             self.enemies.clear()
             self.clear_navigation()
@@ -799,6 +854,7 @@ class Simulation:
                 self.player.stats.resource + self.player.stats.derived.resource_regeneration * dt)
         for command in self.commands.drain():
             self._command(command)
+        self.auto_loot_scan()
         if self.player.hp <= 0:
             self._record_player_death()
             self.recover_from_death()

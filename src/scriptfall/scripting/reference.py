@@ -237,6 +237,10 @@ DETAILS = {
         "Frozen final character stats, without subjective scores.",
         "print(player.stats.attack_power)",
     ),
+    "player.loot_filter": ("Immutable ground presentation booleans: common, magic, rare, legendary, set, gold, materials. Sets use their separate rule. World queries remain independent.", "print(player.loot_filter)"),
+    "player.auto_loot_policy": ("Immutable independent pickup category booleans; no equipment scoring or automatic equipment actions.", "print(player.auto_loot_policy)"),
+    "player.auto_loot_enabled": ("Opt-in nearby pickup; disabled by default. Existing pickup radius and sight rules apply.", "print(player.auto_loot_enabled)"),
+    "player.auto_loot_status": ("Factual last scan status; inventory-full drops remain in world. Pickup uses the normal deferred application save lifecycle.", "print(player.auto_loot_status)"),
     "player.pickup_range": ("Maximum pickup distance.", "print(player.pickup_range)"),
     "player.interaction_range": (
         "Maximum object interaction distance.",
@@ -615,6 +619,10 @@ ITEMS = {
     "nearest_item",
     "inventory_capacity",
     "pickup_range",
+    "loot_filter",
+    "auto_loot_policy",
+    "auto_loot_enabled",
+    "auto_loot_status",
 }
 SKILLS = {
     "paragon",

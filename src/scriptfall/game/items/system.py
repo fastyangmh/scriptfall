@@ -27,6 +27,8 @@ class ItemSystem:
         self.stash = Inventory(60)
         self.persist_stash = lambda: True
         self.ground: dict[str, GroundItem] = {}
+        from collections import OrderedDict
+        self.pickup_schedule = OrderedDict()
         self._next_ground_id = 1
         self._looted_monsters: set[int] = set()
         self.gold_seed = 0
@@ -97,6 +99,7 @@ class ItemSystem:
         if item.id in self.ground:
             raise ItemError('item is already on the ground')
         self.ground[item.id] = GroundItem(self._next_ground_id, item, position)
+        self.pickup_schedule[item.id] = None
         self._next_ground_id += 1
 
     def monster_died(self, monster: Entity, table: LootTable | None = None, rolls: int = 1) -> None:
@@ -151,6 +154,7 @@ class ItemSystem:
                 if isinstance(ground.item, Gold):
                     self.wallet.gain(ground.item.amount)
                     del self.ground[command.item_id]
+                    self.pickup_schedule.pop(command.item_id, None)
                     self.emit('gold_gained', player.id, ground.item.id, amount=ground.item.amount, source='loot')
                     return
                 from scriptfall.game.items.materials import MaterialDrop, MAX_MATERIAL
@@ -160,10 +164,12 @@ class ItemSystem:
                         raise ItemError('material balance overflow')
                     self.materials[material] += quantity
                     del self.ground[command.item_id]
+                    self.pickup_schedule.pop(command.item_id, None)
                     self.emit('materials_gained', player.id, ground.item.id, materials={material: quantity}, source='loot')
                     return
                 self.inventory.add(ground.item)
                 del self.ground[command.item_id]
+                self.pickup_schedule.pop(command.item_id, None)
                 self.log(f'[Item] Picked up {item_view(ground.item).name}')
                 self.emit('item_picked_up', player.id, ground.item.id, item=item_view(ground.item))
             elif isinstance(command, DropItem):

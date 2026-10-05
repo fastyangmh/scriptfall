@@ -191,3 +191,31 @@ F12's four dedicated Sets reuse the existing class-filtered Set drop category an
 Rare service rules. Stable membership survives stash, enhancement and rerolls;
 protected pieces obey the same bulk-action exclusions. No Set crafting, new
 currency, retroactive assignment or collection reward is added. See [Sets](SETS.md).
+
+
+### Ground Loot Filter and Auto-Loot (F13)
+
+The existing settings panel provides separate Show ground and Auto-Loot rules for
+Common, Magic, Rare, Legendary, Set, Gold and materials. Show ground defaults to
+all categories. Set metadata takes precedence over rarity; hiding Sets or
+Legendary requires its own explicit toggle. There are no presets or scoring rules.
+Hide changes presentation only: markers, labels and manual click/F-key selection.
+Known ground drops remain in scripting queries, and `player.pickup(drop_or_id)`
+can explicitly collect a filtered drop under normal sight/range/capacity rules.
+Fog discovery and current line of sight remain separate from display filtering.
+
+Auto-Loot defaults off. Its independent category policy initially allows Gold and
+materials only. It examines at most 64 live candidates every 250 ms and uses the
+normal 24-unit pickup radius, current sight and canonical pickup command. Full
+inventory leaves equipment in the world; independently eligible currency/materials
+continue. Status appears on the ground HUD without repeated pickup notifications.
+Potions have no ground-drop representation and therefore no ground policy toggle.
+Auto-Loot never equips, protects, stashes, sells or salvages items.
+
+Rules persist in existing global game settings, shared between characters using
+the same database, with no gameplay schema or API version change. Existing settings
+load show-all and Auto-Loot off. Python exposes frozen `player.loot_filter`,
+`player.auto_loot_policy`, `player.auto_loot_enabled` and `player.auto_loot_status`;
+configuration changes use the manual settings panel. Ordinary pickup and Auto-Loot
+share the existing deferred application-save lifecycle: failed saves retain live
+ownership for retry, rather than rolling back or acknowledging durable storage.

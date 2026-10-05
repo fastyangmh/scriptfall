@@ -98,6 +98,8 @@ def eligible_loot(state: Snapshot, *, within_range=True):
     terrain = TileMap(view.width, view.height, view.tile_size, view.tiles) if view else None
     result = []
     for item in state.ground_items:
+        if not state.loot_filter.allows(item):
+            continue
         if not item.position or hypot(item.position[0] - state.player.position[0],
                                      item.position[1] - state.player.position[1]) > (state.pickup_range if within_range else PERCEPTION_RANGE):
             continue

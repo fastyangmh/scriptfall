@@ -9,6 +9,10 @@ OPTIONS = (('master_volume', 'Master volume'), ('music_volume', 'Music volume'),
            ('reduced_flashes', 'Reduced flashes'), ('smooth_camera', 'Smooth camera'),
            ('ui_scale', 'Window / UI scale'), ('fullscreen', 'Fullscreen'))
 
+from scriptfall.game.loot_policy import CATEGORIES
+OPTIONS += (('auto_loot', 'Auto-Loot (pickup only)'),) + tuple(
+    (prefix + c, label + c.title()) for prefix, label in
+    (('loot_show_', 'Show ground '), ('loot_auto_', 'Auto-Loot ')) for c in CATEGORIES)
 
 class SettingsPanel:
     def __init__(self):
@@ -42,10 +46,10 @@ class SettingsPanel:
     def draw(self, surface, font, preferences):
         pygame.draw.rect(surface, (20, 23, 33), (65, 25, 350, 210))
         pygame.draw.rect(surface, (127, 112, 87), (65, 25, 350, 210), 1)
-        surface.blit(font.render(KEYMAP.hint('COMFORT / AUDIO   {settings} close', 'settings'), False, (237, 215, 169)), (80, 36))
-        for row, (name, label) in enumerate(OPTIONS):
+        surface.blit(font.render(KEYMAP.hint('SETTINGS / LOOT   {settings} close', 'settings'), False, (237, 215, 169)), (80, 36))
+        for row, (name, label) in enumerate(OPTIONS[max(0, self.selected - 8):max(0, self.selected - 8) + 10], start=max(0, self.selected - 8)):
             value = getattr(preferences, name)
             value = ('On' if value else 'Off') if type(value) is bool else f'{value:g}x' if name == 'ui_scale' else f'{value:.0%}'
             color = (242, 220, 147) if row == self.selected else (177, 183, 193)
-            surface.blit(font.render(f'{">" if row == self.selected else " "} {label}: {value}', False, color), (80, 60 + row * 16))
+            surface.blit(font.render(f'{">" if row == self.selected else " "} {label}: {value}', False, color), (80, 60 + (row - max(0, self.selected - 8)) * 16))
         surface.blit(font.render(KEYMAP.hint('{previous}/{next} select | {decrease}/{increase} change', 'settings'), False, (177, 183, 193)), (80, 226))

@@ -19,6 +19,7 @@ from scriptfall.game.events import EventView
 from scriptfall.game.challenges import ChallengeView
 from scriptfall.game.training import TrainingView
 from scriptfall.game.items.powers import LegendaryPowerView
+from scriptfall.game.loot_policy import LootPolicy
 
 
 @dataclass(frozen=True)
@@ -102,6 +103,10 @@ class HazardView:
 
 @dataclass(frozen=True)
 class Snapshot:
+    loot_filter: LootPolicy = field(default=LootPolicy(), kw_only=True)
+    auto_loot_policy: LootPolicy = field(default=LootPolicy(False, False, False, False, False), kw_only=True)
+    auto_loot_enabled: bool = field(default=False, kw_only=True)
+    auto_loot_status: str = field(default="", kw_only=True)
     player: EntityView
     enemies: tuple[EntityView, ...]
     width: int

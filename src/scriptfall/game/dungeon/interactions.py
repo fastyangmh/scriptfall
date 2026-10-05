@@ -109,6 +109,7 @@ class WorldActions:
                     world.objective.boss_id = next(enemy.id for enemy in game.enemies if enemy.is_boss)
                 game.prune_enemy_bookkeeping()
                 game.items.ground.clear()
+                game.items.pickup_schedule.clear()
                 game.active_service = None
                 game.items.gold_seed = seed ^ (world.run << 32) ^ game.loot_namespace
                 game.items.rng = Random(seed ^ 0x5C71FA11 ^ (world.run << 32) ^ game.loot_namespace)
@@ -137,6 +138,7 @@ class WorldActions:
                 game.enemies.clear()
                 game.prune_enemy_bookkeeping()
                 game.items.ground.clear()
+                game.items.pickup_schedule.clear()
                 game.clear_navigation()
                 game.reset_mechanics()
                 game.player.effects.clear()
