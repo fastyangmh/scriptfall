@@ -219,3 +219,8 @@ load show-all and Auto-Loot off. Python exposes frozen `player.loot_filter`,
 configuration changes use the manual settings panel. Ordinary pickup and Auto-Loot
 share the existing deferred application-save lifecycle: failed saves retain live
 ownership for retry, rather than rolling back or acknowledging durable storage.
+
+Equipment base profiles, F20 tradeoffs and RNG selection are documented in the
+[equipment-base catalog](EQUIPMENT_BASES.md). Base choice does not change sale
+value or salvage yield at the same rarity and item level. The six new bases use
+their existing type eligibility boundaries for enhancement pricing.

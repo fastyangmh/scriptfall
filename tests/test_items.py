@@ -88,7 +88,7 @@ def test_inventory_views_follow_replacement_gaps_restore_and_failed_transactions
 
 
 def test_catalog_definitions_and_slots():
-    assert len(BASE_ITEMS) == 20
+    assert len(BASE_ITEMS) == 26
     assert len(AFFIXES) == 50
     assert len(Slot) == 9
     assert set(b.item_type for b in BASE_ITEMS.values()) == set(ItemType)

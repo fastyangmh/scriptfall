@@ -1247,3 +1247,8 @@ F16 adds factual visible `EntityView.effects` IDs `warden_warning`, `warden_acti
 exposed. `ARCANE ACTIVE` counts down active lifetime, not time until one future hit.
 No hidden cooldowns, future RNG or dodge directions are supplied. See
 [the encounter contracts](docs/gameplay/MONSTERS.md#f16-elite-combat-affixes).
+
+Equipment observations expose factual `base_id`, `base_name`, `base_stats` and
+combined `modifiers`; enhancement affects the base stats shown. See the
+[equipment-base catalog](docs/gameplay/EQUIPMENT_BASES.md) for current profiles
+and loot selection. Use the existing inventory/stash/service APIs for every base.

@@ -111,6 +111,12 @@ def scenario(set_id):
         assert app.save()
         snapshot = logical_snapshot(app.capture()); app.close()
         app = Application.open(path, log=lambda _: None); game = app.simulation; scriptfall.bind(game)
+        # Collection above uses the full bot. The remaining initialized Set
+        # persistence/death check holds equipment constant: carried benchmark
+        # gear must not be selected by the bot instead of the four-piece fixture.
+        script.write_text(source.replace(
+            '    if equip_upgrade():\n        return  # Commands take effect on the next simulation tick.\n',
+            '    # Fixed Set equipment for the persistence/death fixture.\n'))
         runtime = ScriptRuntime(script, game.logs.append)
         assert logical_snapshot(app.capture()) == snapshot
         assert [b.pieces for b in scriptfall.player.active_set_bonuses()] == [2, 3]

@@ -43,7 +43,18 @@ class LootTable:
                 raise ValueError('Unknown legendary power')
 
 
-BASIC_LOOT = LootTable(1.0, tuple((base_id, 1) for base_id in BASE_ITEMS), RARITY_WEIGHTS, (1, 12))
+# Split existing base intervals with same-type variants. Keeping each pair
+# adjacent preserves every historical item-type boundary and downstream draws.
+# Base identity changes, but affix RNG consumption and Legendary fallback do not.
+BASE_VARIANTS = MappingProxyType({
+    'iron_sword': 'balanced_sword', 'arcane_focus': 'warding_focus',
+    'plate_chest': 'padded_chest', 'leather_gloves': 'duelist_gloves',
+    'copper_ring': 'guard_ring', 'silver_amulet': 'flow_amulet',
+})
+BASE_WEIGHTS = tuple(entry for base_id in BASE_ITEMS if base_id not in BASE_VARIANTS.values()
+                     for entry in (((base_id, .5), (BASE_VARIANTS[base_id], .5))
+                                   if base_id in BASE_VARIANTS else ((base_id, 1),)))
+BASIC_LOOT = LootTable(1.0, BASE_WEIGHTS, RARITY_WEIGHTS, (1, 12))
 
 
 def roll_loot(table: LootTable, rng: Random, *, class_id: str | None = None) -> ItemInstance | None:

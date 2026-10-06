@@ -362,6 +362,7 @@ class ItemPanel:
             text(item.base_name[:25], 12, 166, (155, 160, 176))
             for index, modifier in enumerate(item.base_stats):
                 text(modifier_label(modifier), 12, 179 + index * 10)
+            text(f'{item.slot} | Base +{item.enhancement_level}', 12, 211, (155, 160, 176))
             text('AFFIXES', 158, 167)
             for index, affix in enumerate(item.affixes):
                 ratio = affix.percent or affix.stat in ('critical_chance', 'critical_damage', 'physical_damage', 'fire_damage', 'cold_damage', 'lightning_damage', 'poison_damage', 'cooldown_reduction')

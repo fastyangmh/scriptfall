@@ -11,7 +11,7 @@ Native controllers are trusted host acceptance scripts, not public scripting API
 | Complete tests | `python -m pytest -q`; `python -m tools.run_tests` provides isolated groups |
 | Public scripting and docs | `tools.check_docs`, `tools.controls_docs --check`, `tools.validate_examples` |
 | Deterministic builds and skills | `tools.build_audit` (includes the `rank_audit` helper), `tools.strategy_measurements`, `tools.build_measurements`, `tools.starter_measurements` |
-| 43 release headless flows | `tools.campaigns` (25), `tools.mobility_parity` (3), `tools.natural_economy_campaigns` (10), `tools.set_economy_scenarios` (5) |
+| 47 release headless flows | `tools.campaigns` (25), `tools.mobility_parity` (3), `tools.natural_economy_campaigns` (10), `tools.set_economy_scenarios` (9) |
 | Initialized high-level progression | `tools.progression_scenarios` (15 level-40 campaigns and five service/save flows; not natural 1→40) |
 | F19 skill/build synergy | `tools.f19_measurements --output build/validation/batch-f19/<fresh>.json` (135 initialized encounters and exact replays, 81 legal budgets, 27 three-repeat timing cases; sustained enemies use declared ×10 HP fixtures; refuses existing output) |
 | F18 archetype measurements | `tools.f18_measurements --output build/validation/batch-f18/measurements.json` (51 initialized encounters and exact replays, eight performance cases, 288 natural maps; fresh output required) |
@@ -195,3 +195,10 @@ runs 18 initialized public-runtime Warrior/Ranger/Summoner floor traversals thro
 ordinary fog, doors and combat, recording navigation work and cleanup. Both refuse
 existing receipts and use no original player data. Focused checks:
 `pytest tests/test_f17_themes.py`; native visual/replayability acceptance is pending.
+
+F20: `python -m tools.f20_measurements --output build/validation/batch-f20/<fresh>.json`
+records 36 natural map/drop-generation cases at tiers 1/4/10, four themes and three
+seeds, plus 48 initialized old/new base comparisons with exact replays (four
+classes, +0/+5). Monster deaths are invoked directly; this is not natural played
+progression. Receipts retain all base/slot/rarity/Set/power counts, economy and
+resource/combat facts, isolated-stream comparisons and five-repeat timings.
