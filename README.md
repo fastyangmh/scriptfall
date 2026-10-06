@@ -73,7 +73,7 @@ one tick. The [authoritative controls reference](docs/controls/CONTROLS.md) cove
 full keymap and panel navigation. See [Python workflow and controls](SCRIPTING.md) and the in-game Controls
 for the full workflow.
 
-There are two dungeon themes, normal tiers 1–10, a level-40 character cap, Legendary
+There are four [dungeon themes](docs/gameplay/DUNGEON_THEMES.md), normal tiers 1–10, a level-40 character cap, Legendary
 powers, salvage/material crafting, affix rerolls, a power library, fifteen finite
 challenges and a permanent town training dummy. The Blacksmith owns existing
 salvage/reroll/Legendary crafting. The General Merchant offers fixed equipment and Health Potions

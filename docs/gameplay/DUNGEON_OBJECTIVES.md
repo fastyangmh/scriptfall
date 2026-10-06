@@ -5,6 +5,11 @@ Every normal dungeon selects one objective on entry. The HUD and immutable
 boss-defeated fact and next action. Targets remain hidden by ordinary fog.
 Abyss Trials retain their existing boss objective without seals or Purge accounting.
 
+All four [themes](DUNGEON_THEMES.md), including Winding Ossuary and Ember Halls,
+support these same objectives and selection probabilities. Their default layouts
+have enough ordinary rooms for three seals. Mandatory terrain remains connected
+through ordinary openable doors; Evade is never required for reachability.
+
 | Objective | Selection probability | Exit requirement |
 | --- | --- | --- |
 | Boss Hunt | 60% | Defeat the original boss |

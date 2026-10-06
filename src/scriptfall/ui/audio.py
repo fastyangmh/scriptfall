@@ -1,5 +1,6 @@
 """Optional event-driven sound. No mixer callback ever reaches simulation."""
 import pygame
+from scriptfall.game.dungeon.themes import DUNGEON_THEMES
 
 
 class Audio:
@@ -45,7 +46,8 @@ class Audio:
     def ambience(self, state, paused=False):
         if not self.enabled:
             return
-        track = 'boss_music' if any(e.is_boss and e.alive for e in state.enemies) else state.dungeon_theme or 'town'
+        theme = DUNGEON_THEMES[state.dungeon_theme].asset_theme if state.dungeon_theme else 'town'
+        track = 'boss_music' if any(e.is_boss and e.alive for e in state.enemies) else theme
         if track != self.track:
             self.music.play(self.assets.sound(track), loops=-1, fade_ms=150)
             self.track = track

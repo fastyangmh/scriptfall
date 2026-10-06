@@ -2,7 +2,7 @@
 
 These are prepared v0.4 rules; balance remains provisional. API remains 1.0;
 save schema is 13. Five classes, four shared active/passive slots, rank 10,
-+5 enhancement, two themes and fifteen finite Abyss Trials.
++5 enhancement, four [dungeon themes](DUNGEON_THEMES.md) and fifteen finite Abyss Trials.
 
 ## Character experience and growth
 

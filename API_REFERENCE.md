@@ -830,7 +830,7 @@ print(world.current_dungeon_tier())
 
 ### `world.available_dungeon_themes()`
 
-Unlocked theme IDs, derived from level. Infernal Crypt unlocks at level 10.
+Unlocked theme IDs, derived from level: ashen_catacombs at level 1; infernal_crypt, winding_ossuary and ember_halls at level 10.
 
 Returns: `tuple[str, ...]`.
 

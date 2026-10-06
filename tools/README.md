@@ -184,3 +184,12 @@ new affix with melee/ranged/Summoner/Knight/Evade policies and prior/Phase-1/ful
 Grave Warden references. Exact replays accompany eight bounded performance cases.
 These fixtures do not establish natural progression, human readability or native
 acceptance. Focused checks: `pytest tests/test_f16_encounters.py`.
+
+F17: `python -m tools.f17_measurements --output build/validation/batch-f17/new.json`
+records 45 fixed-seed theme/objective cases with exact replays, room/corridor
+connectivity proxies, placement attempts, generation timing and A* reachability
+work. `python -m tools.f17_traversal --output build/validation/batch-f17/traversal.json`
+runs 18 initialized public-runtime Warrior/Ranger/Summoner floor traversals through
+ordinary fog, doors and combat, recording navigation work and cleanup. Both refuse
+existing receipts and use no original player data. Focused checks:
+`pytest tests/test_f17_themes.py`; native visual/replayability acceptance is pending.

@@ -1,5 +1,5 @@
 """Seeded rejected-room/L-corridor generator returns plain immutable map content."""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from random import Random
 from scriptfall.game.dungeon.maps import Cell, Tile, TileMap
 from scriptfall.game.dungeon.pathfinding import find_path
@@ -95,6 +95,13 @@ class DungeonGenerator:
         if theme not in DUNGEON_THEMES:
             raise ValueError('Unknown dungeon theme')
         self.theme = DUNGEON_THEMES[theme]
+        # Theme defaults apply to default room constraints only. Host fixtures
+        # retain explicit geometry, dimensions, attempt bounds and objectives.
+        profile = self.theme.layout
+        defaults = DungeonConfig()
+        fields = ('min_rooms', 'max_rooms', 'min_room_size', 'max_room_size')
+        if profile is not None and all(getattr(config, f) == getattr(defaults, f) for f in fields):
+            self.config = replace(config, **{f: getattr(profile, f) for f in fields})
 
     def generate(self) -> DungeonLayout:
         config = self.config
@@ -117,7 +124,19 @@ class DungeonGenerator:
                 for x in range(room.x, room.x + room.width):
                     tiles[y][x] = Tile.FLOOR
         door_cells: set[Cell] = set()
-        for previous, room in zip(rooms, rooms[1:]):
+        connections = list(zip(rooms, rooms[1:]))
+        if self.theme.layout is not None:
+            # Each room joins an earlier room: a connected tree by construction.
+            # Stable distance/ID ordering needs no new RNG stream or hash order.
+            distance = lambda a, b: abs(a.center[0] - b.center[0]) + abs(a.center[1] - b.center[1])
+            connections = [(min(rooms[:room.id], key=lambda r: (distance(r, room), r.id)), room)
+                           for room in rooms[1:]]
+            linked = {(a.id, b.id) for a, b in connections}
+            candidates = sorted(((a, b) for a in rooms for b in rooms[a.id + 1:]
+                                 if (a.id, b.id) not in linked),
+                                key=lambda pair: (distance(*pair), pair[0].id, pair[1].id))
+            connections.extend(candidates[:self.theme.layout.extra_connections])
+        for previous, room in connections:
             x, y = previous.center
             gx, gy = room.center
             route = [(x, y)]

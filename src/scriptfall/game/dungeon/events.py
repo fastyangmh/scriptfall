@@ -177,7 +177,7 @@ def prepare_guardians(game, obj, wave=0):
     level = DUNGEON_TIERS[layout.tier].monster_levels[1] + 2 * layout.challenge
     pool = DUNGEON_THEMES[layout.theme].monster_pool
     if obj.effect in DANGEROUS_EVENTS:
-        infernal = layout.theme == 'infernal_crypt'
+        infernal = DUNGEON_THEMES[layout.theme].boss_id == 'ash_tyrant'
         if obj.effect == 'elite_hunt':
             members = (('bone_knight', 'armored'), ('pyromancer', 'fire_enchanted')) if infernal else (
                 ('crypt_mauler', 'armored'), ('skeleton_archer', 'fast'))

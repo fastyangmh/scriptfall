@@ -5,7 +5,7 @@ from scriptfall.game.dungeon.maps import Tile
 from scriptfall.game.models import Snapshot
 from scriptfall.ui.items import draw_ground_loot
 from scriptfall.ui.bindings import KEYMAP
-from scriptfall.game.dungeon.themes import DEFAULT_THEME
+from scriptfall.game.dungeon.themes import DEFAULT_THEME, DUNGEON_THEMES
 
 VIEWPORT = (360, 210)
 
@@ -26,7 +26,7 @@ def draw_world(surface: pygame.Surface, state: Snapshot, font: pygame.font.Font,
     surface.set_clip((0, 0, *VIEWPORT))
     surface.fill((12, 13, 20), (0, 0, *VIEWPORT))
     view = state.map_view
-    theme = state.dungeon_theme or DEFAULT_THEME
+    theme = DUNGEON_THEMES[state.dungeon_theme or DEFAULT_THEME].asset_theme
     if view is None:
         for y in range(0, state.height, 16):
             for x in range(0, state.width, 16):

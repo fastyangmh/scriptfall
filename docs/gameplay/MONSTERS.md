@@ -1,6 +1,6 @@
 # Monsters and encounters
 
-Scriptfall 0.4.0 retains two themes, the existing density and reward rules,
+Scriptfall 0.4.0 has four [dungeon themes](DUNGEON_THEMES.md), the existing density and reward rules,
 and scripting API 1.0. Tuning below is provisional; human playtesting is deferred.
 
 ## Existing role audit

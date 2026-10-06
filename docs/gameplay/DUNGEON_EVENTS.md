@@ -54,8 +54,8 @@ for the boss, exit, tiers or progression.
 | Elite Hunt | Fight two complementary elites; kiting is allowed | Both defeated: 10 Gold/tier and 2 elite loot rolls |
 | Trial Chamber | Remain in the marked room through two waves of two enemies; leaving fails | All four defeated: 10 Gold/tier and 3 elite loot rolls |
 
-Hunts in Ashen Catacombs pair an armored Crypt Mauler (frontline/slam) with a fast
-Skeleton Archer (ranged pressure). Infernal Crypt pairs an armored Bone Knight
+Hunts in Ashen Catacombs and Winding Ossuary pair an armored Crypt Mauler (frontline/slam) with a fast
+Skeleton Archer (ranged pressure). Infernal Crypt and Ember Halls pair an armored Bone Knight
 with a fire-enchanted Pyromancer. Chamber wave one pairs Zombie/Archer or
 Bone Knight/Pyromancer; wave two pairs fast Fallen/Cultist or fast Hellhound/Wraith.
 All use existing AI, stats, modifiers and tier/Trial scaling. There are no bosses,
