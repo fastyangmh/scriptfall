@@ -216,3 +216,9 @@ failed persistence retains the prior build, vitals, cooldowns and effects. Saves
 persist generic learned IDs/ranks and slots; old characters get no new grants.
 See [the roster and contracts](BUILDS.md#f19-skill-expansion-and-synergy) and the
 [measured budgets and limits](../releases/v0.4.0/FEATURE_F19_REPORT.md).
+
+The Build Skills catalog has a seven-row viewport. Arrows, the mouse wheel and
+row clicks select a skill; scrolling stops at the first/last entry for the wheel.
+Long row names use measured ellipsis while rank/type remain visible, and the
+selected full name appears below the list. Selection alone never learns/equips a
+skill. Exactly four slots remain shared by active and passive skills.

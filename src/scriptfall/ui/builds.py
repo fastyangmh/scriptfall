@@ -7,6 +7,18 @@ from scriptfall.game.commands import LearnSkill, UpgradeSkill, EquipSkill, Unequ
 from scriptfall.ui.items import modifier_label
 
 
+def skill_row_label(skill, selected, font, width=220):
+    """Keep rank/type visible without painting into the details column."""
+    prefix = '> ' if selected else '  '
+    suffix = f' R{skill.rank} {skill.category}'
+    name = skill.name
+    if font.size(prefix + name + suffix)[0] > width:
+        while name and font.size(prefix + name + '...' + suffix)[0] > width:
+            name = name[:-1]
+        name += '...'
+    return prefix + name + suffix
+
+
 @dataclass
 class BuildPanel:
     open: bool = False
@@ -86,13 +98,17 @@ class BuildPanel:
                 submit(UnequipSkill(self.slot))
             elif key == KEYMAP.key('respec', 'build'):
                 submit(RespecSkills())
+        elif event.type == pygame.MOUSEWHEEL:
+            self.selected = max(0, min(len(state.skill_catalog) - 1, self.selected - event.y))
         elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             pos = transform.point(event.pos) if transform else event.pos
             if pos is not None:
                 x, y = pos
-                if 40 <= y < 124 and x < 230:
-                    self.selected = min(len(state.skill_catalog) - 1, self.scroll + int((y - 40) // 12))
-                elif 174 <= y < 222:
+                if 40 <= y < 124 and 10 <= x < 230:
+                    index = self.scroll + int((y - 40) // 12)
+                    if index < len(state.skill_catalog):
+                        self.selected = index
+                elif 174 <= y < 222 and 10 <= x < 230:
                     self.slot = int((y - 174) // 12)
         return True
 
@@ -202,12 +218,14 @@ class BuildPanel:
         if self.selected >= self.scroll + 7:
             self.scroll = self.selected - 6
         for i, skill in enumerate(state.skill_catalog[self.scroll:self.scroll + 7], self.scroll):
-            label = f'{">" if i == self.selected else " "} {skill.name} R{skill.rank} {skill.category}'
+            label = skill_row_label(skill, i == self.selected, font)
             text(label, 10, 40 + 12 * (i - self.scroll))
         text(f'Rows {self.scroll+1}-{min(len(state.skill_catalog), self.scroll+7)} / {len(state.skill_catalog)}', 10, 134)
         mechanic = f'Combo Points {state.combo_points}/{state.max_combo_points}' if state.max_combo_points else f'Flow {state.flow}/{state.max_flow} / {state.flow_remaining:.1f}s' if state.max_flow else ''
-        text(mechanic, 10, 148)
+        text(mechanic, 10, 122)
         skill = state.skill_catalog[self.selected]
+        for i, line in enumerate(wrap(skill.name, 32)):
+            text(line, 10, 148 + i * 12, (153, 217, 198))
         cost = (f'+{skill.next_rank_cost}pt @Lv{skill.next_rank_level}' if skill.next_rank else 'max rank') if skill.learned else f'learn {skill.next_rank_cost}pt'
         text(f'Lv {skill.unlock_level} / max {skill.definition.max_rank} / {cost}', 238, 40)
         for i, fact in enumerate(self.facts(skill.effective_definition or skill.definition)):
@@ -232,7 +250,7 @@ class BuildPanel:
             text(fact, 238, 182 + i * 9)
         for i, s in enumerate(state.skill_slots):
             text(f'{">" if i == self.slot else " "} Slot {i+1}: {s or "empty"}', 10, 174 + i * 12)
-        text(KEYMAP.hint('{previous}/{next} skill | {previous_slot}/{next_slot} slot', 'build'), 10, 226)
+        text(KEYMAP.hint('{previous}/{next}/wheel skill | {previous_slot}/{next_slot} slot', 'build'), 10, 226)
         text(KEYMAP.hint('{learn_upgrade} learn/upgrade | {equip} equip | {unequip} off | {respec} respec', 'build'), 10, 240)
         labels = {'LearnSkill': 'Skill learned', 'UpgradeSkill': 'Rank upgraded',
                   'EquipSkill': 'Skill equipped', 'UnequipSkill': 'Slot cleared',

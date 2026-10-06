@@ -12,15 +12,32 @@ class EnhancementPanel:
     index: int = 0
     confirmation: object = None
 
+    selected_id: str | None = None
+    character_id: str | None = None
+
     def selected(self, state):
         rows = (*state.inventory, *(e.item for e in state.equipment if e.item))
+        if self.character_id != state.character_id:
+            self.character_id = state.character_id
+            self.selected_id = None
+            self.confirmation = None
+        if self.selected_id is not None:
+            for index, item in enumerate(rows):
+                if item.id == self.selected_id:
+                    self.index = index
+                    return item
+            self.confirmation = None
+            return None
         self.index = max(0, min(self.index, len(rows) - 1))
-        return rows[self.index] if rows else None
+        item = rows[self.index] if rows else None
+        if item:
+            self.selected_id = item.id
+        return item
 
     def preview(self, state):
         item = self.selected(state)
         if item is None:
-            raise ItemError('No owned equipment')
+            raise ItemError('Selected item unavailable; use arrows to select again' if self.selected_id is not None else 'No owned equipment')
         cost = enhancement_cost(item)
         next_level = item.enhancement_level + 1
         lines = [f'{item.name} / +{item.enhancement_level} -> +{next_level}', 'Base only; affixes/Set/power unchanged']
@@ -47,6 +64,8 @@ class EnhancementPanel:
         if event.type != pygame.KEYDOWN:
             return
         if event.key in (KEYMAP.key('previous', 'enhance'), KEYMAP.key('next', 'enhance')):
+            self.selected(state)
+            self.selected_id = None
             self.index += -1 if event.key == KEYMAP.key('previous', 'enhance') else 1
             self.confirmation = None
         elif event.key == KEYMAP.key('confirm', 'enhance'):

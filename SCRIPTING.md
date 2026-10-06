@@ -1261,3 +1261,10 @@ Equipment observations expose factual `base_id`, `base_name`, `base_stats` and
 combined `modifiers`; enhancement affects the base stats shown. See the
 [equipment-base catalog](docs/gameplay/EQUIPMENT_BASES.md) for current profiles
 and loot selection. Use the existing inventory/stash/service APIs for every base.
+
+For the current source and extracted-frozen desktop acceptance pass, use separate
+explicit `--user-data` copies from the
+[combined checklist](docs/releases/v0.4.0/STABILIZATION_ACCEPTANCE.md). Test typing,
+multiline paste, copy/paste, undo, saved-file Run/Reload, external-edit conflict and
+Example Browser Save/Discard/Cancel in each mode; automated focus tests do not
+establish native clipboard or window ergonomics.

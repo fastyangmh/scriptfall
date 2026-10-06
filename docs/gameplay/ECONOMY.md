@@ -224,3 +224,8 @@ Equipment base profiles, F20 tradeoffs and RNG selection are documented in the
 [equipment-base catalog](EQUIPMENT_BASES.md). Base choice does not change sale
 value or salvage yield at the same rarity and item level. The six new bases use
 their existing type eligibility boundaries for enhancement pricing.
+
+Enhance and Forge reroll/power inspection retain the selected item ID across
+owned-list reorderings. Removal cancels a pending quote and asks for explicit
+reselection; it does not silently choose another item. Character changes clear
+pending quotes. Existing preview/confirm costs and domain revalidation still apply.

@@ -22,16 +22,32 @@ class ForgePanel:
     confirmation: object = None
     error: str = ''
 
+    selected_id: str | None = None
+    character_id: str | None = None
+
     def selected(self, state):
-        if not state.inventory:
+        rows = state.inventory
+        if self.character_id != state.character_id:
+            self.character_id = state.character_id
+            self.selected_id = None
+            self.confirmation = None
+        if self.selected_id is not None:
+            for index, item in enumerate(rows):
+                if item.id == self.selected_id:
+                    self.item_index = index
+                    return item
+            self.confirmation = None
             return None
-        self.item_index = max(0, min(self.item_index, len(state.inventory) - 1))
-        return state.inventory[self.item_index]
+        self.item_index = max(0, min(self.item_index, len(rows) - 1))
+        item = rows[self.item_index] if rows else None
+        if item:
+            self.selected_id = item.id
+        return item
 
     def preview(self, state):
         item = self.selected(state)
         if item is None:
-            raise ValueError('No carried items. Unequip gear before crafting.')
+            raise ValueError('Selected item unavailable; use arrows to select again' if self.selected_id is not None else 'No carried items. Unequip gear before crafting.')
         if self.tab == 0:
             cost = dict(salvage_yield(item))
             return SalvageItem(item.id), [f'DESTROY {item.name}', 'Materials gained: ' + self.amounts(cost),
@@ -85,6 +101,7 @@ class ForgePanel:
             if 40 <= y < 60:
                 key = (KEYMAP.key('salvage', 'forge'), KEYMAP.key('reroll', 'forge'), KEYMAP.key('powers', 'forge'))[max(0, min(2, int(x // 160)))]
             elif 68 <= y < 140 and x < 200:
+                self.selected_id = None
                 self.item_index = max(0, self.item_index - self.item_index % 6) + int((y - 68) // 12)
                 self.slot = self.choice = 0
                 self.confirmation = None
@@ -115,6 +132,8 @@ class ForgePanel:
             self.choice = 0
             self.confirmation = None
         elif key in (KEYMAP.key('previous', 'forge'), KEYMAP.key('next', 'forge')):
+            self.selected(state)
+            self.selected_id = None
             self.item_index += -1 if key == KEYMAP.key('previous', 'forge') else 1
             self.slot = self.choice = 0
             self.confirmation = None

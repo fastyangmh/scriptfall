@@ -306,3 +306,11 @@ load show-all and Auto-Loot off. Python exposes frozen `player.loot_filter`,
 configuration changes use the manual settings panel. Ordinary pickup and Auto-Loot
 share the existing deferred application-save lifecycle: failed saves retain live
 ownership for retry, rather than rolling back or acknowledging durable storage.
+
+The Skills list supports arrows, mouse wheel and row clicks. Long row names use
+ellipsis while the selected full skill name remains visible below the list;
+rank/type and the four shared slots stay explicit. Enhance and Forge reroll/power
+selection follow item identity when owned gear changes. If the selected item is
+removed, select again before previewing; pending quotes are cancelled.
+The current bounded owner desktop checklist is in the
+[combined acceptance handoff](docs/releases/v0.4.0/STABILIZATION_ACCEPTANCE.md).
