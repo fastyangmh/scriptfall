@@ -182,3 +182,13 @@ feedback and a short ring while active. Held/repeated keys do not retrigger; tex
 fields, modal panels and Programming Window focus own their keys. The immutable
 `player.evade_state` exposes charge/window/distance/recharge/status facts without
 incoming-attack prediction. Existing scripts behave identically without Evade input.
+
+
+F16 encounter categories reuse the same authoritative damage path. Grave Warden's
+Phase-2 cleave is a qualifying physical direct hit (Evade/Guard/eligible Berserk).
+Volatile and Arcane Zone are fire ground hazards (no Evade direct-hit avoidance,
+no Shield Guard or Resolve, existing Berserk exclusion). Evade never cancels a
+phase, deletes a hazard, interrupts recovery or grants class successful-hit hooks.
+Warden protection halves already calculated incoming damage once, including
+minion hits and DoT; it does not mutate base armor or run the damage RNG twice.
+See [exact timings and geometry](MONSTERS.md#f16-elite-combat-affixes).

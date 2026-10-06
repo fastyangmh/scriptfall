@@ -463,7 +463,8 @@ def test_discovery_hides_objects_items_and_guessed_interactions():
 
 def test_five_monsters_and_elite_modifiers_use_existing_stats():
     assert len([m for m in MONSTERS.values() if not m.boss]) == 12
-    assert set(ELITES) == {'fast', 'armored', 'vampiric', 'fire_enchanted', 'frozen', 'teleporting'}
+    assert set(ELITES) == {'fast', 'armored', 'vampiric', 'fire_enchanted', 'frozen', 'teleporting',
+                           'volatile', 'warden', 'pursuer', 'arcane_zone'}
     grid = arena().world.terrain
     plain = spawn_monster(1, MonsterPlacement('skeleton', (2, 2), 0), grid)
     fast = spawn_monster(2, MonsterPlacement('skeleton', (2, 2), 0, 'fast'), grid)

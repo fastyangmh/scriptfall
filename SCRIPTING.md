@@ -1238,3 +1238,12 @@ window. Two transient charges recharge sequentially every four simulation second
 Inspect frozen `player.evade_state` for charges, next-charge seconds, active window
 and effective constants. This exposes no future attacks or hidden enemies. DoT,
 hazards and HP costs still apply. See [the combat contract](docs/gameplay/SKILL_SYSTEM.md#universal-evade).
+
+
+F16 adds factual visible `EntityView.effects` IDs `warden_warning`, `warden_active`,
+`pursuer_warning`, `pursuer_active`, `boss_transition` and `boss_phase_2`.
+`world.hazards()` includes `VOLATILE`, `ARCANE WARNING`, `ARCANE ACTIVE` and
+`WARDEN CLEAVE`; only current visible position/radius/remaining/category facts are
+exposed. `ARCANE ACTIVE` counts down active lifetime, not time until one future hit.
+No hidden cooldowns, future RNG or dodge directions are supplied. See
+[the encounter contracts](docs/gameplay/MONSTERS.md#f16-elite-combat-affixes).

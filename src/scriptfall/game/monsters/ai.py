@@ -5,7 +5,7 @@ from scriptfall.game.dungeon.generation import MonsterPlacement
 from scriptfall.game.monsters.definitions import MONSTERS
 from scriptfall.game.monsters.definitions import ELITE_DEFINITIONS
 from scriptfall.game.monsters.spawning import spawn_monster
-from scriptfall.game.models import HazardView
+from scriptfall.game.models import Entity, HazardView
 from scriptfall.game.skills import DamageType
 from math import dist
 from scriptfall.game.combat.effects import StatusEffect
@@ -33,11 +33,158 @@ class Brain:
     special_position: tuple[float, float] | None = None
     special_remaining: float = 0
     special_cooldown: float = 0
+    warden_timer: float = 3
+    pursuer_timer: float = 3
+    zone_timer: float = 3
+    phase: int = 1
+    phase_remaining: float = 0
+    phase_strike_timer: float = 0
+    phase_strike_position: tuple[float, float] | None = None
+    phase_strike_remaining: float = 0
+
+
+@dataclass
+class GroundEffect:
+    source: Entity
+    position: tuple[float, float]
+    label: str
+    warning: float = 1.2
+    active: float = 0
+    tick: float = 0
+    radius: float = 20
 
 
 class MonsterAI:
     def __init__(self) -> None:
         self.brains: dict[int, Brain] = {}
+        self.ground_effects: dict[int, GroundEffect] = {}
+
+    def reset(self, game):
+        for enemy in game.enemies:
+            self.clear_effects(enemy)
+        self.brains.clear()
+        self.ground_effects.clear()
+
+    @staticmethod
+    def clear_effects(enemy):
+        enemy.effects[:] = [e for e in enemy.effects
+            if not e.id.startswith(('warden_', 'pursuer_', 'boss_phase', 'boss_transition'))]
+
+    def enemy_died(self, game, enemy):
+        self.clear_effects(enemy)
+        brain = self.brains.pop(enemy.id, None)
+        if brain is not None:
+            brain.state = 'dead'
+            brain.special_position = brain.blast_position = brain.phase_strike_position = None
+            brain.phase_remaining = brain.phase_strike_remaining = 0
+        self.ground_effects.pop(enemy.id, None)
+        if 'volatile' in enemy.elite_modifiers:
+            from copy import deepcopy
+            from dataclasses import replace
+            # Capture outgoing damage facts without retaining the original corpse.
+            source = replace(enemy, stats=deepcopy(enemy.stats), effects=[])
+            self.ground_effects[enemy.id] = GroundEffect(source, (enemy.x, enemy.y), 'VOLATILE')
+
+    @staticmethod
+    def effect(enemy, id, duration, movement=1):
+        enemy.effects.append(StatusEffect(id, duration, enemy.id, duration, movement))
+
+    def advance_ground(self, game, dt, owned):
+        if not self.ground_effects:
+            return
+        for id, zone in tuple(self.ground_effects.items()):
+            if zone.label != 'VOLATILE' and (id not in owned or zone.source.hp <= 0):
+                self.ground_effects.pop(id, None)
+                continue
+            if zone.warning > 1e-9:
+                zone.warning = max(0, zone.warning - dt)
+                if zone.warning > 1e-9:
+                    continue
+                # A new active interval begins at resolution, with no hidden pre-warning ticks.
+                zone.tick = 0
+            else:
+                zone.active = max(0, zone.active - dt)
+                zone.tick -= dt
+            if zone.tick <= 1e-9:
+                terrain = game.world.terrain
+                for target in (game.player, *(m.actor for m in tuple(game.minions.owned))):
+                    if zone.label != 'VOLATILE' and zone.source.hp <= 0:
+                        break
+                    if (target.hp > 0 and dist(zone.position, (target.x, target.y)) <= zone.radius
+                            and terrain.line_clear(terrain.cell(*zone.position), terrain.cell(target.x, target.y), game.world.closed_doors)):
+                        game.enemy_damage(zone.source, DamageType.FIRE, 1, target=target, direct=False)
+                zone.tick = .5
+            if zone.active <= 1e-9 and self.ground_effects.get(id) is zone:
+                self.ground_effects.pop(id, None)
+
+    def affixes(self, game, enemy, brain, dt, clear, distance):
+        perceived = clear and distance <= enemy.detection_range
+        for id, timer, warning, duration, recovery in (
+                ('warden', 'warden_timer', 1., 2., 5.),
+                ('pursuer', 'pursuer_timer', 1., 3., 5.)):
+            if id not in enemy.elite_modifiers:
+                continue
+            previous = getattr(brain, timer)
+            remaining = previous - dt
+            setattr(brain, timer, remaining)
+            active = next((e for e in enemy.effects if e.id == id + '_warning'), None)
+            if previous > duration + recovery + 1e-9 and remaining <= duration + recovery + 1e-9:
+                if active is not None:
+                    enemy.effects.remove(active)
+                self.effect(enemy, id + '_active', duration, 1.6 if id == 'pursuer' else 1)
+            if remaining <= 1e-9 and perceived:
+                self.effect(enemy, id + '_warning', warning)
+                setattr(brain, timer, warning + duration + recovery)
+        if 'arcane_zone' in enemy.elite_modifiers:
+            brain.zone_timer = max(0, brain.zone_timer - dt)
+            if brain.zone_timer <= 1e-9 and perceived and enemy.id not in self.ground_effects:
+                position = game.player.x, game.player.y
+                terrain = game.world.terrain
+                if (enemy.distance(game.player) <= enemy.detection_range
+                        and game.world.visible((enemy.x, enemy.y), position)
+                        and terrain.can_stand(*position, game.world.closed_doors)):
+                    self.ground_effects[enemy.id] = GroundEffect(enemy, position, 'ARCANE WARNING', active=3)
+                    brain.zone_timer = 8
+
+    def boss_phase(self, game, enemy, brain, dt, clear, distance):
+        if enemy.monster_id != 'grave_warden':
+            return False
+        if brain.phase == 1 and enemy.hp <= enemy.max_hp * .5:
+            brain.phase = 2
+            brain.phase_remaining = 1.2
+            self.effect(enemy, 'boss_transition', 1.2)
+            self.effect(enemy, 'boss_phase_2', float('inf'))
+            if game.world.visible((game.player.x, game.player.y), (enemy.x, enemy.y)):
+                game.emit('boss_ability', enemy.id, ability='phase_2', position=(enemy.x, enemy.y))
+            # Preparation stops movement; speed changes alone do not invalidate routes.
+            game.navigator.clear(enemy.id)
+            return True
+        if brain.phase_remaining > 1e-9:
+            brain.phase_remaining = max(0, brain.phase_remaining - dt)
+            return True
+        if brain.phase != 2:
+            return False
+        if brain.phase_strike_position is not None:
+            brain.phase_strike_remaining = max(0, brain.phase_strike_remaining - dt)
+            if brain.phase_strike_remaining <= 1e-9:
+                origin = brain.phase_strike_position
+                brain.phase_strike_position = None
+                brain.phase_strike_timer = 6
+                terrain = game.world.terrain
+                for target in (game.player, *(m.actor for m in tuple(game.minions.owned))):
+                    if enemy.hp <= 0:
+                        break
+                    if (target.hp > 0 and dist(origin, (target.x, target.y)) <= 36
+                            and terrain.line_clear(terrain.cell(*origin), terrain.cell(target.x, target.y), game.world.closed_doors)):
+                        game.enemy_damage(enemy, DamageType.PHYSICAL, 2, target=target)
+            return True
+        brain.phase_strike_timer = max(0, brain.phase_strike_timer - dt)
+        if brain.phase_strike_timer <= 1e-9 and clear and distance <= enemy.detection_range:
+            brain.phase_strike_position = enemy.x, enemy.y
+            brain.phase_strike_remaining = 1.2
+            game.navigator.clear(enemy.id)
+            return True
+        return False
 
     def hazards(self, game: 'Simulation') -> tuple[HazardView, ...]:
         blasts = tuple(HazardView(brain.blast_position, MONSTERS[enemy.monster_id].ground_radius,
@@ -49,7 +196,17 @@ class MonsterAI:
             for brain in (self.brains[enemy.id],) if MONSTERS[enemy.monster_id].slam_period
             and brain.special_position is not None
             and game.world.visible((game.player.x, game.player.y), brain.special_position))
-        return blasts + slams
+        ground = tuple(HazardView(z.position, z.radius,
+            z.warning if z.warning > 1e-9 else z.active, DamageType.FIRE,
+            1.2 if z.warning > 1e-9 else 3, z.label if z.warning > 1e-9 else 'ARCANE ACTIVE')
+            for z in self.ground_effects.values()
+            if game.world.visible((game.player.x, game.player.y), z.position))
+        strikes = tuple(HazardView(b.phase_strike_position, 36, b.phase_strike_remaining,
+            DamageType.PHYSICAL, 1.2, 'WARDEN CLEAVE') for enemy in game.enemies
+            if enemy.hp > 0 and enemy.id in self.brains for b in (self.brains[enemy.id],)
+            if b.phase_strike_position is not None
+            and game.world.visible((game.player.x, game.player.y), b.phase_strike_position))
+        return blasts + slams + ground + strikes
 
     def special(self, game, enemy, brain, definition, dt, clear, distance):
         """Two bounded abilities; acquire only in perception, never chase a hidden aim."""
@@ -117,6 +274,7 @@ class MonsterAI:
         terrain = game.world.terrain
         assert terrain is not None
         owned = {enemy.id for enemy in game.enemies}
+        self.advance_ground(game, dt, owned)
         for entity_id in tuple(self.brains):
             if entity_id not in owned:
                 self.brains.pop(entity_id)
@@ -127,6 +285,9 @@ class MonsterAI:
                 brain = self.brains[enemy.id] = Brain((enemy.x, enemy.y))
             if enemy.hp <= 0:
                 game.navigator.clear(enemy.id)
+                self.clear_effects(enemy)
+                brain.phase_strike_position = None
+                brain.phase_remaining = 0
                 brain.state = 'dead'
                 brain.special_position = None
                 brain.blast_position = None
@@ -140,6 +301,10 @@ class MonsterAI:
                     and distance > enemy.detection_range and brain.state == 'idle'):
                 continue
             clear = terrain.line_clear(terrain.cell(enemy.x, enemy.y), terrain.cell(target.x, target.y), game.world.closed_doors)
+            if enemy.elite_modifiers:
+                self.affixes(game, enemy, brain, dt, clear, distance)
+            if self.boss_phase(game, enemy, brain, dt, clear, distance):
+                continue
             if definition.slam_period or definition.support_period:
                 if self.special(game, enemy, brain, definition, dt, clear, distance):
                     continue

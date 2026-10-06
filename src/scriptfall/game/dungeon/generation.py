@@ -5,7 +5,7 @@ from scriptfall.game.dungeon.maps import Cell, Tile, TileMap
 from scriptfall.game.dungeon.pathfinding import find_path
 from scriptfall.game.difficulty import DUNGEON_TIERS
 from scriptfall.game.dungeon.themes import DEFAULT_THEME, DUNGEON_THEMES, ENCOUNTERS
-from scriptfall.game.monsters.definitions import ELITE_DEFINITIONS
+from scriptfall.game.monsters.definitions import select_elite_modifiers
 
 
 @dataclass(frozen=True)
@@ -176,7 +176,7 @@ class DungeonGenerator:
             if index in (1, len(normal_rooms) - 1) or levels.random() < difficulty.extra_elite_chance:
                 modifiers = ('fast' if index == 1 else 'armored',)
                 if self.tier >= 3:
-                    modifiers = tuple(elite_rng.sample(tuple(ELITE_DEFINITIONS), 2 if self.tier >= 6 else 1))
+                    modifiers = select_elite_modifiers(elite_rng, 2 if self.tier >= 6 else 1)
                 monsters.append(MonsterPlacement(population.choice(types), room.center, room.id,
                                                   '+'.join(modifiers), difficulty.monster_levels[1], self.tier, modifiers))
         monsters.append(MonsterPlacement(self.theme.boss_id, boss.center, boss.id, level=difficulty.monster_levels[1], tier=self.tier))

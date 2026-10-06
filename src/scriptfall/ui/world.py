@@ -169,6 +169,8 @@ def draw_world(surface: pygame.Surface, state: Snapshot, font: pygame.font.Font,
         if entity.monster_id == 'ember_cantor':
             pygame.draw.circle(surface, (255, 189, 87), (x, y - 19), 6, 2)
         for effect in entity.effects:
+            if effect.id.startswith(('warden_', 'pursuer_', 'boss_phase', 'boss_transition')):
+                surface.blit(font.render(effect.id.replace('_', ' ').upper(), False, (255, 211, 147)), (x - 20, y - 44))
             if effect.id in ('ember_chant', 'ember_haste'):
                 text = 'CHANT' if effect.id == 'ember_chant' else 'HASTE'
                 surface.blit(font.render(text, False, (255, 189, 87)), (x - 12, y - 32))
@@ -183,7 +185,8 @@ def draw_world(surface: pygame.Surface, state: Snapshot, font: pygame.font.Font,
     boss = next((enemy for enemy in state.enemies if enemy.is_boss and enemy.alive), None)
     if boss:
         pygame.draw.rect(surface, (22, 22, 31), (67, 3, 226, 24))
-        label = boss.name + (' / BLAST' if state.hazards else ' / ENGAGED')
+        phase2 = any(e.id == 'boss_phase_2' for e in boss.effects)
+        label = boss.name + (' / PHASE 2' if phase2 else ' / BLAST' if state.hazards else ' / ENGAGED')
         surface.blit(font.render(label, False, (237, 205, 155)), (80, 5))
         pygame.draw.rect(surface, (74, 35, 44), (72, 18, 216, 5))
         pygame.draw.rect(surface, (187, 82, 93), (72, 18, round(216 * boss.hp / boss.max_hp), 5))

@@ -461,7 +461,7 @@ DETAILS = {
         "print(world.current_dungeon_theme())",
     ),
     "world.hazards": (
-        "Visible attack warnings: frozen position, radius, remaining simulation seconds, damage type, duration and label (BLAST/SLAM). No hidden enemy state.",
+        "Visible warnings and active ground hazards: frozen position, radius, remaining simulation seconds, damage type, duration and label (BLAST/SLAM/VOLATILE/ARCANE WARNING/ARCANE ACTIVE/WARDEN CLEAVE). Warning expiry resolves a mechanic; an active zone remains hazardous. No hidden enemy state.",
         "for hazard in world.hazards(): print(hazard.position, hazard.radius, hazard.remaining)",
     ),
     "world.enter_dungeon": (

@@ -67,6 +67,8 @@ SKILL_EFFECTS = {
 }
 ELITE_COLORS = {'fast': (185, 209, 116), 'armored': (175, 189, 209),
                 'vampiric': (206, 101, 155), 'fire_enchanted': (242, 147, 64),
+                'volatile': (255, 121, 60), 'warden': (110, 190, 255),
+                'pursuer': (245, 195, 95), 'arcane_zone': (190, 110, 255),
                 'frozen': (134, 211, 229), 'teleporting': (175, 146, 229)}
 
 

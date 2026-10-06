@@ -2,7 +2,7 @@
 from dataclasses import dataclass, replace
 from random import Random
 from scriptfall.game.stats import StatModifier
-from scriptfall.game.monsters.definitions import ELITE_DEFINITIONS, MONSTERS
+from scriptfall.game.monsters.definitions import LEGACY_ELITES, MONSTERS, select_elite_modifiers
 
 MAX_CHALLENGE = 15
 MAX_ITEM_LEVEL = 67
@@ -42,10 +42,10 @@ def modify_layout(layout, level):
         elite = placement.elite_modifiers
         boss = MONSTERS[placement.monster_id].boss
         if not boss and not elite and level >= 4 and rng.random() < .1 * (min(level, 10) - 3):
-            elite = (rng.choice(tuple(ELITE_DEFINITIONS)),)
+            elite = (rng.choice(LEGACY_ELITES),)
         if elite:
             count = 2 if level >= 7 else 1
-            elite = tuple(rng.sample(tuple(ELITE_DEFINITIONS), count))
+            elite = select_elite_modifiers(rng, count)
         monsters.append(replace(placement, level=placement.level + 2 * level,
             elite='+'.join(elite), elite_modifiers=elite, challenge=level))
     objects = layout.objects

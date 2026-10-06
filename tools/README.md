@@ -176,3 +176,11 @@ changes between thresholds. It records damage, resource, minion, Guard, Berserk,
 Mark, cooldown-refund and outcome facts; it is not natural progression acceptance.
 The maintained Set/economy driver now enumerates nine Sets, expanding combined
 headless coverage from 43 to 47 flows without changing individual runtime budgets.
+
+
+F16: `python -m tools.f16_measurements --output build/validation/batch-f16/new.json`
+refuses existing evidence. Thirty-eight initialized seed-16 encounters cover each
+new affix with melee/ranged/Summoner/Knight/Evade policies and prior/Phase-1/full
+Grave Warden references. Exact replays accompany eight bounded performance cases.
+These fixtures do not establish natural progression, human readability or native
+acceptance. Focused checks: `pytest tests/test_f16_encounters.py`.

@@ -206,7 +206,7 @@ class Simulation:
         self.minions.clear(self)
         self._destination, self._direction, self._target, self._exploring = None, (0, 0), None, False
         self.navigator.reset()
-        self.ai.brains.clear()
+        self.ai.reset(self)
 
     def clear_legendary_transients(self):
         had_set = any(e.id.startswith('set:') for e in self.player.effects)
@@ -525,6 +525,7 @@ class Simulation:
         if target.hp == 0 and target.id != self.player.id and target.id not in self._processed_deaths:
             if target.id != self.player.id:
                 self._processed_deaths.add(target.id)
+            self.ai.enemy_died(self, target)
             self.logs.append(f'[Combat] {target.name} #{target.id} died')
             if target.id != self.player.id:
                 if visible:

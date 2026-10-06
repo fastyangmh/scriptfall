@@ -56,6 +56,10 @@ class EliteDefinition:
 
 
 ELITE_DEFINITIONS = MappingProxyType({e.id: e for e in (
+    EliteDefinition('volatile'),
+    EliteDefinition('warden'),
+    EliteDefinition('pursuer'),
+    EliteDefinition('arcane_zone'),
     EliteDefinition('fast', (StatModifier('movement_speed', percent=.5), StatModifier('attack_speed', percent=.4))),
     EliteDefinition('armored', (StatModifier('armor', flat=18), StatModifier('max_health', percent=.4))),
     EliteDefinition('vampiric', life_steal=.25),
@@ -65,3 +69,21 @@ ELITE_DEFINITIONS = MappingProxyType({e.id: e for e in (
 )})
 # Compatibility: existing consumers can still inspect passive modifier tuples.
 ELITES = MappingProxyType({id: e.modifiers for id, e in ELITE_DEFINITIONS.items()})
+
+# Preserve the historical selection stream and every retained legacy modifier.
+# The fork starts at the current encounter RNG state, without consuming combat,
+# population, or subsequent Trial eligibility draws.
+F16_AFFIXES = ('volatile', 'warden', 'pursuer', 'arcane_zone')
+LEGACY_ELITES = tuple(id for id in ELITE_DEFINITIONS if id not in F16_AFFIXES)
+
+
+def select_elite_modifiers(rng, count):
+    from random import Random
+    if count not in (1, 2):
+        raise ValueError('Elite modifier count must be one or two')
+    selection = Random()
+    selection.setstate(rng.getstate())
+    legacy = rng.sample(LEGACY_ELITES, count)
+    replacements = selection.sample(F16_AFFIXES, count)
+    return tuple(new if selection.random() < .5 else old
+                 for old, new in zip(legacy, replacements))

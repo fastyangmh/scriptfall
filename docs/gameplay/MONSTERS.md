@@ -12,14 +12,14 @@ and scripting API 1.0. Tuning below is provisional; human playtesting is deferre
 | zombie | Catacombs | melee | Slow durable pursuit; keep distance | same AI; durability, no telegraph |
 | skeleton_archer | Catacombs | ranged | Physical shot, retreats nearby; close or break sight | range, LOS, visual arrow |
 | cultist | Catacombs | ranged | Fire shot, retreats; close or use resistance | ranged elemental pipeline |
-| grave_warden | Catacombs | boss/melee | Up to six Skeleton summons; defeat source or adds | bounded summons; no new summoner needed |
+| grave_warden | Catacombs | boss/melee | Up to six Skeleton summons; at half HP, warned Phase-2 cleave; defeat source or adds | bounded summons; no new summoner needed |
 | imp | Infernal | melee | Fast fragile pursuit; focus or kite | ordinary frontline |
 | hellhound | Infernal | melee | Fast repeated melee; defend or kite | attack cooldown; no actual charge |
 | pyromancer | Infernal | ranged | Fire shot at longer distance; close or break sight | elemental ranged damage |
 | bone_knight | Infernal | melee | Armored slow frontline; elemental attacks or kite | durability; no warned heavy attack |
 | wraith | Infernal | ranged | Cold shots, periodic legal reposition; close or break sight | collision, reposition; reuse rather than add teleporter |
 | ash_tyrant | Infernal | boss/ranged | Reposition and fixed delayed ground blast; leave warning circle | existing ground warning already fills delayed-area role |
-| elite modifiers | both | modifiers | fast, armored, vampiric, fire_enchanted, frozen, teleporting | stats, healing, elemental damage, slow, reposition; no normal support role |
+| elite modifiers | both | modifiers | fast, armored, vampiric, fire_enchanted, frozen, teleporting; volatile, warden, pursuer, arcane_zone | stats, healing, elemental damage, slow, reposition; no normal support role |
 
 ## Existing Boss mechanics and counterplay
 
@@ -38,8 +38,8 @@ cells after **2 active AI seconds**, then at **5-second** intervals, with a
 lifetime cap of **six**, including dead adds. Blocked cells reduce that wave;
 there is no guaranteed two-add wave or replacement of killed adds. Summons use
 the source's current monster level, dungeon tier and Trial scaling, with normal
-Skeleton base stats and no inherited Boss-only bonus. There is no preparation
-warning, locked future target or special recovery: ordinary melee continues.
+Skeleton base stats and no inherited Boss-only bonus. Phase 1 has no preparation warning or special recovery: ordinary melee continues.
+Phase 2 below adds finite preparation pauses without changing summon scaling or cap.
 The visible summon event and newly visible Skeletons are the factual cues.
 Defeat the source to stop future waves; kill or kite threatening adds when their
 pressure warrants delaying source damage. Killing adds does not reset the cap.
@@ -178,7 +178,72 @@ Grave Warden retains a lifetime maximum of six summons, including dead summons;
 there are no waves/respawns. Total spawned entities are bounded by 34 (28 in
 Infernal). The total bounds scale with an explicitly supplied room configuration:
 `3 × (rooms − 2) + 1 + at most 3`, plus six Catacombs summons.
-A single brain holds at most one special preparation and one boss blast. Existing
+A single brain holds at most one role preparation, one legacy boss blast and
+one Grave Warden cleave, plus a fixed number of F16 timers. The AI holds at most
+one F16 ground effect per current source or temporarily pending Volatile death. Existing
 nonstacking haste targets two ordinary allies; no buff multiplication is added.
 These are population bounds, not a new active-threat director. Existing sight,
 doors and acquisition determine how many enemies engage at once.
+
+
+## F16 elite combat affixes
+
+Four additions share the existing elite registry, spawn classification and rewards.
+Ordinary enemies gain no affixes. Existing Tier 1–2 fast/armored slots and optional
+encounter compositions remain unchanged. Tier 3–5 selects one modifier, Tier 6+
+and Trial 7+ select at most two, without duplicates; lower Trials retain one.
+Selection snapshots the existing encounter RNG state, consumes the historical
+one/two selection from the six legacy IDs, then uses that snapshot to sample distinct
+F16 replacement IDs with a 50% replacement chance per selected slot. This preserves
+subsequent RNG draws and each legacy slot that is not replaced. No combat RNG is used.
+
+| Stable ID | Simulation-time contract | Response / category |
+| --- | --- | --- |
+| `volatile` | Exactly one death-position circle, radius 20; 1.2s warning, one fire hit at expiry, then removed | Leave the circle; ground hazard, 1× source attack power; no secondary enemy kills or rewards |
+| `warden` | First warning after 3 engaged seconds; 1s warning, 2s protection at 50% incoming damage, 5s recovery | Wait, change target or attack through reduced damage; one damage calculation, no immunity or permanent stats |
+| `pursuer` | First warning after 3 engaged seconds; 1s warning, 3s at 1.6× current movement, 5s recovery | Reposition/use terrain; ordinary collision and F15 navigation; base speed unchanged |
+| `arcane_zone` | First placement after 3 engaged seconds; fixed current visible player position, legal floor; radius 20, 1.2s warning, 3s active, fire ticks every .5s including activation/expiry; earliest next placement 8s after prior placement | Leave the circle; persistent ground hazard, 1× attack power each tick; one zone per source |
+
+Warden/Pursuer status observations are `warden_warning`, `warden_active`,
+`pursuer_warning`, `pursuer_active`; absence means inactive/recovering, and hidden
+scheduling is not exposed. Hazard labels distinguish `VOLATILE`, `ARCANE WARNING`
+and `ARCANE ACTIVE`. Only currently visible geometry enters observations.
+Warnings mechanically provide the listed intervals before resolution; these are
+not native readability or human fairness claims. Zones affect the player and owned
+minions, with ordinary resistance/LOS checks. They do not damage other enemies.
+
+All state is transient. Death removes protection, pursuit and Arcane Zone; Volatile
+alone survives corpse removal until its single delayed resolution. Run teardown
+clears every pending mechanic. Existing death accounting owns XP, Paragon, loot,
+Purge membership and optional completion exactly once. Supported pairs include
+Volatile/Pursuer, Warden/Arcane Zone and Pursuer/Arcane Zone; counts stay at two.
+
+## F16 Grave Warden phases
+
+Grave Warden is the existing Catacombs melee/summoning boss used by maintained
+boss and campaign fixtures. Its existing base stats, reach, ordinary attacks,
+add identity and six-summon cap remain unchanged. This provides a melee reference
+with adds, rather than introducing another ranged blast boss.
+
+Phase 1 retains the prior behavior. The first engaged update at **HP ≤ 50%**
+enters Phase 2 once, emits visible phase-change feedback, and pauses attacks,
+movement and the summon clock for **1.2s**. There is no immunity, healing, mark
+removal or kill event. `boss_transition` and `boss_phase_2` are transient visible
+status facts; the phase marker lasts until encounter cleanup.
+
+Phase 2 retains core melee/summons between cleaves. In current perception it locks
+a **36-unit** circle at its own position, stops moving/attacking/summoning during
+**1.2s** of `WARDEN CLEAVE` warning, then resolves once for **2× attack power**
+physical **direct** damage to the player and owned minions in the circle with LOS.
+The boss cannot move its committed center. It resumes ordinary behavior during
+**6s** of cleave recovery, then may prepare again. Death during transition/warning
+cancels that pending strike. Existing adds survive boss death as before. There is
+no active fight persistence or schema change.
+
+Evade's existing .2s direct-hit window can avoid the cleave. Ground hazards remain
+hazardous during Evade; Evade does not remove zones or interrupt any timer. Frontal
+physical Shield Guard can mitigate the cleave and generate existing bounded Resolve;
+it cannot guard fire zones or Volatile. Eligible Berserk incoming damage retains
+its 1.2× drawback; hazards retain existing exclusions. Mark, Measured Step and
+Counter retain existing contracts. No class-specific response is required: normal
+movement can leave each committed circle, and ranged attacks remain legal.
