@@ -81,7 +81,7 @@ See the [build roster](docs/gameplay/BUILDS.md) and
 
 `application.py` owns simulation startup, durable capture/restore and autosave.
 `persistence/` owns SQLAlchemy/SQLite models, mapping, validation and transactional
-migrations; domain objects contain no ORM state. Current save schema is **15**,
+migrations; domain objects contain no ORM state. Current save schema is **16**,
 computed by the migration registry. It stores explicit points, ranks and four-slot
 loadouts along with characters, exact gear and Set identity, Gold, consumables,
 materials, unlocks, progression,
@@ -402,3 +402,23 @@ contract. Only post-persistence receipts acknowledge success. Protection managem
 uses the same callback and replaces immutable metadata in the existing location.
 `ui/item_safety.py` reuses ItemPanel/Organization for stable IDs and distinguishes
 filtered results from the viewport; controllers contain no reward formulas.
+
+### F25 Talent build state
+
+`game/talents.py` is a bounded immutable 18-path/54-node catalog plus pure point,
+recipe and skill/stat helpers. Allocated maps are tuples of `(stable_node_id, 1)`;
+earned points derive from normal level. Existing `CharacterStats` modifiers and
+`prepare_skill` own all calculations; no parallel stat system or active slot is
+introduced. A class SkillBook reads the domain allocation for factual preparation
+and cached observations. Primary action identity owns finite sequence/counter/
+command tokens and an action-local refund budget; these do not serialize or
+retain actors/history. Talent changes reconcile invalid windows only after the
+required save, with exact rollback of provisional stat/vital changes on failure.
+
+F24's outer preset transaction also snapshots/restores both Talent recipe/read
+state and includes Talent modifiers in its one final calculation. Its existing
+location planner, canonical ownership, Paragon preservation and post-save class/
+Legendary/Set reconciliation remain authoritative. Old recipes omit Talent
+capture and preserve current allocation; newly captured empty recipes explicitly
+clear it. Generic character/preset JSON accepts validated optional Talent data
+within schema 16; no migration, new table, version bump or earned-point column.

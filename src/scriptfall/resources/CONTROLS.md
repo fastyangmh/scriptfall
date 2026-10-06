@@ -133,13 +133,17 @@ pages the exact preview. Sort/scroll preserve selections; filters clear hidden I
 Left returns to Merchant Buy; Tab/R opens reroll and Shift+H opens Enhance from
 bulk Salvage (H filters slots). / search consumes typing before window shortcuts.
 
-Build Tab cycles Skills → Attributes → Presets → Paragon. Presets use N to name/save,
+Build Tab cycles Skills → Attributes → Presets → Paragon → Talents. Presets use N to name/save,
 F2 rename, Enter preview/confirm, O overwrite confirmation and Delete deletion
 confirmation. Esc cancels name entry or a pending operation before closing.
 Up/Down scrolls full pending differences. All mutations require living town.
 Paragon unlocks at normal level 40: Up/Down inspect nodes, Enter previews then
 confirms one point, R previews free reset, and Esc cancels. Presets preserve
 current Paragon progression and allocations.
+Talents: Up/Down or click a node; Enter previews then confirms; R previews a free town reset.
+Wheel scrolls effect details; Esc cancels. Tier 1/2/3 cost 1/1/2 Talent Points.
+Talents unlock at level 20; grants at 20,24,28,32,36,40, maximum six. New presets capture
+Talents; old presets without Talent data preserve the current allocation.
 
 ### Inventory
 

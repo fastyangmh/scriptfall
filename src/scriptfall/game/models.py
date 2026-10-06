@@ -104,6 +104,8 @@ class HazardView:
 
 @dataclass(frozen=True)
 class Snapshot:
+    talent_allocations: tuple[tuple[str, int], ...] = field(default=(), kw_only=True)
+    talent_preview_modifiers: tuple[StatModifier, ...] = field(default=(), kw_only=True)
     evade: EvadeView = field(default=EvadeView(), kw_only=True)
     loot_filter: LootPolicy = field(default=LootPolicy(), kw_only=True)
     auto_loot_policy: LootPolicy = field(default=LootPolicy(False, False, False, False, False), kw_only=True)

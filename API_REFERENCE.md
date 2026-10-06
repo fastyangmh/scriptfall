@@ -1466,6 +1466,56 @@ Returns: `None`.
 player.reset_paragon()
 ```
 
+### `player.talent_points`
+
+Available Talent Points, derived from level minus weighted 1/1/2 node costs. Grants at levels 20,24,28,32,36,40; maximum six.
+
+Returns: `int`.
+
+```python
+print(player.talent_points)
+```
+
+### `player.talents()`
+
+Six immutable class nodes: stable IDs, paths, tiers, costs, prerequisites, exact effects/magnitudes/caps and allocated/available/locked state. Separate from Skill, Attribute and Paragon Points.
+
+Returns: `tuple[scriptfall.game.talents.TalentView, ...]`.
+
+```python
+print(player.talents())
+```
+
+### `player.preview_talent(node_id: str)`
+
+Pure allocation preview: proposed recipe, weighted cost/spent/available Talent Points, active effect contracts and combined final Stats. Conditional effects remain factual contracts; no RNG or mutation.
+
+Returns: `scriptfall.game.talents.TalentPreview`.
+
+```python
+print(player.preview_talent(player.talents()[0].id))
+```
+
+### `player.allocate_talent(node_id: str)`
+
+Queue one allocation through the same living-town command as manual input. Prerequisites and weighted budget are revalidated. One save; failure restores allocation, stats/vitals and tokens.
+
+Returns: `None`.
+
+```python
+player.allocate_talent(player.talents()[0].id)
+```
+
+### `player.reset_talents()`
+
+Queue free town reset and refund all weighted Talent costs. Preserve skills, attributes, Paragon, gear and cooldowns; absolute vitals clamp without refill. Invalid boosted class windows reconcile only after successful persistence.
+
+Returns: `None`.
+
+```python
+player.reset_talents()
+```
+
 ### `player.build_presets()`
 
 Immutable owned recipes with valid/reason and matches_current; at most three per character. Recipes include ID/name/owner/class, allocations, all learned ranks, four slots, format_version and optional exact equipment identities; equipment_captured is factual. Valid/reason covers the build; preview checks equipment availability.
@@ -1478,7 +1528,7 @@ print(player.build_presets())
 
 ### `player.save_build_preset(name: str, capture_equipment: bool = False)`
 
-Queue saving the current complete build under a unique NFC/casefold name (1–24 characters, no controls). Living town only; active build unchanged. capture_equipment=False defaults to Build only; True captures all nine slots including empties by exact item ID, never Paragon.
+Queue saving the current complete build under a unique NFC/casefold name (1–24 characters, no controls). Living town only; active build unchanged. Talents are captured, including an explicit empty recipe. capture_equipment=False defaults to Build only; True captures all nine slots including empties by exact item ID, never Paragon.
 
 Returns: `None`.
 
@@ -1508,7 +1558,7 @@ player.overwrite_build_preset(player.build_presets()[0].id)
 
 ### `player.preview_build_preset(preset_id: str, mode: str = 'full')`
 
-Pure preview: mode='full' checks captured exact equipment across this character's equipped/inventory/stash locations; mode='build_only' intentionally keeps current gear. Returns equipment_captured, equipment_changes, equipment_reasons, resulting_sets, build differences, budgets and before/after Stats. Missing/invalid/capacity failures reject full application; no mutation/save/RNG.
+Pure preview: mode='full' checks captured exact equipment across this character's equipped/inventory/stash locations; mode='build_only' intentionally keeps current gear. Returns equipment_captured, equipment_changes, equipment_reasons, resulting_sets, Talent changes/effects/available points, build differences and before/after Stats. Missing/invalid/capacity failures reject full application; no mutation/save/RNG.
 
 Returns: `scriptfall.game.presets.BuildPresetPreview`.
 
@@ -1518,7 +1568,7 @@ print(player.preview_build_preset(player.build_presets()[0].id))
 
 ### `player.apply_build_preset(preset_id: str, mode: str = 'full')`
 
-Queue validated atomic free reallocation in town; includes unequipped investments. mode='full' applies build plus equipment if captured; mode='build_only' intentionally ignores equipment. Final location planning prefers inventory then stash for displaced gear. Preserve Paragon/cooldowns, clamp current absolute vitals and reconcile dependent effects after success. One required save before preset_changed; failures restore build, equipment, inventory, stash and vitals.
+Queue validated atomic free reallocation in town; includes unequipped investments. mode='full' applies build plus equipment if captured; mode='build_only' intentionally ignores equipment. Final location planning prefers inventory then stash for displaced gear. Preserve Paragon/cooldowns, clamp current absolute vitals and reconcile dependent effects after success. Talents apply atomically in both modes; historical recipes without Talents preserve the current allocation. One required save before preset_changed; failures restore build, Talents, equipment, inventory, stash and vitals.
 
 Returns: `None`.
 

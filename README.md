@@ -316,3 +316,44 @@ selection follow item identity when owned gear changes. If the selected item is
 removed, select again before previewing; pending quotes are cancelled.
 The current bounded owner desktop checklist is in the
 [combined acceptance handoff](docs/releases/v0.4.0/STABILIZATION_ACCEPTANCE.md).
+
+## Class Talent Specializations (F25)
+
+Build Tab cycles **Skills → Attributes → Presets → Paragon → Talents**. Each of
+nine classes has two ordered three-node paths. Talent Points are separate from
+Skill, Attribute and Paragon Points: one is earned at each of levels **20, 24,
+28, 32, 36, 40**, for six total. Tier 1/2/3 cost **1/1/2**; previous-tier
+prerequisites apply. A full path costs four, both cost eight, so level 40 can
+complete one path and take the other path's first two nodes. Mixing is legal.
+
+| Class | Path A | Path B |
+| --- | --- | --- |
+| Warrior | Vanguard: deliberate Rage spending and advance sequencing | Juggernaut: finite Bulwark/War Cry pressure |
+| Ranger | Marksman: binding and precision | Pathfinder: Reposition and cost windows |
+| Mage | Arcanist: successful Pulse generation and spell sequencing | Elementalist: burn/cold interaction |
+| Rogue | Venom: existing poison and finishers | Duelist: full Combo cycling |
+| Martial Artist | Flow: full Flow and Turning Sweep | Retaliation: class Counter follow-through |
+| Summoner | Commander: finite Focus/Regroup ward opportunity | Binder: summon/paired ward efficiency |
+| Knight | Bastion: frontal Guard inside Sanctuary | Arbiter: positional Resolve spending |
+| Barbarian | Berserker: committed vulnerable speed windows | Ravager: calm-state Fury Strike sequencing |
+| Assassin | Precision: single ready Mark and Prepared Dart | Wayfarer: Measured Step preparation |
+
+Up/Down or click selects; Enter previews then confirms; R previews a free reset
+in town; Esc cancels and the wheel scrolls details. Nodes show textual locked,
+available or allocated states, prerequisites, exact costs and effect contracts.
+Allocation/reset use one required save; failures restore allocation, stats,
+absolute vitals and transient tokens. Reset refunds weighted Talent costs only.
+No heal/refill or skill cooldown refresh occurs. Invalid boosted class windows
+are removed after successful persistence; existing resolved DoT snapshots remain
+cast-earned outcomes. Equipment, skills, attributes and Paragon are preserved.
+
+New Build-only and Build + Equipment presets capture Talents, including explicit
+empty allocation. Old presets **without** Talent data preserve current Talents.
+F24 Full and Build-only application both apply Talents atomically with the build;
+Build-only preserves equipment and both modes preserve Paragon. Existing schema
+16 and API 1.0 remain: character build JSON optionally contains a `talents` map,
+preset JSON optionally contains a `talents` recipe. Old characters default to zero
+spent points, with earned points derived from level, without automatic allocation.
+
+The [F25 report](docs/releases/v0.4.0/FEATURE_F25_REPORT.md) lists all 18 path IDs,
+54 stable node IDs, exact mechanics, controlled receipts and acceptance limits.

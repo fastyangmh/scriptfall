@@ -24,6 +24,7 @@ class SkillBook:
     class_id: str = ''
     mechanics: CombatMechanics = field(init=False, repr=False)
     persist: object = field(default=lambda: True, repr=False, compare=False)
+    talent_allocations: tuple[tuple[str, int], ...] = ()
     action_sequence: int = field(default=0, init=False, repr=False)
     _definitions: dict = field(default_factory=dict, init=False, repr=False)
     _views: dict = field(default_factory=dict, init=False, repr=False, compare=False)
@@ -132,8 +133,12 @@ class SkillBook:
         context = None
         if caster is not None:
             context = (caster.stats.derived, tuple(self.ranks.items()), tuple(self.slots), self.level,
+                       self.talent_allocations,
+                       (self.mechanics.mark.owner_id, self.mechanics.mark.preparation_remaining > 1e-9, self.mechanics.mark.ready_remaining > 1e-9) if self.talent_allocations and self.mechanics.mark else None,
+                       self.mechanics.talent_previous, self.mechanics.talent_sequence_remaining > 1e-9,
+                       self.mechanics.talent_counter_remaining > 1e-9, self.mechanics.talent_command_remaining > 1e-9,
                        self.mechanics.combo_points, self.mechanics.flow, self.mechanics.mark is not None,
-                       (caster.x, caster.y) if 'sanctuary_momentum' in self.slots else None,
+                       (caster.x, caster.y) if 'sanctuary_momentum' in self.slots or self.talent_allocations else None,
                        self.mechanics.mark.preparation_remaining > 1e-9 if s == 'prepared_dart' and self.mechanics.mark else None,
                        tuple((e.id, e.remaining > 1e-9) for e in caster.effects), tuple(powers.active) if powers else (),
                        tuple(sets.active) if sets else ())
@@ -239,6 +244,9 @@ def prepare_skill(skill, caster, book, powers=None, sets=None):
     if powers is not None:
         skill = powers.prepare(skill, caster)
     skill = book.mechanics.prepare(skill, book, caster)
+    if book.talent_allocations:
+        from scriptfall.game.talents import prepare
+        skill = prepare(skill, book, caster)
     if sets is not None:
         skill = sets.prepare(skill, book.mechanics, caster)
     if skill.guard_duration or skill.zone_duration:
@@ -306,6 +314,11 @@ def cast_skill(command: CastSkill, caster: Entity, enemies: list[Entity],
     poisoned = any(any(e.id == 'poison' for e in t.effects) for t in targets)
     burning_before = {t.id for t in targets if any(e.id == 'burn' and e.remaining > 1e-9 for e in t.effects)}
     poison_before = {t.id for t in targets if any(e.id == 'poison' and e.source == caster.id and e.remaining > 1e-9 for e in t.effects)} if 'poison_extension' in book.slots else set()
+    talent_nodes = ()
+    if book.talent_allocations:
+        from scriptfall.game.talents import active_nodes
+        talent_nodes = active_nodes(skill,book,caster)
+    book.mechanics.talent_refund_remaining = skill.resource_cost * .75 if book.talent_allocations else None
     caster.stats.resource -= skill.resource_cost
     if any(pair[1] in book.slots for pair in F19_SKILLS.values()) and book.mechanics.conditional_efficiency(skill, book, caster):
         book.mechanics.fact('passive_triggered', 'passive_triggers', hook='conditional_efficiency', skill_id=skill.id, action_id=book.action_sequence + 1)
@@ -347,6 +360,9 @@ def cast_skill(command: CastSkill, caster: Entity, enemies: list[Entity],
             target.effects.append(StatusEffect('frost_slow', skill.slow_duration, caster.id,
                                                skill.slow_duration, skill.slow_multiplier))
     book.action_sequence += 1
+    if book.talent_allocations:
+        from scriptfall.game.talents import committed
+        committed(skill, book, caster, talent_nodes, events)
     book.mechanics.after_cast(command, skill, caster, targets, events, book, poisoned, action_id=book.action_sequence)
     if any(pair[1] in book.slots for pair in F19_SKILLS.values()):
         book.mechanics.expansion_outcome(skill, caster, targets, events, book, burning_before, poison_before)
@@ -364,6 +380,7 @@ def cast_skill(command: CastSkill, caster: Entity, enemies: list[Entity],
             for power_id in powers.trigger(PowerHook.MARK_PRIME, caster) or ():
                 book.mechanics.fact('legendary_triggered', 'legendary_activations',
                                     power_id=power_id, action_id=book.action_sequence)
+    book.mechanics.talent_refund_remaining = None
     return tuple(events)
 
 

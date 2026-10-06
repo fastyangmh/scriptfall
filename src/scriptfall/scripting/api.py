@@ -6,6 +6,7 @@ from math import hypot
 from types import MappingProxyType
 
 from scriptfall.game.attributes import AttributePreview, AttributeView
+from scriptfall.game.talents import TalentPreview, TalentView
 from scriptfall.game.commands import (
     ApplyLegendaryPower,
     Attack,
@@ -634,6 +635,29 @@ class PlayerAPI:
         from scriptfall.game.commands import ResetAttributes
 
         self._submit(ResetAttributes())
+
+    @property
+    def talent_points(self) -> int:
+        from scriptfall.game.talents import validate_allocations
+        state = self._read()
+        return validate_allocations(state.class_id, state.progression.level, state.talent_allocations)
+
+    def talents(self) -> tuple[TalentView, ...]:
+        from scriptfall.game.talents import views
+        state = self._read()
+        return views(state.class_id, state.progression.level, state.talent_allocations)
+
+    def preview_talent(self, node_id: str) -> TalentPreview:
+        from scriptfall.game.talents import preview_snapshot
+        return preview_snapshot(self._read(), node_id)
+
+    def allocate_talent(self, node_id: str) -> None:
+        from scriptfall.game.commands import AllocateTalent
+        self._submit(AllocateTalent(node_id))
+
+    def reset_talents(self) -> None:
+        from scriptfall.game.commands import ResetTalents
+        self._submit(ResetTalents())
 
     def build_presets(self) -> tuple[BuildPresetView, ...]:
         return self._read().build_presets

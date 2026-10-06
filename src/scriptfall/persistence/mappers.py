@@ -127,6 +127,7 @@ class SaveState:
     paragon_xp: int = 0
     paragon_allocations: tuple[tuple[str, int], ...] = ZERO
     stash: tuple[tuple[int, ItemInstance], ...] = ()
+    talent_allocations: tuple[tuple[str, int], ...] = ()
 
 
 def reconstruct_item(item_id: str, base_id: str, rarity: str, level: int,
@@ -216,6 +217,8 @@ def validate(state: SaveState) -> None:
             raise ValueError('Paragon requires normal level cap')
         from scriptfall.game.attributes import validate_allocations
         validate_allocations(state.level, state.attribute_allocations)
+        from scriptfall.game.talents import validate_allocations as validate_talents
+        validate_talents(state.class_id, state.level, state.talent_allocations)
         validate_records(state.build_presets, state.character_id, state.class_id)
         if state.class_id in CLASSES:
             from scriptfall.game.combat.actions import SkillBook
@@ -311,6 +314,7 @@ def restore(state: SaveState, *, loot_profiles=None) -> Simulation:
                       progression=Progression(state.level, state.experience), loot_profiles=loot_profiles)
     game.configure_loot(state.preferences)
     game.character_id, game.character_name = state.character_id, state.name
+    game.talents.allocations = game.skills.talent_allocations = state.talent_allocations
     game.presets.records = state.build_presets
     from scriptfall.game.attributes import allocation_modifiers
     from scriptfall.game.paragon import Paragon
@@ -354,4 +358,4 @@ def logical_snapshot(state: SaveState) -> tuple:
     """Stable test/debug comparison; last-played timestamps are intentionally excluded."""
     return (state.character_id, state.name, state.class_id, state.created_at, state.seed,
             state.entered_runs, state.completed_runs, state.inventory, state.equipment,
-            state.waypoints, state.runs, state.preferences, state.level, state.experience, state.materials, state.legendary_library, state.crafting_sequence, state.skill_points, state.skill_ranks, state.skill_slots, state.gold, state.economy_sequence, state.consumables, state.attribute_allocations, state.build_presets, state.paragon_level, state.paragon_xp, state.paragon_allocations, state.stash)
+            state.waypoints, state.runs, state.preferences, state.level, state.experience, state.materials, state.legendary_library, state.crafting_sequence, state.skill_points, state.skill_ranks, state.skill_slots, state.gold, state.economy_sequence, state.consumables, state.attribute_allocations, state.build_presets, state.paragon_level, state.paragon_xp, state.paragon_allocations, state.stash, state.talent_allocations)

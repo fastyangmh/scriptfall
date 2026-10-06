@@ -36,6 +36,7 @@ class BuildPreset:
     skill_slots: tuple[str | None, ...]
     format_version: int = PRESET_FORMAT
     equipment: tuple[tuple[str, str, str], ...] | None = None
+    talents: tuple[tuple[str, int], ...] | None = None
 
     @property
     def equipment_captured(self):
@@ -80,6 +81,9 @@ def validate_records(records, character_id, class_id):
                 UUID(item_id)
                 equipment_slots.add(slot)
                 item_ids.add(item_id)
+        if recipe.talents is not None:
+            from scriptfall.game.talents import validate_allocations
+            validate_allocations(class_id, 40, recipe.talents)
         for pairs, limit, minimum in ((recipe.attribute_allocations, 16, 0), (recipe.skill_ranks, 128, 1)):
             if type(pairs) is not tuple or len(pairs) > limit:
                 raise ValueError('Invalid preset payload')
@@ -138,6 +142,9 @@ def resolve_build(recipe, character_id, class_id, level):
     remaining = defaults.skill_points - defaults.investment_cost(ranks)
     if remaining < 0:
         raise ValueError('Preset exceeds current skill-point budget')
+    if recipe.talents is not None:
+        from scriptfall.game.talents import validate_allocations
+        validate_allocations(class_id, level, recipe.talents)
     proposed = SkillBook(defaults.skill_ids, level=level, class_id=class_id, ranks=ranks,
                          slots=list(recipe.skill_slots), skill_points=remaining)
     return ProposedBuild(remaining, points, proposed.passive_modifiers(),
@@ -188,9 +195,12 @@ class BuildPresetPreview:
     equipment_reasons: tuple[str, ...] = ()
     resulting_sets: tuple = ()
     build_reason: str = ""
+    talent_changes: tuple[tuple[str, int, int], ...] = ()
+    talent_points: int | None = None
+    talent_effects: tuple = ()
 
 
-def preset_views(records, character_id, class_id, level, allocations, ranks, slots, equipment=()):
+def preset_views(records, character_id, class_id, level, allocations, ranks, slots, equipment=(), talents=()):
     result = []
     for recipe in records:
         try:
@@ -200,6 +210,8 @@ def preset_views(records, character_id, class_id, level, allocations, ranks, slo
             valid, reason = False, str(error)
         matches = (recipe.attribute_allocations == allocations and dict(recipe.skill_ranks) == dict(ranks)
                    and recipe.skill_slots == slots)
+        if recipe.talents is not None:
+            matches = matches and dict(recipe.talents) == dict(talents)
         if recipe.equipment_captured:
             matches = matches and tuple((str(slot), item.id) for slot, item in equipment) == tuple(
                 (slot, item_id) for slot, item_id, _ in recipe.equipment)
@@ -225,6 +237,8 @@ def preview_preset(state, preset_id, mode='full'):
     except ValueError as error:
         build_reason = str(error)
         errors.append(build_reason)
+    from scriptfall.game.talents import modifiers as talent_modifiers, validate_allocations as validate_talents, invalid_window_ids, NODES
+    talents = state.talent_allocations if recipe.talents is None else recipe.talents
     base_modifiers = state.preset_base_modifiers
     if recipe.equipment_captured and mode == 'full':
         from scriptfall.game.preset_equipment import plan_equipment
@@ -250,11 +264,11 @@ def preview_preset(state, preset_id, mode='full'):
             from scriptfall.game.combat.legendary import dedicated_effect
             active_ids = {getattr(item.legendary_power, 'id', None) for _, item in plan.equipment} if plan else set()
             temporary = tuple(m for effect in state.player.effects
-                if not dedicated_effect(effect) and (effect.id != 'berserk' or effect.id in recipe.skill_slots)
+                if effect.id not in invalid_window_ids(state.talent_allocations, talents) and not dedicated_effect(effect) and (effect.id != 'berserk' or effect.id in recipe.skill_slots)
                 and (plan is None or not effect.id.startswith('power:') or effect.id.removeprefix('power:').removesuffix(':cooldown') in active_ids)
                 for m in effect.stat_modifiers)
             after = calculate_stats(state.base_stats, state.primary_stat, base_modifiers +
-                                    proposed.passive_modifiers + temporary + proposed.allocation_modifiers + position_modifiers)
+                                    proposed.passive_modifiers + temporary + proposed.allocation_modifiers + position_modifiers + talent_modifiers(talents))
         except ValueError as error:
             build_reason = str(error)
             errors.append(build_reason)
@@ -270,7 +284,10 @@ def preview_preset(state, preset_id, mode='full'):
         proposed.attribute_points if proposed else None, proposed.skill_points if proposed else None,
         state.stats, after, tuple((f.name, getattr(state.stats, f.name), getattr(after, f.name))
                                  for f in fields(Stats) if after and getattr(state.stats, f.name) != getattr(after, f.name)),
-        recipe.equipment_captured, mode, plan.changes if plan else (), plan.reasons if plan else (), resulting_sets, build_reason)
+        recipe.equipment_captured, mode, plan.changes if plan else (), plan.reasons if plan else (), resulting_sets, build_reason,
+        changes(state.talent_allocations, talents),
+        validate_talents(state.class_id,state.progression.level,talents) if proposed else None,
+        tuple(NODES[id] for id,_ in talents if id in NODES))
 
 
 class BuildPresets:
@@ -284,7 +301,7 @@ class BuildPresets:
         from scriptfall.game.items.views import item_view
         captured = tuple((str(slot), item.id, item_view(item).name) for slot, item in game.items.equipment.items()) if capture_equipment else None
         recipe = BuildPreset(id, preset_name(name), game.character_id, game.class_definition.id,
-            game.attributes.allocations, tuple(sorted(game.skills.ranks.items())), tuple(game.skills.slots), equipment=captured)
+            game.attributes.allocations, tuple(sorted(game.skills.ranks.items())), tuple(game.skills.slots), equipment=captured, talents=game.talents.allocations)
         resolve_build(recipe, game.character_id, game.class_definition.id, game.progression.level)
         return recipe
 
@@ -330,7 +347,7 @@ class BuildPresets:
             old = (self.records, game.attributes.allocations, book.ranks, book.slots, book.skill_points,
                    stats.allocation_modifiers, stats.effect_modifiers, stats.derived, stats.health, stats.resource,
                    stats.equipment_modifiers, game.items.inventory.slots(), game.items.stash.slots(),
-                   game.items.equipment._slots.copy(), game.items.equipment.revision)
+                   game.items.equipment._slots.copy(), game.items.equipment.revision, game.talents.allocations, book.talent_allocations)
             try:
                 if proposed is not None:
                     if plan is not None:
@@ -339,16 +356,19 @@ class BuildPresets:
                         game.items.equipment._slots = dict(plan.equipment)
                         game.items.equipment.revision += 1
                         stats.equipment_modifiers = game.items.equipment.modifiers()
+                    from scriptfall.game.talents import modifiers as talent_modifiers, invalid_window_ids
+                    talents = game.talents.allocations if recipe.talents is None else recipe.talents
                     # One complete stat calculation; no intermediate clamp/reset/cast.
                     from scriptfall.game.combat.legendary import dedicated_effect
                     temporary = tuple(m for effect in game.player.effects
-                        if not dedicated_effect(effect) and (effect.id != 'berserk' or effect.id in recipe.skill_slots)
+                        if effect.id not in invalid_window_ids(game.talents.allocations, talents) and not dedicated_effect(effect) and (effect.id != 'berserk' or effect.id in recipe.skill_slots)
                         and (plan is None or not effect.id.startswith('power:') or effect.id.removeprefix('power:').removesuffix(':cooldown') in {item.legendary_power_id for _, item in plan.equipment})
                         for m in effect.stat_modifiers)
                     from scriptfall.game.combat.effects import knight_position_modifiers
                     position_modifiers = knight_position_modifiers(game.player.effects,
                         (game.player.x, game.player.y), recipe.skill_slots, dict(recipe.skill_ranks))
-                    stats.set_build_modifiers(proposed.allocation_modifiers, proposed.passive_modifiers + temporary + position_modifiers)
+                    stats.set_build_modifiers(proposed.allocation_modifiers, proposed.passive_modifiers + temporary + position_modifiers + talent_modifiers(talents))
+                    game.talents.allocations = book.talent_allocations = talents
                     game.attributes.allocations = recipe.attribute_allocations
                     book.ranks, book.slots, book.skill_points = dict(recipe.skill_ranks), list(recipe.skill_slots), proposed.skill_points
                 self.records = records
@@ -357,12 +377,14 @@ class BuildPresets:
             except Exception as error:
                 (self.records, game.attributes.allocations, book.ranks, book.slots, book.skill_points,
                  stats.allocation_modifiers, stats.effect_modifiers, stats.derived, stats.health, stats.resource,
-                 stats.equipment_modifiers, inventory, stash, equipment, revision) = old
+                 stats.equipment_modifiers, inventory, stash, equipment, revision, game.talents.allocations, book.talent_allocations) = old
                 game.items.inventory.restore_slots(inventory)
                 game.items.stash.restore_slots(stash)
                 game.items.equipment._slots, game.items.equipment.revision = equipment, revision
                 raise ValueError('Preset save failed') from error
             if proposed is not None:
+                from scriptfall.game.talents import reconcile
+                reconcile(game,old[-2],game.talents.allocations)
                 if game.class_definition.id == "assassin":
                     book.mechanics.cancel_mark("successful preset apply")
                 if plan is not None:

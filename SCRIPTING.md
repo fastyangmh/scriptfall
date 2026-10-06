@@ -1290,3 +1290,60 @@ Example Browser Save/Discard/Cancel in each mode; automated focus tests do not
 establish native clipboard or window ergonomics.
 
 F23 Abyss Trial rules and completion XP policy: [Dungeon Mutators](docs/gameplay/DUNGEON_MUTATORS.md).
+
+## Class Talents (F25)
+
+`player.talent_points` is the available Talent currency, separate from
+`player.skill_points`, `player.attribute_points` and `player.paragon()`.
+`player.talents()` returns six immutable factual node views for the character's
+class. Each exposes `id`, `node`, `allocated`, `state` and `reason`; `node` contains
+the path ID/name, tier, cost, prerequisite, affected skill IDs, condition, exact
+field/magnitude/cap and description. These are mechanics, not recommendations.
+
+```python
+for talent in player.talents():
+    print(talent.id, talent.node.cost, talent.state, talent.reason)
+# Deliberate caller choice; preview is pure, allocation is deferred.
+quote = player.preview_talent(player.talents()[0].id)
+print(quote.cost, quote.spent, quote.available, quote.effects, quote.after)
+player.allocate_talent(player.talents()[0].id)
+# Free living-town reset, using the manual Build panel's domain command.
+player.reset_talents()
+```
+
+Grants are exactly levels 20/24/28/32/36/40. Tier costs are 1/1/2, one allocation
+per node, with previous-tier dependencies. Preview has the proposed allocation,
+weighted spent/available budget, active effect contracts and combined final Stats.
+Conditional contracts are listed explicitly; current equipped skill observations
+use the same authoritative preparation as actual casts. No target search, advice,
+RNG draw or mutation occurs in previews. Pending commands revalidate on execution.
+
+Talents never cause extra attacks or secondary damage calculations. Primary
+committed casts establish at most one previous-action token, lasting three
+simulation seconds; any intervening cast replaces it. Class Counter alone opens
+its three-second follow-up; Evade does not. Accepted Focus/Regroup opens a
+three-second command opportunity at most once per six seconds. Applicable paid
+Talent discounts share the existing passive 50% ceiling before equipment Set
+reductions. With Talents allocated, all ordinary/F19/Set **refunds** share a 75%
+ceiling of the actual paid action cost. Explicit class generators/restores remain
+separate; hit generators require the existing positive primary outcome.
+
+New presets capture Talents in both capture modes. Preview includes
+`talent_changes`, `talent_points` and `talent_effects`; Full and Build-only apply
+the Talent recipe. Old recipes with no field preserve current allocation; a
+present empty recipe intentionally resets it. Paragon is excluded and preserved.
+Failed saves restore build, Talents, equipment locations, stats/vitals and all
+pre-existing effects/tokens. Removing duration Talents drops affected boosted
+class windows only after success. Cast-earned poison/burn/slow snapshots retain
+the normal ranked-skill contract; no temporary Talent token is persisted.
+
+Schema 16 is retained. Character `skill_build_json` accepts an optional `talents`
+object mapping stable node IDs to the single allocated value `1`; costs come from
+the catalog. Zero allocation retains the historical character JSON shape. Preset
+`payload_json` accepts an optional tuple/list recipe under `talents`; newly saved
+recipes always include it, including `[]`. Duplicates, wrong classes, non-integer
+or repeated allocations, unmet dependencies and over-budget maps reject load.
+Missing data defaults to zero character allocation without changing other fields.
+The [F25 catalog and evidence](docs/releases/v0.4.0/FEATURE_F25_REPORT.md) covers the
+nine class directions and exact node contracts. Native/frozen and human balance
+acceptance remain pending.

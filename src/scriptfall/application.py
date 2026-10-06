@@ -16,6 +16,7 @@ class Application:
         self.repository._loaded_timestamps[state.character_id] = state.last_played_at
         self.simulation = restore(state)
         self.simulation.economy.persist = lambda: self.save(transaction=True)
+        self.simulation.talents.persist = lambda: self.save(transaction=True)
         self.simulation.attributes.persist = lambda: self.save(transaction=True)
         self.simulation.paragon.persist = lambda: self.save(transaction=True)
         self.simulation.presets.persist = lambda: self.save(transaction=True)
@@ -104,7 +105,7 @@ class Application:
         self._observe()
         game = self.simulation
         equipment = game.items.equipment.items()
-        return replace(self.state, paragon_level=game.paragon.level, paragon_xp=game.paragon.xp, paragon_allocations=game.paragon.allocations, build_presets=game.presets.records, attribute_allocations=game.attributes.allocations, last_played_at=now(), seed=game.seed,
+        return replace(self.state, talent_allocations=game.talents.allocations, paragon_level=game.paragon.level, paragon_xp=game.paragon.xp, paragon_allocations=game.paragon.allocations, build_presets=game.presets.records, attribute_allocations=game.attributes.allocations, last_played_at=now(), seed=game.seed,
                        entered_runs=game.world.run, completed_runs=game.world.completed_runs,
                        inventory=game.items.inventory.slots(), equipment=equipment, stash=game.items.stash.slots(),
                        preferences=self.preferences, waypoints=tuple(sorted(self.waypoints)), runs=tuple(self.runs),
@@ -171,6 +172,7 @@ class Application:
         self.simulation = restore(self.state)
         self.simulation.configure_loot(self.preferences)
         self.simulation.economy.persist = lambda: self.save(transaction=True)
+        self.simulation.talents.persist = lambda: self.save(transaction=True)
         self.simulation.attributes.persist = lambda: self.save(transaction=True)
         self.simulation.paragon.persist = lambda: self.save(transaction=True)
         self.simulation.presets.persist = lambda: self.save(transaction=True)

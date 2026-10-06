@@ -14,6 +14,12 @@ from scriptfall.persistence.models import (Character, Item, Affix, InventorySlot
     EquipmentSlotRow, StashSlot, Waypoint, DungeonRun, Setting, MaterialBalance, LegendaryUnlock)
 
 
+def _unique_object(pairs):
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError('Duplicate saved JSON key')
+    return result
+
 class SaveRepository:
     def __init__(self, database: Database) -> None:
         self.database = database
@@ -100,10 +106,13 @@ class SaveRepository:
                 from scriptfall.game.crafting import MATERIALS
                 quantities = {r.material_id: r.quantity for r in session.scalars(select(MaterialBalance).where(MaterialBalance.character_id == active))}
                 library = tuple(session.scalars(select(LegendaryUnlock.legendary_power_id).where(LegendaryUnlock.character_id == active).order_by(LegendaryUnlock.legendary_power_id)))
-                build = json.loads(character.skill_build_json) if character.skill_build_json is not None else None
-                if build is not None and (not isinstance(build, dict) or set(build) != {'points', 'ranks', 'slots'}
+                build = json.loads(character.skill_build_json, object_pairs_hook=_unique_object) if character.skill_build_json is not None else None
+                if build is not None and (not isinstance(build, dict) or set(build) not in ({'points', 'ranks', 'slots'}, {'points', 'ranks', 'slots', 'talents'})
                     or not isinstance(build['ranks'], dict) or not isinstance(build['slots'], list)):
                     raise PersistenceError('Invalid saved skill build')
+                talents = build.get('talents', {}) if build is not None else {}
+                if not isinstance(talents, dict):
+                    raise PersistenceError('Invalid saved Talents')
                 from scriptfall.game.consumables import CONSUMABLES
                 consumables = json.loads(character.consumables_json)
                 if not isinstance(consumables, dict) or any(id not in CONSUMABLES for id in consumables):
@@ -127,21 +136,22 @@ class SaveRepository:
                 presets = []
                 for row in session.scalars(select(BuildPresetRow).where(BuildPresetRow.character_id == active).order_by(BuildPresetRow.position)):
                     payload = json.loads(row.payload_json, object_pairs_hook=allocation_object)
-                    if (not isinstance(payload, dict) or set(payload) not in ({'version', 'allocations', 'ranks', 'slots'}, {'version', 'allocations', 'ranks', 'slots', 'equipment'}) or
+                    if (not isinstance(payload, dict) or not {'version', 'allocations', 'ranks', 'slots'} <= set(payload) or set(payload) - {'version', 'allocations', 'ranks', 'slots', 'equipment', 'talents'} or
                             not isinstance(payload['allocations'], list) or not isinstance(payload['ranks'], list) or
                             not isinstance(payload['slots'], list)):
                         raise PersistenceError('Invalid preset payload structure')
                     presets.append(BuildPreset(row.id, row.name, row.character_id, row.class_id,
                         tuple(tuple(p) for p in payload['allocations']), tuple(tuple(p) for p in payload['ranks']),
                         tuple(payload['slots']), payload['version'],
-                        tuple(tuple(entry) for entry in payload['equipment']) if payload.get('equipment') is not None else None))
+                        tuple(tuple(entry) for entry in payload['equipment']) if payload.get('equipment') is not None else None,
+                        tuple(tuple(entry) for entry in payload['talents']) if 'talents' in payload else None))
                 state = SaveState(character.id, character.name, character.class_id, character.created_at,
                                   character.last_played_at, character.seed, character.entered_runs, character.completed_runs,
                                   inventory, equipment, waypoints, runs, preferences, character.level, character.experience,
                                   tuple((m, quantities.get(m, 0)) for m in MATERIALS), library, character.crafting_sequence,
                                   build['points'] if build is not None else None,
                                   tuple(sorted(build['ranks'].items())) if build is not None else (),
-                                  tuple(build['slots']) if build is not None else (), character.gold, character.economy_sequence, stacks, allocations, tuple(presets), paragon['level'], paragon['xp'], tuple((id, paragon['allocations'][id]) for id in NODES), stash)
+                                  tuple(build['slots']) if build is not None else (), character.gold, character.economy_sequence, stacks, allocations, tuple(presets), paragon['level'], paragon['xp'], tuple((id, paragon['allocations'][id]) for id in NODES), stash, tuple(sorted(talents.items())))
                 validate(state)
                 self._loaded_timestamps[state.character_id] = state.last_played_at
                 return state
@@ -167,7 +177,7 @@ class SaveRepository:
                     attribute_allocations_json=json.dumps(dict(state.attribute_allocations)),
                     consumables_json=json.dumps({id: [q, cd] for id, q, cd in state.consumables}),
                     skill_build_json=json.dumps({'points': state.skill_points, 'ranks': dict(state.skill_ranks),
-                                                 'slots': state.skill_slots}, sort_keys=True) if state.skill_points is not None else None))
+                                                 'slots': state.skill_slots, **({'talents': dict(state.talent_allocations)} if state.talent_allocations else {})}, sort_keys=True) if state.skill_points is not None else None))
                 session.flush()
                 session.execute(delete(BuildPresetRow).where(BuildPresetRow.character_id == state.character_id))
                 for position, recipe in enumerate(state.build_presets):
@@ -175,7 +185,8 @@ class SaveRepository:
                         name=recipe.name, class_id=recipe.class_id, payload_json=json.dumps({
                             'version': recipe.format_version, 'allocations': recipe.attribute_allocations,
                             'ranks': recipe.skill_ranks, 'slots': recipe.skill_slots,
-                            **({'equipment': recipe.equipment} if recipe.equipment_captured else {})}, ensure_ascii=False)))
+                            **({'equipment': recipe.equipment} if recipe.equipment_captured else {}),
+                            **({'talents': recipe.talents} if recipe.talents is not None else {})}, ensure_ascii=False)))
                 # Deleting instances cascades to their rolls and ownership rows.
                 session.execute(delete(Item).where(Item.character_id == state.character_id))
                 session.execute(delete(Waypoint).where(Waypoint.character_id == state.character_id))

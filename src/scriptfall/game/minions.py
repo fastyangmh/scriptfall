@@ -183,6 +183,11 @@ class Minions:
                 game.sets.focus(game)
             if self.order == 'regroup':
                 game.powers.regroup(game)
+            mechanics = game.skills.mechanics
+            if ('summoner.commander.command_window' in dict(game.talents.allocations)
+                    and mechanics.talent_command_cooldown <= 1e-9):
+                mechanics.talent_command_remaining = 3
+                mechanics.talent_command_cooldown = 6
             game.emit('minion_order', 0, self.focus, order=self.order)
         except ValueError as error:
             game.logs.append('[Minions] rejected: ' + str(error))

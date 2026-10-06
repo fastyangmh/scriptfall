@@ -62,6 +62,7 @@ class SetEffects:
                   and not skill.flow_spender and mechanics.flow):
                 mechanics.flow_remaining += bonus.value
                 mechanics.fact('set_bonus_triggered', bonus_id=bonus.id, flow_remaining=mechanics.flow_remaining)
+            refund = mechanics.bounded_refund(refund)
             if refund:
                 before = caster.stats.resource
                 mechanics.restore_resource(caster, refund)

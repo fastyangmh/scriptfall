@@ -339,7 +339,11 @@ app.database.close()
 
 def test_old_payload_reads_without_retroactive_capture(tmp_path):
     path = tmp_path / 'old.db'; app = Application.open(path, new=True, log=lambda _: None)
-    g = app.simulation; p = capture(g, equipment=False); equip(g, item(), 'ring_1'); assert app.close()
+    g = app.simulation; p = capture(g, equipment=False)
+    # Explicit historical recipe: F25 captures even an empty Talent recipe.
+    p = replace(p, talents=None)
+    g.presets.records = (p,)
+    equip(g, item(), 'ring_1'); assert app.close()
     with sqlite3.connect(path) as db:
         payload = json.loads(db.execute('SELECT payload_json FROM build_presets').fetchone()[0])
         assert set(payload) == {'version', 'allocations', 'ranks', 'slots'}

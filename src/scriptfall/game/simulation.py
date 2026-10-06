@@ -49,6 +49,8 @@ class Simulation:
         self.crafting = Crafting(loot_namespace)
         from scriptfall.game.attributes import Attributes
         self.attributes = Attributes()
+        from scriptfall.game.talents import Talents
+        self.talents = Talents()
         from scriptfall.game.paragon import Paragon
         self.paragon = Paragon()
         from uuid import UUID
@@ -263,6 +265,9 @@ class Simulation:
                         stats.allocation_modifiers + stats.paragon_modifiers + modifiers)
             percent = sum(m.percent for m in ordinary if m.stat == 'resource_regeneration')
             modifiers += (StatModifier('resource_regeneration', percent=-.2 * max(0, 1 + percent)),)
+        if self.talents.allocations:
+            from scriptfall.game.talents import modifiers as talent_modifiers
+            modifiers += talent_modifiers(self.talents.allocations)
         if modifiers != self.player.stats.effect_modifiers:
             self.player.stats.set_effect_modifiers(modifiers)
 
@@ -302,7 +307,14 @@ class Simulation:
         from scriptfall.game.presets import preset_views
         presets = preset_views(self.presets.records, self.character_id, self.class_definition.id,
                                self.progression.level, self.attributes.allocations,
-                               tuple(self.skills.ranks.items()), tuple(self.skills.slots), self.items.equipment.items())
+                               tuple(self.skills.ranks.items()), tuple(self.skills.slots), self.items.equipment.items(), self.talents.allocations)
+        from scriptfall.game.talents import modifiers as talent_modifiers
+        talent_effects = list(self.player.stats.effect_modifiers)
+        for modifier in talent_modifiers(self.talents.allocations):
+            talent_effects.remove(modifier)
+        talent_preview_modifiers = (self.player.stats.modifiers + self.player.stats.level_modifiers +
+            self.player.stats.equipment_modifiers + tuple(talent_effects) +
+            self.player.stats.allocation_modifiers + self.player.stats.paragon_modifiers)
         from scriptfall.game.item_safety import available_services
         return Snapshot(self.player.view(), tuple(e.view() for e in self._visible_enemies()),
                         self.width, self.height, self.class_definition.name,
@@ -338,6 +350,7 @@ class Simulation:
                         tuple(m for e in self.player.effects if e.id != 'berserk' or e.id in self.skills.slots for m in e.stat_modifiers), self.paragon.view(),
                         self.player.stats.modifiers + self.player.stats.level_modifiers + self.player.stats.equipment_modifiers +
                         self.player.stats.effect_modifiers + self.player.stats.allocation_modifiers,
+                        talent_allocations=self.talents.allocations, talent_preview_modifiers=talent_preview_modifiers,
                         mark=self.skills.mechanics.mark.view({e.id for e in self._visible_enemies()}) if self.skills.mechanics.mark else None,
                         minions=self.minions.views(self), minion_order=self.minions.order,
                         minion_focus=self.minions.focus if any(e.id == self.minions.focus for e in self._visible_enemies()) else None,
@@ -692,6 +705,8 @@ class Simulation:
         self._record_damage(event)
         self.training.mechanic('damage_taken', event.amount)
         if counter and self.player.hp > 0:
+            if 'martial_artist.retaliation.counter_followthrough' in dict(self.talents.allocations):
+                self.skills.mechanics.talent_counter_remaining = 3
             visible = self.world.visible((self.player.x, self.player.y), (enemy.x, enemy.y))
             self.skills.mechanics.fact('counter_triggered', 'counters_triggered',
                 target_id=enemy.id if visible else None, position=(self.player.x, self.player.y))
@@ -820,6 +835,10 @@ class Simulation:
             return
         if isinstance(command, ECONOMY_COMMAND_TYPES):
             self.economy.execute(self, command)
+            return
+        from scriptfall.game.commands import TALENT_COMMAND_TYPES
+        if isinstance(command, TALENT_COMMAND_TYPES):
+            self.talents.execute(self, command)
             return
         from scriptfall.game.commands import PRESET_COMMAND_TYPES
         if isinstance(command, PRESET_COMMAND_TYPES):

@@ -9,6 +9,11 @@ from scriptfall.scripting.api import EventsAPI, PlayerAPI, WorldAPI
 
 # Descriptions/examples belong here; signatures and return types come from Python.
 DETAILS = {
+    "player.talent_points": ("Available Talent Points, derived from level minus weighted 1/1/2 node costs. Grants at levels 20,24,28,32,36,40; maximum six.", "print(player.talent_points)"),
+    "player.talents": ("Six immutable class nodes: stable IDs, paths, tiers, costs, prerequisites, exact effects/magnitudes/caps and allocated/available/locked state. Separate from Skill, Attribute and Paragon Points.", "print(player.talents())"),
+    "player.preview_talent": ("Pure allocation preview: proposed recipe, weighted cost/spent/available Talent Points, active effect contracts and combined final Stats. Conditional effects remain factual contracts; no RNG or mutation.", "print(player.preview_talent(player.talents()[0].id))"),
+    "player.allocate_talent": ("Queue one allocation through the same living-town command as manual input. Prerequisites and weighted budget are revalidated. One save; failure restores allocation, stats/vitals and tokens.", "player.allocate_talent(player.talents()[0].id)"),
+    "player.reset_talents": ("Queue free town reset and refund all weighted Talent costs. Preserve skills, attributes, Paragon, gear and cooldowns; absolute vitals clamp without refill. Invalid boosted class windows reconcile only after successful persistence.", "player.reset_talents()"),
     "player.set_protected": (
         "Set sale/salvage protection explicitly by owned stable ID. Living town character required; stashed items also require chest proximity. Persists before item_protection_changed; failure emits item_protection_rejected. ItemView.protected is immutable. Does not protect dropping, modification or other item loss.",
         "player.set_protected(player.inventory()[0].id, True)",
@@ -162,7 +167,7 @@ DETAILS = {
         "print(player.build_presets())",
     ),
     "player.save_build_preset": (
-        "Queue saving the current complete build under a unique NFC/casefold name (1–24 characters, no controls). Living town only; active build unchanged. capture_equipment=False defaults to Build only; True captures all nine slots including empties by exact item ID, never Paragon.",
+        "Queue saving the current complete build under a unique NFC/casefold name (1–24 characters, no controls). Living town only; active build unchanged. Talents are captured, including an explicit empty recipe. capture_equipment=False defaults to Build only; True captures all nine slots including empties by exact item ID, never Paragon.",
         'player.save_build_preset("Durable", capture_equipment=True)',
     ),
     "player.rename_build_preset": (
@@ -174,11 +179,11 @@ DETAILS = {
         "player.overwrite_build_preset(player.build_presets()[0].id)",
     ),
     "player.preview_build_preset": (
-        "Pure preview: mode='full' checks captured exact equipment across this character's equipped/inventory/stash locations; mode='build_only' intentionally keeps current gear. Returns equipment_captured, equipment_changes, equipment_reasons, resulting_sets, build differences, budgets and before/after Stats. Missing/invalid/capacity failures reject full application; no mutation/save/RNG.",
+        "Pure preview: mode='full' checks captured exact equipment across this character's equipped/inventory/stash locations; mode='build_only' intentionally keeps current gear. Returns equipment_captured, equipment_changes, equipment_reasons, resulting_sets, Talent changes/effects/available points, build differences and before/after Stats. Missing/invalid/capacity failures reject full application; no mutation/save/RNG.",
         "print(player.preview_build_preset(player.build_presets()[0].id))",
     ),
     "player.apply_build_preset": (
-        "Queue validated atomic free reallocation in town; includes unequipped investments. mode='full' applies build plus equipment if captured; mode='build_only' intentionally ignores equipment. Final location planning prefers inventory then stash for displaced gear. Preserve Paragon/cooldowns, clamp current absolute vitals and reconcile dependent effects after success. One required save before preset_changed; failures restore build, equipment, inventory, stash and vitals.",
+        "Queue validated atomic free reallocation in town; includes unequipped investments. mode='full' applies build plus equipment if captured; mode='build_only' intentionally ignores equipment. Final location planning prefers inventory then stash for displaced gear. Preserve Paragon/cooldowns, clamp current absolute vitals and reconcile dependent effects after success. Talents apply atomically in both modes; historical recipes without Talents preserve the current allocation. One required save before preset_changed; failures restore build, Talents, equipment, inventory, stash and vitals.",
         "player.apply_build_preset(player.build_presets()[0].id)",
     ),
     "player.delete_build_preset": (
@@ -649,6 +654,11 @@ SKILLS = {
     "preview_paragon",
     "allocate_paragon",
     "reset_paragon",
+    "talent_points",
+    "talents",
+    "preview_talent",
+    "allocate_talent",
+    "reset_talents",
     "build_presets",
     "save_build_preset",
     "rename_build_preset",

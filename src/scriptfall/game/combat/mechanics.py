@@ -45,6 +45,12 @@ class CombatMechanics:
     traps: list[Trap] = field(default_factory=list)
     last_fury_action: tuple | None = None
     mark: TargetMark | None = None
+    talent_refund_remaining: float | None = None
+    talent_previous: str = ''
+    talent_sequence_remaining: float = 0
+    talent_counter_remaining: float = 0
+    talent_command_remaining: float = 0
+    talent_command_cooldown: float = 0
     emit: object = None
     measure: object = None
 
@@ -60,7 +66,13 @@ class CombatMechanics:
     def max_flow(self):
         return self.definition.mechanic_cap if self.definition and self.definition.mechanic == 'flow' else 0
 
+    def clear_talent_tokens(self):
+        self.talent_previous = ''
+        self.talent_sequence_remaining = self.talent_counter_remaining = 0
+        self.talent_command_remaining = self.talent_command_cooldown = 0
+
     def reset(self):
+        self.clear_talent_tokens()
         self.combo_points = self.flow = 0
         self.flow_remaining = 0
         self.last_technique = ''
@@ -146,6 +158,9 @@ class CombatMechanics:
         if bonus and not any(e.id != target.id and e.hp > 0 and e.distance(target) <= 45 for e in enemies):
             factor *= 1 + bonus
             self.fact('passive_triggered', 'passive_triggers', hook='isolated', target_id=target.id)
+        if book.talent_allocations and skill is not None:
+            from scriptfall.game.talents import target_factor
+            factor *= target_factor(skill, book, caster, target)
         return factor
 
     def burn(self, target, caster, skill, damage):
@@ -158,6 +173,13 @@ class CombatMechanics:
             skill.burn_duration, 1, tick_interval=1, tick_remaining=phase, tick_damage=damage))
         self.fact('burn_applied', 'burn_applications', target_id=target.id,
                   duration=skill.burn_duration, tick_damage=damage)
+
+    def bounded_refund(self, amount):
+        if self.talent_refund_remaining is None:
+            return amount
+        accepted = min(max(0,amount),self.talent_refund_remaining)
+        self.talent_refund_remaining -= accepted
+        return accepted
 
     def restore_resource(self, caster, amount):
         before = caster.stats.resource
@@ -247,6 +269,7 @@ class CombatMechanics:
             if any(book.ranks.get(s, 0) > 5 for s in book.slots if s and
                    book.definition(s).passive_hook == 'multihit_refund'):
                 refund = min(refund, skill.resource_cost * .75)
+            refund = self.bounded_refund(refund)
             before_resource = caster.stats.resource
             self.restore_resource(caster, gain + refund)
             if self.class_id == 'barbarian' and gain:
@@ -257,7 +280,7 @@ class CombatMechanics:
         if skill.resource_restore:
             self.restore_resource(caster, skill.resource_restore)
         if skill.buff_duration:
-            refund = min(skill.resource_cost * .5, self.value(book, 'buff_refund'))
+            refund = self.bounded_refund(min(skill.resource_cost * .5, self.value(book, 'buff_refund')))
             if refund:
                 self.restore_resource(caster, refund)
                 self.fact('passive_triggered', 'passive_triggers', resource_restored=refund)
@@ -288,7 +311,7 @@ class CombatMechanics:
                       action_id=book.action_sequence, **facts)
         value = self.value(book, 'spell_conservation')
         if value and skill.id in ('ice_lance', 'thermal_exchange') and positive & burning_before:
-            refund = min(value, skill.resource_cost * .5)
+            refund = self.bounded_refund(min(value, skill.resource_cost * .5))
             self.restore_resource(caster, refund)
             report('spell_conservation', resource_restored=refund)
         value = self.value(book, 'poison_extension')
@@ -317,7 +340,7 @@ class CombatMechanics:
         elif value and calm and skill.id in ('heavy_swing', 'ground_slam', 'fury_surge') and skill.resource_cost > 0 and (positive or skill.id == 'fury_surge'):
             if any(e.id == 'passive:calm_cycle' and e.source == caster.id and e.remaining > 1e-9 for e in caster.effects):
                 caster.effects[:] = [e for e in caster.effects if e.id != 'passive:calm_cycle']
-                refund = min(value, skill.resource_cost * .5)
+                refund = self.bounded_refund(min(value, skill.resource_cost * .5))
                 self.restore_resource(caster, refund)
                 report('calm_cycle', resource_restored=refund)
 
@@ -337,6 +360,11 @@ class CombatMechanics:
             self.cancel_mark('owner, source, run or target invalid')
 
     def advance(self, dt, game):
+        if game.skills.talent_allocations:
+            self.talent_sequence_remaining = max(0, self.talent_sequence_remaining-dt)
+            self.talent_counter_remaining = max(0, self.talent_counter_remaining-dt)
+            self.talent_command_remaining = max(0, self.talent_command_remaining-dt)
+            self.talent_command_cooldown = max(0, self.talent_command_cooldown-dt)
         self.reconcile_mark(game)
         if self.mark is not None:
             mark = self.mark
