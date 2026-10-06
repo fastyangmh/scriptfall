@@ -188,6 +188,7 @@ def _launch(paths, logger, force_title=False) -> bool:
             application.set_preferences(automation=args.auto, show_log=args.log)
             automation, show_log = application.preferences.automation, application.preferences.show_log
     preferences = application.preferences if application else Preferences()
+    KEYMAP.configure(preferences.control_bindings)
     args.fullscreen = args.fullscreen or preferences.fullscreen
     if args.fullscreen != preferences.fullscreen:
         from dataclasses import replace
@@ -333,7 +334,12 @@ def _launch(paths, logger, force_title=False) -> bool:
                     game_keys.clear()
                     continue
                 previously_game_focused = programming_window.game_focused
-                destination = programming_window.route(event, runtime, simulation, application)
+                main_modal_input = (search_target in (None, main_target) and programming_window.game_focused
+                    and not programming.captures_keyboard and
+                    (panel.open or forge.open or builds.open or settings.open or pause is not None)
+                    and event.type in (pygame.KEYDOWN, pygame.KEYUP, pygame.TEXTINPUT,
+                                       pygame.TEXTEDITING, pygame.MOUSEBUTTONDOWN, pygame.MOUSEBUTTONUP, pygame.MOUSEWHEEL))
+                destination = 'game' if main_modal_input else programming_window.route(event, runtime, simulation, application)
                 if destination == 'quit':
                     request_exit('Quit')
                     continue
@@ -357,12 +363,12 @@ def _launch(paths, logger, force_title=False) -> bool:
                 action_name = KEYMAP.action(event)
                 if event.type == pygame.QUIT:
                     request_exit('Quit')
-                elif programming_window.fallback and (programming.captures_keyboard or action_name == 'programming_window') and programming.handle(event, runtime, simulation, application):
+                elif programming_window.fallback and (programming.captures_keyboard or (not modal and action_name == 'programming_window')) and programming.handle(event, runtime, simulation, application):
                     panel.open = builds.open = settings.open = False
                     forge.close()
                     game_keys.clear()
                     show_python_hint = False
-                elif KEYMAP.save_shortcut(event):
+                elif not settings.open and pause is None and KEYMAP.save_shortcut(event):
                     if application:
                         application.save()
                     else:
@@ -396,7 +402,11 @@ def _launch(paths, logger, force_title=False) -> bool:
                         settings.open = True
                         menu_settings = True
                         pause = None
-                    elif action in ('Controls', 'Learn to Play'):
+                    elif action == 'Controls':
+                        settings.open = settings.controls_open = True
+                        menu_settings = True
+                        pause = None
+                    elif action == 'Learn to Play':
                         pause = Menu(action, ('Skip Tutorial',) if action == 'Learn to Play' else ('Back',), controls_lines() if action == 'Controls' else LEARN)
                     elif action == 'Save' and application:
                         application.save()
@@ -415,6 +425,8 @@ def _launch(paths, logger, force_title=False) -> bool:
                         old_scale = preferences.ui_scale
                         old_fullscreen = args.fullscreen
                         preferences = updated
+                        KEYMAP.configure(preferences.control_bindings)
+                        game_keys.clear()
                         args.fullscreen = preferences.fullscreen
                         flags = pygame.FULLSCREEN if args.fullscreen else pygame.RESIZABLE
                         presentation.configure(preferences)
@@ -442,7 +454,7 @@ def _launch(paths, logger, force_title=False) -> bool:
                         application.set_preferences(automation=automation)
                     if event.type == pygame.KEYDOWN and event.key == KEYMAP.key('programming_window'):
                         show_python_hint = False
-                elif event.type == pygame.KEYDOWN:
+                elif event.type == pygame.KEYDOWN or (event.type == pygame.MOUSEBUTTONDOWN and action_name not in (None, 'pointer_primary')):
                     if action_name == 'loot_labels':
                         presentation.show_loot = not presentation.show_loot
                     elif action_name == 'trials' and simulation.world.kind == 'town':
@@ -515,13 +527,13 @@ def _launch(paths, logger, force_title=False) -> bool:
                             continue
                         aim = None
                         pointer_aim = None
-                        if selected.definition.targeting == 'single' or event.mod & pygame.KMOD_SHIFT or selected.definition.targeting == 'position':
+                        if selected.definition.targeting == 'single' or getattr(event, 'mod', 0) & pygame.KMOD_SHIFT or selected.definition.targeting == 'position':
                             pointer = transform.point(pygame.mouse.get_pos())
                             if pointer is None or pointer[0] >= VIEWPORT[0] or pointer[1] >= VIEWPORT[1]:
                                 continue
                             ox, oy = presentation.offset
                             pointer_aim = (pointer[0] + ox, pointer[1] + oy)
-                            if event.mod & pygame.KMOD_SHIFT or selected.definition.targeting == 'position':
+                            if getattr(event, 'mod', 0) & pygame.KMOD_SHIFT or selected.definition.targeting == 'position':
                                 aim = pointer_aim
                         simulation.commands.submit(skill_slot(simulation.snapshot(),
                             slot, aim, pointer=pointer_aim))

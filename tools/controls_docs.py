@@ -1,30 +1,39 @@
 """Generate/check the authoritative keyboard reference from the active defaults."""
 import argparse
 from pathlib import Path
-from scriptfall.ui.bindings import KEYMAP, CONTEXT_BINDINGS
+from scriptfall.ui.bindings import KEYMAP, CONTEXT_BINDINGS, ACTION_REGISTRY, Keymap
 
 
 def markdown():
+    keymap = Keymap()  # Documentation always describes registry defaults, not active preferences.
     lines = ['# Scriptfall controls', '',
         'The in-game title and pause menus include **Controls**. Keyboard shortcuts',
         'belong to the focused window. Gameplay uses held movement and one action per',
         'press; editing and menu arrow navigation may repeat.', '',
         'This reference is generated from `ui/bindings.py` with `python -m tools.controls_docs`.',
-        'Defaults are fixed for v0.4. Internal action bindings are validated and reusable;',
-        'a player remapping page and global preference persistence are future work.', '']
-    groups = {
-        'Movement': ('move_up', 'move_left', 'move_down', 'move_right'),
-        'Combat': ('basic_attack', 'evade', *(f'skill_slot_{i}' for i in range(1, 5)), 'use_health_potion', 'focus_minions', 'regroup_minions'),
-        'Town and world': ('interact', 'pickup', 'previous_tier', 'next_tier', 'theme', 'trials'),
-        'UI': ('inventory', 'build_panel', 'settings', 'back', 'loot_labels', 'toggle_log', 'restart'),
-        'Programming': ('programming_window', 'run_script', 'pause_script', 'stop_script', 'pause_simulation',
-                        'step_simulation', 'api_reference', 'template', 'events', 'console'),
-    }
+        'Controls in title/pause menus and Settings supports user remapping.',
+        'Up/Down or wheel selects; Enter captures an input then confirms it; Esc cancels.',
+        'Delete previews reset-one; R previews reset-all; Enter confirms resets.',
+        'Conflicts are rejected without changing other actions. Modified rows show *.',
+        'Enter, Esc, menu navigation and Programming shortcuts remain fixed and recoverable.',
+        'Unmodified keyboard keys are supported. Combat/world edge actions also accept',
+        'Mouse 2/3. Mouse 1 stays contextual pointer/UI selection; wheel stays scrolling.',
+        'Modifier combinations are not remappable: Shift skill aiming and native editing remain intact.',
+        'Gameplay is suppressed by editor/search/name focus and modal panels; simulation',
+        'continues in Programming. Pause retains its existing simulation pause contract.',
+        'Bindings use stable action IDs in global Preferences, shared across characters.',
+        'Missing/new IDs receive defaults; unknown/removed IDs are ignored. Invalid or',
+        'conflicting stored overrides warn and fall back together to defaults while preserving',
+        'other settings. Display-label changes need no migration; there are no legacy aliases.', '']
+    groups = {}
+    for action, item in ACTION_REGISTRY.items():
+        groups.setdefault(item.category, []).append(action)
     for group, actions in groups.items():
-        lines += ['## '+group, '', '| Action | Binding |', '| --- | --- |']
+        lines += ['## '+group, '', '| Action | Binding | Context | Remappable |', '| --- | --- | --- | --- |']
         for action in actions:
-            labels = ' / '.join(__import__('pygame').key.name(key).upper().replace('ESCAPE', 'Esc').replace('RETURN', 'Enter') for key in KEYMAP.keys(action))
-            lines.append(f'| {action.replace("_", " ").title()} | {labels} |')
+            labels = ' / '.join(__import__('pygame').key.name(key).upper().replace('ESCAPE', 'Esc').replace('RETURN', 'Enter') for key in keymap.keys(action))
+            item = ACTION_REGISTRY[action]
+            lines.append(f'| {item.name} | {labels} | {item.context} | {"Yes" if item.remappable else "Fixed"} |')
         lines += ['']
     lines += ['Active skills use their slot key. Passive and empty slots never cast.',
         'G focuses Summoner minions on the enemy under the pointer; H regroups without attacking.',
@@ -79,7 +88,7 @@ def markdown():
     for context in ('inventory', 'organization', 'stash', 'build', 'merchant', 'blacksmith', 'forge', 'enhance', 'settings', 'menu'):
         lines += ['### '+context.title(), '', '| Action | Binding |', '| --- | --- |']
         for action in CONTEXT_BINDINGS[context]:
-            labels = ' / '.join(__import__('pygame').key.name(key).upper().replace('RETURN', 'Enter') for key in KEYMAP.keys(action, context))
+            labels = ' / '.join(__import__('pygame').key.name(key).upper().replace('RETURN', 'Enter') for key in keymap.keys(action, context))
             lines.append(f'| {action.replace("_", " ").title()} | {labels} |')
         lines += ['']
     lines += ['## Editor conventions', '',
@@ -91,7 +100,7 @@ def markdown():
         'Console uses Page Up/Page Down to scroll. Native clipboard behavior is preserved.', '',
         'Developer-only launch flags and acceptance controllers are documented separately;',
         'there are no cheat/spawn keys or keyboard simulation APIs. Controller support',
-        'and a player remapping page are not available in v0.4.', '']
+        'is not available. Remapping belongs to user settings, never the gameplay Python API.', '']
     lines += ['## Ground loot settings', '',
         'The existing settings panel scrolls with Up/Down; Left/Right toggles the selected rule.',
         'Show ground rules default to all categories: Common, Magic, Rare, Legendary, Set,',

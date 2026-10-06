@@ -123,6 +123,7 @@ def title(paths, database_path, logger, *, frames=None):
         logger.info('Title ready; %s saved characters', len(characters))
         state = repository.load()
         preferences = repository.preferences()
+        KEYMAP.configure(preferences.control_bindings)
         home = Menu(f'SCRIPTFALL {__version__}',
             (('Continue', 'Characters') if characters else ()) +
             ('New Character', 'Learn to Play', 'Controls', 'Settings', 'Diagnostics', 'Credits', 'Quit'))
@@ -160,13 +161,15 @@ def title(paths, database_path, logger, *, frames=None):
                 elif action == 'Characters':
                     page = 'characters'; menu = Menu('Character Select',
                         tuple(f'{n} / {CLASSES[c].name} / Level {level}' for _, n, c, level in characters) + ('Back',))
-                elif action in ('Learn to Play', 'Controls', 'Credits', 'Diagnostics'):
+                elif action in ('Learn to Play', 'Credits', 'Diagnostics'):
                     lines = LEARN if action == 'Learn to Play' else CONTROLS if action == 'Controls' else (
                         'Original Scriptfall placeholder art and synthesized audio.',
                         'pygame-ce, SDL, SQLAlchemy, platformdirs and PyInstaller.',
                         'See bundled CREDITS and THIRD_PARTY_LICENSES.') if action == 'Credits' else diagnostics(paths, renderer=pygame.display.get_driver(),database_path=database_path).splitlines()
                     menu = Menu(action, ('Skip Tutorial',) if action == 'Learn to Play' else ('Back',), lines); page = 'info'
                 elif action == 'Settings': settings.open = True
+                elif action == 'Controls':
+                    settings.open = settings.controls_open = True
                 elif action in ('Back', 'Skip Tutorial'): menu = home; page = 'home'
             if page == 'new':
                 menu.lines = (f'Name: {name or "(type your name)"}', f'Class: {CLASSES[class_id].name}', *wrap(CLASS_INFO[class_id], 58))

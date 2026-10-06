@@ -63,6 +63,16 @@ class Preferences:
     loot_show_materials: bool = True
     loot_auto_materials: bool = True
 
+    control_bindings: tuple = ()
+
+    def __post_init__(self):
+        # Default/headless settings must not initialize the desktop input module.
+        if self.control_bindings in (None, (), [], {}):
+            object.__setattr__(self, 'control_bindings', ())
+            return
+        from scriptfall.ui.bindings import normalize_bindings
+        object.__setattr__(self, 'control_bindings', normalize_bindings(self.control_bindings))
+
 
 
 @dataclass(frozen=True)

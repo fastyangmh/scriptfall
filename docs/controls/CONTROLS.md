@@ -5,69 +5,81 @@ belong to the focused window. Gameplay uses held movement and one action per
 press; editing and menu arrow navigation may repeat.
 
 This reference is generated from `ui/bindings.py` with `python -m tools.controls_docs`.
-Defaults are fixed for v0.4. Internal action bindings are validated and reusable;
-a player remapping page and global preference persistence are future work.
+Controls in title/pause menus and Settings supports user remapping.
+Up/Down or wheel selects; Enter captures an input then confirms it; Esc cancels.
+Delete previews reset-one; R previews reset-all; Enter confirms resets.
+Conflicts are rejected without changing other actions. Modified rows show *.
+Enter, Esc, menu navigation and Programming shortcuts remain fixed and recoverable.
+Unmodified keyboard keys are supported. Combat/world edge actions also accept
+Mouse 2/3. Mouse 1 stays contextual pointer/UI selection; wheel stays scrolling.
+Modifier combinations are not remappable: Shift skill aiming and native editing remain intact.
+Gameplay is suppressed by editor/search/name focus and modal panels; simulation
+continues in Programming. Pause retains its existing simulation pause contract.
+Bindings use stable action IDs in global Preferences, shared across characters.
+Missing/new IDs receive defaults; unknown/removed IDs are ignored. Invalid or
+conflicting stored overrides warn and fall back together to defaults while preserving
+other settings. Display-label changes need no migration; there are no legacy aliases.
 
 ## Movement
 
-| Action | Binding |
-| --- | --- |
-| Move Up | W / UP |
-| Move Left | A / LEFT |
-| Move Down | S / DOWN |
-| Move Right | D / RIGHT |
+| Action | Binding | Context | Remappable |
+| --- | --- | --- | --- |
+| Move Up | W / UP | gameplay | Yes |
+| Move Left | A / LEFT | gameplay | Yes |
+| Move Down | S / DOWN | gameplay | Yes |
+| Move Right | D / RIGHT | gameplay | Yes |
 
-## Combat
+## Combat / World
 
-| Action | Binding |
-| --- | --- |
-| Basic Attack | SPACE |
-| Evade | C |
-| Skill Slot 1 | 1 |
-| Skill Slot 2 | 2 |
-| Skill Slot 3 | 3 |
-| Skill Slot 4 | 4 |
-| Use Health Potion | Q |
-| Focus Minions | G |
-| Regroup Minions | H |
+| Action | Binding | Context | Remappable |
+| --- | --- | --- | --- |
+| Basic Attack | SPACE | gameplay | Yes |
+| Evade | C | gameplay | Yes |
+| Skill Slot 1 | 1 | gameplay | Yes |
+| Skill Slot 2 | 2 | gameplay | Yes |
+| Skill Slot 3 | 3 | gameplay | Yes |
+| Skill Slot 4 | 4 | gameplay | Yes |
+| Use Health Potion | Q | gameplay | Yes |
+| Interact | E | gameplay | Yes |
+| Pickup | F | gameplay | Yes |
 
-## Town and world
+## Summoner
 
-| Action | Binding |
-| --- | --- |
-| Interact | E |
-| Pickup | F |
-| Previous Tier | [ |
-| Next Tier | ] |
-| Theme | T |
-| Trials | N |
+| Action | Binding | Context | Remappable |
+| --- | --- | --- | --- |
+| Focus Minions | G | gameplay | Yes |
+| Regroup Minions | H | gameplay | Yes |
 
-## UI
+## Panels / World
 
-| Action | Binding |
-| --- | --- |
-| Inventory | I |
-| Build Panel | B |
-| Settings | F3 |
-| Back | Esc |
-| Loot Labels | TAB |
-| Toggle Log | L |
-| Restart | R |
+| Action | Binding | Context | Remappable |
+| --- | --- | --- | --- |
+| Inventory | I | gameplay | Yes |
+| Build Panel | B | gameplay | Yes |
+| Settings | F3 | menu | Fixed |
+| Back | Esc | menu | Fixed |
+| Loot Labels | TAB | gameplay | Yes |
+| Toggle Log | L | gameplay | Yes |
+| Restart | R | gameplay | Yes |
+| Theme | T | gameplay | Yes |
+| Trials | N | gameplay | Yes |
+| Previous Tier | [ | gameplay | Yes |
+| Next Tier | ] | gameplay | Yes |
 
 ## Programming
 
-| Action | Binding |
-| --- | --- |
-| Programming Window | F4 |
-| Run Script | F5 |
-| Pause Script | F6 |
-| Stop Script | F9 |
-| Pause Simulation | F7 |
-| Step Simulation | F8 |
-| Api Reference | F10 |
-| Template | F11 |
-| Events | F12 |
-| Console | ` |
+| Action | Binding | Context | Remappable |
+| --- | --- | --- | --- |
+| Programming Window | F4 | programming | Fixed |
+| Run Script | F5 | programming | Fixed |
+| Pause Script | F6 | programming | Fixed |
+| Pause Simulation | F7 | programming | Fixed |
+| Step Simulation | F8 | programming | Fixed |
+| Stop Script | F9 | programming | Fixed |
+| Api Reference | F10 | programming | Fixed |
+| Template | F11 | programming | Fixed |
+| Events | F12 | programming | Fixed |
+| Console | ` | programming | Fixed |
 
 Active skills use their slot key. Passive and empty slots never cast.
 G focuses Summoner minions on the enemy under the pointer; H regroups without attacking.
@@ -258,7 +270,7 @@ Console uses Page Up/Page Down to scroll. Native clipboard behavior is preserved
 
 Developer-only launch flags and acceptance controllers are documented separately;
 there are no cheat/spawn keys or keyboard simulation APIs. Controller support
-and a player remapping page are not available in v0.4.
+is not available. Remapping belongs to user settings, never the gameplay Python API.
 
 ## Ground loot settings
 

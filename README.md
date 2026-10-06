@@ -58,7 +58,7 @@ environment-blocked; no new validation candidate has been built. See the
 [current acceptance report](docs/releases/v0.4.0/STABILIZATION_ACCEPTANCE.md).
 The current source includes all nine classes listed above; Summoner, Knight, Barbarian and Assassin native/frozen acceptance is pending.
 
-In the current build, WASD/arrows move, Space attacks, 1–4 use equipped
+With default controls, WASD/arrows move, Space attacks, 1–4 use equipped
 actives, F collects nearby loot and E interacts. Approach town NPCs before using
 services. I opens Inventory, B opens Build/Skills, and Q uses a Health Potion.
 The dungeon HUD shows Potion count/readiness and the current binding; Build shows
@@ -71,7 +71,9 @@ Command/Ctrl+S saves code in the editor and F5 runs the saved file. With program
 focus, F6 pauses/resumes automation; F9 stops it. F7 pauses simulation and F8 steps
 one tick. The [authoritative controls reference](docs/controls/CONTROLS.md) covers the
 full keymap and panel navigation. See [Python workflow and controls](SCRIPTING.md) and the in-game Controls
-for the full workflow.
+for the full workflow. Controls supports confirmed remapping, conflict rejection and
+reset-one/reset-all. Custom controls persist as global user settings; C remains
+the default Evade key. Menu recovery and Programming shortcuts remain fixed.
 
 There are four [dungeon themes](docs/gameplay/DUNGEON_THEMES.md), normal tiers 1–10, a level-40 character cap, Legendary
 powers, salvage/material crafting, affix rerolls, a power library, fifteen finite

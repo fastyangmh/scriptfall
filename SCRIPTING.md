@@ -123,6 +123,15 @@ Python, with execution limits rather than a security sandbox.
 | Escape | Game focus: pause menu; programming focus: hide programming window |
 | Ctrl/Cmd+Shift+Z (or Ctrl/Cmd+Y) | Redo an undone editor change |
 
+The generated [controls reference](docs/controls/CONTROLS.md) lists current defaults.
+Controls in title/pause menus or Settings lets you remap gameplay keys and supported
+Mouse 2/3 combat/world actions. Enter captures then confirms; Esc cancels; Delete
+previews reset-one and R previews reset-all. Conflicts reject the proposal without
+changing other actions. Bindings persist globally by stable action ID. Fixed
+menu arrows/Enter/Esc and Programming shortcuts preserve recovery and text editing.
+Main-window modals consume Programming shortcuts before window routing. Search
+and rename fields own text entry, including gameplay keys.
+
 Typing in the Programming Window never moves the character or triggers skills.
 Focus the game window to restore manual keyboard and mouse controls. The Editor,
 Console, API and Events tabs share the same editor state, bounded logs and runtime.
