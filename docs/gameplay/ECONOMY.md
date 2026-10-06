@@ -229,3 +229,11 @@ Enhance and Forge reroll/power inspection retain the selected item ID across
 owned-list reorderings. Removal cancels a pending quote and asks for explicit
 reselection; it does not silently choose another item. Character changes clear
 pending quotes. Existing preview/confirm costs and domain revalidation still apply.
+
+
+F24 equipment presets may reference exact items in the same character's stash.
+Full apply moves those items directly to equipped state in one build/equipment
+transaction. Displaced gear uses inventory first, then stash; capacity is checked
+against the complete final ownership map. Full bags do not block legal exchanges.
+No transfer changes protection or rolls, and missing items are never recreated.
+See [Build Presets](BUILDS.md#saved-build-presets-f11) for capture and apply modes.

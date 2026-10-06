@@ -638,30 +638,30 @@ class PlayerAPI:
     def build_presets(self) -> tuple[BuildPresetView, ...]:
         return self._read().build_presets
 
-    def save_build_preset(self, name: str) -> None:
+    def save_build_preset(self, name: str, capture_equipment: bool = False) -> None:
         from scriptfall.game.commands import SaveBuildPreset
 
-        self._submit(SaveBuildPreset(name))
+        self._submit(SaveBuildPreset(name, capture_equipment))
 
     def rename_build_preset(self, preset_id: str, name: str) -> None:
         from scriptfall.game.commands import RenameBuildPreset
 
         self._submit(RenameBuildPreset(preset_id, name))
 
-    def overwrite_build_preset(self, preset_id: str) -> None:
+    def overwrite_build_preset(self, preset_id: str, capture_equipment: bool = False) -> None:
         from scriptfall.game.commands import OverwriteBuildPreset
 
-        self._submit(OverwriteBuildPreset(preset_id))
+        self._submit(OverwriteBuildPreset(preset_id, capture_equipment))
 
-    def preview_build_preset(self, preset_id: str) -> BuildPresetPreview:
+    def preview_build_preset(self, preset_id: str, mode: str = "full") -> BuildPresetPreview:
         from scriptfall.game.presets import preview_preset
 
-        return preview_preset(self._read(), preset_id)
+        return preview_preset(self._read(), preset_id, mode)
 
-    def apply_build_preset(self, preset_id: str) -> None:
+    def apply_build_preset(self, preset_id: str, mode: str = "full") -> None:
         from scriptfall.game.commands import ApplyBuildPreset
 
-        self._submit(ApplyBuildPreset(preset_id))
+        self._submit(ApplyBuildPreset(preset_id, mode))
 
     def delete_build_preset(self, preset_id: str) -> None:
         from scriptfall.game.commands import DeleteBuildPreset

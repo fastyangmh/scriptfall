@@ -127,13 +127,14 @@ class SaveRepository:
                 presets = []
                 for row in session.scalars(select(BuildPresetRow).where(BuildPresetRow.character_id == active).order_by(BuildPresetRow.position)):
                     payload = json.loads(row.payload_json, object_pairs_hook=allocation_object)
-                    if (not isinstance(payload, dict) or set(payload) != {'version', 'allocations', 'ranks', 'slots'} or
+                    if (not isinstance(payload, dict) or set(payload) not in ({'version', 'allocations', 'ranks', 'slots'}, {'version', 'allocations', 'ranks', 'slots', 'equipment'}) or
                             not isinstance(payload['allocations'], list) or not isinstance(payload['ranks'], list) or
                             not isinstance(payload['slots'], list)):
                         raise PersistenceError('Invalid preset payload structure')
                     presets.append(BuildPreset(row.id, row.name, row.character_id, row.class_id,
                         tuple(tuple(p) for p in payload['allocations']), tuple(tuple(p) for p in payload['ranks']),
-                        tuple(payload['slots']), payload['version']))
+                        tuple(payload['slots']), payload['version'],
+                        tuple(tuple(entry) for entry in payload['equipment']) if payload.get('equipment') is not None else None))
                 state = SaveState(character.id, character.name, character.class_id, character.created_at,
                                   character.last_played_at, character.seed, character.entered_runs, character.completed_runs,
                                   inventory, equipment, waypoints, runs, preferences, character.level, character.experience,
@@ -173,7 +174,8 @@ class SaveRepository:
                     session.add(BuildPresetRow(id=recipe.id, character_id=state.character_id, position=position,
                         name=recipe.name, class_id=recipe.class_id, payload_json=json.dumps({
                             'version': recipe.format_version, 'allocations': recipe.attribute_allocations,
-                            'ranks': recipe.skill_ranks, 'slots': recipe.skill_slots}, ensure_ascii=False)))
+                            'ranks': recipe.skill_ranks, 'slots': recipe.skill_slots,
+                            **({'equipment': recipe.equipment} if recipe.equipment_captured else {})}, ensure_ascii=False)))
                 # Deleting instances cascades to their rolls and ownership rows.
                 session.execute(delete(Item).where(Item.character_id == state.character_id))
                 session.execute(delete(Waypoint).where(Waypoint.character_id == state.character_id))

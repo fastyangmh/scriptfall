@@ -172,6 +172,7 @@ class Snapshot:
     character_name: str = 'Player'
     build_presets: tuple = ()
     preset_base_modifiers: tuple[StatModifier, ...] = ()
+    preset_intrinsic_modifiers: tuple[StatModifier, ...] = field(default=(), kw_only=True)
     temporary_stat_modifiers: tuple[StatModifier, ...] = ()
     paragon: ParagonView = ParagonView()
     paragon_preview_modifiers: tuple[StatModifier, ...] = ()
@@ -183,6 +184,8 @@ class Snapshot:
     objective: 'ObjectiveView | None' = None
     stash: tuple[ItemView, ...] = ()
     stash_capacity: int = 60
+    inventory_slots: tuple = field(default=(), kw_only=True)
+    stash_slots: tuple = field(default=(), kw_only=True)
     destructive_services: tuple[str, ...] = ()
     mutators: tuple = ()
     mutator_challenge: int = 0

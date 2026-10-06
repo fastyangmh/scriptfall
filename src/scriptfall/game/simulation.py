@@ -266,11 +266,12 @@ class Simulation:
         if modifiers != self.player.stats.effect_modifiers:
             self.player.stats.set_effect_modifiers(modifiers)
 
-    def sync_powers(self) -> None:
+    def sync_powers(self, *, refresh_proximity=True) -> None:
         self.sets.sync(self)
         needs_enemies = (self.powers.revision != self.items.equipment.revision or
                          any(p.hook == PowerHook.NEARBY_ARMOR for p in self.powers.active))
-        self.powers.sync(self.items.equipment, self.player, self._visible_enemies() if needs_enemies else [])
+        self.powers.sync(self.items.equipment, self.player, self._visible_enemies() if needs_enemies else [],
+                         refresh_proximity=refresh_proximity)
         active_ids = {'power:' + p.id for p in self.powers.active}
         for minion in self.minions.owned:
             minion.actor.effects[:] = [e for e in minion.actor.effects
@@ -301,7 +302,7 @@ class Simulation:
         from scriptfall.game.presets import preset_views
         presets = preset_views(self.presets.records, self.character_id, self.class_definition.id,
                                self.progression.level, self.attributes.allocations,
-                               tuple(self.skills.ranks.items()), tuple(self.skills.slots))
+                               tuple(self.skills.ranks.items()), tuple(self.skills.slots), self.items.equipment.items())
         from scriptfall.game.item_safety import available_services
         return Snapshot(self.player.view(), tuple(e.view() for e in self._visible_enemies()),
                         self.width, self.height, self.class_definition.name,
@@ -344,6 +345,9 @@ class Simulation:
                         evade=self.evade.view(), loot_filter=self.loot_filter, auto_loot_policy=self.auto_loot_policy,
                         auto_loot_enabled=self.auto_loot_enabled, auto_loot_status=self.auto_loot_status,
                         stash=self.items.stash_views(), stash_capacity=self.items.stash.capacity, destructive_services=available_services(self),
+                        inventory_slots=self.items.storage_slot_views("inventory"),
+                        stash_slots=self.items.storage_slot_views("stash"),
+                        preset_intrinsic_modifiers=self.player.stats.modifiers + self.player.stats.level_modifiers + self.player.stats.paragon_modifiers,
                         mutators=mutator_views(self.world.mutator_ids),
                         mutator_challenge=challenge_value(self.world.mutator_ids),
                         mutator_reward_percent=reward_percent(self.world.mutator_ids))

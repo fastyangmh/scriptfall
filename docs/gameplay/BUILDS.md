@@ -234,16 +234,20 @@ the existing deferred tick/callback boundaries.
 Each character can save at most **three** presets. A preset is a versioned build
 recipe with a stable UUID, name, owning character/class, all three attribute
 allocations, **every learned skill and rank** (including unequipped investments),
-and four ordered active/passive slots. Available point counters are recalculated.
+and four ordered active/passive slots. F24 optionally adds exact equipped item IDs
+for the existing nine slots; empty slots are captured too. Available point counters are recalculated.
 Names are NFC-normalized and trimmed, 1–24 Unicode characters; controls/format
 characters are rejected. Names must be unique per character ignoring case after
 normalization. Names are never paths; all management targets stable IDs.
 
-Presets never restore level/XP, items/equipment, currencies, consumables, HP,
+Build-only presets keep current equipment. Full equipment presets move the exact
+currently owned items; they never restore old rolls or recreate missing items.
+Presets never restore level/XP, currencies, consumables, HP,
 resource, cooldowns, buffs, run/Trial history, Python code or runtime state.
 They are not automatically applied on load or character selection. The panel
 labels a recipe **matches current** only while its actual allocations, complete
-learned ranks and slots match the character's build.
+learned ranks and slots match the character's build, plus exact equipment slot IDs
+when equipment was captured.
 
 **B Build → Tab Attributes → Tab Presets** opens the panel; the next Tab returns
 to Skills. Up/Down selects. **N** enters a new name and saves the current build;
@@ -252,14 +256,19 @@ a character, Enter submits, Esc cancels. Saving/renaming does not change the act
 build. **Enter** previews application, Enter again confirms, Esc cancels. **O**
 previews overwrite with the current build; **Delete** previews deletion. Both
 require a second Enter; Esc cancels. Up/Down scrolls complete pending differences,
-including unequipped ranks and every affected final stat.
+including unequipped ranks and every affected final stat. During new-name entry
+or overwrite confirmation, **F3** switches **Build only / Build + Equipment**
+(default Build only). The apply preview uses **F4** to switch **Full preset /
+Build only** (default Full). Full application never silently skips missing gear.
 
 All management mutations and application require a living character in town.
 Read-only inspection and application preview are available elsewhere. Preview
-uses **current gear**, existing persistent modifiers and unchanged temporary
-stat effects, not the gear worn when saved. It shows attribute/rank/slot changes,
-remaining attribute/skill budgets, final before/after stats and specific invalid
-requirements. Equipment and Python scripts are explicitly not switched. Preview
+uses current canonical item state, existing persistent modifiers and the normal
+committed-build transient policy. Build only uses current gear; Full uses captured
+exact equipment when present. It shows attribute/rank/skill-slot changes, remaining
+budgets, final before/after stats, equipment slots/current targets/source and final
+locations, items to unequip, item comparisons, Set thresholds and exact rejection
+reasons. Python scripts stay current. Preview
 does not mutate, use RNG, emit events, save or alter pending-save revisions.
 Stat changes are factual values, not equivalent DPS percentages or build scores.
 
@@ -275,14 +284,33 @@ locked skills does not bypass unlock rules. Casting retains normal level locks.
 
 Apply constructs one complete build and calculates final stats once, then saves
 transactionally before reporting success. Failure restores the previous recipes,
-active allocations/ranks/slots, derived stats and exact current vitals. Rejected
+active allocations/ranks/slots, equipment, inventory and stash positions, equipment
+revision, derived stats and exact current vitals. Rejected
 operations are not replayed by autosave; unrelated valid pending changes can
 still retry. HP/resource retain their current absolute amounts and clamp once
-to the new maxima. Cooldowns, temporary effects and class-mechanic state are
-preserved, without refreshing durations or registering duplicate hooks. Existing
+to the new maxima. Cooldowns remain; dependent temporary Set/Legendary/F19/class
+state follows the existing successful build-change lifecycle, after persistence.
+No equip proc, duration refresh, duplicate power activation or free healing occurs. Existing
 manual skill changes/respec reset class-mechanic state and certain temporary
 mechanic effects; presets do not add a cooldown reset or repeat that reset.
 Existing deliberate load/town restoration is unchanged.
+
+F24 full application searches only this character's equipped, carried and stashed
+items by canonical ID. Displaced gear uses carried inventory first, then stash,
+in equipment-slot order and lowest free storage position. Incoming items are
+reserved before placement; full inventory/stash swaps and ring cycles need no
+temporary free slot. If the complete final arrangement cannot fit, reject before
+mutation. Protection remains unchanged and does not lock equipment. Enhancing or
+rerolling the same canonical item changes its current preview/application state.
+Sale/salvage/deletion leaves an explanatory missing reference; no replacement is
+chosen. Rename leaves item IDs intact; deletion removes only the recipe.
+
+Schema **16** remains current. The schema-13 table already has generic JSON:
+F24 adds an optional `equipment` list of `(slot, canonical ID, display name)`
+entries to the version-1 payload. An absent field means Build only; an empty list
+means captured equipment with all slots empty. Old payloads remain exact and need
+no migration, resave or retroactive capture. No ORM column, foreign key or SQL
+layout changed; missing references intentionally outlive owned items.
 
 Schema **13** adds a dedicated per-character preset table; older saves initialize
 with no presets and preserve their active build. Structurally corrupt records
@@ -359,7 +387,7 @@ Character Stash stores 60 equipment instances per character, separate from the
 enhancement, Legendary power and Set membership. Stashed items do not contribute
 stats, Set counts or powers. Withdraw before equipping or using carried-item
 services; deposit never unequips and withdrawal never switches equipment. Build
-presets retain their existing allocations/skills behavior without gear capture.
+presets retain their allocations/skills behavior and support opt-in exact gear capture (F24).
 See [organization, access and Python rules](../../SCRIPTING.md#inventory-organization-and-character-stash).
 
 ## Knight (F8)
@@ -413,8 +441,8 @@ Host rewards commanding a mixed Guard/Spirit group; Vigilant Bastion rewards
 casting Sanctuary soon after a frontal guarded hit; Tempered Fury rewards spending
 Fury before committing to Berserk; Wayfarer's Measure rewards ready-Mark consumption
 while Measured Step is recovering. All use cumulative 2/3/4 armor-piece thresholds.
-The classes retain their ordinary mechanics with no Set equipped. Presets still
-exclude equipment. Initialized comparisons establish deterministic timing and
+The classes retain their ordinary mechanics with no Set equipped. Presets
+support optional exact equipment capture (F24). Initialized comparisons establish deterministic timing and
 resource differences, not natural progression balance or mandatory builds.
 
 ## F19 skill expansion and synergy

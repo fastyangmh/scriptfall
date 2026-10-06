@@ -42,6 +42,8 @@ class BuildPanel:
     name_action: tuple[str, str] | None = None
     name_text: str = ''
     preset_message: str = ''
+    capture_equipment: bool = False
+    preset_apply_mode: str = 'full'
     preset_detail_scroll: int = 0
     _unicode_name_font: object = field(default=None, init=False, repr=False)
 
@@ -400,6 +402,15 @@ class BuildPanel:
         from scriptfall.game.presets import preset_name, preview_preset
         from scriptfall.game.commands import (SaveBuildPreset, RenameBuildPreset, OverwriteBuildPreset,
                                              ApplyBuildPreset, DeleteBuildPreset)
+        if event.type == pygame.KEYDOWN:
+            if event.key == KEYMAP.key('preset_capture', 'build') and (
+                    self.name_action is not None and self.name_action[0] == 'save' or
+                    self.pending_preset is not None and self.pending_preset[0] == 'overwrite'):
+                self.capture_equipment = not self.capture_equipment
+                return True
+            if event.key == KEYMAP.key('preset_mode', 'build') and self.pending_preset is not None and self.pending_preset[0] == 'apply':
+                self.preset_apply_mode = 'build_only' if self.preset_apply_mode == 'full' else 'full'
+                return True
         if self.name_action is not None:
             if event.type == pygame.TEXTINPUT:
                 candidate = self.name_text + event.text
@@ -414,7 +425,7 @@ class BuildPanel:
                     try:
                         name = preset_name(self.name_text)
                         action, id = self.name_action
-                        submit(SaveBuildPreset(name) if action == 'save' else RenameBuildPreset(id, name))
+                        submit(SaveBuildPreset(name, self.capture_equipment) if action == 'save' else RenameBuildPreset(id, name))
                         self.name_action = None
                         self.preset_message = ''
                     except ValueError as error:
@@ -439,6 +450,7 @@ class BuildPanel:
         if key == KEYMAP.key('learn_upgrade', 'build') and self.pending_preset is None and state.build_presets:
             self.preset_selected = min(self.preset_selected, len(state.build_presets)-1)
             self.pending_preset = ('apply', state.build_presets[self.preset_selected].id)
+            self.preset_apply_mode = 'full'
             self.preset_detail_scroll = 0
             return True
         if state.map_kind != 'town' or not state.player.alive:
@@ -447,6 +459,7 @@ class BuildPanel:
         if key == KEYMAP.key('preset_save', 'build'):
             self.pending_preset = None
             self.name_action, self.name_text = ('save', ''), ''
+            self.capture_equipment = False
             self.preset_message = ''
             return True
         if not state.build_presets:
@@ -458,21 +471,24 @@ class BuildPanel:
             self.pending_preset = None
             self.name_action, self.name_text = ('rename', id), state.build_presets[self.preset_selected].name
         elif key in (KEYMAP.key('preset_overwrite', 'build'), KEYMAP.key('preset_delete', 'build')):
+            self.capture_equipment = False
             self.pending_preset = ('overwrite' if key == KEYMAP.key('preset_overwrite', 'build') else 'delete', id)
             self.preset_detail_scroll = 0
         elif key == KEYMAP.key('learn_upgrade', 'build'):
             if self.pending_preset is None:
                 self.pending_preset = ('apply', id)
+                self.preset_apply_mode = 'full'
                 self.preset_detail_scroll = 0
             else:
                 action, pending_id = self.pending_preset
                 if action == 'apply':
-                    preview = preview_preset(state, pending_id)
+                    preview = preview_preset(state, pending_id, self.preset_apply_mode)
                     if not preview.valid:
                         self.preset_message = preview.reason
                         return True
-                submit({'apply': ApplyBuildPreset, 'overwrite': OverwriteBuildPreset,
-                        'delete': DeleteBuildPreset}[action](pending_id))
+                submit(ApplyBuildPreset(pending_id, self.preset_apply_mode) if action == 'apply' else
+                       OverwriteBuildPreset(pending_id, self.capture_equipment) if action == 'overwrite' else
+                       DeleteBuildPreset(pending_id))
                 self.pending_preset = None
                 self.preset_message = ''
         return True
@@ -496,14 +512,15 @@ class BuildPanel:
         self.preset_selected = min(self.preset_selected, max(0, len(state.build_presets)-1))
         for i, view in enumerate(state.build_presets):
             text(f'{">" if i == self.preset_selected else " "} {view.name} / ' +
-                 ('matches current' if view.matches_current else 'valid' if view.valid else 'INVALID'), 43+i*13)
+                 ('matches current' if view.matches_current else 'valid' if view.valid else 'INVALID') +
+                 (' / equipment captured' if view.equipment_captured else ' / build only'), 43+i*13)
         text('Changes: allocations, ALL learned ranks, four skill slots', 87)
-        text('Paragon, equipment and Python scripts stay current.', 101)
-        text('HP/resource clamp only; cooldowns and effects stay.', 115)
+        text('Equipment optional; Paragon and Python scripts stay current.', 101)
+        text('HP/resource clamp; cooldowns stay; dependent effects reconcile.', 115)
         lines = []
         if self.name_action is not None:
             lines = ['Save current build name:' if self.name_action[0] == 'save' else 'Rename selected preset:',
-                     self.name_text + '_', '1–24 Unicode characters; unique ignoring case',
+                     self.name_text + '_', *([('Build + Equipment' if self.capture_equipment else 'Build only') + ' / F3 toggles capture'] if self.name_action[0] == 'save' else []), '1–24 Unicode characters; unique ignoring case',
                      'Enter saves / Esc cancels / Backspace removes']
         elif self.pending_preset is not None:
             action, id = self.pending_preset
@@ -512,21 +529,36 @@ class BuildPanel:
                 lines = ['Selected preset no longer exists; Esc cancels']
             elif action != 'apply':
                 lines = [f'CONFIRM {action.upper()}: {view.name}',
-                         'Overwrite captures current build; delete removes recipe.',
+                         (('Build + Equipment' if self.capture_equipment else 'Build only') + ' / F3 toggles capture') if action == 'overwrite' else 'Delete removes recipe only; equipment stays owned.',
                          'Enter confirms / Esc cancels; active build unchanged']
             else:
-                preview = preview_preset(state, id)
-                lines = [f'PENDING APPLY: {preview.name} / ' + ('valid' if preview.valid else preview.reason)]
+                preview = preview_preset(state, id, self.preset_apply_mode)
+                lines = [f'PENDING APPLY: {preview.name} / ' + ('complete executable' if preview.valid else preview.reason),
+                         'Equipment: ' + ('Captured' if preview.equipment_captured else 'Not captured'),
+                         ('Full preset' if self.preset_apply_mode == 'full' else 'Build only (equipment ignored)') + ' / F4 switches mode']
+                if preview.build_reason:
+                    lines += ['Build: ' + preview.build_reason]
                 if preview.valid:
                     lines += [f'Remaining: {preview.attribute_points} attribute / {preview.skill_points} skill points']
                 lines += [f'{id}: {old} -> {new}' for id, old, new in preview.attribute_changes]
                 lines += [f'{id} rank: {old} -> {new}' for id, old, new in preview.rank_changes]
                 lines += [f'Slot {i+1}: {old or "empty"} -> {new or "empty"}' for i, old, new in preview.slot_changes]
                 lines += [f'{id}: {old:.6g} -> {new:.6g}' + (' (display rounded)' if f'{old:.6g}' == f'{new:.6g}' else '') for id, old, new in preview.stat_changes]
+                from scriptfall.game.equipment import compare_item
+                for change in preview.equipment_changes:
+                    lines += [(f'{change.slot}: {change.current.name if change.current else "Empty"} -> {change.target.name if change.target else change.display_name}' if change.destination.startswith('equipped:') else f'Unequip {change.slot}: {change.display_name}'),
+                              f'  {change.source} -> {change.destination}' + (f' / {change.reason}' if change.reason else '')]
+                    if change.target and not change.reason:
+                        comparison = compare_item(state.base_stats, state.primary_stat, state.intrinsic_modifiers,
+                            state.equipment, change.target, change.slot, class_id=state.class_id)
+                        lines += ['  Item comparison: ' + ', '.join(f'{key} {value:+.4g}' for key, value in comparison.items())]
+                lines += [f'{s.name}: {s.equipped_pieces} pieces / active ' + ', '.join(str(b.pieces) for b in s.bonuses if b.active) for s in preview.resulting_sets]
                 lines += ['Enter confirms current state / Esc cancels']
         elif state.build_presets:
             view = state.build_presets[self.preset_selected]
-            lines = [view.reason if not view.valid else 'Enter opens complete current-gear differences.',
+            preview = preview_preset(state, view.id)
+            lines = ['Equipment: ' + ('Captured' if view.equipment_captured else 'Not captured'),
+                     preview.reason if not preview.valid else 'Enter opens complete build/equipment differences.',
                      'No preset is automatically applied on load.']
         else:
             lines = ['No presets. N names and saves the current build.']

@@ -189,6 +189,8 @@ current Paragon progression and allocations.
 | Select Slot 2 | 2 |
 | Select Slot 3 | 3 |
 | Select Slot 4 | 4 |
+| Preset Capture | F3 |
+| Preset Mode | F4 |
 | Preset Save | N |
 | Preset Rename | F2 |
 | Preset Overwrite | O |

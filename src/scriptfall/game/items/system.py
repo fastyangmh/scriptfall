@@ -58,6 +58,15 @@ class ItemSystem:
             self._stash_items = items
         return self._stash_views
 
+    def storage_slot_views(self, location):
+        """Detached actual storage positions, cached with the ownership slots."""
+        slots = getattr(self, location).slots()
+        key = '_' + location + '_view_slots'
+        if slots is not getattr(self, key, None):
+            setattr(self, key, slots)
+            setattr(self, key + '_cache', tuple((position, item_view(item)) for position, item in slots))
+        return getattr(self, key + '_cache')
+
     def transfer(self, game, command):
         from scriptfall.game.commands import DepositItem
         from scriptfall.game.town import require_service

@@ -158,27 +158,27 @@ DETAILS = {
         "player.unequip_skill(3)",
     ),
     "player.build_presets": (
-        "Immutable owned recipes with valid/reason and matches_current; at most three per character. Recipes include ID/name/owner/class, allocations, all learned ranks, four slots and format_version.",
+        "Immutable owned recipes with valid/reason and matches_current; at most three per character. Recipes include ID/name/owner/class, allocations, all learned ranks, four slots, format_version and optional exact equipment identities; equipment_captured is factual. Valid/reason covers the build; preview checks equipment availability.",
         "print(player.build_presets())",
     ),
     "player.save_build_preset": (
-        "Queue saving the current complete build under a unique NFC/casefold name (1–24 characters, no controls). Living town only; active build unchanged.",
-        'player.save_build_preset("Durable")',
+        "Queue saving the current complete build under a unique NFC/casefold name (1–24 characters, no controls). Living town only; active build unchanged. capture_equipment=False defaults to Build only; True captures all nine slots including empties by exact item ID, never Paragon.",
+        'player.save_build_preset("Durable", capture_equipment=True)',
     ),
     "player.rename_build_preset": (
         "Queue renaming by stable owned preset ID in town; does not change active build.",
         'player.rename_build_preset(player.build_presets()[0].id, "防禦")',
     ),
     "player.overwrite_build_preset": (
-        "Explicitly queue replacing the selected owned recipe with the current complete build; name and ID stay. Living town only.",
+        "Explicitly queue replacing the selected owned recipe with the current complete build; name and ID stay. capture_equipment=False selects Build only; True captures exact current equipment. Living town only.",
         "player.overwrite_build_preset(player.build_presets()[0].id)",
     ),
     "player.preview_build_preset": (
-        "Pure preview using current gear: valid/reason, allocation/rank/slot differences, remaining budgets and before/after Stats. Unknown IDs raise ValueError; inapplicable recipes return a reason and no proposed stats.",
+        "Pure preview: mode='full' checks captured exact equipment across this character's equipped/inventory/stash locations; mode='build_only' intentionally keeps current gear. Returns equipment_captured, equipment_changes, equipment_reasons, resulting_sets, build differences, budgets and before/after Stats. Missing/invalid/capacity failures reject full application; no mutation/save/RNG.",
         "print(player.preview_build_preset(player.build_presets()[0].id))",
     ),
     "player.apply_build_preset": (
-        "Queue validated atomic free reallocation in town; includes unequipped investments. Preserve cooldowns/effects and clamp current vitals. Required save must succeed before preset_changed; failures roll back.",
+        "Queue validated atomic free reallocation in town; includes unequipped investments. mode='full' applies build plus equipment if captured; mode='build_only' intentionally ignores equipment. Final location planning prefers inventory then stash for displaced gear. Preserve Paragon/cooldowns, clamp current absolute vitals and reconcile dependent effects after success. One required save before preset_changed; failures restore build, equipment, inventory, stash and vitals.",
         "player.apply_build_preset(player.build_presets()[0].id)",
     ),
     "player.delete_build_preset": (

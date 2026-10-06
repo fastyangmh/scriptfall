@@ -322,6 +322,18 @@ Schema 13 adds `build_presets` with a foreign-key owner, stable UUID, one of thr
 positions and versioned payload. Well-formed future-invalid content is retained;
 structural corruption is rejected. The existing Build panel owns Unicode name
 entry, sharing SDL text-input ownership with the Programming Window router.
+F24 extends that same immutable model with optional `(slot, item ID, name)` entries.
+`game/preset_equipment.py` plans final inventory/stash/equipped ownership without
+mutation. Incoming items free storage first; displaced items use inventory then
+stash in fixed slot order. Full apply installs the whole final arrangement and
+build under one existing persistence callback; failure restores exact locations,
+revisions, modifiers and vitals. Reconciliation runs only after save success.
+Protection and current canonical enhancements/rolls stay attached to items.
+Schema 16 is unchanged: the existing generic JSON payload accepts an optional
+`equipment` key; absence remains Build only, including every historical preset.
+No migration or SQL layout change is needed, and old Build-only payloads serialize
+without the new key. Presets intentionally contain no item snapshot or FK that
+would delete missing references. Paragon remains excluded and preserved.
 
 ## F3 progression authority
 
@@ -331,7 +343,7 @@ entry, sharing SDL text-input ownership with the Programming Window router.
 build recalculation and previews. Shared commands own execution-time validation and
 transaction rollback. `Application` observes the frozen Paragon fingerprint so ordinary
 progress remains pending on save failure. Schema 14 persists only level, XP and
-stable node investments; presets keep their existing payload. Repository readers
+stable node investments; presets exclude Paragon (F24 adds only optional equipment references). Repository readers
 acknowledge committed timestamps only after save success and reject stale writes.
 
 F5.3 [normal dungeon objectives](docs/gameplay/DUNGEON_OBJECTIVES.md) attach bounded

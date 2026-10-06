@@ -38,13 +38,15 @@ class LegendaryEffects:
         self.class_id, self.revision = class_id, -1
         self.active: tuple[LegendaryPowerDefinition, ...] = ()
 
-    def sync(self, equipment: 'Equipment', caster: 'Entity', enemies: list['Entity']) -> None:
+    def sync(self, equipment: 'Equipment', caster: 'Entity', enemies: list['Entity'], *, refresh_proximity=True) -> None:
         if self.revision != equipment.revision:
             ids = {item.legendary_power_id for _, item in equipment.items() if item.legendary_power_id}
             self.active = tuple(p for p in LEGENDARY_POWERS.values() if p.id in ids and p.class_id == self.class_id)
             self.revision = equipment.revision
             active_effects = {'power:' + p.id for p in self.active}
             caster.effects[:] = [e for e in caster.effects if not e.id.startswith('power:') or e.id.removesuffix(':cooldown') in active_effects]
+        if not refresh_proximity:
+            return
         for power in self.active:
             if power.hook == PowerHook.NEARBY_ARMOR:
                 id = 'power:' + power.id

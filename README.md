@@ -259,7 +259,9 @@ Preview returns current investment/budget, cost/remaining, nominal effect/node c
 and authoritative before/after final Stats without RNG, events, spending or saving.
 Commands share manual authority; observations reuse the existing callback snapshot.
 
-Presets still contain only attributes, learned ranks and ordered four slots.
+Presets contain attributes, learned ranks and ordered four slots; F24 optionally
+captures exact equipment IDs. Old presets remain Build only. In Presets, F3
+selects capture during save/overwrite and F4 selects Full / Build only apply.
 Saving a preset excludes Paragon; applying preserves current Paragon progression
 and investments. Preset/attribute/skill previews include active Paragon modifiers.
 

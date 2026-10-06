@@ -158,6 +158,7 @@ class ResetAttributes:
 @dataclass(frozen=True)
 class SaveBuildPreset:
     name: str
+    capture_equipment: bool = False
 
 
 @dataclass(frozen=True)
@@ -169,11 +170,13 @@ class RenameBuildPreset:
 @dataclass(frozen=True)
 class OverwriteBuildPreset:
     preset_id: str
+    capture_equipment: bool = False
 
 
 @dataclass(frozen=True)
 class ApplyBuildPreset:
     preset_id: str
+    mode: str = "full"
 
 
 @dataclass(frozen=True)
@@ -321,6 +324,11 @@ def checked_command(command: Command) -> Command:
             text(command.preset_id, "Preset ID")
         if isinstance(command, (SaveBuildPreset, RenameBuildPreset)):
             text(command.name, "Preset name")
+        if isinstance(command, (SaveBuildPreset, OverwriteBuildPreset)) and type(command.capture_equipment) is not bool:
+            raise TypeError('capture_equipment must be a bool')
+        if isinstance(command, ApplyBuildPreset):
+            from scriptfall.game.presets import apply_mode
+            apply_mode(command.mode)
     elif isinstance(command, AllocateParagon):
         text(command.node, 'Paragon node')
         if type(command.quantity) is not int or command.quantity <= 0:

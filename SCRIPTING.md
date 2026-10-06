@@ -812,11 +812,14 @@ provisional; native/frozen manual and Programming Window acceptance is pending.
 `player.build_presets()` returns immutable `BuildPresetView` records with `id`,
 `name`, `recipe`, `valid`, `reason` and `matches_current`. The immutable recipe
 contains `id`, `name`, `character_id`, `class_id`, `attribute_allocations`, all
-`skill_ranks`, four `skill_slots` and `format_version`. A saved recipe never
-switches equipment or Python scripts, and is never automatically applied.
+`skill_ranks`, four `skill_slots`, `format_version`, optional `equipment` and
+`equipment_captured`. Equipment is `None` for Build only, otherwise immutable
+`(slot, canonical item ID, display name)` entries; omitted slots mean empty.
+No recipe is automatically applied. Python scripts stay current.
 
-`player.save_build_preset(name)`, `rename_build_preset(id, name)`,
-`overwrite_build_preset(id)`, `apply_build_preset(id)` and `delete_build_preset(id)`
+`player.save_build_preset(name, capture_equipment=False)`, `rename_build_preset(id, name)`,
+`overwrite_build_preset(id, capture_equipment=False)`,
+`apply_build_preset(id, mode="full")` and `delete_build_preset(id)`
 queue the same commands used by the Build panel. Explicit script calls are
 intentional confirmations. All mutations require living town eligibility at
 execution; stable IDs address only the current character's records. At most
@@ -824,10 +827,20 @@ three recipes are allowed. Names contain 1–24 NFC-normalized Unicode character
 are trimmed and unique ignoring case; controls are rejected. Saving, renaming,
 overwriting or deleting a recipe leaves the active build unchanged.
 
-`player.preview_build_preset(id)` is a pure current-gear preview. It returns
+`player.preview_build_preset(id, mode="full")` is pure. Full mode includes captured
+equipment; `mode="build_only"` deliberately uses current gear. Full rejects the
+whole operation if any exact target is missing, invalid or final storage cannot
+fit. No fuzzy replacement, global character search or partial gear application.
+Displaced items prefer inventory then stash; incoming items free their final
+source positions before capacity planning, so full-bag swaps and cycles work. It returns
 `id`, `name`, `valid`, `reason`, `attribute_changes`, `rank_changes`, `slot_changes`,
 remaining `attribute_points`/`skill_points`, `before`/`after` Stats and
-`stat_changes`. Differences use `(ID, before, after)` tuples; slot indices are
+`stat_changes`, `equipment_captured`, `mode`, immutable `equipment_changes`,
+`equipment_reasons` and `resulting_sets`. Each equipment change includes `slot`,
+`item_id`, `display_name`, current/target detached ItemViews, `source`, `destination`
+and a specific `reason`. Views display current enhancements/rolls/protection.
+Preset-list `valid/reason` covers build legality; full preview covers equipment
+availability. Differences use `(ID, before, after)` tuples; slot indices are
 0–3. Unknown owned IDs raise ValueError. Inapplicable recipes return a specific
 reason, no proposed stats and no remaining-budget claim; complete differences
 remain inspectable. Legal preview does not authorize application outside town.
@@ -862,8 +875,11 @@ def update():
 Execution revalidates the whole recipe against current ownership, unlocks,
 rank limits, free starter grants and full earned budgets, including unequipped
 skills. Application is atomic and free under town respec policy; it needs no
-spare points. HP/resource clamp without healing; cooldowns and temporary effects
-are retained. Required saves succeed before `preset_changed` is emitted, with
+spare points. HP/resource clamp without healing; cooldowns remain. Dependent
+Legendary/Set/F19/class transient effects reconcile only after successful save.
+Full apply also validates exact current ownership, slot compatibility and final
+inventory/stash capacity. Failure restores all three item locations and their
+positions, alongside build and vitals. Paragon and protection stay current. Required saves succeed before `preset_changed` is emitted, with
 `preset_id` and `action`; rejection/failure emits `preset_rejected` with `message`
 and rolls back the full provisional change. Normal pending-save retry behavior
 is preserved. Existing callback observation reuse means queued operations do
@@ -927,7 +943,8 @@ Preview returns current investment/budget, cost/remaining, nominal effect/node c
 and authoritative before/after final Stats without RNG, events, spending or saving.
 Commands share manual authority; observations reuse the existing callback snapshot.
 
-Presets still contain only attributes, learned ranks and ordered four slots.
+Presets contain attributes, learned ranks, ordered four slots, and optionally
+exact equipment identities (F24). Existing presets remain Build only.
 Saving a preset excludes Paragon; applying preserves current Paragon progression
 and investments. Preset/attribute/skill previews include active Paragon modifiers.
 
@@ -1059,7 +1076,10 @@ carried inventory slots. Equipment uses the existing stable item IDs and exact
 rolls; Set is existing membership metadata, not a new rarity. Gold, materials and
 potions remain counters. Stash never contributes stats, powers or equipped Set
 counts and cannot be sold, salvaged, enhanced, dropped or equipped as carried gear.
-Withdraw first. Presets still capture build allocations/skills, never equipment.
+Manual equip requires withdrawal first. Full equipment presets may atomically
+equip exact character-stash items without intermediate withdrawal or separate
+saves. Displaced gear prefers carried inventory, then stash; impossible final
+arrangements reject the entire operation. Protection remains independent.
 
 Approach Character Stash in town and use ordinary E/pointer interaction.
 Click a visible row or use Up/Down to inspect; Enter or the labeled button moves
