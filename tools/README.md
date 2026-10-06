@@ -202,3 +202,8 @@ seeds, plus 48 initialized old/new base comparisons with exact replays (four
 classes, +0/+5). Monster deaths are invoked directly; this is not natural played
 progression. Receipts retain all base/slot/rarity/Set/power counts, economy and
 resource/combat facts, isolated-stream comparisons and five-repeat timings.
+
+F23: `python -m tools.f23_measurements --output build/validation/batch-f23/<fresh>.json`
+runs 24 controlled exact replays, three dense timing profiles and twelve natural
+Trial runs under maintained policies. It refuses existing receipts and uses no
+original user data. See [Dungeon Mutators](../docs/gameplay/DUNGEON_MUTATORS.md).

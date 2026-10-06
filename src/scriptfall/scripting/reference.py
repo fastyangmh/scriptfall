@@ -545,6 +545,18 @@ DETAILS.update(
             "Frozen completion/access facts for all ten challenges.",
             "print(world.challenge_progress())",
         ),
+        "world.mutators": (
+            "Immutable active mutator records: id, name, description, challenge.",
+            "print(world.mutators())",
+        ),
+        "world.mutator_challenge": (
+            "Total active mutator challenge value (0–6).",
+            "print(world.mutator_challenge())",
+        ),
+        "world.mutator_reward_percent": (
+            "Completion combat XP percentage (100–130), with integer-floor bonus.",
+            "print(world.mutator_reward_percent())",
+        ),
         "world.current_challenge": (
             "Current challenge level; zero outside challenge mode.",
             "print(world.current_challenge())",

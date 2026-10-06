@@ -63,7 +63,7 @@ class Consumables:
             if reason:
                 raise ItemError(reason)
             old = (game.player.hp, self.quantities[id], self.cooldowns[id])
-            game.player.hp = min(game.player.max_hp, game.player.hp + game.player.max_hp * definition.heal_fraction)
+            game.player.hp = min(game.player.max_hp, game.player.hp + game.player.max_hp * (.24 if 'thin_vials' in game.world.mutator_ids else definition.heal_fraction))
             self.quantities[id] -= 1
             self.cooldowns[id] = definition.cooldown_seconds
             try:

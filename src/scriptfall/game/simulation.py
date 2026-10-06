@@ -3,6 +3,8 @@ from collections import deque
 from math import ceil, hypot, isfinite
 from random import Random
 from scriptfall.game.crafting import Crafting
+from scriptfall.game.stats import StatModifier
+from scriptfall.game.dungeon.mutators import recovery, views as mutator_views, challenge_value, reward_percent
 from scriptfall.game.challenges import available_challenges, ChallengeView, modifier_labels, MAX_CHALLENGE
 from scriptfall.game.training import TrainingMeasurement
 from scriptfall.game.commands import CRAFT_COMMAND_TYPES, BUILD_COMMAND_TYPES
@@ -255,6 +257,12 @@ class Simulation:
         position_modifiers = knight_position_modifiers(self.player.effects,
             (self.player.x, self.player.y), self.skills.slots, self.skills.ranks)
         modifiers = position_modifiers + self.skills.passive_modifiers() + tuple(m for e in self.player.effects if e.id != 'berserk' or e.id in self.skills.slots for m in e.stat_modifiers)
+        if 'drought' in self.world.mutator_ids:
+            stats = self.player.stats
+            ordinary = (stats.modifiers + stats.level_modifiers + stats.equipment_modifiers +
+                        stats.allocation_modifiers + stats.paragon_modifiers + modifiers)
+            percent = sum(m.percent for m in ordinary if m.stat == 'resource_regeneration')
+            modifiers += (StatModifier('resource_regeneration', percent=-.2 * max(0, 1 + percent)),)
         if modifiers != self.player.stats.effect_modifiers:
             self.player.stats.set_effect_modifiers(modifiers)
 
@@ -335,7 +343,10 @@ class Simulation:
                         objective=self.world.objective.view() if self.world.objective else None,
                         evade=self.evade.view(), loot_filter=self.loot_filter, auto_loot_policy=self.auto_loot_policy,
                         auto_loot_enabled=self.auto_loot_enabled, auto_loot_status=self.auto_loot_status,
-                        stash=self.items.stash_views(), stash_capacity=self.items.stash.capacity, destructive_services=available_services(self))
+                        stash=self.items.stash_views(), stash_capacity=self.items.stash.capacity, destructive_services=available_services(self),
+                        mutators=mutator_views(self.world.mutator_ids),
+                        mutator_challenge=challenge_value(self.world.mutator_ids),
+                        mutator_reward_percent=reward_percent(self.world.mutator_ids))
 
     def grant_xp(self, amount: int, source: str) -> None:
         old_level = self.progression.level
@@ -551,7 +562,9 @@ class Simulation:
                     self.items.monster_died(target, progression_loot(table, target.level), rolls)
                     if target.id not in self._rewarded_monsters:
                         self._rewarded_monsters.add(target.id)
-                        self.grant_xp(xp_reward(MONSTERS[target.monster_id].xp, target.level, target.dungeon_tier, bool(target.elite)), target.name)
+                        amount = xp_reward(MONSTERS[target.monster_id].xp, target.level, target.dungeon_tier, bool(target.elite))
+                        self.world.mutator_base_xp += amount
+                        self.grant_xp(amount, target.name)
                     if target.is_boss:
                         self.world.boss_defeated_run = self.world.run
                         portal = next(o for o in self.world.objects.values() if o.kind == 'exit')
@@ -715,7 +728,7 @@ class Simulation:
                 event = self.enemy_damage(enemy, enemy.damage_type)
             else:
                 event = self.enemy_damage(enemy, enemy.damage_type, target=target)
-            enemy.cooldown = 1 / enemy.stats.derived.attack_speed
+            enemy.cooldown = recovery(1 / enemy.stats.derived.attack_speed, self.world.mutator_ids)
             on_hit(self, enemy, event, target)
 
     def ensure_town_dummy(self):

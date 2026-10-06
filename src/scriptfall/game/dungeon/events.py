@@ -189,9 +189,13 @@ def prepare_guardians(game, obj, wave=0):
                 ('fallen', 'fast'), ('cultist', ''))
     else:
         members = tuple((rng.choice(pool), '') for _ in range(count))
-    return [spawn_monster(game.next_enemy_id(), MonsterPlacement(monster, cell,
-        room.id, elite=elite, level=level, tier=layout.tier, challenge=layout.challenge), terrain)
-        for (monster, elite), cell in zip(members, cells[:count])]
+    from scriptfall.game.dungeon.mutators import apply_enemy, prepare_layout
+    placements = tuple(MonsterPlacement(monster, cell,
+        room.id, elite=elite, level=level, tier=layout.tier, challenge=layout.challenge)
+        for (monster, elite), cell in zip(members, cells[:count]))
+    from dataclasses import replace
+    prepared = prepare_layout(replace(layout, monsters=placements), game.world.mutator_ids)
+    return [apply_enemy(spawn_monster(game.next_enemy_id(), m, terrain), game.world.mutator_ids) for m in prepared.monsters]
 
 
 def fail_event(game, obj, reason):

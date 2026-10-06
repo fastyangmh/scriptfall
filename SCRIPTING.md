@@ -1268,3 +1268,5 @@ explicit `--user-data` copies from the
 multiline paste, copy/paste, undo, saved-file Run/Reload, external-edit conflict and
 Example Browser Save/Discard/Cancel in each mode; automated focus tests do not
 establish native clipboard or window ergonomics.
+
+F23 Abyss Trial rules and completion XP policy: [Dungeon Mutators](docs/gameplay/DUNGEON_MUTATORS.md).

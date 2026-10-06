@@ -379,6 +379,16 @@ class WorldAPI:
     def challenge_progress(self) -> tuple:
         return self._read().challenges
 
+    def mutators(self) -> tuple:
+        """Immutable factual active run rules, in selection order."""
+        return self._read().mutators
+
+    def mutator_challenge(self) -> int:
+        return self._read().mutator_challenge
+
+    def mutator_reward_percent(self) -> int:
+        return self._read().mutator_reward_percent
+
     def current_challenge(self) -> int:
         return self._read().current_challenge
 

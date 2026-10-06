@@ -1,4 +1,5 @@
 """Command-only map transitions and nearby once-only world interactions."""
+from scriptfall.game.dungeon.mutators import apply_enemy, views, reward_bonus, reward_percent
 from math import dist
 from typing import TYPE_CHECKING
 from scriptfall.game.commands import ChooseDungeonEvent, EnterDungeon, ExitDungeon, Explore, Interact, StartTraining
@@ -103,7 +104,7 @@ class WorldActions:
                 game.training.view = type(game.training.view)()
                 game.player.x, game.player.y = position
                 game.width, game.height = world.terrain.width * world.terrain.tile_size, world.terrain.height * world.terrain.tile_size
-                game.enemies = [spawn_monster(game.next_enemy_id(), placement, world.terrain) for placement in world.layout.monsters]
+                game.enemies = [apply_enemy(spawn_monster(game.next_enemy_id(), placement, world.terrain), world.mutator_ids) for placement in world.layout.monsters]
                 if world.objective and world.objective.kind == 'purge':
                     world.objective.remaining = {enemy.id for enemy in game.enemies}
                 if world.objective:
@@ -118,6 +119,11 @@ class WorldActions:
                 game.clear_navigation()
                 game.evade.clear_window()
                 game.reset_mechanics()
+                game.sync_effect_stats()
+                for mutator in views(world.mutator_ids):
+                    game.logs.append(f'[Mutator] {mutator.name} ({mutator.challenge}): {mutator.description}')
+                if world.mutator_ids:
+                    game.logs.append(f'[Mutator] Completion combat XP x{reward_percent(world.mutator_ids) / 100:.2f}')
                 world.discover(position)
                 game.logs.append(f'[World] Entered {world.name} seed={seed} tier={tier}')
                 game.emit('dungeon_entered', 0, obj.id, seed=seed, tier=tier, map_name=world.name, theme=theme, challenge=world.layout.challenge)
@@ -126,6 +132,11 @@ class WorldActions:
                     raise ValueError('exit locked until dungeon objective complete')
                 from scriptfall.game.dungeon.events import expire_encounters
                 expire_encounters(game, 'returned to town')
+                bonus = reward_bonus(world.mutator_base_xp, world.mutator_ids)
+                if world.mutator_ids:
+                    game.grant_xp(bonus, 'Dungeon Mutators')
+                    game.emit('mutator_reward', 0, base=world.mutator_base_xp, bonus=bonus, reward_percent=reward_percent(world.mutator_ids))
+                    game.logs.append(f'[Mutator] Completion XP bonus +{bonus}')
                 world.completed_runs += 1
                 if world.layout and world.layout.challenge:
                     world.challenges_completed.add(world.layout.challenge)

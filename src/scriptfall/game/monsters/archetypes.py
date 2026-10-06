@@ -104,7 +104,7 @@ def update_archetype(ai, game, enemy, brain, definition, target, dt, clear, dist
             position = target.x, target.y
             if game.world.visible((enemy.x, enemy.y), position) and terrain.can_stand(*position, game.world.closed_doors):
                 ai.ground_effects[enemy.id] = GroundEffect(enemy, position, 'HEX WARNING', active=3, radius=20)
-                brain.special_cooldown = 8
+                brain.special_cooldown = 6 if 'restless_ground' in game.world.mutator_ids else 8
     elif definition.archetype == 'keeper':
         brain.support_timer = max(0, brain.support_timer - dt)
         if brain.support_timer <= 1e-9:

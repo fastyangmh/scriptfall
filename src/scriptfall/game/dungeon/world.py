@@ -74,6 +74,8 @@ class WorldState:
         self._discovery_cache: dict[tuple[Cell, frozenset[Cell]], frozenset[Cell]] = {}
         self._explore_signature: tuple[Cell, int, int] | None = None
         self._explore_goal: tuple[float, float] | None = None
+        self.mutator_ids = ()
+        self.mutator_base_xp = 0
         self.run = 0
         self.objective = None
         self.completed_runs = 0
@@ -90,6 +92,8 @@ class WorldState:
 
     def town(self) -> tuple[float, float]:
         self.objective = None
+        self.mutator_ids = ()
+        self.mutator_base_xp = 0
         self.kind, self.name, self.layout = 'town', 'Town', None
         self.terrain = TileMap(24, 16, 16, tuple(tuple(Tile.FLOOR if 0 < x < 23 and 0 < y < 15 else Tile.WALL
                                                    for x in range(24)) for y in range(16)))
@@ -106,6 +110,10 @@ class WorldState:
         layout = modify_layout(layout, challenge)
         from scriptfall.game.dungeon.events import add_events
         layout = add_events(layout)
+        from scriptfall.game.dungeon.mutators import select, prepare_layout
+        self.mutator_ids = select(seed, tier, challenge)
+        self.mutator_base_xp = 0
+        layout = prepare_layout(layout, self.mutator_ids)
         self.layout, self.terrain = layout, layout.terrain
         self.kind, self.name = 'dungeon', DUNGEON_THEMES[theme].name
         self.run += 1

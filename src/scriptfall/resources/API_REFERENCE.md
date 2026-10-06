@@ -898,6 +898,36 @@ Returns: `tuple`.
 print(world.challenge_progress())
 ```
 
+### `world.mutators()`
+
+Immutable active mutator records: id, name, description, challenge.
+
+Returns: `tuple`.
+
+```python
+print(world.mutators())
+```
+
+### `world.mutator_challenge()`
+
+Total active mutator challenge value (0–6).
+
+Returns: `int`.
+
+```python
+print(world.mutator_challenge())
+```
+
+### `world.mutator_reward_percent()`
+
+Completion combat XP percentage (100–130), with integer-floor bonus.
+
+Returns: `int`.
+
+```python
+print(world.mutator_reward_percent())
+```
+
 ### `world.current_challenge()`
 
 Current challenge level; zero outside challenge mode.

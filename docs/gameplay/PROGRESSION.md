@@ -243,3 +243,5 @@ Knight adds four actives, three passives and two free starter grants. It uses th
 existing rank 1–10 gates, four shared slots, allocation/Paragon rules and three
 character-owned presets. See [the complete Knight contracts](CLASS_MECHANICS.md#knight-core-f8)
 for exact rank values, directional eligibility, attribute benefits and lifecycle.
+
+F23 Abyss Trial rules and completion XP policy: [Dungeon Mutators](DUNGEON_MUTATORS.md).

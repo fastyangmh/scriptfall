@@ -63,3 +63,5 @@ The maintained full bot (example 08) reacts to discovered seals through public
 queries and ordinary approach/interaction. Beginner examples remain small teaching
 policies; existing player-authored scripts are preserved and may need objective
 awareness to finish Seal Breaker. There is no hidden-route or strategy API.
+
+F23 Abyss Trial rules and completion XP policy: [Dungeon Mutators](DUNGEON_MUTATORS.md).

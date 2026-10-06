@@ -56,6 +56,31 @@ def draw(surface: pygame.Surface, simulation: Simulation, font: pygame.font.Font
     def text(message: str, x: int, y: int, color: tuple[int, int, int] = (210, 207, 194)) -> None:
         surface.blit(font.render(message, False, color), (x, y))
 
+    from scriptfall.game.dungeon.mutators import select, views, challenge_value, reward_percent
+    if state.map_kind == 'town' and selected_challenge:
+        rolled = select(simulation.seed + simulation.world.run, 7, selected_challenge)
+        pygame.draw.rect(surface, (23, 26, 36), (4, 4, 354, 202))
+        text(f'Trial rules / Challenge {challenge_value(rolled)}', 8, 8)
+        text(f'Completion combat XP x{reward_percent(rolled)/100:.2f}', 8, 22)
+        y = 38
+        for rule in views(rolled):
+            text(f'{rule.name} [{rule.challenge}]', 8, y, (230, 207, 161))
+            # Measured wrapping keeps all major magnitudes visible before entry.
+            line = ''
+            y += 12
+            for word in rule.description.split():
+                candidate = (line + ' ' + word).strip()
+                if font.size(candidate)[0] > 342:
+                    text(line, 8, y); y += 12; line = word
+                else:
+                    line = candidate
+            text(line, 8, y); y += 16
+        if not rolled:
+            text('No mutators on this Trial roll.', 8, y)
+    elif state.mutators:
+        text(f'Challenge {state.mutator_challenge} / Completion XP x{state.mutator_reward_percent/100:.2f}', 8, 8)
+        text(' / '.join(m.name for m in state.mutators), 8, 20, (230, 207, 161))
+
     text('SCRIPTFALL', 370, 8, (230, 207, 161))
     text(state.map_name[:19], 370, 25)
     draw_minimap(surface, state)

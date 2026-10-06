@@ -129,6 +129,31 @@ readability are owner checks, not assumed from geometry assertions.
 
 ## Bounded fix loop and stopping point
 
+### Owner session — 2026-10-06 (Asia/Tokyo)
+
+Requested sequence: SOURCE A F22 regression, B controls/focus, C inventory/build/
+services, D Programming Window, E gameplay, F dungeon presentation, G persistence;
+then only the requested critical extracted-FROZEN representative flows. These
+session group letters differ from the historical checklist above.
+
+Preparation evidence **TOOL**: archive SHA-256 matches
+`95c1eb7902f2e2cb113248014bfec6e6ebf5ccb903bf5a4a025155c2432da5b7`.
+Copied verified `mage-level-40` into `C/desktop-source/run-01`, preserving the
+fixture base and existing desktop copies. Character:
+`021a2b68-f2b1-4a6e-9020-32ef3a29fbb9`; initial attempt, no retry, no dungeon
+seed selected. No source changes, rebuild, suite rerun or Git/release operations.
+
+| Session step | Mode | Owner evidence | Expected result | Observed result | Status | Retry |
+| --- | --- | --- | --- | --- | --- | --- |
+| A1 Skills arrows/wheel | SOURCE | USER_REPORTED pending | Selection follows navigation; first/last entries reachable; no gameplay input leakage | No owner observation yet | UNTESTED | None |
+| A1 Skills long names | SOURCE | USER_REPORTED pending | Rows stay within bounds; selected full name remains readable | No owner observation yet | UNTESTED | None |
+| A1 Skills click bounds | SOURCE | USER_REPORTED pending | Visible rows select the intended skill; right details/blank space do not change skill/slot selection | No owner observation yet | UNTESTED | None |
+| A1 Skills selection after scrolling | SOURCE | USER_REPORTED pending | Highlight and full-name/details agree with the intended selected skill | No owner observation yet | UNTESTED | None |
+
+All remaining SOURCE session steps and all FROZEN steps remain **UNTESTED**.
+No confirmed owner defect or owner PASS exists. Acceptance is in progress;
+readiness for the owner's release-version decision is not established.
+
 For a concrete native defect: retain exact reproduction and initial evidence,
 classify severity, implement the smallest UI fix, add a focused regression, run
 affected validators, and run a complete suite only if previous full evidence is

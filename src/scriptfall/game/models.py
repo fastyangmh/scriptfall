@@ -184,3 +184,6 @@ class Snapshot:
     stash: tuple[ItemView, ...] = ()
     stash_capacity: int = 60
     destructive_services: tuple[str, ...] = ()
+    mutators: tuple = ()
+    mutator_challenge: int = 0
+    mutator_reward_percent: int = 100

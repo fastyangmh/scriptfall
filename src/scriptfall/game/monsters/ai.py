@@ -160,7 +160,7 @@ class MonsterAI:
                         and game.world.visible((enemy.x, enemy.y), position)
                         and terrain.can_stand(*position, game.world.closed_doors)):
                     self.ground_effects[enemy.id] = GroundEffect(enemy, position, 'ARCANE WARNING', active=3)
-                    brain.zone_timer = 8
+                    brain.zone_timer = 6 if 'restless_ground' in game.world.mutator_ids else 8
 
     def boss_phase(self, game, enemy, brain, dt, clear, distance):
         if enemy.monster_id != 'grave_warden':
@@ -396,6 +396,8 @@ class MonsterAI:
                         cell = center[0] + dx, center[1] + dy
                         if terrain.walkable(cell, game.world.closed_doors):
                             summoned = spawn_monster(game.next_enemy_id(), MonsterPlacement(definition.summon_id, cell, -1, level=enemy.level, tier=enemy.dungeon_tier, challenge=game.world.layout.challenge if game.world.layout else 0), terrain)
+                            from scriptfall.game.dungeon.mutators import apply_enemy
+                            apply_enemy(summoned, game.world.mutator_ids)
                             game.enemies.append(summoned)
                             brain.summons += 1
                     if brain.summons > before:
