@@ -72,6 +72,19 @@ def _set(id, name, class_id, bases, bonuses):
         for count, description, hook, value, modifiers in bonuses))
 
 
+# F26 contracts: primer, follow-up, utility field. Opportunities are actor effects.
+SECOND_SET_ROUTES = MappingProxyType({
+    'ironpromise': ('bulwark', 'heavy_strike', 'buff_duration'),
+    'trailbinding': ('binding_arrow', 'spacing_shot', 'slow_duration'),
+    'pulsekeeper': ('arcane_pulse', 'ice_lance', 'area_of_effect'),
+    'duelistweave': ('quick_strike', 'finisher', 'range'),
+    'returninghand': ('counter', 'turning_sweep', 'counter_window'),
+    'wardcaller': ('summon_guard', 'directed_ward', 'buff_duration'),
+    'oathbreaker': ('judgment', 'resolve_wave', 'range'),
+    'stillfury': ('heavy_swing', 'fury_surge', 'range'),
+    'patientedge': ('prepared_dart', 'precision_strike', 'range'),
+})
+
 EQUIPMENT_SETS = MappingProxyType({s.id: s for s in (
     _set('stormforged', 'Stormforged', 'warrior',
          ('iron_helmet', 'plate_chest', 'iron_gauntlets', 'iron_boots'), (
@@ -127,6 +140,51 @@ EQUIPMENT_SETS = MappingProxyType({s.id: s for s in (
              (3, 'Precision Strike range increases by 6.', 'precision_range', 6, ()),
              (4, 'Ready Mark consumed: equipped Step cooldown -2s once (min 0).', 'mark_step', 2, ()),
          )),
+    _set('ironpromise', 'Iron Promise', 'warrior', ('iron_helmet', 'plate_chest', 'iron_gauntlets', 'iron_boots'), (
+        (2, 'Heavy Strike costs 10% less resource.', 'second_efficiency', .1, ()),
+        (3, 'Bulwark duration +0.5s.', 'second_utility', 0.5, ()),
+        (4, 'Bulwark: next Heavy Strike costs 30% less, within 3s; once/8s.', 'second_sequence', .3, ()),
+    )),
+    _set('trailbinding', 'Trailbinding', 'ranger', ('leather_hood', 'leather_armor', 'leather_gloves', 'travel_boots'), (
+        (2, 'Spacing Shot costs 10% less resource.', 'second_efficiency', .1, ()),
+        (3, 'Binding Arrow slow duration +0.5s.', 'second_utility', 0.5, ()),
+        (4, 'Binding Arrow: next Spacing Shot costs 30% less, within 3s; once/8s.', 'second_sequence', .3, ()),
+    )),
+    _set('pulsekeeper', 'Pulsekeeper', 'mage', ('cloth_hood', 'mage_robe', 'leather_gloves', 'travel_boots'), (
+        (2, 'Ice Lance costs 10% less resource.', 'second_efficiency', .1, ()),
+        (3, 'Arcane Pulse radius +6.', 'second_utility', 6, ()),
+        (4, 'Arcane Pulse: next Ice Lance costs 30% less, within 3s; once/8s.', 'second_sequence', .3, ()),
+    )),
+    _set('duelistweave', 'Duelist Weave', 'rogue', ('leather_hood', 'leather_armor', 'leather_gloves', 'travel_boots'), (
+        (2, 'Finisher costs 10% less resource.', 'second_efficiency', .1, ()),
+        (3, 'Quick Strike range +4.', 'second_utility', 4, ()),
+        (4, 'Quick Strike: next Finisher costs 30% less, within 3s; once/8s.', 'second_sequence', .3, ()),
+    )),
+    _set('returninghand', 'Returning Hand', 'martial_artist', ('leather_hood', 'leather_armor', 'leather_gloves', 'travel_boots'), (
+        (2, 'Turning Sweep costs 10% less resource.', 'second_efficiency', .1, ()),
+        (3, 'Counter readiness window +0.2s.', 'second_utility', 0.2, ()),
+        (4, 'Counter: next Turning Sweep costs 30% less, within 3s; once/8s.', 'second_sequence', .3, ()),
+    )),
+    _set('wardcaller', 'Wardcaller', 'summoner', ('cloth_hood', 'mage_robe', 'leather_gloves', 'travel_boots'), (
+        (2, 'Directed Ward costs 10% less resource.', 'second_efficiency', .1, ()),
+        (3, 'Directed Ward duration +0.5s.', 'second_utility', 0.5, ()),
+        (4, 'Summon Guard: next Directed Ward costs 30% less, within 3s; once/8s.', 'second_sequence', .3, ()),
+    )),
+    _set('oathbreaker', 'Oathbreaker', 'knight', ('iron_helmet', 'plate_chest', 'iron_gauntlets', 'iron_boots'), (
+        (2, 'Resolve Wave costs 10% less resource.', 'second_efficiency', .1, ()),
+        (3, 'Judgment range +6.', 'second_utility', 6, ()),
+        (4, 'Judgment: next Resolve Wave costs 30% less, within 3s; once/8s.', 'second_sequence', .3, ()),
+    )),
+    _set('stillfury', 'Still Fury', 'barbarian', ('iron_helmet', 'plate_chest', 'iron_gauntlets', 'iron_boots'), (
+        (2, 'Fury Surge costs 10% less resource.', 'second_efficiency', .1, ()),
+        (3, 'Heavy Swing range +4.', 'second_utility', 4, ()),
+        (4, 'Heavy Swing: next Fury Surge costs 30% less, within 3s; once/8s.', 'second_sequence', .3, ()),
+    )),
+    _set('patientedge', 'Patient Edge', 'assassin', ('leather_hood', 'leather_armor', 'leather_gloves', 'travel_boots'), (
+        (2, 'Precision Strike costs 10% less resource.', 'second_efficiency', .1, ()),
+        (3, 'Prepared Dart range +6.', 'second_utility', 6, ()),
+        (4, 'Prepared Dart: next Precision Strike costs 30% less, within 3s; once/8s.', 'second_sequence', .3, ()),
+    )),
 )})
 SET_PIECES = MappingProxyType({p.id: (s, p) for s in EQUIPMENT_SETS.values() for p in s.pieces})
 
@@ -190,7 +248,8 @@ def generate_set_piece(set_id, piece_id, item_level, rng):
 def set_resource_cost(skill, cost, bonuses, combo_points=0):
     """Same factual affordability formula in combat and Python readiness."""
     for bonus in bonuses:
-        if (bonus.hook == 'ranged_efficiency' and 'ranged' in skill.tags
+        if (bonus.hook == 'second_efficiency' and skill.id == SECOND_SET_ROUTES[bonus.id.split(':')[0]][1]
+                or bonus.hook == 'ranged_efficiency' and 'ranged' in skill.tags
                 or bonus.hook == 'finisher_efficiency' and skill.combo_spender and combo_points == 3
                 or bonus.hook == 'summon_efficiency' and skill.id in ('summon_guard', 'summon_spirit')
                 or bonus.hook == 'judgment_efficiency' and skill.id == 'judgment'

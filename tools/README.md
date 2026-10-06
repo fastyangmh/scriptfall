@@ -11,7 +11,7 @@ Native controllers are trusted host acceptance scripts, not public scripting API
 | Complete tests | `python -m pytest -q`; `python -m tools.run_tests` provides isolated groups |
 | Public scripting and docs | `tools.check_docs`, `tools.controls_docs --check`, `tools.validate_examples` |
 | Deterministic builds and skills | `tools.build_audit` (includes the `rank_audit` helper), `tools.strategy_measurements`, `tools.build_measurements`, `tools.starter_measurements` |
-| 47 release headless flows | `tools.campaigns` (25), `tools.mobility_parity` (3), `tools.natural_economy_campaigns` (10), `tools.set_economy_scenarios` (9) |
+| 56 release headless flows | `tools.campaigns` (25), `tools.mobility_parity` (3), `tools.natural_economy_campaigns` (10), `tools.set_economy_scenarios` (18) |
 | Initialized high-level progression | `tools.progression_scenarios` (15 level-40 campaigns and five service/save flows; not natural 1→40) |
 | F19 skill/build synergy | `tools.f19_measurements --output build/validation/batch-f19/<fresh>.json` (135 initialized encounters and exact replays, 81 legal budgets, 27 three-repeat timing cases; sustained enemies use declared ×10 HP fixtures; refuses existing output) |
 | F18 archetype measurements | `tools.f18_measurements --output build/validation/batch-f18/measurements.json` (51 initialized encounters and exact replays, eight performance cases, 288 natural maps; fresh output required) |
@@ -207,3 +207,5 @@ F23: `python -m tools.f23_measurements --output build/validation/batch-f23/<fres
 runs 24 controlled exact replays, three dense timing profiles and twelve natural
 Trial runs under maintained policies. It refuses existing receipts and uses no
 original user data. See [Dungeon Mutators](../docs/gameplay/DUNGEON_MUTATORS.md).
+
+F26: `python -m tools.f26_measurements --output build/validation/batch-f26/<fresh>.json` records 54 initialized ten-second comparisons with exact replay (no/old/new Set at zero Talents, new Set with A/B/mixed), bounded timings and 180,000 deterministic drop rolls. New Set armor uses identical fixed rolls across arms. The integrated Set driver now collects each of 18 Sets with a public visible-item policy that ignores duplicates and unrelated Sets; generation, run limits and runtime budgets remain unchanged.

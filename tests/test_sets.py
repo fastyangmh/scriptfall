@@ -313,7 +313,7 @@ def test_seeded_drop_budget_rng_legendary_and_level_rules(profile):
             if item.set_id:
                 count += 1
                 validate_membership(item)
-                assert item.set_id == 'ashwalker' and item.rarity == Rarity.RARE
+                assert item.set_id in ('ashwalker', 'pulsekeeper') and item.rarity == Rarity.RARE
     assert count > 0 and first.getstate() == ordinary.getstate()
     assert roll_loot(BASIC_LOOT, Random(1), class_id='mage').set_id is None
 
@@ -442,7 +442,7 @@ def test_set_source_filter_preserves_custom_table_and_no_empty_base_is_generated
     table = replace(BASIC_LOOT, base_item_weights=(('iron_sword', 1), ('iron_helmet', 0)), set_weight=100)
     assert all(roll_loot(table, Random(seed), class_id='warrior').set_id is None for seed in range(30))
     table = replace(table, base_item_weights=(('iron_helmet', 1),), rarity_weights=((Rarity.COMMON, 1),))
-    assert all(roll_loot(table, Random(seed), class_id='warrior').set_piece_id == 'stormforged:helmet' for seed in range(30))
+    assert all(roll_loot(table, Random(seed), class_id='warrior').set_piece_id in ('stormforged:helmet', 'ironpromise:helmet') for seed in range(30))
 
 
 def test_missed_set_casts_grant_no_resource_combo_or_flow_rewards():

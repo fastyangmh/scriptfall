@@ -51,6 +51,13 @@ def scenario(set_id):
         scriptfall.bind(game)
         source = Path('scripts/examples/08_full_bot.py').read_text().replace('RUN_LIMIT = 3', 'RUN_LIMIT = 5').replace(
             'world.enter_dungeon(tier=max(world.available_dungeon_tiers()))', 'world.enter_dungeon(tier=1)')
+        # Public fog-limited collection policy: the expanded catalog must not
+        # fill the bounded inventory with unrelated Sets or duplicate pieces.
+        # This filters pickup choices, never generation or missing-piece RNG.
+        source = source.replace('    item = world.nearest_item()',
+            "    owned = {i.set_piece_id for i in (*player.inventory(), *player.equipment().values()) if i is not None and i.set_id == " + repr(set_id) + "}\n"
+            "    wanted = [i for i in world.items() if i.set_id == " + repr(set_id) + " and i.set_piece_id not in owned]\n"
+            "    item = min(wanted, key=lambda i: dist(player.position, i.position), default=None)")
         script = root/'controller.py'; script.write_text(source)
         runtime = ScriptRuntime(script, game.logs.append)
         rewards = Counter(); last_event = 0

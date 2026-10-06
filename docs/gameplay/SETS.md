@@ -140,3 +140,33 @@ a preset grants no gear and never refreshes effects. Observation remains immutab
 Current schema remains **16**: generic Set IDs already serialize, so F12 requires
 no migration. Existing items retain their identities; no automatic conversion,
 reroll, historical migration edit or application/API version change occurs.
+
+## F26 second equipment wave
+Each class now has two Sets. Original definitions remain unchanged. All new pieces use the existing dedicated four-piece model: `set_id:helmet`, `set_id:chest`, `set_id:gloves`, `set_id:boots`. Rare quality, cumulative thresholds, class-owned activation and no automatic protection remain unchanged.
+| Class / stable Set ID / name | 2 pieces | 3 pieces | 4 pieces |
+| --- | --- | --- | --- |
+| warrior / `ironpromise` / Iron Promise | Heavy Strike costs 10% less resource. | Bulwark duration +0.5s. | Bulwark: next Heavy Strike costs 30% less, within 3s; once/8s. |
+| ranger / `trailbinding` / Trailbinding | Spacing Shot costs 10% less resource. | Binding Arrow slow duration +0.5s. | Binding Arrow: next Spacing Shot costs 30% less, within 3s; once/8s. |
+| mage / `pulsekeeper` / Pulsekeeper | Ice Lance costs 10% less resource. | Arcane Pulse radius +6. | Arcane Pulse: next Ice Lance costs 30% less, within 3s; once/8s. |
+| rogue / `duelistweave` / Duelist Weave | Finisher costs 10% less resource. | Quick Strike range +4. | Quick Strike: next Finisher costs 30% less, within 3s; once/8s. |
+| martial_artist / `returninghand` / Returning Hand | Turning Sweep costs 10% less resource. | Counter readiness window +0.2s. | Counter: next Turning Sweep costs 30% less, within 3s; once/8s. |
+| summoner / `wardcaller` / Wardcaller | Directed Ward costs 10% less resource. | Directed Ward duration +0.5s. | Summon Guard: next Directed Ward costs 30% less, within 3s; once/8s. |
+| knight / `oathbreaker` / Oathbreaker | Resolve Wave costs 10% less resource. | Judgment range +6. | Judgment: next Resolve Wave costs 30% less, within 3s; once/8s. |
+| barbarian / `stillfury` / Still Fury | Fury Surge costs 10% less resource. | Heavy Swing range +4. | Heavy Swing: next Fury Surge costs 30% less, within 3s; once/8s. |
+| assassin / `patientedge` / Patient Edge | Precision Strike costs 10% less resource. | Prepared Dart range +6. | Prepared Dart: next Precision Strike costs 30% less, within 3s; once/8s. |
+
+Four-piece contract: an accepted primer opens one 3-second opportunity, gated for 8 seconds from opening. Damaging primers require at least one positive primary hit; Bulwark, Counter and Summon Guard use accepted support actions. The next accepted named follow-up consumes the opportunity, including a miss; rejected actions preserve it. Other skills do not consume it. Multihit/AoE primes once per committed action. No RNG, extra damage request or refund is introduced. Discounts multiply the already prepared cost: 2 pieces ×0.9, opportunity ×0.7 (combined ×0.63). Expiry and existing equipment/build/death/transition cleanup remove actor-local effects. Talents and Legendary powers are optional and use their unchanged contracts. Counter readiness remains distinct from Evade and does not generate a retaliation.
+
+| Class | Existing Set favors | New Set favors |
+| --- | --- | --- |
+| warrior | Cleave/Whirlwind generation and multi-target refunds | Bulwark then Heavy Strike; defensive preparation funds a single spender |
+| ranger | Multishot cone and multi-target refunds | Binding Arrow then Spacing Shot; control precedes spacing offense |
+| mage | burn duration and repeat-fire refunds | Arcane Pulse then Ice Lance; generator-to-cold economy |
+| rogue | poison duration, faster Combo and capped finisher economy | Quick Strike then Finisher; physical dueling sequence |
+| martial_artist | Flow retention and extra multihit | Counter readiness then Turning Sweep; defensive-to-cone opportunity |
+| summoner | paired durability and Focus coordination | Guard summon then Directed Ward; summon-cycle support economy |
+| knight | frontal Guard into Sanctuary | Judgment then Resolve Wave; offensive Resolve sequence |
+| barbarian | calm paid hit extends Berserk | Heavy Swing then Fury Surge; spender-to-speed sequence without extending Berserk |
+| assassin | ready Mark consumption recovers Step | Prepared Dart then Precision Strike; preparation-to-precision economy |
+
+New heavy armor Sets reuse Iron Helmet / Plate Chest / Iron Gauntlets / Iron Boots. Mage and Summoner reuse Cloth Hood / Mage Robe / Leather Gloves / Travel Boots. Others reuse Leather Hood / Leather Armor / Leather Gloves / Travel Boots. No F20 base substitution occurs. Static catalog additions retain schema 16 and API 1.0; persisted membership uses the existing IDs. Set drop category weights and ordinary RNG streams are unchanged; the eligible identity pool doubles within each class.

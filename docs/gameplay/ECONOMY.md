@@ -237,3 +237,5 @@ transaction. Displaced gear uses inventory first, then stash; capacity is checke
 against the complete final ownership map. Full bags do not block legal exchanges.
 No transfer changes protection or rolls, and missing items are never recreated.
 See [Build Presets](BUILDS.md#saved-build-presets-f11) for capture and apply modes.
+
+F26 expands the Set identity catalog from nine to eighteen using the same Rare pieces, bases, enhancement/reroll/sale/salvage rules and Set-category weights. It changes eligible Set identity selection, without increasing Set frequency or changing ordinary, Legendary, Gold, material or Potion rules.

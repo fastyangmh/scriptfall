@@ -481,3 +481,7 @@ rank-one fallback when its starter is unequipped; explicit casts need a slot.
 | Knight | Positional Sanctuary then forward Resolve spending versus direct Judgment/frontal Guard; cost relief uses the free strike slot. |
 | Barbarian | Alternate Fury Strike and paid attacks/speed spending outside Berserk versus vulnerable attack-power windows; Calm Cycle gives up an area/burst slot. |
 | Assassin | Spend Energy on the preparing target at range after Measured Step versus save Energy for ready-Mark Precision; the passive displaces an equipped strike, with ordinary Cut still available. |
+
+### F26 build directions
+
+The second [equipment Set wave](SETS.md#f26-second-equipment-wave) adds nine optional sequencing builds. All bonuses function at zero Talents; Path A, Path B and legal mixed allocations modify underlying skills normally. Armor slots allow two mixed 2-piece bonuses, but cannot accommodate two 4-piece Sets. Four shared skill slots still require choosing the primer, follow-up and complementary generation/defense.

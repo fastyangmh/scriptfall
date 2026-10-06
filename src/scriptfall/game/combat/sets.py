@@ -1,6 +1,6 @@
 """Bounded set hooks reuse ranked skills, statuses and class resource ownership."""
 from dataclasses import replace
-from scriptfall.game.items.sets import active_bonuses, set_resource_cost
+from scriptfall.game.items.sets import active_bonuses, set_resource_cost, SECOND_SET_ROUTES
 
 
 class SetEffects:
@@ -18,7 +18,16 @@ class SetEffects:
         for bonus in bonuses:
             hook, value = bonus.hook, bonus.value
             primed = caster is not None and any(e.id == 'set:' + bonus.id and e.remaining > 1e-9 for e in caster.effects)
-            if hook == 'sanctuary_radius' and skill.id == 'sanctuary':
+            if hook == 'second_utility':
+                primer, followup, field = SECOND_SET_ROUTES[bonus.id.split(':')[0]]
+                utility_skill = followup if bonus.id.startswith('wardcaller:') else primer
+                if skill.id == utility_skill:
+                    skill = replace(skill, **{field: getattr(skill, field) + value})
+            elif hook == 'second_sequence' and primed:
+                _, followup, _ = SECOND_SET_ROUTES[bonus.id.split(':')[0]]
+                if skill.id == followup:
+                    skill = replace(skill, resource_cost=skill.resource_cost * (1 - value))
+            elif hook == 'sanctuary_radius' and skill.id == 'sanctuary':
                 skill = replace(skill, area_of_effect=skill.area_of_effect + value)
             elif hook == 'slam_radius' and skill.id == 'ground_slam':
                 skill = replace(skill, area_of_effect=skill.area_of_effect + value)
@@ -111,6 +120,19 @@ class SetEffects:
     def committed(self, skill, caster, events, book, mark_consumed):
         for bonus in self.active:
             id = 'set:' + bonus.id
+            if bonus.hook == 'second_sequence':
+                primer, followup, _ = SECOND_SET_ROUTES[bonus.id.split(':')[0]]
+                primed = any(e.id == id and e.remaining > 1e-9 for e in caster.effects)
+                if skill.id == followup and primed:
+                    caster.effects[:] = [e for e in caster.effects if e.id != id]
+                    book.mechanics.fact('set_bonus_triggered', bonus_id=bonus.id, phase='consumed', action_id=book.action_sequence)
+                positive = any(e.amount > 0 for e in events)
+                support = skill.id in ('bulwark', 'counter', 'summon_guard')
+                if (skill.id == primer and (positive or support)
+                        and not any(e.id == id + ':cooldown' and e.remaining > 1e-9 for e in caster.effects)):
+                    self._effect(caster, id, 3)
+                    self._effect(caster, id + ':cooldown', 8)
+                    book.mechanics.fact('set_bonus_triggered', bonus_id=bonus.id, phase='primed', action_id=book.action_sequence)
             if (bonus.hook == 'guard_sanctuary' and skill.id == 'sanctuary'
                     or bonus.hook == 'calm_berserk' and skill.id == 'berserk'):
                 caster.effects[:] = [e for e in caster.effects if e.id != id]
