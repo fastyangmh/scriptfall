@@ -6,7 +6,7 @@ import pytest
 import scriptfall
 from scriptfall.application import Application
 from scriptfall.game.classes import CLASSES
-from scriptfall.game.skills import SKILLS, CLASS_ACTIVES, skill_resource_cost
+from scriptfall.game.skills import SKILLS, CLASS_ACTIVES, F19_SKILLS, skill_resource_cost
 from scriptfall.game.commands import CastSkill, LearnSkill, EquipSkill, UpgradeSkill, RespecSkills, SalvageItem, ApplyLegendaryPower, EquipItem
 from scriptfall.game.combat.actions import cast_skill
 from scriptfall.game.combat.effects import advance_effects
@@ -24,7 +24,7 @@ from scriptfall.ui.input import skill_slot
 from tools.build_fixtures import BUILDS, prepare
 from tools.strategy_measurements import measure
 
-NEW_ACTIVE = tuple(s for skills in CLASS_ACTIVES.values() for s in skills)
+NEW_ACTIVE = tuple(s for skills in CLASS_ACTIVES.values() for s in skills if s not in {pair[0] for pair in F19_SKILLS.values()})
 NEW_PASSIVE = ('retaliatory_guard','battle_reserves','sweeping_discipline','cry_discipline',
     'lone_marksman','efficient_volley','skirmisher','binding_focus','elemental_exposure',
     'storm_discipline','mana_recovery','blink_guard','control_exploit','finisher_discipline',
@@ -66,8 +66,8 @@ def cast(game,id):
 def test_expanded_rosters_preserve_starters_points_and_four_slots(class_id):
     game=arena(class_id)
     definition=CLASSES[class_id]
-    assert len(definition.active_skills)==(4 if class_id in ('summoner', 'knight', 'barbarian', 'assassin') else 8)
-    assert len(definition.passives) in ((3,) if class_id in ('summoner', 'knight', 'barbarian', 'assassin') else (8,10))
+    assert len(definition.active_skills)==1+(4 if class_id in ('summoner', 'knight', 'barbarian', 'assassin') else 8)
+    assert len(definition.passives) in ((4,) if class_id in ('summoner', 'knight', 'barbarian', 'assassin') else (9,11))
     assert set(game.skills.ranks)==set(definition.skills)
     assert game.skills.slots==list(definition.skills[:4])+[None]*max(0,4-len(definition.skills))
     assert game.skills.skill_points==40

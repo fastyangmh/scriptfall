@@ -64,7 +64,7 @@ def cast(game, id, **kwargs):
 def test_class_roster_resource_growth_and_four_slot_creation(class_id):
     game = Simulation(class_id, start='town')
     definition = CLASSES[class_id]
-    assert len(definition.skills) == 6 and len(definition.active_skills) == 8 and len(definition.passives) == 10
+    assert len(definition.skills) == 6 and len(definition.active_skills) == 9 and len(definition.passives) == 11
     assert len(game.skills.slots) == 4 and game.skills.skill_points == 2
     assert definition.description and definition.growth and definition.mechanic_cap == 3
     before = game.player.stats.derived

@@ -213,7 +213,7 @@ class Simulation:
         self.sets.clear(self)
         changed = self.powers.clear_transients(self.player) or had_set
         for minion in self.minions.owned:
-            minion.actor.effects[:] = [e for e in minion.actor.effects if not e.id.startswith('power:')]
+            minion.actor.effects[:] = [e for e in minion.actor.effects if not e.id.startswith('power:') and e.id != 'directed_ward']
             modifiers = tuple(m for e in minion.actor.effects for m in e.stat_modifiers)
             if modifiers != minion.actor.stats.effect_modifiers:
                 minion.actor.stats.set_effect_modifiers(modifiers)
@@ -226,9 +226,24 @@ class Simulation:
         self.clear_legendary_transients()
         self.skills.mechanics.reset()
         self.player.effects[:] = [e for e in self.player.effects if e.id not in ('counter_ready', 'mobility_passive', 'shield_guard', 'sanctuary', 'berserk')]
+        self.clear_expansion_transients()
+
+    def clear_expansion_transients(self):
+        """Committed build/lifecycle changes discard F19 windows, never restore vitals."""
+        changed = False
+        for actor in (self.player, *(m.actor for m in self.minions.owned)):
+            before = len(actor.effects)
+            actor.effects[:] = [e for e in actor.effects if e.id not in
+                ('fury_surge', 'directed_ward', 'passive:calm_cycle', 'passive:mobile_preparation')]
+            changed |= before != len(actor.effects)
+            if actor is not self.player and before != len(actor.effects):
+                actor.stats.set_effect_modifiers(tuple(m for e in actor.effects for m in e.stat_modifiers))
+        if changed:
+            self.sync_effect_stats()
 
     def reconcile_knight(self):
         self.clear_legendary_transients()
+        self.clear_expansion_transients()
         self.skills.mechanics.reconcile_mark(self)
         self.player.effects[:] = [e for e in self.player.effects
             if e.id not in ('shield_guard', 'sanctuary', 'berserk') or

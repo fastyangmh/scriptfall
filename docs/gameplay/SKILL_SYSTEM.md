@@ -1,9 +1,9 @@
 # Skill points, ranks and loadouts
 
-Current version `0.4.0`, API 1.0, schema 16. The five established classes each have eight
-actives; passive counts are 8/8/8/10/10 for Warrior/Ranger/Mage/Rogue/Martial Artist.
-Summoner adds a bounded four-active/three-passive core with two free starter grants.
-Summoner adds a bounded four-active/three-passive core with two free starter grants.
+Current version `0.4.0`, API 1.0, schema 16. After F19, Warrior/Ranger/Mage have
+nine actives and nine passives; Rogue/Martial Artist have nine actives and eleven
+passives. Summoner/Knight/Barbarian/Assassin have five actives and four passives.
+F19 adds one optional active and passive per class without changing starter grants.
 See the [complete roster](BUILDS.md) and [class mechanics](CLASS_MECHANICS.md).
 
 The earned point budget is **2 × character level**, up to 80 at level 40.
@@ -192,3 +192,27 @@ phase, deletes a hazard, interrupts recovery or grants class successful-hit hook
 Warden protection halves already calculated incoming damage once, including
 minion hits and DoT; it does not mutate base armor or run the damage RNG twice.
 See [exact timings and geometry](MONSTERS.md#f16-elite-combat-affixes).
+
+## F19 sequencing and positioning
+
+All nine new actives unlock at level 8 and cost one point to learn. New passives
+use the existing level-one passive gate. Every addition uses ranks 1–10, the same
+incremental costs and level gates, and the same four shared slots. Discrete hit,
+chain and Combo milestones remain unchanged; new skills add no rank-based target
+counts. Continuous damage, cost, cooldown, duration and passive magnitudes use
+the existing ranked resolver. Six conditional cost passives contribute to the
+same 50% passive-discount ceiling as tag efficiency; existing Set/Legendary cost
+rules then retain their usual order. Post-hit refunds stay outside previews.
+
+`player.cast(id, ...)` remains the generic interface. `skill_ready(id)` uses the
+observed effective cost and current mechanic rejection reason when an F19 skill is
+equipped; old loadouts retain their existing readiness checks. It does not predict
+range, visibility, target burn/poison, placement or future procs. A ready Directed
+Ward still requires living eligible owned summons. Prepared Dart readiness requires
+an owned preparing Mark, while casting also validates its visible target.
+
+Successful persisted build changes cancel F19 temporary windows and minion wards;
+failed persistence retains the prior build, vitals, cooldowns and effects. Saves
+persist generic learned IDs/ranks and slots; old characters get no new grants.
+See [the roster and contracts](BUILDS.md#f19-skill-expansion-and-synergy) and the
+[measured budgets and limits](../releases/v0.4.0/FEATURE_F19_REPORT.md).

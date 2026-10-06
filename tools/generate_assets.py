@@ -212,5 +212,8 @@ for index, name in enumerate(('town', 'ashen_catacombs', 'infernal_crypt', 'boss
 for name, base in (('crypt_mauler', 'zombie'), ('ember_cantor', 'pyromancer'), ('bone_skirmisher', 'skeleton_archer'), ('ossuary_brute', 'zombie'), ('cinder_hexer', 'cultist'), ('crypt_keeper', 'bone_knight')):
     for category in ('sprites', 'actors'):
         manifest[category][name] = manifest[category][base]
+# F19 reuses the established icon shapes; no generated art is overwritten here.
+for name, base in (('pressing_advance', 'charge'), ('spacing_shot', 'aimed_shot'), ('thermal_exchange', 'ice_lance'), ('venom_throw', 'poison_blade'), ('turning_sweep', 'roundhouse'), ('directed_ward', 'centering'), ('resolve_wave', 'cleave'), ('fury_surge', 'rally'), ('prepared_dart', 'basic_shot')):
+    manifest['sprites']['icon_' + name] = manifest['sprites']['icon_' + base]
 (ROOT / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
 print(f'Generated {len(manifest["sprites"])} sprites and {len(manifest["sounds"])} sounds')

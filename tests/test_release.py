@@ -279,7 +279,7 @@ def test_build_configuration_has_native_entry_docs_and_no_player_script():
     import importlib.util
     spec=importlib.util.spec_from_file_location('release_builder',Path('tools/build_release.py'))
     module=importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
-    assert module.validate_assets()==141  # Existing class aliases plus four F18 monster aliases.
+    assert module.validate_assets()==150  # Existing aliases, four F18 monsters and nine F19 skill icons.
     manifest = json.loads(Path('src/scriptfall/assets/manifest.json').read_text())
     for role, base in (('crypt_mauler', 'zombie'), ('ember_cantor', 'pyromancer')):
         assert manifest['sprites'][role] == manifest['sprites'][base]

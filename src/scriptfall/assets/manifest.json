@@ -124,7 +124,16 @@
     "bone_skirmisher": "monsters/skeleton_archer.png",
     "ossuary_brute": "monsters/zombie.png",
     "cinder_hexer": "monsters/cultist.png",
-    "crypt_keeper": "monsters/bone_knight.png"
+    "crypt_keeper": "monsters/bone_knight.png",
+    "icon_pressing_advance": "ui/icon_charge.png",
+    "icon_spacing_shot": "ui/icon_aimed_shot.png",
+    "icon_thermal_exchange": "ui/icon_ice_lance.png",
+    "icon_venom_throw": "ui/icon_poison_blade.png",
+    "icon_turning_sweep": "ui/icon_roundhouse.png",
+    "icon_directed_ward": "ui/icon_centering.png",
+    "icon_resolve_wave": "ui/icon_cleave.png",
+    "icon_fury_surge": "ui/icon_rally.png",
+    "icon_prepared_dart": "ui/icon_basic_shot.png"
   },
   "actors": {
     "warrior": {

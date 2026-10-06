@@ -114,6 +114,22 @@ class Minions:
             self.stat_refreshes += 1
 
     def prepare(self, game, skill):
+        if skill.id == 'directed_ward':
+            # Validate without mutation: rejected commands are atomic.
+            recipients = tuple(m for m in self.owned if m.actor.hp > 0 and m.owner is game.player
+                and m.owner_id == game.character_id and m.lifetime == self.lifetime(game)
+                and m.source_skill in game.skills.slots)
+            if game.class_definition.id != 'summoner' or not recipients:
+                raise CastRejected('Directed Ward requires existing living owned summons')
+            def command():
+                from scriptfall.game.combat.effects import StatusEffect
+                for m in recipients:
+                    m.actor.effects[:] = [e for e in m.actor.effects if e.id != skill.id]
+                    m.actor.effects.append(StatusEffect(skill.id, skill.buff_duration, game.player.id,
+                        skill.buff_duration, 1, skill.buff_modifiers))
+                    m.actor.stats.set_effect_modifiers(tuple(mod for e in m.actor.effects for mod in e.stat_modifiers))
+                game.skills.mechanics.fact('minion_ward', recipients=tuple(m.actor.id for m in recipients), duration=skill.buff_duration)
+            return command
         self.reconcile(game)
         if game.class_definition.id != 'summoner' or game.player.hp <= 0:
             raise CastRejected('summoning requires a living Summoner')

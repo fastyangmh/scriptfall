@@ -10,7 +10,7 @@ from scriptfall.game.combat.assassin import TargetMark
 from scriptfall.game.combat.damage import DamageRequest
 from scriptfall.game.combat.effects import StatusEffect
 from scriptfall.game.combat.targeting import CastRejected
-from scriptfall.game.skills import DamageType, skill_resource_cost
+from scriptfall.game.skills import DamageType, F19_SKILLS, skill_resource_cost
 from scriptfall.game.stats import StatModifier
 
 
@@ -79,7 +79,7 @@ class CombatMechanics:
         return sum(book.definition(s).passive_value for s in book.slots if s and
                    book.level >= book.definition(s).unlock_level and book.definition(s).passive_hook == hook)
 
-    def prepare(self, skill, book):
+    def prepare(self, skill, book, caster=None):
         factor = 1
         if skill.combo_spender:
             if not self.combo_points:
@@ -97,8 +97,14 @@ class CombatMechanics:
         traps = self.value(book, 'trap_mastery') if 'trap' in skill.tags else 0
         counter = self.value(book, 'counter_mastery')
         passives = tuple(book.definition(s) for s in book.slots if s and book.level >= book.definition(s).unlock_level)
+        conditional = self.conditional_efficiency(skill, book, caster) if caster is not None and any(pair[1] in book.slots for pair in F19_SKILLS.values()) else 0
+        ordinary = sum(p.passive_value for p in passives if p.passive_hook == 'tag_efficiency' and p.passive_tag in skill.tags)
+        cost = skill_resource_cost(skill, passives)
+        if conditional:
+            # A single 50% ceiling includes ordinary tag discounts.
+            cost *= (1 - min(.5, ordinary + conditional)) / (1 - min(.5, ordinary))
         return replace(skill, damage=skill.damage * factor * (1 + traps),
-            resource_cost=skill_resource_cost(skill, passives),
+            resource_cost=cost,
             damage_multiplier=skill.damage_multiplier * factor * (1 + traps),
             poison_duration=skill.poison_duration + (venom * 5 if skill.poison_duration else 0),
             poison_multiplier=skill.poison_multiplier * (1 + venom),
@@ -106,8 +112,25 @@ class CombatMechanics:
             trap_lifetime=skill.trap_lifetime + traps * 5,
             counter_window=skill.counter_window + (counter * 1.25 if skill.counter_window else 0))
 
+    def conditional_efficiency(self, skill, book, caster):
+        def active(id):
+            return any(e.id == id and e.source == caster.id and e.remaining > 1e-9 for e in caster.effects)
+        contracts = (
+            ('tempered_rhythm', ('heavy_strike', 'pressing_advance'), active('bulwark') or active('war_cry')),
+            ('ranging_discipline', ('aimed_shot', 'spacing_shot'), active('reposition')),
+            ('counter_cadence', ('flurry', 'turning_sweep'), active('counter_ready')),
+            ('paired_binding', ('spirit_ward', 'directed_ward'), {'summon_guard', 'summon_spirit'} <= set(book.slots)),
+            ('sanctuary_momentum', ('judgment', 'resolve_wave'), 'sanctuary' in book.slots and any(
+                e.id == 'sanctuary' and e.source == caster.id and e.remaining > 1e-9 and e.position is not None
+                and dist(e.position, (caster.x, caster.y)) <= e.radius for e in caster.effects)),
+            ('mobile_preparation', ('patient_mark', 'prepared_dart'), active('passive:mobile_preparation')),
+        )
+        return sum(self.value(book, hook) for hook, ids, ready in contracts if ready and skill.id in ids)
+
     def target_factor(self, target, enemies, book, skill=None, caster=None):
         factor = 1
+        if skill and skill.spacing_threshold and caster and caster.distance(target) >= skill.spacing_threshold:
+            factor *= 1 + skill.status_bonus
         if any(e.id in ('poison', 'burn', 'frost_slow') and e.remaining > 1e-9 for e in target.effects):
             status = self.value(book, 'status_damage')
             factor *= 1 + status
@@ -252,6 +275,51 @@ class CombatMechanics:
                 caster.effects[:] = [e for e in caster.effects if e.id != 'mobility_passive']
                 caster.effects.append(StatusEffect('mobility_passive', 2, caster.id, 2, 1, modifiers))
                 self.fact('passive_triggered', 'passive_triggers', modifiers=modifiers)
+
+    def expansion_outcome(self, skill, caster, targets, events, book, burning_before, poison_before):
+        """F19 primary outcomes only, before Legendary/Set secondary resolution.
+
+        One committed action calls this boundary once. Effects retain no history
+        or actor references; multi-hit victims collapse to IDs without RNG draws.
+        """
+        positive = {e.target_id for e in events if e.source_id == caster.id and e.amount > 0 and not e.legendary_power_id}
+        def report(hook, **facts):
+            self.fact('passive_triggered', 'passive_triggers', hook=hook, skill_id=skill.id,
+                      action_id=book.action_sequence, **facts)
+        value = self.value(book, 'spell_conservation')
+        if value and skill.id in ('ice_lance', 'thermal_exchange') and positive & burning_before:
+            refund = min(value, skill.resource_cost * .5)
+            self.restore_resource(caster, refund)
+            report('spell_conservation', resource_restored=refund)
+        value = self.value(book, 'poison_extension')
+        if value and skill.id in ('finisher', 'venom_burst', 'venom_throw'):
+            for target in targets:
+                if target.hp <= 0 or target.id not in positive or target.id not in poison_before:
+                    continue
+                poison = next((e for e in target.effects if e.id == 'poison' and e.source == caster.id and e.remaining > 1e-9), None)
+                if poison is not None:
+                    extension = min(value, max(0, 6 - poison.remaining))
+                    poison.remaining += extension
+                    poison.duration = max(poison.duration, poison.remaining)
+                    if extension:
+                        report('poison_extension', target_id=target.id, extension=extension)
+        def token(id):
+            caster.effects[:] = [e for e in caster.effects if e.id != id]
+            caster.effects.append(StatusEffect(id, 2, caster.id, 2, 1))
+        if self.value(book, 'mobile_preparation') and skill.id == 'measured_step':
+            token('passive:mobile_preparation')
+            report('mobile_preparation', duration=2)
+        value = self.value(book, 'calm_cycle')
+        calm = not any(e.id == 'berserk' and e.remaining > 1e-9 for e in caster.effects)
+        if value and calm and skill.id == 'fury_strike' and positive:
+            token('passive:calm_cycle')
+            report('calm_cycle', duration=2)
+        elif value and calm and skill.id in ('heavy_swing', 'ground_slam', 'fury_surge') and skill.resource_cost > 0 and (positive or skill.id == 'fury_surge'):
+            if any(e.id == 'passive:calm_cycle' and e.source == caster.id and e.remaining > 1e-9 for e in caster.effects):
+                caster.effects[:] = [e for e in caster.effects if e.id != 'passive:calm_cycle']
+                refund = min(value, skill.resource_cost * .5)
+                self.restore_resource(caster, refund)
+                report('calm_cycle', resource_restored=refund)
 
     def cancel_mark(self, reason):
         if self.mark is not None:

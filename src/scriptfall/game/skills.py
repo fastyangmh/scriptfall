@@ -93,6 +93,7 @@ class SkillDefinition:
     passive_tag: str = ''
     summon_type: str = ''
     summon_power: float = 1
+    spacing_threshold: float = 0
     rank_hits: tuple[int, ...] = (0, 0, 0, 0, 0)
     rank_area: tuple[float, ...] = (1, 1, 1, 1, 1)
     rank_radius: tuple[float, ...] = (0, 0, 0, 0, 0)
@@ -181,7 +182,49 @@ CLASS_ACTIVES = MappingProxyType({
     'martial_artist': ('palm_strike', 'centering'),
 })
 
+# F19 content is additive: no starter grants, slots or rank economics change.
+F19_SKILLS = MappingProxyType({
+    'warrior': ('pressing_advance', 'tempered_rhythm'),
+    'ranger': ('spacing_shot', 'ranging_discipline'),
+    'mage': ('thermal_exchange', 'spell_conservation'),
+    'rogue': ('venom_throw', 'poison_extension'),
+    'martial_artist': ('turning_sweep', 'counter_cadence'),
+    'summoner': ('directed_ward', 'paired_binding'),
+    'knight': ('resolve_wave', 'sanctuary_momentum'),
+    'barbarian': ('fury_surge', 'calm_cycle'),
+    'assassin': ('prepared_dart', 'mobile_preparation'),
+})
+CLASS_ACTIVES = MappingProxyType({c: ids + (F19_SKILLS[c][0],) for c, ids in CLASS_ACTIVES.items()})
+
 _ACTIVE_SKILLS = {
+    'pressing_advance': SkillDefinition('pressing_advance', 'Pressing Advance', 5, 18, 0, .65, 35, 0, Targeting.SINGLE,
+        unlock_level=8, movement_distance=35, hits=2, factual_tags=('melee', 'mobility', 'multihit'),
+        description='Validated short approach and two physical hits. Bulwark or War Cry enables Tempered Rhythm cost relief.'),
+    'spacing_shot': SkillDefinition('spacing_shot', 'Spacing Shot', 2.5, 16, 0, 1.1, 150, 0, Targeting.SINGLE,
+        unlock_level=8, spacing_threshold=75, status_bonus=.5, factual_tags=('ranged', 'projectile'),
+        description='One physical shot; +50% direct damage at least 75 units away. Reposition enables Ranging Discipline.'),
+    'thermal_exchange': SkillDefinition('thermal_exchange', 'Thermal Exchange', 4, 20, 0, .8, 130, 0, Targeting.SINGLE,
+        DamageType.COLD, unlock_level=8, required_status='burn', status_bonus=.8, slow_duration=1, slow_multiplier=.6,
+        factual_tags=('projectile', 'frost', 'status'),
+        description='Cold hit: +80% direct damage against an existing burn, then 40% slow. Sequence after Flame Wave.'),
+    'venom_throw': SkillDefinition('venom_throw', 'Venom Throw', 4.5, 22, 0, .8, 80, 0, Targeting.SINGLE,
+        DamageType.POISON, unlock_level=8, combo_spender=True, factual_tags=('ranged', 'combo_finisher', 'finisher'),
+        description='Ranged Combo finisher; spends all points for +75% damage per point. Applies no poison; Poison Blade prepares it.'),
+    'turning_sweep': SkillDefinition('turning_sweep', 'Turning Sweep', 4, 16, 0, .9, 40, 0, Targeting.DIRECTION,
+        unlock_level=8, cone_cosine=.3, flow_spender=True, factual_tags=('melee', 'flow', 'spirit', 'area'),
+        description='Forward physical cone; consumes Flow for +35% damage per point. Counter Cadence reduces cost during Counter readiness.'),
+    'directed_ward': SkillDefinition('directed_ward', 'Directed Ward', 9, 20, 0, 0, 0, 0, Targeting.SELF,
+        unlock_level=8, buff_duration=2, buff_modifiers=(StatModifier('attack_speed', percent=.25), StatModifier('movement_speed', percent=.2)),
+        factual_tags=('support',), description='Existing living owned Guard/Spirit gain +25% attack speed and +20% movement speed for ranked duration; no owner buff, heal, summon or order change.'),
+    'resolve_wave': SkillDefinition('resolve_wave', 'Resolve Wave', 5, 20, 0, 1.1, 40, 0, Targeting.DIRECTION,
+        unlock_level=8, cone_cosine=.5, slow_duration=1, slow_multiplier=.7, factual_tags=('melee', 'resolve', 'area'),
+        description='Forward Resolve-funded physical cone and 30% slow; no Guard or zone. Sanctuary Momentum rewards staying inside Sanctuary.'),
+    'fury_surge': SkillDefinition('fury_surge', 'Fury Surge', 8, 20, 0, 0, 0, 0, Targeting.SELF,
+        unlock_level=8, buff_duration=2, buff_modifiers=(StatModifier('attack_speed', percent=.2), StatModifier('movement_speed', percent=.2)),
+        factual_tags=('support', 'spender'), description='Spend Fury for a short +20% attack/movement speed window; no attack-power or mitigation bonus. Can consume Calm Cycle.'),
+    'prepared_dart': SkillDefinition('prepared_dart', 'Prepared Dart', 3, 14, 0, .9, 90, 0, Targeting.SINGLE,
+        unlock_level=8, factual_tags=('ranged', 'projectile'),
+        description='Physical ranged preparation hit: requires the owned Mark target still preparing. Never consumes or extends Mark; Measured Step enables Mobile Preparation.'),
     'assassin_cut': SkillDefinition('assassin_cut', 'Assassin Cut', .65, 0, 0, .9, 20, 0, Targeting.SINGLE,
         factual_tags=('melee',), description='Free melee; first positive primary hit consumes a ready owned mark.'),
     'patient_mark': SkillDefinition('patient_mark', 'Patient Mark', 5, 8, 0, 0, MARK_RANGE, 0, Targeting.SINGLE,
@@ -345,7 +388,26 @@ CLASS_PASSIVES = MappingProxyType({
     'rogue': ('deadly_precision', 'venom_mastery', 'toxic_momentum', 'energy_discipline', 'opportunist', 'prepared_traps', 'elusive_steps', 'endurance', 'control_exploit', 'finisher_discipline'),
     'martial_artist': ('swift_hands', 'flowing_form', 'spirit_discipline', 'measured_sequence', 'iron_counter', 'thousand_hands', 'fleet_stance', 'endurance', 'patient_guard', 'burst_discipline'),
 })
+CLASS_PASSIVES = MappingProxyType({c: ids + (F19_SKILLS[c][1],) for c, ids in CLASS_PASSIVES.items()})
 SKILLS = MappingProxyType({**_ACTIVE_SKILLS,
+    'tempered_rhythm': _passive('tempered_rhythm', 'Tempered Rhythm', hook='tempered_rhythm', value=.04,
+        description='Heavy Strike / Pressing Advance cost 4% less per rank through five, 2% thereafter while owned Bulwark or War Cry is active. Shared discount cap 50%; other buffs/actions excluded.'),
+    'ranging_discipline': _passive('ranging_discipline', 'Ranging Discipline', hook='ranging_discipline', value=.04,
+        description='Aimed Shot / Spacing Shot cost 4% less per rank through five, 2% thereafter during owned Reposition firing window. Shared discount cap 50%; Dash, walking and Evade excluded.'),
+    'spell_conservation': _passive('spell_conservation', 'Spell Conservation', hook='spell_conservation', value=1,
+        description='Positive primary Ice Lance / Thermal Exchange hit on pre-existing burn refunds 1 Mana per rank through five, 0.5 thereafter, once per authoritative cast; cap half paid cost. No burn ticks, secondary procs or empty casts.'),
+    'poison_extension': _passive('poison_extension', 'Poison Extension', hook='poison_extension', value=.2,
+        description='Positive primary Finisher / Venom Burst / Venom Throw hit extends pre-existing owned poison by 0.2s per rank through five, 0.1s thereafter, only toward 6s remaining; longer poison is unchanged. Once per victim/cast. No new poison, ticks or secondary procs.'),
+    'counter_cadence': _passive('counter_cadence', 'Counter Cadence', hook='counter_cadence', value=.04,
+        description='Flurry / Turning Sweep cost 4% less per rank through five, 2% thereafter while owned Counter is ready. Shared discount cap 50%; no Counter refresh, retaliation or Evade trigger.'),
+    'paired_binding': _passive('paired_binding', 'Paired Binding', hook='paired_binding', value=.04,
+        description='Spirit Ward / Directed Ward cost 4% less per rank through five, 2% thereafter only with both learned Summon Guard and Summon Spirit equipped. Shared discount cap 50%; no summon discount or minion proc.'),
+    'sanctuary_momentum': _passive('sanctuary_momentum', 'Sanctuary Momentum', hook='sanctuary_momentum', value=.04,
+        description='Judgment / Resolve Wave cost 4% less per rank through five, 2% thereafter inside owned active Sanctuary with Sanctuary equipped. Shared discount cap 50%; outside zone, Guard and hazards excluded.'),
+    'calm_cycle': _passive('calm_cycle', 'Calm Cycle', hook='calm_cycle', value=.8,
+        description='Positive Fury Strike outside Berserk readies one 2s token. Next paid Heavy Swing / Ground Slam / Fury Surge outside Berserk consumes it, refunding 0.8 Fury per rank through five, 0.4 thereafter; cap half paid cost. Refresh replaces token; no secondary hit or Evade trigger.'),
+    'mobile_preparation': _passive('mobile_preparation', 'Mobile Preparation', hook='mobile_preparation', value=.04,
+        description='Successful Measured Step opens one refreshable 2s window: Patient Mark / Prepared Dart cost 4% less per rank through five, 2% thereafter. Shared discount cap 50%; no Mark duration change; walking and Evade excluded.'),
     'patient_focus': _passive('patient_focus', 'Patient Focus', hook='mark_window', value=.1,
         description='Ready window +0.1s per rank through five, +0.05s thereafter; preparation stays 1s.'),
     'energy_reserve': _passive('energy_reserve', 'Energy Reserve', (StatModifier('resource_regeneration', flat=.6),),

@@ -597,3 +597,28 @@ Evade neither counts as Measured Step nor triggers its powers/Sets. Summoner min
 keep their positions/orders until normal updates, without automatic Regroup/Focus.
 Martial Artist Counter remains armed and produces no counter/resource benefit from
 a dodged hit. Ranger/Mage mobility and ranged positioning skills remain separate.
+
+## F19 optional sequencing
+
+The [F19 roster](BUILDS.md#f19-skill-expansion-and-synergy) documents every active
+and passive contract and additional build direction. Class resource bases/caps,
+Combo/Flow, Counter, frontal Guard, Sanctuary, Berserk drawback and single Mark
+remain unchanged. Prepared Dart is not a Mark consumer. Directed Ward only affects
+existing eligible summons; Focus/Regroup remain independent commands and caps
+remain three total/two per type. F14 Evade never activates any new passive.
+
+Primary cast outcomes drive refunds/extensions once per committed action or
+unique victim. Multi-hit/area damage shares the same action identity; burn/poison
+ticks, minion damage and Legendary secondary damage do not re-enter these hooks.
+Only a pre-existing owned poison may be extended, only toward six seconds
+remaining, leaving longer poison unchanged, with no tick-phase reset. Calm Cycle and Mobile Preparation retain only
+one two-second effect each, refreshed in place, with no combat history.
+
+F11/F12 explicit skill/order/ready-Mark triggers remain unchanged. Existing broad
+contracts apply normally: next-damaging-cast primes can benefit Pressing Advance,
+Spacing Shot, Thermal Exchange, Venom Throw, Turning Sweep and Resolve Wave;
+Combo-finisher bonuses apply to Venom Throw; Spirit/Flow bonuses apply to Turning
+Sweep; ranged efficiency applies to new ranged attacks. Paired minion attacks may
+occur faster during Directed Ward, while their original bounds remain. No new
+active counts as Guard, Sanctuary, Berserk, Measured Step, Focus, Regroup or
+ready-Mark consumption. These effects are optional; old receipts remain exact.

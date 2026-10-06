@@ -284,7 +284,7 @@ DETAILS = {
         "for skill in player.unlocked_skills(): print(skill.id)",
     ),
     "player.skill_ready": (
-        "Alive, unlocked, enough resource and off cooldown; does not check target range.",
+        "Alive, unlocked, enough resource and off cooldown; legacy loadouts retain their existing readiness checks. With an F19 skill equipped, uses the authoritative effective cost and current mechanic rejection reason. Does not check target range, visibility, placement or future refunds; Directed Ward still requires living eligible summons and Prepared Dart casting validates the preparing Mark target.",
         'if player.skill_ready("fireball"): print("ready")',
     ),
     "player.cooldown": (
@@ -852,6 +852,15 @@ def markdown() -> str:
     for definition in EQUIPMENT_SETS.values():
         descriptions = " | ".join(b.description for b in definition.bonuses)
         output.append(f"| `{definition.id}` | {definition.name} | {definition.class_id} | {descriptions} |")
+    from scriptfall.game.skills import F19_SKILLS, SKILLS
+    output += ["", "## F19 skill additions", "",
+               "One optional active/passive per class. All use the existing four shared slots and ranks 1–10. Values below are rank-one nominal facts; effective_definition/effective_resource_cost and next-rank views remain authoritative for the current build. Old characters receive no new grants. Use the generic player.cast(id, ...) API for equipped actives.", "",
+               "| Class | ID / name | Type / level gate | Target; resource cost; cooldown; range / radius | Contract |",
+               "| --- | --- | --- | --- | --- |"]
+    for class_id, ids in F19_SKILLS.items():
+        for id in ids:
+            skill = SKILLS[id]
+            output.append(f"| {class_id} | `{id}` / {skill.name} | {skill.category} / {skill.unlock_level} | {skill.targeting}; {skill.resource_cost:g}; {skill.cooldown:g}s; {skill.range:g} / {skill.area_of_effect:g} | {skill.description} |")
     output.append("")
     return "\n".join(output)
 

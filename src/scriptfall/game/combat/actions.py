@@ -7,7 +7,7 @@ from scriptfall.game.combat.damage import DamageEvent, DamageRequest, calculate_
 from scriptfall.game.combat.effects import StatusEffect
 from scriptfall.game.combat.targeting import CastRejected, select_targets
 from scriptfall.game.models import Entity
-from scriptfall.game.skills import SKILLS, SkillView, SkillCategory, CLASS_PASSIVES, CLASS_ACTIVES, rank_requirement, rank_point_cost
+from scriptfall.game.skills import SKILLS, SkillView, SkillCategory, CLASS_PASSIVES, CLASS_ACTIVES, F19_SKILLS, rank_requirement, rank_point_cost
 from scriptfall.game.combat.legendary import LegendaryEffects
 from scriptfall.game.combat.mechanics import CombatMechanics
 
@@ -133,6 +133,8 @@ class SkillBook:
         if caster is not None:
             context = (caster.stats.derived, tuple(self.ranks.items()), tuple(self.slots), self.level,
                        self.mechanics.combo_points, self.mechanics.flow, self.mechanics.mark is not None,
+                       (caster.x, caster.y) if 'sanctuary_momentum' in self.slots else None,
+                       self.mechanics.mark.preparation_remaining > 1e-9 if s == 'prepared_dart' and self.mechanics.mark else None,
                        tuple((e.id, e.remaining > 1e-9) for e in caster.effects), tuple(powers.active) if powers else (),
                        tuple(sets.active) if sets else ())
         active = next((e.remaining for e in caster.effects if e.id == 'berserk' and e.remaining > 1e-9), 0) if caster is not None and s == 'berserk' else 0
@@ -225,6 +227,9 @@ def prepare_skill(skill, caster, book, powers=None, sets=None):
     """
     if skill.id == 'patient_mark' and book.mechanics.mark is not None:
         raise CastRejected('one mark already active; wait for consumption or expiry')
+    if skill.id == 'prepared_dart' and (book.mechanics.mark is None or
+            book.mechanics.mark.owner_id != caster.id or book.mechanics.mark.preparation_remaining <= 1e-9):
+        raise CastRejected('Prepared Dart requires an owned preparing Mark')
     if skill.id == 'berserk' and any(e.id == 'berserk' and e.remaining > 1e-9 for e in caster.effects):
         raise CastRejected('Berserk is active; benefit and drawback expire together')
     if skill.id == 'patient_mark':
@@ -233,7 +238,7 @@ def prepare_skill(skill, caster, book, powers=None, sets=None):
         skill = replace(skill, buff_duration=MARK_PREPARATION, slow_duration=MARK_WINDOW + book.mechanics.value(book, 'mark_window'), status_bonus=MARK_BONUS)
     if powers is not None:
         skill = powers.prepare(skill, caster)
-    skill = book.mechanics.prepare(skill, book)
+    skill = book.mechanics.prepare(skill, book, caster)
     if sets is not None:
         skill = sets.prepare(skill, book.mechanics, caster)
     if skill.guard_duration or skill.zone_duration:
@@ -275,6 +280,8 @@ def cast_skill(command: CastSkill, caster: Entity, enemies: list[Entity],
     if caster.stats.resource < skill.resource_cost:
         raise CastRejected('insufficient resource')
     targets = select_targets(skill, command, caster, enemies)
+    if skill.id == 'prepared_dart' and command.target_id != book.mechanics.mark.target_id:
+        raise CastRejected('Prepared Dart requires the preparing Mark target')
     movement = None
     if skill.movement_distance:
         if prepare_movement is None:
@@ -286,7 +293,7 @@ def cast_skill(command: CastSkill, caster: Entity, enemies: list[Entity],
         prepare_placement(command.position)
         targets = ()
     summon = None
-    if skill.summon_type:
+    if skill.summon_type or skill.id == 'directed_ward':
         if prepare_summon is None:
             raise CastRejected('summon requires owned map validation')
         summon = prepare_summon(skill)
@@ -298,7 +305,10 @@ def cast_skill(command: CastSkill, caster: Entity, enemies: list[Entity],
         command = replace(command, target_id=None, direction=(target.x-caster.x, target.y-caster.y))
     poisoned = any(any(e.id == 'poison' for e in t.effects) for t in targets)
     burning_before = {t.id for t in targets if any(e.id == 'burn' and e.remaining > 1e-9 for e in t.effects)}
+    poison_before = {t.id for t in targets if any(e.id == 'poison' and e.source == caster.id and e.remaining > 1e-9 for e in t.effects)} if 'poison_extension' in book.slots else set()
     caster.stats.resource -= skill.resource_cost
+    if any(pair[1] in book.slots for pair in F19_SKILLS.values()) and book.mechanics.conditional_efficiency(skill, book, caster):
+        book.mechanics.fact('passive_triggered', 'passive_triggers', hook='conditional_efficiency', skill_id=skill.id, action_id=book.action_sequence + 1)
     if skill.resource_cost and any(book.definition(s).passive_hook == 'tag_efficiency' and
             book.definition(s).passive_tag in skill.tags for s in book.slots if s and book.level >= book.definition(s).unlock_level):
         book.mechanics.fact('passive_triggered', 'passive_triggers', hook='tag_efficiency', skill_id=skill.id)
@@ -313,7 +323,7 @@ def cast_skill(command: CastSkill, caster: Entity, enemies: list[Entity],
         from scriptfall.game.combat.assassin import TargetMark
         book.mechanics.mark = TargetMark(caster.id, targets[0].id, skill.buff_duration, skill.slow_duration, skill.status_bonus, book.action_sequence + 1)
         book.mechanics.fact('mark_applied', 'marks_applied', preparation=skill.buff_duration, window=skill.slow_duration)
-    if skill.buff_duration and skill.id != 'patient_mark':
+    if skill.buff_duration and skill.id not in ('patient_mark', 'directed_ward'):
         caster.effects[:] = [e for e in caster.effects if e.id != skill.id]
         caster.effects.append(StatusEffect(skill.id, skill.buff_duration, caster.id, skill.buff_duration, 1, skill.buff_modifiers))
     mark_before = book.mechanics.mark
@@ -338,6 +348,8 @@ def cast_skill(command: CastSkill, caster: Entity, enemies: list[Entity],
                                                skill.slow_duration, skill.slow_multiplier))
     book.action_sequence += 1
     book.mechanics.after_cast(command, skill, caster, targets, events, book, poisoned, action_id=book.action_sequence)
+    if any(pair[1] in book.slots for pair in F19_SKILLS.values()):
+        book.mechanics.expansion_outcome(skill, caster, targets, events, book, burning_before, poison_before)
     if sets is not None:
         sets.after_cast(skill, caster, events, book.mechanics, burning_before)
         sets.committed(skill, caster, events, book, mark_before is not None and book.mechanics.mark is None)

@@ -416,3 +416,40 @@ while Measured Step is recovering. All use cumulative 2/3/4 armor-piece threshol
 The classes retain their ordinary mechanics with no Set equipped. Presets still
 exclude equipment. Initialized comparisons establish deterministic timing and
 resource differences, not natural progression balance or mandatory builds.
+
+## F19 skill expansion and synergy
+
+Exactly one new active and passive per class. Actives unlock at level 8; all additions
+use normal ranks 1–10, learning/upgrade costs and four shared slots. Costs, damage
+and windows below are rank-one nominal values; Build/API views show current ranked
+and effective values. These are optional choices, with no additional grants or
+Skill Point income.
+
+| Class | Active: ID / name | Target; cost; CD; reach / effect | Passive: ID / name and exact contract |
+| --- | --- | --- | --- |
+| Warrior | `pressing_advance` / Pressing Advance | single; 18 resource; 5s; range 35, radius 0; 0.65× physical, 2 hit(s). Validated short approach and two physical hits. Bulwark or War Cry enables Tempered Rhythm cost relief. | `tempered_rhythm` / Tempered Rhythm: Heavy Strike / Pressing Advance cost 4% less per rank through five, 2% thereafter while owned Bulwark or War Cry is active. Shared discount cap 50%; other buffs/actions excluded. |
+| Ranger | `spacing_shot` / Spacing Shot | single; 16 resource; 2.5s; range 150, radius 0; 1.1× physical, 1 hit(s). One physical shot; +50% direct damage at least 75 units away. Reposition enables Ranging Discipline. | `ranging_discipline` / Ranging Discipline: Aimed Shot / Spacing Shot cost 4% less per rank through five, 2% thereafter during owned Reposition firing window. Shared discount cap 50%; Dash, walking and Evade excluded. |
+| Mage | `thermal_exchange` / Thermal Exchange | single; 20 resource; 4s; range 130, radius 0; 0.8× cold, 1 hit(s). Cold hit: +80% direct damage against an existing burn, then 40% slow. Sequence after Flame Wave. | `spell_conservation` / Spell Conservation: Positive primary Ice Lance / Thermal Exchange hit on pre-existing burn refunds 1 Mana per rank through five, 0.5 thereafter, once per authoritative cast; cap half paid cost. No burn ticks, secondary procs or empty casts. |
+| Rogue | `venom_throw` / Venom Throw | single; 22 resource; 4.5s; range 80, radius 0; 0.8× poison, 1 hit(s). Ranged Combo finisher; spends all points for +75% damage per point. Applies no poison; Poison Blade prepares it. | `poison_extension` / Poison Extension: Positive primary Finisher / Venom Burst / Venom Throw hit extends pre-existing owned poison by 0.2s per rank through five, 0.1s thereafter; only toward 6s remaining; longer poison is unchanged. Once per victim/cast. No new poison, ticks or secondary procs. |
+| Martial Artist | `turning_sweep` / Turning Sweep | direction; 16 resource; 4s; range 40, radius 0; 0.9× physical, 1 hit(s). Forward physical cone; consumes Flow for +35% damage per point. Counter Cadence reduces cost during Counter readiness. | `counter_cadence` / Counter Cadence: Flurry / Turning Sweep cost 4% less per rank through five, 2% thereafter while owned Counter is ready. Shared discount cap 50%; no Counter refresh, retaliation or Evade trigger. |
+| Summoner | `directed_ward` / Directed Ward | self; 20 resource; 9s; range 0, radius 0; 2s: attack_speed +25%, movement_speed +20%. Existing living owned Guard/Spirit gain +25% attack speed and +20% movement speed for ranked duration; no owner buff, heal, summon or order change. | `paired_binding` / Paired Binding: Spirit Ward / Directed Ward cost 4% less per rank through five, 2% thereafter only with both learned Summon Guard and Summon Spirit equipped. Shared discount cap 50%; no summon discount or minion proc. |
+| Knight | `resolve_wave` / Resolve Wave | direction; 20 resource; 5s; range 40, radius 0; 1.1× physical, 1 hit(s). Forward Resolve-funded physical cone and 30% slow; no Guard or zone. Sanctuary Momentum rewards staying inside Sanctuary. | `sanctuary_momentum` / Sanctuary Momentum: Judgment / Resolve Wave cost 4% less per rank through five, 2% thereafter inside owned active Sanctuary with Sanctuary equipped. Shared discount cap 50%; outside zone, Guard and hazards excluded. |
+| Barbarian | `fury_surge` / Fury Surge | self; 20 resource; 8s; range 0, radius 0; 2s: attack_speed +20%, movement_speed +20%. Spend Fury for a short +20% attack/movement speed window; no attack-power or mitigation bonus. Can consume Calm Cycle. | `calm_cycle` / Calm Cycle: Positive Fury Strike outside Berserk readies one 2s token. Next paid Heavy Swing / Ground Slam / Fury Surge outside Berserk consumes it, refunding 0.8 Fury per rank through five, 0.4 thereafter; cap half paid cost. Refresh replaces token; no secondary hit or Evade trigger. |
+| Assassin | `prepared_dart` / Prepared Dart | single; 14 resource; 3s; range 90, radius 0; 0.9× physical, 1 hit(s). Physical ranged preparation hit: requires the owned Mark target still preparing. Never consumes or extends Mark; Measured Step enables Mobile Preparation. | `mobile_preparation` / Mobile Preparation: Successful Measured Step opens one refreshable 2s window: Patient Mark / Prepared Dart cost 4% less per rank through five, 2% thereafter. Shared discount cap 50%; no Mark duration change; walking and Evade excluded. |
+
+Controlled old/new mixes and their budgets are recorded in the [single F19 report](../releases/v0.4.0/FEATURE_F19_REPORT.md).
+Each passive affects an existing skill; old/new mixing is supported independently
+of owning any Legendary power or Set. Ordinary Attack remains the existing
+rank-one fallback when its starter is unequipped; explicit casts need a slot.
+
+| Class | Additional build direction / slot tradeoff |
+| --- | --- |
+| Warrior | Short advancing multi-hit pressure under Bulwark versus stationary Heavy Strike burst; cost relief occupies a damage/utility slot. |
+| Ranger | Maintain 75-unit shot spacing through Binding Arrow and Reposition versus Aimed Shot burst; efficiency replaces a second damaging skill. |
+| Mage | Ignite with Flame Wave, then cold conversion with Thermal Exchange versus repeated Ice Lance; refund investment replaces a direct spell slot. |
+| Rogue | Prepare owned poison and spend Combo at range versus melee finishers/area poison; extension replaces another generator/finisher. |
+| Martial Artist | Counter readiness followed by a forward Flow spender versus multihit Flurry; reserve Spirit for timing and trade a generator slot for efficiency. |
+| Summoner | Temporarily accelerate an existing mixed Guard/Spirit group versus owner Bolt/Ward; Paired Binding requires both summon slots and gives up equipped owner offense. |
+| Knight | Positional Sanctuary then forward Resolve spending versus direct Judgment/frontal Guard; cost relief uses the free strike slot. |
+| Barbarian | Alternate Fury Strike and paid attacks/speed spending outside Berserk versus vulnerable attack-power windows; Calm Cycle gives up an area/burst slot. |
+| Assassin | Spend Energy on the preparing target at range after Measured Step versus save Energy for ready-Mark Precision; the passive displaces an equipped strike, with ordinary Cut still available. |

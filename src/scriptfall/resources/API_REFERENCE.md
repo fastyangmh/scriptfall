@@ -1538,7 +1538,7 @@ print(player.cooldown(player.skills()[0].id))
 
 ### `player.skill_ready(skill_id: str)`
 
-Alive, unlocked, enough resource and off cooldown; does not check target range.
+Alive, unlocked, enough resource and off cooldown; legacy loadouts retain their existing readiness checks. With an F19 skill equipped, uses the authoritative effective cost and current mechanic rejection reason. Does not check target range, visibility, placement or future refunds; Directed Ward still requires living eligible summons and Prepared Dart casting validates the preparing Mark target.
 
 Returns: `bool`.
 
@@ -1733,3 +1733,28 @@ Rare helmet/chest/gloves/boots; cumulative 2/3/4-piece thresholds require valid 
 | `vigilant` | Vigilant Bastion | knight | Judgment costs 10% less Resolve. | Sanctuary radius increases by 8. | First frontal block: Sanctuary within 2s +1s (max 4s/60% cooldown). |
 | `tempered` | Tempered Fury | barbarian | Heavy Swing costs 10% less Fury. | Ground Slam radius increases by 6. | Paid calm hit: Berserk within 3s +1s; drawback, >=4s recovery; once/8s. |
 | `wayfarer` | Wayfarer's Measure | assassin | Measured Step costs 20% less Energy. | Precision Strike range increases by 6. | Ready Mark consumed: equipped Step cooldown -2s once (min 0). |
+
+## F19 skill additions
+
+One optional active/passive per class. All use the existing four shared slots and ranks 1–10. Values below are rank-one nominal facts; effective_definition/effective_resource_cost and next-rank views remain authoritative for the current build. Old characters receive no new grants. Use the generic player.cast(id, ...) API for equipped actives.
+
+| Class | ID / name | Type / level gate | Target; resource cost; cooldown; range / radius | Contract |
+| --- | --- | --- | --- | --- |
+| warrior | `pressing_advance` / Pressing Advance | active / 8 | single; 18; 5s; 35 / 0 | Validated short approach and two physical hits. Bulwark or War Cry enables Tempered Rhythm cost relief. |
+| warrior | `tempered_rhythm` / Tempered Rhythm | passive / 1 | self; 0; 0s; 0 / 0 | Heavy Strike / Pressing Advance cost 4% less per rank through five, 2% thereafter while owned Bulwark or War Cry is active. Shared discount cap 50%; other buffs/actions excluded. |
+| ranger | `spacing_shot` / Spacing Shot | active / 8 | single; 16; 2.5s; 150 / 0 | One physical shot; +50% direct damage at least 75 units away. Reposition enables Ranging Discipline. |
+| ranger | `ranging_discipline` / Ranging Discipline | passive / 1 | self; 0; 0s; 0 / 0 | Aimed Shot / Spacing Shot cost 4% less per rank through five, 2% thereafter during owned Reposition firing window. Shared discount cap 50%; Dash, walking and Evade excluded. |
+| mage | `thermal_exchange` / Thermal Exchange | active / 8 | single; 20; 4s; 130 / 0 | Cold hit: +80% direct damage against an existing burn, then 40% slow. Sequence after Flame Wave. |
+| mage | `spell_conservation` / Spell Conservation | passive / 1 | self; 0; 0s; 0 / 0 | Positive primary Ice Lance / Thermal Exchange hit on pre-existing burn refunds 1 Mana per rank through five, 0.5 thereafter, once per authoritative cast; cap half paid cost. No burn ticks, secondary procs or empty casts. |
+| rogue | `venom_throw` / Venom Throw | active / 8 | single; 22; 4.5s; 80 / 0 | Ranged Combo finisher; spends all points for +75% damage per point. Applies no poison; Poison Blade prepares it. |
+| rogue | `poison_extension` / Poison Extension | passive / 1 | self; 0; 0s; 0 / 0 | Positive primary Finisher / Venom Burst / Venom Throw hit extends pre-existing owned poison by 0.2s per rank through five, 0.1s thereafter, only toward 6s remaining; longer poison is unchanged. Once per victim/cast. No new poison, ticks or secondary procs. |
+| martial_artist | `turning_sweep` / Turning Sweep | active / 8 | direction; 16; 4s; 40 / 0 | Forward physical cone; consumes Flow for +35% damage per point. Counter Cadence reduces cost during Counter readiness. |
+| martial_artist | `counter_cadence` / Counter Cadence | passive / 1 | self; 0; 0s; 0 / 0 | Flurry / Turning Sweep cost 4% less per rank through five, 2% thereafter while owned Counter is ready. Shared discount cap 50%; no Counter refresh, retaliation or Evade trigger. |
+| summoner | `directed_ward` / Directed Ward | active / 8 | self; 20; 9s; 0 / 0 | Existing living owned Guard/Spirit gain +25% attack speed and +20% movement speed for ranked duration; no owner buff, heal, summon or order change. |
+| summoner | `paired_binding` / Paired Binding | passive / 1 | self; 0; 0s; 0 / 0 | Spirit Ward / Directed Ward cost 4% less per rank through five, 2% thereafter only with both learned Summon Guard and Summon Spirit equipped. Shared discount cap 50%; no summon discount or minion proc. |
+| knight | `resolve_wave` / Resolve Wave | active / 8 | direction; 20; 5s; 40 / 0 | Forward Resolve-funded physical cone and 30% slow; no Guard or zone. Sanctuary Momentum rewards staying inside Sanctuary. |
+| knight | `sanctuary_momentum` / Sanctuary Momentum | passive / 1 | self; 0; 0s; 0 / 0 | Judgment / Resolve Wave cost 4% less per rank through five, 2% thereafter inside owned active Sanctuary with Sanctuary equipped. Shared discount cap 50%; outside zone, Guard and hazards excluded. |
+| barbarian | `fury_surge` / Fury Surge | active / 8 | self; 20; 8s; 0 / 0 | Spend Fury for a short +20% attack/movement speed window; no attack-power or mitigation bonus. Can consume Calm Cycle. |
+| barbarian | `calm_cycle` / Calm Cycle | passive / 1 | self; 0; 0s; 0 / 0 | Positive Fury Strike outside Berserk readies one 2s token. Next paid Heavy Swing / Ground Slam / Fury Surge outside Berserk consumes it, refunding 0.8 Fury per rank through five, 0.4 thereafter; cap half paid cost. Refresh replaces token; no secondary hit or Evade trigger. |
+| assassin | `prepared_dart` / Prepared Dart | active / 8 | single; 14; 3s; 90 / 0 | Physical ranged preparation hit: requires the owned Mark target still preparing. Never consumes or extends Mark; Measured Step enables Mobile Preparation. |
+| assassin | `mobile_preparation` / Mobile Preparation | passive / 1 | self; 0; 0s; 0 / 0 | Successful Measured Step opens one refreshable 2s window: Patient Mark / Prepared Dart cost 4% less per rank through five, 2% thereafter. Shared discount cap 50%; no Mark duration change; walking and Evade excluded. |

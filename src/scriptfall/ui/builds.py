@@ -98,6 +98,41 @@ class BuildPanel:
 
     @staticmethod
     def facts(skill):
+        from scriptfall.game.skills import F19_SKILLS
+        if skill.id in {pair[0] for pair in F19_SKILLS.values()}:
+            summaries = {
+                'pressing_advance': ('Approach + two hits; clear floor.', 'Bulwark/War Cry -> cost relief.'),
+                'spacing_shot': ('At >=75 units: +50% damage.', 'Reposition -> cost relief.'),
+                'thermal_exchange': ('Existing burn: +80% damage.', 'Flame Wave -> cold; Mana refund.'),
+                'venom_throw': ('Spend all Combo: +75% per point.', 'Poison Blade -> poison extension.'),
+                'turning_sweep': ('Spend all Flow: +35% per point.', 'Counter ready -> cost relief.'),
+                'directed_ward': ('Living summons only; no owner buff.', 'Both summon slots -> cost relief.'),
+                'resolve_wave': ('Forward cone; no Guard or zone.', 'Inside Sanctuary -> cost relief.'),
+                'fury_surge': ('Speed window; no Berserk change.', 'Fury Strike -> one capped refund.'),
+                'prepared_dart': ('Owned preparing Mark target only.', 'Step -> cost relief; no Mark spend.'),
+            }
+            magnitude = (f'Attack {next(m.percent for m in skill.buff_modifiers if m.stat == "attack_speed"):+.0%} / move {next(m.percent for m in skill.buff_modifiers if m.stat == "movement_speed"):+.0%}'
+                if skill.buff_modifiers else f'{skill.damage_multiplier:g}x / {skill.hits} hits / {skill.damage_type}')
+            return [magnitude,
+                f'Cost {skill.resource_cost:g} / CD {skill.cooldown:g}s',
+                f'Range {skill.range:g} / area {skill.area_of_effect:g}',
+                f'Window {skill.buff_duration:g}s / slow {skill.slow_duration:g}s', *summaries[skill.id]]
+        if skill.id in {pair[1] for pair in F19_SKILLS.values()}:
+            summaries = {
+                'tempered_rhythm': ('Heavy Strike / Pressing Advance', 'During owned Bulwark or War Cry', 'Other buffs excluded; no mitigation.'),
+                'ranging_discipline': ('Aimed Shot / Spacing Shot', 'During owned Reposition window', 'Walking / Dash / Evade excluded.'),
+                'spell_conservation': ('Ice Lance / Thermal Exchange', 'Primary hit on pre-existing burn', 'Once/cast; no ticks or procs.'),
+                'poison_extension': ('Finisher / Venom Burst / Venom Throw', 'Primary hit: existing owned poison', 'Once/victim/cast; no ticks or procs.'),
+                'counter_cadence': ('Flurry / Turning Sweep', 'During owned Counter readiness', 'No Counter refresh or Evade trigger.'),
+                'paired_binding': ('Spirit Ward / Directed Ward', 'Guard + Spirit skills both equipped', 'No summon discount or minion proc.'),
+                'sanctuary_momentum': ('Judgment / Resolve Wave', 'Inside owned equipped Sanctuary', 'Outside / Guard / hazards excluded.'),
+                'calm_cycle': ('Fury Strike -> 2s single token', 'Heavy Swing / Slam / Fury Surge', 'No Berserk, ticks, procs or Evade.'),
+                'mobile_preparation': ('Measured Step -> 2s window', 'Patient Mark / Prepared Dart', 'No walking / Evade / Mark extension.'),
+            }
+            magnitude = (f'Refund <= {skill.passive_value:g}; <= half paid' if skill.id in ('spell_conservation','calm_cycle') else
+                f'Poison +{skill.passive_value:g}s toward 6s' if skill.id == 'poison_extension' else
+                f'Cost -{skill.passive_value:.0%}; shared cap 50%')
+            return [magnitude, *summaries[skill.id]] + (['Longer poison stays unchanged.'] if skill.id == 'poison_extension' else [])
         if skill.category == 'passive':
             return [modifier_label(m) for m in skill.passive_modifiers] + (
                 [f'Hook {skill.passive_hook}: {skill.passive_value:g}'] + wrap(skill.description, 38)

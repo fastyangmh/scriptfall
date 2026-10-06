@@ -42,26 +42,29 @@ with no new compounding. Production campaign pacing and encounter balance remain
 ## Skill-point budget
 
 Earned points remain `2 × level`. Original starter rank-one grants remain free:
-four for Warrior/Ranger/Mage, six for Rogue/Martial Artist. Learning costs one;
+four for Warrior/Ranger/Mage, six for Rogue/Martial Artist, two for
+Summoner/Knight/Barbarian/Assassin. Learning costs one;
 ranks 2–5 cost one each, while ranks 6–10 cost 2/2/3/3/4. The accounting invariant includes every learned investment; four slots are unchanged.
 
 | Level | Earned | Four free starters to rank 5: cost / remaining | Four nonstarter skills to rank 5: cost / remaining | Additional nonstarters learnable with remaining points* |
 | --- | ---: | --- | --- | --- |
-| 20 (old cap) | 40 | 16 / 24 | 20 / 20 | 12 or 8 |
-| 30 | 60 | 16 / 44 | 20 / 40 | 12 or 8 |
-| 40 | 80 | 16 / 64 | 20 / 60 | 12 or 8 |
+| 20 (old cap) | 40 | 16 / 24 | 20 / 20 | 14 or 10 |
+| 30 | 60 | 16 / 44 | 20 / 40 | 14 or 10 |
+| 40 | 80 | 16 / 64 | 20 / 60 | 14 or 10 |
 
-*For these representative loadouts, all classes have 12 nonstarter catalog entries:
-12 after a starter loadout, 8 after a nonstarter loadout. Remaining points also
+*After F19, the five established classes have 14 nonstarter catalog entries:
+14 after a starter loadout, 10 after a nonstarter loadout. The four later classes
+have seven nonstarter entries and only two free starter grants. Remaining points also
 rank alternate skills; learned skills do not increase equipped slots. Four arbitrary
 rank-5 slots cost 16–20 depending on free starter membership.
 
-With F2, full rank-ten catalog investment costs 300 points for
-Warrior/Ranger/Mage and 336 for Rogue/Martial Artist; the retained 80-point supply
+After F19, full rank-ten catalog investment costs 338 points for
+Warrior/Ranger/Mage, 374 for Rogue/Martial Artist and 169 for the four later classes;
+the retained 80-point supply
 requires selection, including costs of unequipped ranks. No extra point supply
 or retroactive cost is introduced. The rank-five loadouts above retain their costs.
 
-| Level | Earned (all nine classes) | Highest new rank gate | Four starter slots cost / left | Four paid slots cost / left |
+| Level | Earned (all nine classes) | Highest new rank gate | Four free starter slots cost / left (five established classes) | Four paid slots cost / left |
 | --- | --- | --- | --- | --- |
 | 1 | 2 | 1 | 0 / 2 | 4 / insufficient |
 | 10 | 20 | 5 | 16 / 4 | 20 / 0 |
@@ -78,6 +81,12 @@ rank one for zero cost. Learning one unequipped passive at rank two consumes two
 additional points at every level; additional unequipped investments reduce the
 listed remainder by their authoritative cumulative costs. See
 [rank progression](SKILL_SYSTEM.md#f2-high-ranks).
+
+The [F19 report](../releases/v0.4.0/FEATURE_F19_REPORT.md) records 81 actual legal
+old/new build budgets at levels 20/30/40. Four focused capped skills remain
+affordable at level 40, leaving 4–7 points in the tested recipes; catalog-wide
+maxing remains impossible. Extra learned ranks outside those four slots consume
+the same budget. No point supply or existing costs were changed.
 
 ## Normal tiers and loot sources
 

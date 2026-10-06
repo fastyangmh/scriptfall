@@ -17,7 +17,9 @@ if TYPE_CHECKING:
 
 
 def dedicated_effect(effect):
-    """Pure F11 identification for committed build cleanup and final previews."""
+    """Committed F11/F12/F19 build transients, shared with final previews."""
+    if effect.id in ('fury_surge', 'directed_ward', 'passive:calm_cycle', 'passive:mobile_preparation'):
+        return True
     if effect.id.startswith('set:'):
         return True
     power = LEGENDARY_POWERS.get(effect.id.removeprefix('power:').removesuffix(':cooldown'))
@@ -26,7 +28,7 @@ def dedicated_effect(effect):
 
 
 def without_dedicated_modifiers(effects):
-    """Cancel only F11 temporary modifiers from an existing flat modifier tuple."""
+    """Cancel committed build transients from an existing flat modifier tuple."""
     return tuple(StatModifier(m.stat, -m.flat, -m.percent)
                  for effect in effects if dedicated_effect(effect) for m in effect.stat_modifiers)
 
