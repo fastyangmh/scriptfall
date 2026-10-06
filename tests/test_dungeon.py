@@ -234,7 +234,12 @@ def test_generation_determinism_constraints_connectivity(seed):
     assert {m.elite for m in layout.monsters if m.elite} == {'fast', 'armored'}
     from scriptfall.game.dungeon.themes import DUNGEON_THEMES
     theme = DUNGEON_THEMES[layout.theme]
-    assert {m.monster_id for m in layout.monsters} == set(theme.monster_pool) | {theme.boss_id}
+    from unittest.mock import patch
+    with patch('scriptfall.game.monsters.archetypes.compose', side_effect=lambda x:x):
+        legacy = DungeonGenerator(seed, config).generate()
+    assert {m.monster_id for m in legacy.monsters} == set(theme.monster_pool) | {theme.boss_id}
+    assert {m.monster_id for m in layout.monsters} <= set(theme.spawn_pool) | {theme.boss_id}
+    assert len(layout.monsters) == len(legacy.monsters)
     for monster in layout.monsters:
         assert layout.rooms[monster.room_id].contains(monster.cell)
         assert monster.room_id != layout.start_room
@@ -462,7 +467,7 @@ def test_discovery_hides_objects_items_and_guessed_interactions():
 
 
 def test_five_monsters_and_elite_modifiers_use_existing_stats():
-    assert len([m for m in MONSTERS.values() if not m.boss]) == 12
+    assert len([m for m in MONSTERS.values() if not m.boss]) == 16
     assert set(ELITES) == {'fast', 'armored', 'vampiric', 'fire_enchanted', 'frozen', 'teleporting',
                            'volatile', 'warden', 'pursuer', 'arcane_zone'}
     grid = arena().world.terrain

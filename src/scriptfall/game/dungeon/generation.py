@@ -202,4 +202,5 @@ class DungeonGenerator:
         layout = DungeonLayout(self.seed, terrain, tuple(rooms), 0, boss.id, start, exit_cell,
                                tuple(objects), tuple(monsters), self.tier, self.theme.id)
         from scriptfall.game.dungeon.density import expand_population
-        return expand_population(layout, self.density)
+        from scriptfall.game.monsters.archetypes import compose
+        return compose(expand_population(layout, self.density))

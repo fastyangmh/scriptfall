@@ -1,4 +1,4 @@
-# Dungeon themes and layout profiles (F17)
+# Dungeon themes and spawn composition (F17–F18)
 
 All themes use the same seeded rejected-room/L-corridor generator, four-neighbor
 navigation, ordinary openable doors and existing enemy/object placement. Select
@@ -40,7 +40,8 @@ Geometry owns `Random(seed ^ 0xA11CE)`. Selecting a new profile intentionally
 changes its room draws and subsequent corridor orientation draws in this stream;
 no theme hash or extra RNG stream is introduced. Same seed/theme/tier/objective
 configuration repeats topology and placements exactly. Existing themes retain
-all original room parameters, draw ordering and layout outputs. Population,
+all original room parameters, draw ordering and geometry outputs; F18 monster
+ID substitutions are described below. Population,
 levels, affixes, encounter composition, density, challenges, events and objectives
 retain their separate seeded streams; combat/loot RNG is unaffected by generation.
 
@@ -50,7 +51,7 @@ Default new maps place three seals in separate ordinary rooms; they avoid occupi
 cells and remain hidden by fog. [Events and optional encounters](DUNGEON_EVENTS.md)
 use existing legal interior-room placement and remain optional. Ossuary uses the
 Catacombs monster pool and optional compositions; Halls uses Infernal equivalents.
-New ordinary rooms cycle their existing five-member pools; old themes retain their
+Before F18 substitutions, new ordinary rooms cycle their five-member pools; old themes retain their
 existing tier-gated paired encounter catalog. There are no new bosses or affixes.
 
 F15 A* ordering, .25-second unchanged failed-search retry, route cleanup and bounded
@@ -68,3 +69,33 @@ and topology receipts do not establish native readability or human replayability
 Theme IDs are already generic strings in run history, validated through the theme
 registry. Schema remains 16 and API 1.0. Active dungeon maps/objectives/AI remain
 transient; loading still restores town. Old saves are not migrated to new themes.
+
+## F18 encounter substitutions
+
+The retained five-member pools and paired encounters are generated first. After
+existing density placement, `Random(seed ^ 0xF180 ^ (tier << 16))` makes one draw
+out of ten per eligible nonintroductory ordinary room. On a selected ticket it
+replaces one uniformly chosen original encounter slot, including an Elite slot when present.
+Density additions remain unchanged and are excluded from replacement choices.
+Skirmisher tickets exclude slots carrying the legacy teleporting affix.
+Rooms containing Crypt Mauler or Ember Cantor are retained verbatim. At most one
+new archetype appears per eligible room, alongside representative old enemies.
+No enemy is added; positions, counts, levels, affixes, boss, objects, objective
+selection and every existing generation RNG stream are preserved.
+
+| Theme | Skirmisher tickets | Brute tickets | Hexer tickets | Keeper tickets | Retain room tickets |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Ashen Catacombs | 1 | 1 | 1 | 1 | 6 |
+| Infernal Crypt | 1 | 1 | 2 | 1 | 5 |
+| Winding Ossuary | 2 | 1 | 1 | 2 | 4 |
+| Ember Halls | 1 | 2 | 2 | 1 | 4 |
+
+Weights apply at every available tier. The first ordinary room is excluded.
+These are room substitution probabilities, not percentages of all monsters;
+special-room exclusions and room sizes affect observed frequencies. All four
+are accessible in every theme. Ossuary favors spacing/support, while Halls
+favors warned melee/ground pressure. Geometry and map topology fingerprints
+remain exact. Full layout digests intentionally change where monster IDs change;
+future combat/loot RNG can consequently differ in those encounters. Historical
+combat fixtures without the new monsters remain exact. No unrelated combat
+golden or historical map digest is rewritten.

@@ -247,3 +247,57 @@ it cannot guard fire zones or Volatile. Eligible Berserk incoming damage retains
 its 1.2× drawback; hazards retain existing exclusions. Mark, Measured Step and
 Counter retain existing contracts. No class-specific response is required: normal
 movement can leave each committed circle, and ranged attacks remain legal.
+
+## F18 ordinary archetypes
+
+Exactly four additions use the same level/tier/Trial scaling, ordinary XP/loot,
+minion owner credit and hostile/objective membership as the retained roster.
+
+| ID / name | Role and ordinary attack | Additional contract |
+| --- | --- | --- |
+| `bone_skirmisher` / Bone Skirmisher | Physical ranged shot, reach 72; speed 30 | After a shot, at most once per 4 seconds, selects a legal adjacent tile still within attack range. Moves with F15 navigation for at most .75 seconds, then resumes ordinary combat. No teleport or endless retreat. |
+| `ossuary_brute` / Ossuary Brute | Physical melee, reach 24; speed 16 | Fixed source-centered 24-unit circle, visible SLAM warning for 1.2 seconds, one direct physical ×2 attack resolution, .6-second movement/attack recovery and 5-second special cooldown from resolution. Ordinary attacks continue between specials. |
+| `cinder_hexer` / Cinder Hexer | Fire ranged shot, reach 80; speed 22 | Visible perceived target position, legal 20-unit ground circle, 1.2-second HEX WARNING, then fire hazard ticks every .5 seconds for 3 seconds. Eight-second cast cadence. |
+| `crypt_keeper` / Crypt Keeper | Physical ranged shot, reach 56; speed 22 | 15% incoming damage reduction for at most four nearby living non-boss enemies within 64 units and clear sight. A .25-second query refreshes .5-second source-owned `keeper_cover` effects. |
+
+Keeper cover excludes other Keepers and all player minions. One shared effect ID
+never stacks: the existing living source keeps ownership; another source can take
+over after cleanup or expiry. Warden's finite 50% protection multiplies cover
+(57.5% total reduction while both apply). Death, removal, leaving radius or losing
+sight removes cover on the next authoritative AI update; authoritative death
+removes it immediately. Base stats are never mutated. Each source stores at most
+four recipient IDs, with no retained actor history. No healing or resurrection.
+
+Hexer and Arcane Zone share the existing **one ground-zone slot per source**;
+the first scheduled cast owns it until expiry. Volatile replaces that zone with
+its existing single delayed death burst. All four support all four F16 affixes without special definitions. Existing
+passive/on-hit affixes remain generic. The legacy `teleporting` affix is illegal
+for Skirmisher because it conflicts with ordinary movement; generation selects
+another original slot for that ticket, and manual spawning rejects that pair. Trial reassignment replaces that one
+incompatible legacy modifier with the first absent existing F16 modifier in
+Pursuer/Warden/Arcane Zone/Volatile order, consuming no extra RNG draw.
+The other three retain its old reposition primitive outside Brute preparation
+and recovery. Pursuer changes Skirmisher
+movement speed during its finite existing window, never the one-tile destination
+or .75-second reposition bound.
+
+Ranged roles approach their preferred 40/48/32-unit spacing using ordinary
+F15 pursuit, while firing within reach; they do not hold distant doorway angles
+indefinitely. All acquisitions require sight and detection; hidden targets are not chased by
+these roles. An unreachable Skirmisher destination stays fixed during its bounded
+attempt: unchanged failures retry every .25 seconds, changed inputs retry
+immediately, and the destination is discarded after .75 seconds. Ordinary pursuit
+retains F15 cached four-neighbor A*. All new transient state is cleared on death,
+removal and existing run/runtime/objective teardown boundaries.
+
+Brute heavy attacks use normal F14 direct-hit Evade semantics and Knight's
+frontal physical Guard rules. Hexer zones use existing hazard semantics: Evade
+can reposition out of a zone but confers no hazard immunity; Guard generates no
+Resolve from hazards or avoided hits. Barbarian drawback, Assassin Mark/Measured
+Step, Guard/Spirit targeting and owner XP/Paragon/loot attribution remain normal.
+
+The four sheets alias Skeleton Archer, Zombie, Cultist and Bone Knight,
+respectively, with complete existing idle/walk/attack/cast/hit/death metadata.
+Runtime role labels, cover rings and existing warning circles add factual cues.
+These are small reused-art variants, not certified visual identities. Native
+telegraph readability and natural-progression balance remain pending.

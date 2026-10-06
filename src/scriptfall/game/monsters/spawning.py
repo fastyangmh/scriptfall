@@ -11,6 +11,8 @@ def spawn_monster(entity_id: int, placement: MonsterPlacement, terrain: TileMap)
     definition = MONSTERS[placement.monster_id]
     stats = CharacterStats(definition.stats)
     elites = placement.elite_modifiers or (tuple(placement.elite.split('+')) if placement.elite else ())
+    if definition.archetype == 'skirmisher' and 'teleporting' in elites:
+        raise ValueError('Invalid elite modifier: Skirmisher requires ordinary movement')
     if len(elites) > 2 or (definition.boss and elites) or len(set(elites)) != len(elites) or any(id not in ELITES for id in elites):
         raise ValueError('Invalid elite modifiers')
     stats.recalculate(monster_modifiers(placement.level, placement.tier) + tuple(m for id in elites for m in ELITES[id]))

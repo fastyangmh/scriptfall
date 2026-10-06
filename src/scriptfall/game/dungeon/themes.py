@@ -27,6 +27,17 @@ class DungeonTheme:
     tileset: str = ''
 
     @property
+    def spawn_pool(self) -> tuple[str, ...]:
+        """Eligible ordinary IDs, including the independent F18 substitutions."""
+        from scriptfall.game.monsters.archetypes import IDS
+        return self.monster_pool + IDS
+
+    @property
+    def archetype_weights(self) -> tuple[int, ...]:
+        from scriptfall.game.monsters.archetypes import WEIGHTS
+        return WEIGHTS[self.id]
+
+    @property
     def asset_theme(self) -> str:
         """Existing tile/ambience family; no new art required by a layout."""
         return self.tileset or self.id

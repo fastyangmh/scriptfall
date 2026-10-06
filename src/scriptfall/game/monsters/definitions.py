@@ -24,9 +24,14 @@ class MonsterDefinition:
     ground_radius: float = 0
     slam_period: float = 0
     support_period: float = 0
+    archetype: str = ''
 
 
 MONSTERS = MappingProxyType({
+    'bone_skirmisher': MonsterDefinition('bone_skirmisher', 'Bone Skirmisher', Stats(max_health=21, attack_power=1.5, movement_speed=30), 72, 112, ranged=True, preferred_distance=40, archetype='skirmisher'),
+    'ossuary_brute': MonsterDefinition('ossuary_brute', 'Ossuary Brute', Stats(max_health=42, armor=6, attack_power=2, movement_speed=16), 24, 112, archetype='brute'),
+    'cinder_hexer': MonsterDefinition('cinder_hexer', 'Cinder Hexer', Stats(max_health=23, attack_power=1.6, movement_speed=22), 80, 112, DamageType.FIRE, True, 48, archetype='hexer'),
+    'crypt_keeper': MonsterDefinition('crypt_keeper', 'Crypt Keeper', Stats(max_health=28, armor=4, attack_power=1.5, movement_speed=22), 56, 112, ranged=True, preferred_distance=32, archetype='keeper'),
     'crypt_mauler': MonsterDefinition('crypt_mauler', 'Crypt Mauler', Stats(max_health=32, armor=3, attack_power=2, movement_speed=17), 26, 112, slam_period=4),
     'ember_cantor': MonsterDefinition('ember_cantor', 'Ember Cantor', Stats(max_health=20, attack_power=1.5, movement_speed=22), 64, 112, DamageType.FIRE, True, 48, support_period=6),
     'skeleton': MonsterDefinition('skeleton', 'Skeleton', Stats(max_health=20, attack_power=1.5, movement_speed=25), 18, 112),

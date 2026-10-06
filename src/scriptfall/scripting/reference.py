@@ -461,7 +461,7 @@ DETAILS = {
         "print(world.current_dungeon_theme())",
     ),
     "world.hazards": (
-        "Visible warnings and active ground hazards: frozen position, radius, remaining simulation seconds, damage type, duration and label (BLAST/SLAM/VOLATILE/ARCANE WARNING/ARCANE ACTIVE/WARDEN CLEAVE). Warning expiry resolves a mechanic; an active zone remains hazardous. No hidden enemy state.",
+        "Visible warnings and active ground hazards: frozen position, radius, remaining simulation seconds, damage type, duration and label (BLAST/SLAM/VOLATILE/ARCANE WARNING/ARCANE ACTIVE/HEX WARNING/HEX ACTIVE/WARDEN CLEAVE). Warning expiry resolves a mechanic; an active zone remains hazardous. No hidden enemy state.",
         "for hazard in world.hazards(): print(hazard.position, hazard.radius, hazard.remaining)",
     ),
     "world.enter_dungeon": (
@@ -798,7 +798,7 @@ def entries() -> tuple[APIEntry, ...]:
                 "enemy.attack_cooldown",
                 "enemy.attack_cooldown",
                 "float",
-                "Remaining simulation seconds until a visible enemy attack can be ready. Does not predict its next action or reveal hidden attackers.",
+                "F18 visible monster IDs are bone_skirmisher, ossuary_brute, cinder_hexer and crypt_keeper. Remaining simulation seconds until a visible enemy ordinary attack can be ready. Does not predict its next action or reveal hidden attackers.",
                 "for enemy in world.enemies(): print(enemy.attack_cooldown)",
             ),
         )

@@ -120,7 +120,11 @@
     "icon_assassin_cut": "ui/icon_quick_strike.png",
     "icon_patient_mark": "ui/icon_finisher.png",
     "icon_precision_strike": "ui/icon_quick_strike.png",
-    "icon_measured_step": "ui/icon_shadowstep.png"
+    "icon_measured_step": "ui/icon_shadowstep.png",
+    "bone_skirmisher": "monsters/skeleton_archer.png",
+    "ossuary_brute": "monsters/zombie.png",
+    "cinder_hexer": "monsters/cultist.png",
+    "crypt_keeper": "monsters/bone_knight.png"
   },
   "actors": {
     "warrior": {
@@ -608,6 +612,94 @@
       ]
     },
     "summoner": {
+      "size": [
+        16,
+        24
+      ],
+      "states": [
+        "idle",
+        "walk",
+        "attack",
+        "cast",
+        "hit",
+        "death",
+        "dash",
+        "charge"
+      ],
+      "directions": [
+        "down",
+        "up",
+        "left",
+        "right"
+      ]
+    },
+    "bone_skirmisher": {
+      "size": [
+        16,
+        24
+      ],
+      "states": [
+        "idle",
+        "walk",
+        "attack",
+        "cast",
+        "hit",
+        "death",
+        "dash",
+        "charge"
+      ],
+      "directions": [
+        "down",
+        "up",
+        "left",
+        "right"
+      ]
+    },
+    "ossuary_brute": {
+      "size": [
+        16,
+        24
+      ],
+      "states": [
+        "idle",
+        "walk",
+        "attack",
+        "cast",
+        "hit",
+        "death",
+        "dash",
+        "charge"
+      ],
+      "directions": [
+        "down",
+        "up",
+        "left",
+        "right"
+      ]
+    },
+    "cinder_hexer": {
+      "size": [
+        16,
+        24
+      ],
+      "states": [
+        "idle",
+        "walk",
+        "attack",
+        "cast",
+        "hit",
+        "death",
+        "dash",
+        "charge"
+      ],
+      "directions": [
+        "down",
+        "up",
+        "left",
+        "right"
+      ]
+    },
+    "crypt_keeper": {
       "size": [
         16,
         24

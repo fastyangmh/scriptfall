@@ -140,7 +140,7 @@ def test_hidden_special_has_no_hazards_events_or_enemy_view(kind):
 def test_encounter_population_eligibility_geometry_and_determinism(theme, tier, seed):
     layout = DungeonGenerator(seed, tier=tier, theme=theme).generate()
     assert layout == DungeonGenerator(seed, tier=tier, theme=theme).generate()
-    allowed = set(DUNGEON_THEMES[theme].monster_pool) | {id for e in ENCOUNTERS
+    allowed = set(DUNGEON_THEMES[theme].spawn_pool) | {id for e in ENCOUNTERS
         if e.theme == theme and e.minimum_tier <= tier for id in e.members}
     rooms = [r for r in layout.rooms if r.id not in (layout.start_room, layout.boss_room)]
     for room in rooms:

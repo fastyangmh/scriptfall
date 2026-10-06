@@ -211,6 +211,9 @@ def apply_damage(request: DamageRequest, attacker: Entity, target: Entity,
     if any(e.id == 'warden_active' and e.remaining > 1e-9 for e in target.effects):
         from dataclasses import replace
         event = replace(event, amount=event.amount * .5)
+    if any(e.id == 'keeper_cover' and e.remaining > 1e-9 for e in target.effects):
+        from dataclasses import replace
+        event = replace(event, amount=event.amount * .85)
     target.hp -= event.amount
     return event
 

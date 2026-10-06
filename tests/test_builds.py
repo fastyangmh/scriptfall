@@ -264,12 +264,17 @@ def test_shared_theme_generation_composition_connected_and_deterministic(theme, 
     assert layout == DungeonGenerator(seed, tier=tier, theme=theme).generate()
     content = DUNGEON_THEMES[theme]
     from scriptfall.game.dungeon.themes import ENCOUNTERS
-    allowed = set(content.monster_pool) | {id for encounter in ENCOUNTERS
+    allowed = set(content.spawn_pool) | {id for encounter in ENCOUNTERS
         if encounter.theme == theme and encounter.minimum_tier <= tier for id in encounter.members}
     actual = {m.monster_id for m in layout.monsters if not MONSTERS[m.monster_id].boss}
     assert actual <= allowed
     if tier == 1:
-        assert actual == set(content.monster_pool)
+        from unittest.mock import patch
+        with patch('scriptfall.game.monsters.archetypes.compose', side_effect=lambda x:x):
+            legacy = DungeonGenerator(seed, tier=tier, theme=theme).generate()
+        assert {m.monster_id for m in legacy.monsters if not MONSTERS[m.monster_id].boss} == set(content.monster_pool)
+        assert actual & set(content.monster_pool)  # mixed retained roster
+        assert len(layout.monsters) == len(legacy.monsters)
     assert next(m.monster_id for m in layout.monsters if MONSTERS[m.monster_id].boss) == content.boss_id
     assert all(find_path(layout.terrain, layout.start, room.center) for room in layout.rooms)
     if tier >= 6:

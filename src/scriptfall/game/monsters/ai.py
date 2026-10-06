@@ -36,6 +36,11 @@ class Brain:
     warden_timer: float = 3
     pursuer_timer: float = 3
     zone_timer: float = 3
+    tactical_goal: tuple[float, float] | None = None
+    tactical_remaining: float = 0
+    tactical_cooldown: float = 0
+    tactical_ready: bool = False
+    support_timer: float = 0
     phase: int = 1
     phase_remaining: float = 0
     phase_strike_timer: float = 0
@@ -56,12 +61,16 @@ class GroundEffect:
 
 class MonsterAI:
     def __init__(self) -> None:
+        self.supported: dict[int, set[int]] = {}
         self.brains: dict[int, Brain] = {}
         self.ground_effects: dict[int, GroundEffect] = {}
 
     def reset(self, game):
         for enemy in game.enemies:
             self.clear_effects(enemy)
+        from scriptfall.game.monsters.archetypes import clear_support
+        clear_support(game)
+        self.supported.clear()
         self.brains.clear()
         self.ground_effects.clear()
 
@@ -71,10 +80,17 @@ class MonsterAI:
             if not e.id.startswith(('warden_', 'pursuer_', 'boss_phase', 'boss_transition'))]
 
     def enemy_died(self, game, enemy):
+        from scriptfall.game.monsters.archetypes import clear_support
+        clear_support(game, enemy.id)
+        self.supported.pop(enemy.id, None)
+        game.navigator.clear(enemy.id)
         self.clear_effects(enemy)
         brain = self.brains.pop(enemy.id, None)
         if brain is not None:
             brain.state = 'dead'
+            brain.tactical_goal = None
+            brain.tactical_remaining = 0
+            brain.tactical_ready = False
             brain.special_position = brain.blast_position = brain.phase_strike_position = None
             brain.phase_remaining = brain.phase_strike_remaining = 0
         self.ground_effects.pop(enemy.id, None)
@@ -193,12 +209,12 @@ class MonsterAI:
             if brain.blast_position is not None and game.world.visible((game.player.x, game.player.y), brain.blast_position))
         slams = tuple(HazardView(brain.special_position, enemy.reach, brain.special_remaining,
             enemy.damage_type, SLAM_WARNING, 'SLAM') for enemy in game.enemies if enemy.hp > 0 and enemy.id in self.brains
-            for brain in (self.brains[enemy.id],) if MONSTERS[enemy.monster_id].slam_period
+            for brain in (self.brains[enemy.id],) if (MONSTERS[enemy.monster_id].slam_period or MONSTERS[enemy.monster_id].archetype == 'brute')
             and brain.special_position is not None
             and game.world.visible((game.player.x, game.player.y), brain.special_position))
         ground = tuple(HazardView(z.position, z.radius,
             z.warning if z.warning > 1e-9 else z.active, DamageType.FIRE,
-            1.2 if z.warning > 1e-9 else 3, z.label if z.warning > 1e-9 else 'ARCANE ACTIVE')
+            1.2 if z.warning > 1e-9 else 3, z.label if z.warning > 1e-9 else ('HEX ACTIVE' if z.label == 'HEX WARNING' else 'ARCANE ACTIVE'))
             for z in self.ground_effects.values()
             if game.world.visible((game.player.x, game.player.y), z.position))
         strikes = tuple(HazardView(b.phase_strike_position, 36, b.phase_strike_remaining,
@@ -273,13 +289,19 @@ class MonsterAI:
     def update(self, game: 'Simulation', dt: float) -> None:
         terrain = game.world.terrain
         assert terrain is not None
-        owned = {enemy.id for enemy in game.enemies}
+        owned = {enemy.id: enemy for enemy in game.enemies}
+        from scriptfall.game.monsters.archetypes import prune_support, update_archetype
+        prune_support(self, game, owned)
         self.advance_ground(game, dt, owned)
         for entity_id in tuple(self.brains):
             if entity_id not in owned:
                 self.brains.pop(entity_id)
                 game.navigator.clear(entity_id)
         for enemy in tuple(game.enemies):
+            if enemy.hp <= 0 and MONSTERS[enemy.monster_id].archetype:
+                self.brains.pop(enemy.id, None)
+                game.navigator.clear(enemy.id)
+                continue
             brain = self.brains.get(enemy.id)
             if brain is None:
                 brain = self.brains[enemy.id] = Brain((enemy.x, enemy.y))
@@ -303,6 +325,9 @@ class MonsterAI:
             clear = terrain.line_clear(terrain.cell(enemy.x, enemy.y), terrain.cell(target.x, target.y), game.world.closed_doors)
             if enemy.elite_modifiers:
                 self.affixes(game, enemy, brain, dt, clear, distance)
+            if definition.archetype:
+                update_archetype(self, game, enemy, brain, definition, target, dt, clear, distance)
+                continue
             if self.boss_phase(game, enemy, brain, dt, clear, distance):
                 continue
             if definition.slam_period or definition.support_period:

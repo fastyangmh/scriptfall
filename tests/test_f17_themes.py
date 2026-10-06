@@ -1,5 +1,5 @@
 """Fixed F17 geometry, placement, movement and compatibility contracts."""
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -49,8 +49,16 @@ def test_registry_stable_ids_and_level_selection():
 
 @pytest.mark.parametrize('theme,seed,tier,digest',OLD)
 def test_old_theme_layouts_exact(theme,seed,tier,digest):
-    layout=DungeonGenerator(seed,tier=tier,theme=theme).generate()
+    # F18 intentionally substitutes monster IDs after every historical draw.
+    # Keep the historical golden intact and check all unchanged facts exactly.
+    with patch('scriptfall.game.monsters.archetypes.compose', side_effect=lambda layout: layout):
+        layout=DungeonGenerator(seed,tier=tier,theme=theme).generate()
     assert sha256(repr(asdict(layout)).encode()).hexdigest()==digest
+    current=DungeonGenerator(seed,tier=tier,theme=theme).generate()
+    assert replace(current, monsters=layout.monsters)==layout
+    assert len(current.monsters)==len(layout.monsters)
+    for old, new in zip(layout.monsters, current.monsters):
+        assert replace(new, monster_id=old.monster_id)==old
 
 
 @pytest.mark.parametrize('theme',NEW)

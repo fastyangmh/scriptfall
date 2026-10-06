@@ -46,6 +46,11 @@ def modify_layout(layout, level):
         if elite:
             count = 2 if level >= 7 else 1
             elite = select_elite_modifiers(rng, count)
+        if MONSTERS[placement.monster_id].archetype == 'skirmisher' and 'teleporting' in elite:
+            # Preserve draws and affix count, replacing the incompatible legacy
+            # jump with a legal existing finite F16 modifier (never a new affix).
+            replacement = next(id for id in ('pursuer', 'warden', 'arcane_zone', 'volatile') if id not in elite)
+            elite = tuple(replacement if id == 'teleporting' else id for id in elite)
         monsters.append(replace(placement, level=placement.level + 2 * level,
             elite='+'.join(elite), elite_modifiers=elite, challenge=level))
     objects = layout.objects

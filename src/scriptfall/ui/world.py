@@ -164,6 +164,9 @@ def draw_world(surface: pygame.Surface, state: Snapshot, font: pygame.font.Font,
                 else: pygame.draw.rect(surface, color, (px, py, 2, 2))
         sprite = presentation.actor_sprite(entity, state)
         surface.blit(sprite, (x - sprite.get_width() // 2, y - sprite.get_height() + 3))
+        if entity.monster_id in ('bone_skirmisher', 'ossuary_brute', 'cinder_hexer', 'crypt_keeper'):
+            colors = {'bone_skirmisher': (130, 220, 190), 'ossuary_brute': (220, 160, 120), 'cinder_hexer': (225, 130, 230), 'crypt_keeper': (130, 180, 255)}
+            surface.blit(font.render(entity.monster_id.split('_')[-1].upper(), False, colors[entity.monster_id]), (x - 20, y - 44))
         if entity.monster_id == 'crypt_mauler':
             pygame.draw.rect(surface, (210, 180, 140), (x + 5, y - 18, 7, 8), 2)
         if entity.monster_id == 'ember_cantor':
@@ -171,6 +174,8 @@ def draw_world(surface: pygame.Surface, state: Snapshot, font: pygame.font.Font,
         for effect in entity.effects:
             if effect.id.startswith(('warden_', 'pursuer_', 'boss_phase', 'boss_transition')):
                 surface.blit(font.render(effect.id.replace('_', ' ').upper(), False, (255, 211, 147)), (x - 20, y - 44))
+            if effect.id == 'keeper_cover':
+                pygame.draw.circle(surface, (130, 180, 255), (x, y - 12), 10, 1)
             if effect.id in ('ember_chant', 'ember_haste'):
                 text = 'CHANT' if effect.id == 'ember_chant' else 'HASTE'
                 surface.blit(font.render(text, False, (255, 189, 87)), (x - 12, y - 32))
