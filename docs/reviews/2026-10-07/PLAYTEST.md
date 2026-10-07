@@ -17,11 +17,11 @@ comfort/readability notes, evidence and next action. Preserve minor observations
 failed attempts and crash traces individually. Never copy a historical pass into
 this run. Use temporary characters or copies for migration/failure checks.
 
-Known source issues: legal Summoner casting can fail presentation; thirteen active
-IDs lack feedback mappings. Later four classes cannot naturally obtain Legendary
-gear/powers. A Barbarian Set tooltip overflows on the review's Linux fallback font.
-These are open findings, not successful acceptance cases. Fix or record blockers
-before calling the affected source/frozen paths playable.
+The original review found missing active feedback, blocked later-class natural
+powers and font-dependent Set overflow. Those source defects are repaired in the
+[maintenance follow-up](MAINTENANCE.md). The owner-local frozen candidate predates
+these repairs; record the exact newly built source/frozen identity before testing.
+All human/native cases below remain UNTESTED in this environment.
 
 ## First session and combat
 
@@ -43,7 +43,7 @@ before calling the affected source/frozen paths playable.
 | Normal progression | Ten unlock thresholds, level 40/80 SP endpoint, reward rate and repetitive town overhead; measure simulated versus real play time separately | UNTESTED |
 | Talents and Paragon | Six Talent points with weighted paths; capture/refund/application; Paragon cap 20 and selected node effects | UNTESTED |
 | Trials | Entry level 20 plus normal Tier 7 prerequisite, sequential 15 Trials, tier/level scaling and mutator completion reward | UNTESTED |
-| Set/power acquisition | Class/type/level eligibility, both Sets per class, duplicate streaks, first extraction/library replacement; record the current later-class blocker | UNTESTED |
+| Set/power acquisition | Class/type/level eligibility, both Sets per class, duplicate streaks, first extraction/library replacement; verify later-class natural acquisition after the repair | UNTESTED |
 | Marginal upgrades | Base versus affix scaling, enhancement +5 cap, item levels above 40 and understandable actual stat differences | UNTESTED |
 | Economy | Potion stock/heal/cooldown, Gold/material costs, sell/bulk protection, repair-free death incentives and meaningful late spending | UNTESTED |
 | Replay experience | Three objectives, four themes, elite/tactical roles, optional events, two bosses and repeated seeds; identify decisions rather than count content | UNTESTED |

@@ -1811,17 +1811,17 @@ Rare helmet/chest/gloves/boots; cumulative 2/3/4-piece thresholds require valid 
 | `flowweaver` | Flowweaver | martial_artist | Spirit generators restore 2 additional Spirit on a hit. | Successful Flow techniques retain Flow for one additional second. | Multihit techniques gain one hit when cast at 3 Flow. |
 | `concordant` | Concordant Host | summoner | Summon Guard and Summon Spirit cost 10% less Mana. | Guard/Spirit max health +15%; refresh never heals. | Focus, live Guard+Spirit: minions +20% attack speed, 2s; once/6s. |
 | `vigilant` | Vigilant Bastion | knight | Judgment costs 10% less Resolve. | Sanctuary radius increases by 8. | First frontal block: Sanctuary within 2s +1s (max 4s/60% cooldown). |
-| `tempered` | Tempered Fury | barbarian | Heavy Swing costs 10% less Fury. | Ground Slam radius increases by 6. | Paid calm hit: Berserk within 3s +1s; drawback, >=4s recovery; once/8s. |
+| `tempered` | Tempered Fury | barbarian | Heavy Swing costs 10% less Fury. | Ground Slam radius increases by 6. | Paid calm hit: Berserk in 3s +1s; recovery >=4s; once/8s. |
 | `wayfarer` | Wayfarer's Measure | assassin | Measured Step costs 20% less Energy. | Precision Strike range increases by 6. | Ready Mark consumed: equipped Step cooldown -2s once (min 0). |
 | `ironpromise` | Iron Promise | warrior | Heavy Strike costs 10% less resource. | Bulwark duration +0.5s. | Bulwark: next Heavy Strike costs 30% less, within 3s; once/8s. |
 | `trailbinding` | Trailbinding | ranger | Spacing Shot costs 10% less resource. | Binding Arrow slow duration +0.5s. | Binding Arrow: next Spacing Shot costs 30% less, within 3s; once/8s. |
 | `pulsekeeper` | Pulsekeeper | mage | Ice Lance costs 10% less resource. | Arcane Pulse radius +6. | Arcane Pulse: next Ice Lance costs 30% less, within 3s; once/8s. |
 | `duelistweave` | Duelist Weave | rogue | Finisher costs 10% less resource. | Quick Strike range +4. | Quick Strike: next Finisher costs 30% less, within 3s; once/8s. |
 | `returninghand` | Returning Hand | martial_artist | Turning Sweep costs 10% less resource. | Counter readiness window +0.2s. | Counter: next Turning Sweep costs 30% less, within 3s; once/8s. |
-| `wardcaller` | Wardcaller | summoner | Directed Ward costs 10% less resource. | Directed Ward duration +0.5s. | Summon Guard: next Directed Ward costs 30% less, within 3s; once/8s. |
+| `wardcaller` | Wardcaller | summoner | Directed Ward costs 10% less resource. | Directed Ward duration +0.5s. | Summon Guard: next Directed Ward costs 30% less, in 3s; once/8s. |
 | `oathbreaker` | Oathbreaker | knight | Resolve Wave costs 10% less resource. | Judgment range +6. | Judgment: next Resolve Wave costs 30% less, within 3s; once/8s. |
 | `stillfury` | Still Fury | barbarian | Fury Surge costs 10% less resource. | Heavy Swing range +4. | Heavy Swing: next Fury Surge costs 30% less, within 3s; once/8s. |
-| `patientedge` | Patient Edge | assassin | Precision Strike costs 10% less resource. | Prepared Dart range +6. | Prepared Dart: next Precision Strike costs 30% less, within 3s; once/8s. |
+| `patientedge` | Patient Edge | assassin | Precision Strike costs 10% less resource. | Prepared Dart range +6. | Prepared Dart: next Precision Strike costs 30% less, in 3s; once/8s. |
 
 ## F19 skill additions
 

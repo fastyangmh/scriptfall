@@ -1,5 +1,9 @@
 # Individual repository review findings
 
+> Baseline record retained. Subsequent correctness changes and current validation
+> are recorded in [MAINTENANCE.md](MAINTENANCE.md); the observations below describe
+> the original source review and do not claim those repairs were already present.
+
 Baseline `7631d7b5628e8110b753ca187c6543d4eafcce32`; 2026-10-07. All 88 findings are retained, including minor opportunities and positive invariants.
 
 Priorities: P0 = legal-action host failure; P1 = unavailable core loop or acceptance/reliability blocker; P2 = material weakness or investigation; P3 = minor opportunity or invariant to retain. Confidence and status are separate: a design hypothesis is not a proven defect, and only documentation items marked corrected were changed.

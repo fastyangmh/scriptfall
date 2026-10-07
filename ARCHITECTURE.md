@@ -423,3 +423,48 @@ Legendary/Set reconciliation remain authoritative. Old recipes omit Talent
 capture and preserve current allocation; newly captured empty recipes explicitly
 clear it. Generic character/preset JSON accepts validated optional Talent data
 within schema 16; no migration, new table, version bump or earned-point column.
+
+
+## Correctness maintenance (2026-10-07)
+
+Application observes `(normal level, normal XP)` alongside persistent ownership at
+tick boundaries. A sub-level reward alone now marks the save dirty; failures retain
+the existing retry cadence and capture latest live state. The unread duplicate
+fingerprint field was removed.
+
+Skill catalog previews share one immutable input context within a pure catalog
+pass, with per-skill preparation/Berserk conditions retained. Active Set derivation
+holds one contents/class-keyed result; actual equipment values, rather than only a
+revision counter, invalidate it across mutations and transaction rollback. No
+snapshot or public API is made mutable by these optimizations.
+
+Presentation feedback enumerates the complete current active roster; tests use
+class catalogs rather than the feedback table as the coverage oracle. Loot uses
+class/type/level eligibility for all nine classes, with a Rare fallback for
+restricted tables without a compatible weighted base. See the
+[maintenance evidence](docs/reviews/2026-10-07/MAINTENANCE.md).
+
+
+For runtime updates, the host primes the bound public observation provider inside
+the observation/command scopes before entering the user execution timer. This
+keeps detached engine input construction outside the callback's 0.1-second budget,
+just as bounded command commit already occurs after timer removal. Lazy independent
+providers and top-level module execution retain their existing behavior. Public
+reads share the primed snapshot; scope teardown and command rollback run on errors.
+`last_observation_ms` and timeout diagnostics distinguish input preparation from
+user limits. Slow-input and actual-user-sleep regressions test both boundaries.
+
+The budget tracer is a per-callback callable object, so completed callbacks do not
+leave a self-referencing trace closure for cyclic collection. Tracer construction precedes
+the deadline; prior tracing and POSIX timers retain their restoration contracts.
+This removes avoidable cyclic allocation without changing script budget values.
+
+Automatic cyclic collection is deferred during bounded script execution and its
+previous enabled/disabled policy is restored after tracing/timers are restored.
+Host input preparation and post-callback work retain collection. Explicit player
+`gc.collect()` remains timed; reference counting continues normally. Host collection
+still contributes frame latency, so this does not establish a fixed frame-time cap.
+
+`last_execution_ms` measures the whole execution boundary, including observation
+preparation and command commit. `last_observation_ms` identifies host input cost;
+it is not a separate measurement of every remaining user/host phase.

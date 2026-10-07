@@ -9,7 +9,7 @@ import scriptfall
 from scriptfall.game.classes import CLASSES
 from scriptfall.game.commands import Attack, CastSkill
 from scriptfall.game.combat.damage import DamageRequest, calculate_damage
-from scriptfall.game.combat.targeting import CastRejected, select_targets
+from scriptfall.game.combat.targeting import select_targets
 from scriptfall.game.simulation import STEP, Simulation
 from scriptfall.game.skills import DamageType, SKILLS
 from scriptfall.game.stats import CharacterStats, StatModifier, Stats, calculate_stats

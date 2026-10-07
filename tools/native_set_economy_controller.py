@@ -72,7 +72,9 @@ def screenshot(name):
 def update():
     global stage, wait
     assert pygame.display.get_driver() == 'cocoa'
-    assert len(EQUIPMENT_SETS) == 9
+    from scriptfall.game.classes import CLASSES
+    assert {s.class_id for s in EQUIPMENT_SETS.values()} == set(CLASSES)
+    assert all(len(s.pieces) == 4 for s in EQUIPMENT_SETS.values())
     if stage not in (12, 21, 22) and not focus_game():
         return
     facts = {e.type for e in events.recent(512)}

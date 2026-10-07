@@ -1,6 +1,5 @@
 """MVP-8 presentation boundaries and interaction contracts, without native SDL."""
 from dataclasses import replace
-from pathlib import Path
 from random import Random
 import os
 import subprocess
@@ -109,7 +108,7 @@ def test_camera_bounds_smoothing_and_pause():
     assert Camera().update(small) == (0, 0)
 
 
-@pytest.mark.parametrize('skill', tuple(SKILL_EFFECTS))
+@pytest.mark.parametrize('skill', sorted({s for c in CLASSES.values() for s in c.active_skills}))
 def test_all_skill_feedback_from_facts_not_collision(display, skill):
     game = Simulation()
     state = game.snapshot()
@@ -400,3 +399,27 @@ def test_playable_class_has_complete_actor_animation(display, class_id):
         for direction in ('down', 'up', 'left', 'right'):
             assert scene.assets.animation(class_id, animation, direction, 0).get_size() == (16, 24)
     draw_world(pygame.Surface((480, 270)), state, pygame.font.Font(None, 12), scene)
+
+
+def test_active_catalog_and_presentation_mappings_correspond():
+    assert set(SKILL_EFFECTS) == {s for c in CLASSES.values() for s in c.active_skills}
+
+
+@pytest.mark.parametrize('class_id', CLASSES)
+def test_real_starter_skill_commits_and_renders(display, class_id):
+    game = Simulation(class_id, 123, start='town' if class_id == 'summoner' else 'training')
+    enemy = game.enemies[0]
+    if class_id != 'summoner':
+        game.player.x, game.player.y = enemy.x - 10, enemy.y
+    scene = Presentation(audio=False)
+    scene.update(game.snapshot())
+    skill = game.class_definition.skills[0]
+    if class_id == 'summoner':
+        skill = 'summon_guard'
+    game._command(CastSkill(skill, target_id=None if class_id == 'summoner' else enemy.id))
+    state = game.snapshot()
+    assert any(e.type == 'skill_cast' and e.data['skill_id'] == skill for e in state.events)
+    scene.update(state)
+    assert scene.effects
+    draw_world(pygame.Surface((480, 270)), state, pygame.font.Font(None, 14), scene)
+    assert game.snapshot() == state

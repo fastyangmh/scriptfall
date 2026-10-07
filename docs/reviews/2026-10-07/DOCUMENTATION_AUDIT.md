@@ -1,5 +1,9 @@
 # Documentation audit and cleanup record
 
+> Baseline record retained. Subsequent correctness changes and current validation
+> are recorded in [MAINTENANCE.md](MAINTENANCE.md); the observations below describe
+> the original source review and do not claim those repairs were already present.
+
 Baseline `7631d7b5628e8110b753ca187c6543d4eafcce32`; reviewed 2026-10-07.
 This record covers every original Markdown document individually. All 648 baseline
 files were inventoried; 79 were Markdown. JSON catalogs/manifests/provenance,

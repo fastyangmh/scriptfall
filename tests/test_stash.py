@@ -24,7 +24,7 @@ from scriptfall.game.simulation import Simulation
 from scriptfall.game.town import NPCS
 from scriptfall.persistence import PersistenceError
 from scriptfall.persistence.database import Database
-from scriptfall.persistence.mappers import logical_snapshot, validate
+from scriptfall.persistence.mappers import logical_snapshot
 from scriptfall.persistence.repositories import SaveRepository
 from scriptfall.scripting.api import PlayerAPI
 from scriptfall.scripting.observations import observation_batch, observed_read

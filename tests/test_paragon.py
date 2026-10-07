@@ -1,5 +1,5 @@
 """F3 boundaries, shared authority, pure resolution and isolated persistence."""
-from dataclasses import FrozenInstanceError, replace
+from dataclasses import FrozenInstanceError
 import json
 import sqlite3
 import subprocess
@@ -8,8 +8,7 @@ import pygame
 import pytest
 from scriptfall.application import Application
 from scriptfall.game.classes import CLASSES
-from scriptfall.game.commands import (AllocateParagon, ResetParagon, AllocateAttribute,
-    SaveBuildPreset, ApplyBuildPreset, CommandQueue)
+from scriptfall.game.commands import AllocateParagon, ResetParagon, AllocateAttribute, SaveBuildPreset, ApplyBuildPreset
 from scriptfall.game.paragon import Paragon, NODES, ZERO, XP_TABLE, preview_snapshot
 from scriptfall.game.progression import Progression, XP_TABLE as NORMAL_XP
 from scriptfall.game.simulation import Simulation

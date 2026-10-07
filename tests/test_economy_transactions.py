@@ -1,5 +1,5 @@
 """Economy authority, durable identity, conservative stacks and economy guardrails."""
-from dataclasses import replace, FrozenInstanceError
+from dataclasses import replace
 from random import Random
 import sqlite3
 import pytest
@@ -7,8 +7,7 @@ import scriptfall
 from scriptfall.application import Application
 from scriptfall.game.commands import (BuyItem, SellItem, EnhanceItem, UseConsumable,
     EquipItem, UnequipItem, PickupItem, RerollAffix, ApplyLegendaryPower, SalvageItem)
-from scriptfall.game.enhancement import enhancement_cost, enhanced_base_stats, ENHANCEMENT_CAP
-from scriptfall.game.consumables import CONSUMABLES
+from scriptfall.game.enhancement import enhancement_cost, enhanced_base_stats
 from scriptfall.game.items.generation import generate_item, item_modifiers
 from scriptfall.game.items.models import Rarity, ItemView
 from scriptfall.game.items.materials import MaterialDrop, MaterialView, MAX_MATERIAL
@@ -18,7 +17,6 @@ from scriptfall.game.town import NPCS
 from scriptfall.persistence.mappers import logical_snapshot, validate
 from scriptfall.persistence import PersistenceError
 from scriptfall.ui.input import gameplay_action
-from scriptfall.ui.services import TownServicePanel
 from scriptfall.ui.enhance import EnhancementPanel
 
 

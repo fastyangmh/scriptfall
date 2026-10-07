@@ -142,3 +142,49 @@ def test_shared_observation_preserves_fog_and_detached_views():
     hp = old.player.hp
     game.player.hp = 1
     assert read().player.hp == 1 and old.player.hp == hp
+
+
+def test_cold_host_observation_precedes_callback_budget_and_is_shared(tmp_path):
+    from time import sleep
+    game = Simulation('warrior')
+    original = game.snapshot
+    calls = []
+    def cold_read():
+        calls.append(1)
+        sleep(0.08)  # Deliberate host preparation exceeds the script budget.
+        return original()
+    game.snapshot = cold_read
+    scriptfall.bind(game)
+    path = tmp_path / 'strategy.py'
+    path.write_text('from scriptfall import player, world\ndef update():\n'
+                    '    _ = player.hp, player.hp, world.in_town()\n    player.stop()\n')
+    runtime = ScriptRuntime(path, game.logs.append, seconds=0.03)
+    runtime.update()
+    assert not runtime.last_error and runtime.state == ScriptState.RUNNING
+    assert len(calls) == 1 and runtime.last_observation_ms >= 70
+    assert len(game.commands.pending()) == 1
+    assert _observations.get() is None
+    # User blocking calls remain timed and discard their own staged commands.
+    game.commands.drain()
+    path.write_text('from scriptfall import player\nimport time\ndef update():\n'
+                    '    player.stop()\n    time.sleep(1)\n')
+    runtime.update()
+    assert runtime.state == ScriptState.ERROR and not game.commands.pending()
+    assert runtime.limit_diagnostic['seconds'] == 0.03
+    assert runtime.limit_diagnostic['observation_ms'] >= 70
+    assert _observations.get() is None
+
+
+def test_host_observation_failure_never_runs_callback_or_leaks_scope(tmp_path):
+    game = Simulation('warrior')
+    def failing_read():
+        raise ValueError('host observation failed')
+    game.snapshot = failing_read
+    scriptfall.bind(game)
+    path = tmp_path / 'strategy.py'
+    path.write_text('from scriptfall import player\ndef update():\n    player.stop()\n')
+    runtime = ScriptRuntime(path, game.logs.append)
+    runtime.update()
+    assert runtime.state == ScriptState.ERROR
+    assert 'host observation failed' in runtime.last_error
+    assert not game.commands.pending() and _observations.get() is None

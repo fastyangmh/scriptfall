@@ -12,6 +12,19 @@ from scriptfall.persistence.mappers import Preferences
 from scriptfall.game.items.powers import LEGENDARY_POWERS
 
 SKILL_EFFECTS = {
+    'prepared_dart': ('arrow', (199, 173, 226), 4),
+    'fury_surge': ('pulse', (249, 111, 76), 24),
+    'resolve_wave': ('pulse', (119, 211, 224), 32),
+    'directed_ward': ('pulse', (127, 227, 220), 24),
+    'spirit_bolt': ('arrow', (184, 155, 241), 4),
+    'spirit_ward': ('pulse', (127, 227, 220), 24),
+    'summon_guard': ('pulse', (127, 227, 220), 22),
+    'summon_spirit': ('pulse', (184, 155, 241), 22),
+    'pressing_advance': ('trail', (231, 218, 178), 10),
+    'spacing_shot': ('arrow', (163, 207, 138), 4),
+    'thermal_exchange': ('pulse', (246, 151, 71), 30),
+    'venom_throw': ('arrow', (114, 214, 114), 4),
+    'turning_sweep': ('whirlwind', (235, 188, 99), 32),
     'assassin_cut': ('slash', (199, 173, 226), 20),
     'patient_mark': ('cold', (220, 180, 240), 12),
     'precision_strike': ('slash', (244, 124, 183), 24),

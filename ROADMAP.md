@@ -18,17 +18,20 @@ remains provisional; ad-hoc signing does not establish notarization.
 The [full repository assessment](docs/reviews/2026-10-07/REPORT.md) and
 [individual findings](docs/reviews/2026-10-07/FINDINGS.md) record evidence and next steps.
 
-1. Repair missing presentation mappings for 13 active skills and validate real
-   committed casts, including the free Summon Guard starter.
-2. Resolve the four later classes' blocked natural Legendary acquisition; catalog
-   powers and initialized fixtures do not supply an obtainable first drop.
-3. Investigate retained runtime deadline failures without increasing execution
-   budgets; fix font-dependent Set tooltip overflow.
-4. Verify owner source/frozen interaction, then measure manual first-hour pacing,
-   early Ranger spacing, passive-slot value, Set collection and endgame motivation.
-5. Improve semantic documentation checks and keep current guides distinct from
-   baseline-specific feature reports. Review findings are open unless explicitly
-   marked corrected; this review does not tune production gameplay.
+The [maintenance follow-up](docs/reviews/2026-10-07/MAINTENANCE.md) implements
+catalog-to-presentation coverage, later-class natural powers, sub-level XP saving,
+Set text corrections, preview reuse, native-controller catalog checks and automatic
+source CI. Original finding records retain their review baseline.
+
+1. Investigate any remaining callback tail latency with unchanged execution budgets;
+   preserve initial failures and distinguish complete acceptance runs from retries.
+2. Verify owner source/frozen interaction on a newly built candidate, then measure
+   manual first-hour pacing, early Ranger spacing, passive-slot value, Set collection
+   and endgame motivation.
+3. Profile save/load write/query/history costs before optimizing persistence; retain
+   atomic ownership, rollback and upgrade/recovery contracts.
+4. Maintain current catalog/schema/heading documentation and separate it from dated
+   feature/review evidence. Balance changes require measurements of the affected loop.
 
 Use [the current playtest guide](docs/reviews/2026-10-07/PLAYTEST.md) to record
 individual observations. Future gameplay changes, new content, Windows support,
@@ -36,8 +39,10 @@ release versioning and publication need their own implementation scope.
 
 ## Completed releases and foundations
 
-The stable annotated `v0.3.0` tag is recorded at commit
-`2f54ec51cbc7d90b967b0469735d4c7c8f782b64`. Its
+The historical v0.3 report records commit
+`2f54ec51cbc7d90b967b0469735d4c7c8f782b64`. The GitHub tag inventory checked on 2026-10-07
+exposes v0.1.0 and v0.2.0, not v0.3.0; the historical report does not establish a
+currently available v0.3 tag. Its
 [release records](docs/releases/v0.3.0/RELEASE_REPORT.md) describe five classes,
 town services, Gold/Potions, enhancement, five original Sets and schema 9.
 The [v0.2 report](docs/releases/v0.2.0/RELEASE_REPORT.md) describes five classes,

@@ -216,9 +216,8 @@ replacement and teardown clear minions and routes. Active minion HP, positions,
 orders and AI never enter character saves or presets. Loading spawns none.
 
 Summoner has two dedicated F11 Legendary powers, Bound Concord and Regrouping
-Stride. Current Sets are Concordant and its F26 alternative. The catalog power
-mechanics below do not establish natural acquisition: current Summoner Legendary
-rolls convert to Rare, including equipment compatible with these powers.
+Stride. Current Sets are Concordant and its F26 alternative. Natural Legendary drops attach eligible
+Summoner powers by equipment type and level; unsupported restricted tables use Rare.
 Town summons can attack the immortal training dummy, never service NPCs or award
 progression. Rendering uses original geometric minion markers and existing licensed
 Mage/icon placeholders, declared in the asset manifest.
@@ -343,9 +342,9 @@ Existing ordinary gear is compatible under current rules. Shield Guard is a clas
 ability, available without owning a shield; optional shield equipment supplies
 its normal armor only. A shield never grants the ability to another class.
 Knight has two dedicated F11 Legendary powers, Guarded Rebuke and Sanctified
-Advance. Current Sets are Vigilant and its F26 alternative. Current Knight
-Legendary rolls convert to Rare; defined power compatibility does not make a
-first natural power obtainable. Old item identities remain unchanged.
+Advance. Current Sets are Vigilant and its F26 alternative. Natural Knight
+Legendary drops use eligible class/type/level powers; unsupported restricted tables
+fall back to Rare. Old item identities remain unchanged.
 
 ## Barbarian core (F9)
 
@@ -429,8 +428,8 @@ validators require no migration. Durable builds persist; active Berserk, cooldow
 and action identities do not. Old characters/items are unchanged. Ordinary item
 bases and generic stats work; Barbarian has two dedicated F11 Legendary powers,
 Berserk Economy and Measured Slam. Current Sets are Tempered Fury and its F26
-alternative. Current Barbarian Legendary rolls convert to Rare; the power
-mechanics describe initialized or already-owned compatible gear.
+alternative. Natural Barbarian Legendary drops attach eligible class/type/level powers;
+unsupported restricted tables fall back to Rare.
 Existing class-specific content is not reassigned. Rendering reuses licensed
 Warrior/icon aliases and existing small effect visuals; native/frozen acceptance
 remains pending.
@@ -525,19 +524,19 @@ previews show costs, cooldowns and rejection. No extra free marking key exists.
 
 Ordinary equipment/stash/protection/crafting/events/objectives use existing
 systems. Assassin has two dedicated F11 Legendary powers, Patient Followthrough
-and Measured Reserves. Current Sets are Wayfarer and its F26 alternative. Current
-Assassin Legendary rolls convert to Rare; defined compatibility does not supply
-a natural first drop. Rogue content is not reassigned.
+and Measured Reserves. Current Sets are Wayfarer and its F26 alternative. Natural
+Assassin Legendary drops use eligible class/type/level powers; unsupported
+restricted tables fall back to Rare. Rogue content is not reassigned.
 Existing licensed Rogue art/icons are aliases. No stealth, invulnerability,
 dual wield, facing rules, new damage types or content/cap expansion is included.
 
 ## F11 dedicated Legendary mechanics
 
-Current acquisition limitation: Summoner/Knight/Barbarian/Assassin Legendary drops
-are converted to Rare by `game/items/loot.py`, even though these powers exist in
-the catalog. The mechanics below apply to initialized or otherwise already-owned
-compatible gear. They do not establish a natural acquisition path for a fresh
-character. This remains open in the [repository review](../reviews/2026-10-07/REPORT.md).
+Natural acquisition uses the same eligible class/type/level power catalog for all
+nine classes. The obsolete four-class conversion to Rare was removed in the
+[maintenance follow-up](../reviews/2026-10-07/MAINTENANCE.md). Restricted tables with
+no compatible weighted base fall back to ordinary Rare gear; extraction, ownership,
+replacement and off-class inactivity rules remain unchanged.
 
 The [generated catalog](../../API_REFERENCE.md#legendary-power-catalog) lists all
 33 stable IDs, supported equipment and exact effects. Each of Summoner, Knight,

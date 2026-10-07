@@ -3,7 +3,7 @@ from dataclasses import FrozenInstanceError
 from random import Random
 import pytest
 import scriptfall
-from scriptfall.game.commands import Attack, CastSkill, EnterDungeon, ExitDungeon, Explore, Interact, Move, MoveTo, EquipItem
+from scriptfall.game.commands import Attack, CastSkill, EnterDungeon, ExitDungeon, Explore, Interact, Move, EquipItem
 from scriptfall.game.dungeon.generation import DungeonConfig, DungeonGenerator, MonsterPlacement
 from scriptfall.game.dungeon.maps import Tile, TileMap
 from scriptfall.game.dungeon.pathfinding import find_path

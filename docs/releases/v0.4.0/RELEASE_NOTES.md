@@ -29,8 +29,8 @@ publication and owner native acceptance are separate from this review.
 - Universal Evade, ground Loot Filter/Auto-Loot and persisted control remapping.
   Remapping validates conflicts; recovery/menu/programming shortcuts remain fixed.
 - 26 equipment bases, 18 Sets/72 pieces and 33 catalog Legendary powers.
-  **Acquisition limitation:** the four later classes' normal Legendary rolls still
-  convert to Rare; their defined powers do not have a natural first-drop path.
+  Natural Legendary drops now use eligible class/type/level powers for all nine
+  classes; restricted tables without compatible weighted bases fall back to Rare.
 - Guaranteed +5 base enhancement, affix rerolls and extracted-power library.
   Enhancement pricing ceilings are level 1 for Common and 40 for other current
   categories. Gold, rolls and old investments are retained without refunds.
@@ -59,16 +59,13 @@ macOS artifact or establish public availability or legal clearance.
 
 ## Open review findings and evidence limits
 
-The [2026-10-07 repository review](../../reviews/2026-10-07/REPORT.md) reproduced
-an accepted Summon Guard cast raising `KeyError` in presentation; 13 active IDs
-lack effect mappings. It also records the Legendary acquisition gap, a
-font-dependent Set tooltip overflow and retained callback-deadline failures.
-These remain open; documentation cleanup does not fix production behavior.
-
-That source run executed all 4,893 collected tests once: 4,879 passed, 14 failed,
-zero skipped/errors. One separate sequential retry of the same 14 cases passed
-12 and failed two (historical tag unavailable and tooltip width). Initial failures
-remain authoritative observations; a passing retry does not identify their cause.
+The [2026-10-07 repository review](../../reviews/2026-10-07/REPORT.md) records
+baseline defects and its original failed/retry results. The subsequent
+[maintenance record](../../reviews/2026-10-07/MAINTENANCE.md) distinguishes repairs:
+all active feedback mappings, later-class natural powers, sub-level XP saves,
+shorter Set text, reused preview context, current native-controller checks and
+source CI. Current validation results and retained intermediate failures are in
+that follow-up; human/native acceptance is not inferred from source tests.
 
 The [integration handoff](STABILIZATION_ACCEPTANCE.md) records owner desktop
 candidate/receipt locations. Owner source/frozen observations remain UNTESTED;

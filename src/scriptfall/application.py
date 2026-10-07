@@ -28,9 +28,8 @@ class Application:
         self.waypoints = state.waypoints
         self._observed_run = state.entered_runs
         self._observed_completed = state.completed_runs
-        self._observed_level = state.level
-        self._fingerprint = self._ownership()
-        self._observed_ownership = self._fingerprint
+        self._observed_progression = (state.level, state.experience)
+        self._observed_ownership = self._ownership()
         self._revision = self._persisted_revision = 0
         self._retry_at = 0
         self._last_save_error = None
@@ -124,8 +123,8 @@ class Application:
             state = self.capture()
             self.repository.save(state)
             self.state = state
-            self._fingerprint = self._observed_ownership = self._ownership()
-            self._observed_level = self.simulation.progression.level
+            self._observed_ownership = self._ownership()
+            self._observed_progression = (self.simulation.progression.level, self.simulation.progression.xp)
             self._persisted_revision = self._revision
             self._retry_at = 0
             self._last_save_error = None
@@ -143,10 +142,10 @@ class Application:
         self._observe()
         fingerprint = self._ownership()
         if (fingerprint != self._observed_ownership or
-                self._observed_level != self.simulation.progression.level):
+                self._observed_progression != (self.simulation.progression.level, self.simulation.progression.xp)):
             self._revision += 1
             self._observed_ownership = fingerprint
-            self._observed_level = self.simulation.progression.level
+            self._observed_progression = (self.simulation.progression.level, self.simulation.progression.xp)
         if self.pending_save and self.simulation.ticks >= self._retry_at:
             self.save()
 
@@ -178,7 +177,7 @@ class Application:
         self.simulation.presets.persist = lambda: self.save(transaction=True)
         self.simulation.skills.persist = lambda: self.save(transaction=True)
         self.simulation.items.persist_stash = lambda: self.save(transaction=True)
-        self._fingerprint = self._ownership()
+        self._observed_ownership = self._ownership()
         self.simulation.logs.append('[Load] Restarted in town with saved equipment')
 
     def close(self) -> bool:

@@ -5,8 +5,7 @@ import pytest
 from scriptfall.application import Application
 from scriptfall.game.simulation import Simulation
 from scriptfall.game.progression import Progression
-from scriptfall.game.commands import (CastSkill, FocusMinions, RegroupMinions, UnequipSkill,
-    LearnSkill, EquipSkill, UpgradeSkill, SaveBuildPreset, ApplyBuildPreset, RespecSkills)
+from scriptfall.game.commands import CastSkill, FocusMinions, RegroupMinions, UnequipSkill, LearnSkill, EquipSkill, UpgradeSkill, SaveBuildPreset, ApplyBuildPreset
 from scriptfall.game.stats import StatModifier
 from scriptfall.game.skills import SKILLS
 from scriptfall.game.combat.actions import apply_damage

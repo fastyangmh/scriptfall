@@ -2,7 +2,6 @@
 from dataclasses import FrozenInstanceError, replace
 from pathlib import Path
 from random import Random
-import json
 import sqlite3
 import pytest
 import pygame
@@ -12,8 +11,7 @@ from scriptfall.game.classes import CLASSES
 from scriptfall.game.dungeon.maps import Tile, TileMap
 from scriptfall.game.combat.actions import cast_skill
 from scriptfall.game.combat.targeting import CastRejected
-from scriptfall.game.commands import (CastSkill, LearnSkill, UpgradeSkill, EquipSkill, UnequipSkill,
-    RespecSkills, EquipItem, SalvageItem, ApplyLegendaryPower, EnterDungeon, Attack)
+from scriptfall.game.commands import CastSkill, LearnSkill, UpgradeSkill, EquipSkill, UnequipSkill, RespecSkills, EquipItem, SalvageItem, ApplyLegendaryPower
 from scriptfall.game.items.generation import generate_item
 from scriptfall.game.items.models import Rarity
 from scriptfall.game.items.powers import LEGENDARY_POWERS
@@ -22,10 +20,9 @@ from scriptfall.game.progression import Progression
 from scriptfall.game.skills import SKILLS, CLASS_PASSIVES
 from scriptfall.game.simulation import Simulation
 from scriptfall.game.stats import CharacterStats, Stats
-from scriptfall.persistence.mappers import logical_snapshot, restore
+from scriptfall.persistence.mappers import logical_snapshot
 from scriptfall.persistence.migrations import CURRENT_VERSION
 from scriptfall.scripting.api import PlayerAPI
-from scriptfall.scripting.runtime import ScriptRuntime
 from scriptfall.scripting.runner import run_dungeon
 from scriptfall.ui.builds import BuildPanel
 from scriptfall.ui.input import skill_slot

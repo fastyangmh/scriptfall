@@ -1,6 +1,5 @@
 """Real domain crafting, immutable APIs and transactional schema-5 saves."""
-from dataclasses import FrozenInstanceError, replace
-from pathlib import Path
+from dataclasses import FrozenInstanceError
 from random import Random
 from uuid import UUID
 import sqlite3
@@ -9,7 +8,7 @@ import scriptfall
 from sqlalchemy import event, text
 from scriptfall.application import Application
 from scriptfall.game.commands import SalvageItem, RerollAffix, ApplyLegendaryPower, EquipItem, EnterDungeon
-from scriptfall.game.crafting import MATERIALS, SALVAGE_YIELDS, reroll_options, reroll_cost
+from scriptfall.game.crafting import SALVAGE_YIELDS, reroll_options, reroll_cost
 from scriptfall.game.items.affixes import AFFIXES
 from scriptfall.game.items.definitions import BASE_ITEMS
 from scriptfall.game.items.generation import generate_item
@@ -18,8 +17,7 @@ from scriptfall.game.items.views import item_view
 from scriptfall.game.simulation import Simulation
 from scriptfall.persistence import PersistenceError
 from scriptfall.persistence.database import Database
-from scriptfall.persistence.mappers import SaveState, now, reconstruct_item, logical_snapshot
-from scriptfall.persistence.repositories import SaveRepository
+from scriptfall.persistence.mappers import now, reconstruct_item, logical_snapshot
 from scriptfall.persistence import migrations, schema_v2
 
 

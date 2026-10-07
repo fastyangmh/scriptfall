@@ -425,11 +425,12 @@ class Sets; native/frozen owner acceptance remains pending.
 
 ## F11 Legendary build directions
 
-Acquisition limitation: the catalog contains two dedicated powers for each later
-class, but normal `roll_loot` still converts their Legendary rolls to Rare. These
-directions describe defined/initialized power mechanics; fresh natural characters
-cannot obtain their first Legendary or extract its power through current drops.
-See [the review](../reviews/2026-10-07/REPORT.md) for the open acquisition finding.
+Each later class has two dedicated catalog powers and can now obtain eligible
+class/type/level Legendary drops through the ordinary loot pipeline. Extraction
+uses the existing town service/library rules. Unsupported restricted tables retain
+an ordinary Rare fallback. The prior acquisition gap is preserved as a baseline
+finding in [the review](../reviews/2026-10-07/REPORT.md); see the
+[maintenance record](../reviews/2026-10-07/MAINTENANCE.md) for the correction.
 
 Summoner can coordinate Guard then Spirit hits for a bounded Mana window or
 use Regroup for a short minion repositioning burst. Knight can save a spender for

@@ -1,7 +1,6 @@
 """v0.2 build invariants, public parity and historical save preservation."""
-from dataclasses import FrozenInstanceError, replace
+from dataclasses import FrozenInstanceError
 import json
-from pathlib import Path
 from random import Random
 import sqlite3
 import pytest
@@ -10,11 +9,8 @@ from scriptfall.application import Application
 from scriptfall.game.classes import CLASSES
 from scriptfall.game.commands import (LearnSkill, UpgradeSkill, EquipSkill, UnequipSkill, RespecSkills,
     CastSkill, Attack, EnterDungeon)
-from scriptfall.game.combat.targeting import CastRejected
-from scriptfall.game.combat.actions import cast_skill
 from scriptfall.game.items.generation import generate_item
 from scriptfall.game.items.models import Rarity
-from scriptfall.game.items.powers import LEGENDARY_POWERS
 from scriptfall.game.progression import Progression, XP_TABLE
 from scriptfall.game.simulation import Simulation
 from scriptfall.game.skills import CLASS_PASSIVES, SKILLS

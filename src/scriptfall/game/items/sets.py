@@ -132,7 +132,7 @@ EQUIPMENT_SETS = MappingProxyType({s.id: s for s in (
          ('iron_helmet', 'plate_chest', 'iron_gauntlets', 'iron_boots'), (
              (2, 'Heavy Swing costs 10% less Fury.', 'swing_efficiency', .1, ()),
              (3, 'Ground Slam radius increases by 6.', 'slam_radius', 6, ()),
-             (4, 'Paid calm hit: Berserk within 3s +1s; drawback, >=4s recovery; once/8s.', 'calm_berserk', 1, ()),
+             (4, 'Paid calm hit: Berserk in 3s +1s; recovery >=4s; once/8s.', 'calm_berserk', 1, ()),
          )),
     _set('wayfarer', "Wayfarer's Measure", 'assassin',
          ('leather_hood', 'leather_armor', 'leather_gloves', 'travel_boots'), (
@@ -168,7 +168,7 @@ EQUIPMENT_SETS = MappingProxyType({s.id: s for s in (
     _set('wardcaller', 'Wardcaller', 'summoner', ('cloth_hood', 'mage_robe', 'leather_gloves', 'travel_boots'), (
         (2, 'Directed Ward costs 10% less resource.', 'second_efficiency', .1, ()),
         (3, 'Directed Ward duration +0.5s.', 'second_utility', 0.5, ()),
-        (4, 'Summon Guard: next Directed Ward costs 30% less, within 3s; once/8s.', 'second_sequence', .3, ()),
+        (4, 'Summon Guard: next Directed Ward costs 30% less, in 3s; once/8s.', 'second_sequence', .3, ()),
     )),
     _set('oathbreaker', 'Oathbreaker', 'knight', ('iron_helmet', 'plate_chest', 'iron_gauntlets', 'iron_boots'), (
         (2, 'Resolve Wave costs 10% less resource.', 'second_efficiency', .1, ()),
@@ -183,7 +183,7 @@ EQUIPMENT_SETS = MappingProxyType({s.id: s for s in (
     _set('patientedge', 'Patient Edge', 'assassin', ('leather_hood', 'leather_armor', 'leather_gloves', 'travel_boots'), (
         (2, 'Precision Strike costs 10% less resource.', 'second_efficiency', .1, ()),
         (3, 'Prepared Dart range +6.', 'second_utility', 6, ()),
-        (4, 'Prepared Dart: next Precision Strike costs 30% less, within 3s; once/8s.', 'second_sequence', .3, ()),
+        (4, 'Prepared Dart: next Precision Strike costs 30% less, in 3s; once/8s.', 'second_sequence', .3, ()),
     )),
 )})
 SET_PIECES = MappingProxyType({p.id: (s, p) for s in EQUIPMENT_SETS.values() for p in s.pieces})

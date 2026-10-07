@@ -178,9 +178,10 @@ changes between thresholds. It records damage, resource, minion, Guard, Berserk,
 Mark, cooldown-refund and outcome facts; it is not natural progression acceptance.
 The headless Set/economy driver enumerates the current 18-Set catalog; the old
 43→47 flow total described its nine-Set baseline and is not a newly measured
-current total. The shared native/frozen controller still asserts exactly nine
-Sets and must be updated before current acceptance can complete. See the
-[review finding](../docs/reviews/2026-10-07/FINDINGS.md#sf-088-native-set-acceptance-catalog-drift).
+current total. The shared native/frozen controller now validates current class
+coverage and four-piece membership instead of a fixed nine-Set count. Actual
+Cocoa/frozen acceptance of repaired source remains separate. See the
+[maintenance record](../docs/reviews/2026-10-07/MAINTENANCE.md).
 
 
 F16: `python -m tools.f16_measurements --output build/validation/batch-f16/new.json`
@@ -225,3 +226,12 @@ Historical migration tools require the actual `v0.1.0`/`v0.2.0` tags and source
 objects. Fetch repository history/tags in a normal developer checkout before
 running them. A contents-only connector snapshot cannot satisfy `git archive`
 provenance; do not manufacture tags or silently skip their assertions.
+
+
+The maintained documentation check resolves local Markdown heading fragments,
+including duplicate/Unicode/reference-style headings, and compiles Python snippets
+from all current and historical Markdown files. Package/API and controls copies
+remain generated from their canonical registries. Automatic source CI fetches full
+history/tags and runs every collected case once with one worker, preserving logs
+and JUnit output. Multi-worker diagnostics are separately labelled; no execution
+budget is relaxed to suppress a failure.

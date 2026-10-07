@@ -100,3 +100,26 @@ def test_validation_outputs_stay_out_of_docs(tmp_path):
     assert len(errors) == 2
     assert any('obsolete validation path' in error for error in errors)
     assert any('loose historical output' in error for error in errors)
+
+
+def test_local_heading_links_detect_missing_fragments_and_duplicate_slugs(tmp_path):
+    from tools.check_docs import check_anchors
+    target = tmp_path / 'target.md'
+    target.write_text('# Optional events (F5.1 / F5.2)\n## Same\n## Same\n## 中文標題\n')
+    page = tmp_path / 'guide.md'
+    page.write_text('[valid](target.md#optional-events-f51--f52)\n'
+                    '[duplicate](target.md#same-1)\n[unicode](target.md#中文標題)\n'
+                    '[missing](target.md#optional-events-f51)\n'
+                    '[remote](https://example.com/#anything)\n'
+                    '```python\nsource = "[ignored](target.md#missing)"\n```\n')
+    assert check_anchors([page, target], root=tmp_path) == [
+        'guide.md: missing section target.md#optional-events-f51']
+
+
+def test_local_reference_style_and_same_page_fragments(tmp_path):
+    from tools.check_docs import check_anchors
+    page = tmp_path / 'page.md'
+    page.write_text('# Valid\n[good](#valid)\n[bad](#lost)\n[reference][ref]\n'
+                    '[ref]: page.md#absent\n')
+    assert check_anchors([page], root=tmp_path) == [
+        'page.md: missing section #lost', 'page.md: missing section page.md#absent']

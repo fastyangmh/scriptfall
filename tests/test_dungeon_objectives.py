@@ -1,9 +1,9 @@
 """F5.3 authoritative objectives, detached facts and independent generation."""
-from dataclasses import FrozenInstanceError, replace
+from dataclasses import FrozenInstanceError
 import pytest
 from scriptfall.game.commands import EnterDungeon, Interact, ExitDungeon, ChooseDungeonEvent
 from scriptfall.game.combat.damage import DamageEvent
-from scriptfall.game.dungeon.generation import DungeonConfig, DungeonGenerator
+from scriptfall.game.dungeon.generation import DungeonConfig
 from scriptfall.game.dungeon.objectives import enemy_died
 from scriptfall.game.dungeon.pathfinding import find_path
 from scriptfall.game.simulation import Simulation

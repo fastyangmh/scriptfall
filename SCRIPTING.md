@@ -46,7 +46,14 @@ def update():
 ```
 
 `update()` normally runs every six simulation ticks (10 Hz). Commands take effect
-on the next simulation tick. The shared queue validates payload types/shapes and
+on the next simulation tick. The host prepares one detached bound-game snapshot before
+timing the callback, then shares it for that callback's public reads. The default
+script budget remains 0.1 seconds/20,000 traced lines; sleeps/runaways and failed
+command batches retain their limits. Host snapshot preparation and bounded command
+commit run outside timed user execution; total callback timing includes host work.
+Automatic cyclic collection is deferred until timed execution completes, then its
+previous policy is restored. Explicit player `gc.collect()` remains timed. Snapshot scopes are
+released after success or failure; they never persist across callbacks. The shared queue validates payload types/shapes and
 detaches coordinate lists into numeric tuples, so malformed API arguments become
 readable script errors instead of failing later inside the simulation. Reading after `player.equip()` still reads the current
 snapshot; return and inspect the result on a later update. Attack pursues a visible

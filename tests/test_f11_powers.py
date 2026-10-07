@@ -6,7 +6,7 @@ from scriptfall.application import Application
 from scriptfall.game.commands import (CastSkill, EquipItem, UnequipItem, UnequipSkill,
     SaveBuildPreset, ApplyBuildPreset, AllocateAttribute, ResetAttributes, AllocateParagon,
     DepositItem, WithdrawItem, SetItemProtected, ExecuteItemBatch, RegroupMinions, FocusMinions)
-from scriptfall.game.items.powers import LEGENDARY_POWERS, PowerHook
+from scriptfall.game.items.powers import LEGENDARY_POWERS
 from scriptfall.game.items.generation import generate_item
 from scriptfall.game.items.models import Rarity
 from scriptfall.game.items.definitions import BASE_ITEMS

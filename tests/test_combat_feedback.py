@@ -246,3 +246,22 @@ def test_successful_return_has_no_failure_and_known_damage_feedback(display):
     game.ticks += 600
     presentation.update(game.snapshot())
     assert presentation.failure is None
+
+
+def test_catalog_previews_share_context_without_retaining_stale_inputs(monkeypatch):
+    game = Simulation('warrior')
+    book = game.skills
+    original = book._view_context
+    calls = []
+    def counted(*args):
+        calls.append(1)
+        return original(*args)
+    monkeypatch.setattr(book, '_view_context', counted)
+    before = book.catalog_views(game.player, game.powers, game.sets)
+    assert len(calls) == 1
+    again = book.catalog_views(game.player, game.powers, game.sets)
+    assert len(calls) == 2 and all(a is b for a, b in zip(before, again))
+    book.cooldowns['slash'] = 2
+    after = book.catalog_views(game.player, game.powers, game.sets)
+    assert next(v for v in after if v.id == 'slash').remaining_cooldown == 2
+    assert before[0] is not after[0]

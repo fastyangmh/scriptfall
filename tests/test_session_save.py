@@ -248,3 +248,32 @@ assert r.returned_to_town == (sys.argv[2] == 'success')
 a.database.close()
 '''
     subprocess.run([sys.executable, '-c', code, str(path), boundary], check=True)
+
+
+def test_sublevel_xp_survives_abrupt_host_loss_without_loot(tmp_path):
+    path = tmp_path / 'xp.db'
+    app = Application.open(path, new=True, log=lambda _: None)
+    app.simulation.grant_xp(20, 'regression reward')
+    assert app.simulation.progression.level == 1
+    app.tick()
+    assert not app.pending_save
+    # Bypass ordinary close, which would otherwise hide autosave omissions.
+    app.database.close()
+    assert fresh(path).experience == 20
+
+
+def test_sublevel_xp_save_failure_retries_latest_reward(tmp_path):
+    path = tmp_path / 'xp-retry.db'
+    app = Application.open(path, new=True, log=lambda _: None)
+    def fail(conn):
+        raise SQLAlchemyError('injected XP commit failure')
+    event.listen(app.database.engine, 'commit', fail)
+    app.simulation.grant_xp(10, 'regression reward')
+    app.tick()
+    assert app.pending_save and fresh(path).experience == 0
+    event.remove(app.database.engine, 'commit', fail)
+    app.simulation.grant_xp(10, 'regression reward')
+    while app.simulation.ticks < app._retry_at:
+        app.tick()
+    assert not app.pending_save and fresh(path).experience == 20
+    app.database.close()

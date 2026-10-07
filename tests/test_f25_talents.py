@@ -1,6 +1,5 @@
 """F25 finite recipes, all node effects, shared authority and durable transactions."""
 from dataclasses import FrozenInstanceError, asdict, replace
-from math import isclose
 from random import Random
 import json
 import sqlite3
@@ -10,20 +9,17 @@ import pygame
 import pytest
 from scriptfall.application import Application
 from scriptfall.game.classes import CLASSES
-from scriptfall.game.commands import (AllocateTalent, ResetTalents, SaveBuildPreset, ApplyBuildPreset,
-    AllocateAttribute, LearnSkill, EquipSkill, CastSkill, FocusMinions, RegroupMinions, Evade)
-from scriptfall.game.combat.actions import prepare_skill, cast_skill
+from scriptfall.game.commands import AllocateTalent, ResetTalents, SaveBuildPreset, ApplyBuildPreset, LearnSkill, EquipSkill, CastSkill, FocusMinions, RegroupMinions, Evade
+from scriptfall.game.combat.actions import cast_skill
 from scriptfall.game.combat.assassin import TargetMark
 from scriptfall.game.combat.effects import StatusEffect
-from scriptfall.game.combat.targeting import CastRejected
 from scriptfall.game.models import Entity
 from scriptfall.game.progression import Progression, XP_TABLE
 from scriptfall.game.presets import preview_preset
 from scriptfall.game.skills import SKILLS, F19_SKILLS
 from scriptfall.game.simulation import Simulation
 from scriptfall.game.stats import CharacterStats, Stats, StatModifier
-from scriptfall.game.talents import (NODES, GRANT_LEVELS, earned_points, validate_allocations,
-    proposed_allocation, modifiers, prepare, target_factor, preview_snapshot, views, committed)
+from scriptfall.game.talents import NODES, GRANT_LEVELS, earned_points, validate_allocations, proposed_allocation, modifiers, prepare, target_factor, preview_snapshot, committed
 from scriptfall.persistence import PersistenceError
 from scriptfall.scripting.api import PlayerAPI
 from scriptfall.ui.builds import BuildPanel

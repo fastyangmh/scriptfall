@@ -123,8 +123,8 @@ Reserve and Light Footwork. F19 adds an active/passive pair, for five/four total
 grants; normal four shared slots, ranks 1–10, attributes, presets and Paragon.
 See [the complete Energy/mark/build contract](CLASS_MECHANICS.md#assassin-core-f10).
 Prepared marks are transient and cancel only after successful build persistence.
-F11 defines dedicated Assassin Legendary powers, with the natural-drop limitation
-in the linked mechanics guide. Wayfarer and the F26 alternative are current Sets.
+F11 defines dedicated Assassin Legendary powers, obtainable through current
+class/type/level-eligible drops described in the linked mechanics guide. Wayfarer and the F26 alternative are current Sets.
 Native/frozen acceptance remains pending. See [F11 rules](CLASS_MECHANICS.md#f11-dedicated-legendary-mechanics).
 
 ## Universal Evade

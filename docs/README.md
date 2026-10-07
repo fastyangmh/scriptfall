@@ -1,7 +1,8 @@
 # Documentation index and scope
 
 Current reference baseline: Scriptfall 0.4.0, API 1.0, schema 16, reviewed against
-`7631d7b5628e8110b753ca187c6543d4eafcce32` on 2026-10-07.
+`7631d7b5628e8110b753ca187c6543d4eafcce32` on 2026-10-07, with the
+[current correctness follow-up](reviews/2026-10-07/MAINTENANCE.md) applied afterward.
 
 | Need | Current source |
 | --- | --- |

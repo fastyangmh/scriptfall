@@ -1,6 +1,5 @@
 """Presentation and pickup policies; never mutate canonical loot."""
 from dataclasses import dataclass
-from scriptfall.game.items.models import ItemView, Rarity
 from scriptfall.game.items.currency import GoldView
 from scriptfall.game.items.materials import MaterialView
 

@@ -1,5 +1,4 @@
 """Editor file safety, real pygame input routing, pause/step and preferences."""
-from pathlib import Path
 import pygame
 import pytest
 import scriptfall

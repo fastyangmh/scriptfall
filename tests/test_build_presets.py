@@ -1,8 +1,5 @@
 """F1.1 complete build recipes and lifecycle contracts."""
-from dataclasses import FrozenInstanceError, asdict, replace
-from pathlib import Path
-from random import Random
-from uuid import uuid4
+from dataclasses import FrozenInstanceError, replace
 import json
 import sqlite3
 import subprocess
@@ -11,19 +8,16 @@ import pytest
 import pygame
 import scriptfall
 from scriptfall.application import Application
-from scriptfall.game.attributes import ZERO_ALLOCATIONS
 from scriptfall.game.classes import CLASSES
 from scriptfall.game.commands import (SaveBuildPreset, RenameBuildPreset, OverwriteBuildPreset,
     ApplyBuildPreset, DeleteBuildPreset, AllocateAttribute, ResetAttributes,
     LearnSkill, UpgradeSkill, EquipSkill, RespecSkills, CommandQueue)
 from scriptfall.game.combat.effects import StatusEffect
-from scriptfall.game.presets import (BuildPreset, preset_name, preview_preset, resolve_build,
-    validate_records, PRESET_LIMIT)
+from scriptfall.game.presets import preset_name, preview_preset, resolve_build, PRESET_LIMIT
 from scriptfall.game.progression import Progression, XP_TABLE
 from scriptfall.game.simulation import Simulation
 from scriptfall.game.stats import StatModifier
 from scriptfall.persistence import PersistenceError
-from scriptfall.persistence.mappers import logical_snapshot
 from scriptfall.scripting.api import PlayerAPI
 from scriptfall.scripting.runtime import ScriptRuntime
 from scriptfall.ui.builds import BuildPanel

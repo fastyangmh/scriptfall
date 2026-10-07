@@ -43,14 +43,14 @@ balance is provisional. See the
 [current acceptance status](docs/releases/v0.4.0/STABILIZATION_ACCEPTANCE.md) and
 [roadmap](ROADMAP.md).
 
-## Known source issues from the 2026-10-07 review
+## Maintenance after the 2026-10-07 review
 
-An accepted Summon Guard cast currently raises `KeyError` during presentation;
-13 active skill IDs lack feedback mappings. Normal drops convert Legendary rolls
-to Rare for Summoner, Knight, Barbarian and Assassin despite their catalog powers.
-The full regression run also has unresolved timing/layout failures. See the
-[review findings](docs/reviews/2026-10-07/FINDINGS.md) for exact evidence and status.
-These are open findings; this documentation change does not repair gameplay.
+Current source has complete active-skill feedback mappings, class-matched natural
+Legendary drops for all nine classes, tick-boundary sub-level XP autosaves and
+shorter Set tooltip text. The [maintenance record](docs/reviews/2026-10-07/MAINTENANCE.md)
+links regression evidence and remaining limits. The [original findings](docs/reviews/2026-10-07/FINDINGS.md)
+retain their earlier baseline observations. Owner native/frozen acceptance and
+human balance remain unverified for the repaired source.
 
 ## Play the macOS candidate
 
@@ -66,7 +66,7 @@ The 2026-10-07 integration handoff records a locally prepared candidate; its
 receipts live on the owner desktop. Owner-operated source/frozen acceptance
 remains untested. See the [acceptance handoff](docs/releases/v0.4.0/STABILIZATION_ACCEPTANCE.md).
 The [repository review](docs/reviews/2026-10-07/REPORT.md) records newly reproduced
-source defects and validation limits; candidate preparation does not resolve them.
+baseline defects and validation limits; see the maintenance record for repaired source behavior.
 The current source includes all nine classes listed above; Summoner, Knight, Barbarian and Assassin native/frozen acceptance is pending.
 
 With default controls, WASD/arrows move, Space attacks, 1–4 use equipped

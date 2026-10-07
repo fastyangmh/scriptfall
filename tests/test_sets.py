@@ -8,9 +8,7 @@ from scriptfall.game.classes import CLASSES
 from scriptfall.game.commands import (EquipItem, UnequipItem, EnhanceItem, RerollAffix,
     SalvageItem, SellItem, ApplyLegendaryPower, CastSkill)
 from scriptfall.game.combat.actions import cast_skill
-from scriptfall.game.combat.effects import StatusEffect
-from scriptfall.game.items.sets import (EQUIPMENT_SETS, SET_PIECES, equipped_sets,
-    generate_set_piece, validate_membership)
+from scriptfall.game.items.sets import EQUIPMENT_SETS, equipped_sets, generate_set_piece, validate_membership
 from scriptfall.game.items.generation import generate_item
 from scriptfall.game.items.loot import LOOT_PROFILES, BASIC_LOOT, roll_loot
 from scriptfall.game.items.models import Rarity
@@ -467,3 +465,23 @@ def test_set_definition_validation_and_inventory_identity_is_not_name_inferred()
     assert item_view(normal).set_id is None
     with pytest.raises(ValueError):
         generate_set_piece('stormforged', 'ashwalker:helmet', 20, Random(1))
+
+
+@pytest.mark.parametrize('set_id', EQUIPMENT_SETS)
+@pytest.mark.parametrize('equipped', [False, True])
+def test_every_set_tooltip_fits_current_detail_area(set_id, equipped):
+    import pygame
+    from scriptfall.ui.fonts import ui_font
+    pygame.font.init()
+    definition = EQUIPMENT_SETS[set_id]
+    game = Simulation(definition.class_id, start='town')
+    if equipped:
+        items = wear(game, set_id)
+        item = items[0]
+    else:
+        item = generate_set_piece(set_id, definition.pieces[0].id, 20, Random(1))
+        game.items.inventory.add(item)
+    lines = set_tooltip_lines(game.snapshot(), item_view(item))
+    assert len(lines) == 4
+    assert all(ui_font(12).size(line)[0] <= 468 for line in lines), (set_id, lines)
+    assert all(('ACTIVE' if equipped else 'LOCKED') in line for line in lines[1:])

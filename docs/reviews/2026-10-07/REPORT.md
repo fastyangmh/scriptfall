@@ -1,5 +1,9 @@
 # Scriptfall technical and gameplay assessment
 
+> Baseline record retained. Subsequent correctness changes and current validation
+> are recorded in [MAINTENANCE.md](MAINTENANCE.md); the observations below describe
+> the original source review and do not claim those repairs were already present.
+
 Reviewed 2026-10-07 (Asia/Tokyo), repository `fastyangmh/scriptfall`, source
 `7631d7b5628e8110b753ca187c6543d4eafcce32`. This review and documentation cleanup
 leave production gameplay, application/API/schema versions and release tags unchanged.

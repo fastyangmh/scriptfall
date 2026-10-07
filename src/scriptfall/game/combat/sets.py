@@ -9,8 +9,13 @@ class SetEffects:
 
     @property
     def active(self):
-        # Nine equipment slots: deriving on demand avoids stale thresholds.
-        return active_bonuses(self.equipment.items(), self.class_id)
+        # Compare contents, not revision: failed transactions can restore a
+        # previous revision. Keep only one entry across repeated skill previews.
+        signature = (self.equipment.items(), self.class_id)
+        if signature != getattr(self, '_active_signature', None):
+            self._active_bonuses = active_bonuses(*signature)
+            self._active_signature = signature
+        return self._active_bonuses
 
     def prepare(self, skill, mechanics, caster=None):
         bonuses = self.active

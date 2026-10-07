@@ -1,6 +1,5 @@
 """F1 allocation contracts across domain, presentation, API and fresh readers."""
-from dataclasses import FrozenInstanceError, fields, replace
-import json
+from dataclasses import FrozenInstanceError
 import pytest
 import pygame
 from scriptfall.application import Application

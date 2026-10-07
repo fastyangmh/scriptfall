@@ -63,16 +63,18 @@ def roll_loot(table: LootTable, rng: Random, *, class_id: str | None = None) -> 
     base_id = weighted_choice(table.base_item_weights, rng)
     rarity = weighted_choice(table.rarity_weights, rng)
     level = rng.randint(*table.item_level_range)
-    # This bounded class has no Legendary roster. Convert its Legendary rolls
-    # to ordinary Rare gear rather than borrowing another class's powers.
-    if rarity == Rarity.LEGENDARY and class_id in ('summoner', 'knight', 'barbarian', 'assassin'):
-        rarity = Rarity.RARE
     if rarity == Rarity.LEGENDARY:
         power_ids = tuple(id for id, weight in table.legendary_power_weights if weight > 0) if table.legendary_power_weights is not None else tuple(LEGENDARY_POWERS)
         def eligible(id):
             return any(LEGENDARY_POWERS[p].eligible(BASE_ITEMS[id].item_type, level, class_id) for p in power_ids)
         if not eligible(base_id):
-            base_id = weighted_choice(tuple((id, w) for id, w in table.base_item_weights if eligible(id)), rng)
+            candidates = tuple((id, w) for id, w in table.base_item_weights if w > 0 and eligible(id))
+            if candidates:
+                base_id = weighted_choice(candidates, rng)
+            else:
+                # Restricted tables can contain no eligible class/type/level.
+                # Preserve the rolled base without inventing an off-class power.
+                rarity = Rarity.RARE
     item = generate_item(base_id, rarity, level, rng, class_id=class_id,
                          power_weights=table.legendary_power_weights)
     return classify_set_drop(item, table, class_id)

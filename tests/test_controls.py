@@ -3,7 +3,7 @@ import pygame
 import pytest
 from scriptfall.game.simulation import Simulation
 from scriptfall.game.town import NPCS
-from scriptfall.game.commands import UseConsumable, Interact, CastSkill
+from scriptfall.game.commands import CastSkill
 from scriptfall.ui.bindings import KEYMAP, Keymap, GameKeys, controls_lines
 from scriptfall.ui.input import interaction_prompt, skill_slot
 from scriptfall.ui.services import TownServicePanel

@@ -11,7 +11,7 @@ import json
 import sqlite3
 import pytest
 import scriptfall
-from sqlalchemy import create_engine, inspect, text
+from sqlalchemy import create_engine, text
 from scriptfall.application import Application
 from scriptfall.game.classes import CLASSES
 from scriptfall.game.commands import CastSkill, EnterDungeon, EquipItem, UnequipItem
@@ -27,7 +27,7 @@ from scriptfall.game.items.generation import generate_item
 from scriptfall.game.items.loot import BASIC_LOOT, LOOT_PROFILES, LootTable, roll_loot
 from scriptfall.game.items.models import Rarity
 from scriptfall.game.items.powers import LEGENDARY_POWERS
-from scriptfall.game.items.slots import EquipmentSlot, ItemType
+from scriptfall.game.items.slots import ItemType
 from scriptfall.game.items.views import item_view
 from scriptfall.game.models import Entity
 from scriptfall.game.monsters.definitions import ELITE_DEFINITIONS, MONSTERS
@@ -38,9 +38,7 @@ from scriptfall.game.stats import CharacterStats, StatModifier, Stats
 from scriptfall.persistence import PersistenceError, migrations, schema_v2
 from scriptfall.persistence.database import Database
 from scriptfall.persistence.mappers import RunRecord, SaveState, logical_snapshot, now, reconstruct_item, restore
-from scriptfall.persistence.repositories import SaveRepository
 from scriptfall.scripting.runner import run_dungeon
-from scriptfall.scripting.runtime import ScriptRuntime, ScriptState
 from scriptfall.ui.input import click, interact_nearest
 
 
@@ -99,7 +97,9 @@ def test_weighted_power_selection_and_off_class_bases():
     for class_id in CLASSES:
         first = [roll_loot(table, Random(seed), class_id=class_id) for seed in range(20)]
         assert first == [roll_loot(table, Random(seed), class_id=class_id) for seed in range(20)]
-        assert all(item.rarity == Rarity.RARE for item in first) if class_id in ('summoner','knight','barbarian','assassin') else all(LEGENDARY_POWERS[item.legendary_power_id].eligible(BASE_ITEMS[item.base_id].item_type, item.item_level, class_id) for item in first)
+        assert all(item.rarity == Rarity.LEGENDARY and
+                   LEGENDARY_POWERS[item.legendary_power_id].eligible(
+                       BASE_ITEMS[item.base_id].item_type, item.item_level, class_id) for item in first)
 
 
 @pytest.mark.parametrize('id,skill,class_id', [('whirlwind_echo', 'whirlwind', 'warrior'),
