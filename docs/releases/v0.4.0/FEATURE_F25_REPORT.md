@@ -1,5 +1,9 @@
 # F25 Class Talent Specializations
 
+> Historical baseline record. Counts, outcomes and task-scope statements describe
+> this report’s original run. Use [the current index](../../README.md) for present rules;
+> prior results do not establish current native or gameplay acceptance.
+
 2026-10-07 (Asia/Tokyo). F25 only. Application/API versions unchanged; schema 16 retained. No Git/release operations, original user-data writes, candidate overwrite or F26 work. F7 remains **E — unresolved**. Native/frozen acceptance remains pending; earlier candidates do not represent F25.
 
 ## Verified architecture and point economy

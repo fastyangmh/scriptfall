@@ -1,5 +1,9 @@
 # F1.1: Saved Build Presets
 
+> Historical baseline record. Counts, outcomes and task-scope statements describe
+> this report’s original run. Use [the current index](../../README.md) for present rules;
+> prior results do not establish current native or gameplay acceptance.
+
 Implemented 2026-10-02 (Asia/Taipei). Starting HEAD:
 `3306c5a0be459bf202fbbe41f3e208e2fe4db1d4`; staged, unstaged and untracked
 baseline was empty. Isolated HEAD collection confirmed **1,840 tests**.

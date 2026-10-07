@@ -1,5 +1,9 @@
 # F23 Endgame Dungeon Mutators
 
+> Historical baseline record. Counts, outcomes and task-scope statements describe
+> this report’s original run. Use [the current index](../../README.md) for present rules;
+> prior results do not establish current native or gameplay acceptance.
+
 2026-10-06 (Asia/Tokyo). Implemented F23 only. Application **0.4.0**, schema **16**,
 API **1.0** unchanged. Native/frozen acceptance remains pending; F23 is absent
 from the preserved F22 candidate. F7 attribution remains **E — unresolved**.

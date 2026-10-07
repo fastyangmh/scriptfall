@@ -1,5 +1,9 @@
 # Scriptfall v0.2.0 stable release report
 
+> Historical baseline record. Counts, outcomes and task-scope statements describe
+> this report’s original run. Use [the current index](../../README.md) for present rules;
+> prior results do not establish current native or gameplay acceptance.
+
 **Ready for owner review, commit and tag.** Direct promotion from RC1; no RC2,
 gameplay changes, balance changes, commits, tags or publishing performed.
 

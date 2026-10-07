@@ -1,5 +1,9 @@
 # F8 Knight core gameplay
 
+> Historical baseline record. Counts, outcomes and task-scope statements describe
+> this report’s original run. Use [the current index](../../README.md) for present rules;
+> prior results do not establish current native or gameplay acceptance.
+
 Implemented 2026-10-03. Baseline HEAD:
 `8b18dba71fb07f4ddf73a2717cec1320664b889e`. Initial staged/unstaged Git
 status and both patches were empty; read-only HEAD collection confirms **2,519**

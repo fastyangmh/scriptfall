@@ -1,5 +1,9 @@
 # F14 — Universal Evade / Dodge
 
+> Historical baseline record. Counts, outcomes and task-scope statements describe
+> this report’s original run. Use [the current index](../../README.md) for present rules;
+> prior results do not establish current native or gameplay acceptance.
+
 Implemented from a clean worktree: nine classes, application 0.4.0, schema 16,
 API 1.0. Prior F13 receipts report 3,199 tests; F14 adds focused action coverage.
 No Git/release mutations, version changes, original user-data writes or integration

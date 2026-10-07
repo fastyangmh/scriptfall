@@ -1,5 +1,9 @@
 # Scriptfall v0.3.0 stable release report
 
+> Historical baseline record. Counts, outcomes and task-scope statements describe
+> this report’s original run. Use [the current index](../../README.md) for present rules;
+> prior results do not establish current native or gameplay acceptance.
+
 ## Baseline and scope
 
 The `v0.3.0-rc1` tag resolves to `9d35695fc1138e86d7133582afa2eebbd9c0c227` (`release: prepare v0.3.0-rc1`). The working tree was clean at the start of stable preparation, and `git diff v0.3.0-rc1..HEAD` was empty. Stable preparation changes the authoritative application version to **0.3.0** and updates release documentation and packaging metadata. Gameplay source, save schema **9**, and scripting API **1.0** remain unchanged.

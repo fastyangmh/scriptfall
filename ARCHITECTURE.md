@@ -54,15 +54,16 @@ A failed replan replaces old waypoints. Death, roster removal and lifecycle
 cleanup release navigation state. Accepted Evade cancels player navigation;
 it does not request a path or automatically resume movement.
 
-## Five classes and builds
+## Nine classes and builds
 
-`game/classes.py` contains immutable definitions for Warrior, Ranger, Mage, Rogue
-and Martial Artist. Composition selects resource, growth, starter skills and
+`game/classes.py` contains immutable definitions for Warrior, Ranger, Mage, Rogue,
+Martial Artist, Summoner, Knight, Barbarian and Assassin. Composition selects resource, growth, starter skills and
 mechanic metadata. `game/skills.py` owns skill/passive definitions, rank resolution
-and `SkillBook`; no class-specific engine subclasses are required.
+and `combat/actions.py` owns `SkillBook`; no class-specific engine subclasses are required.
 
-Every class has eight actives. Passive counts are 8/8/8/10/10 in the class order
-above. The earned point budget is two per character level, with ranks 1–5 and
+Warrior/Ranger/Mage have nine actives and nine passives; Rogue/Martial Artist
+have nine actives and eleven passives. The four later classes have five actives
+and four passives. The earned point budget is two per character level, with ranks 1–10 and
 exactly four persistent active/passive slots. Living characters learn, upgrade,
 equip, unequip and freely respec in town through shared commands. Only equipped
 passives apply. Ordinary attack works without occupying a slot. Loadout changes

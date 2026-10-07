@@ -1,47 +1,51 @@
 # Scriptfall roadmap
 
-## v0.4 stabilization and acceptance
+## Current source and release status
 
-Current source is **0.4.0**, API **1.0**, schema **11**. Phase 4 technical
-integration is complete. v0.4 includes level-40 progression, normal tiers 1–10,
-Crypt Mauler/Ember Cantor encounters, bounded high-tier density and finite Trials
-through 15. Stabilization adds save/lifecycle and interaction fixes, combat
-feedback and bounded prospective enhancement prices. See
-[progression rules](docs/gameplay/PROGRESSION.md) and the
-[current release notes](docs/releases/v0.4.0/RELEASE_NOTES.md).
-Current native/frozen acceptance is **pending due to the graphical environment**;
-no new validation candidate was built. The
-[combined acceptance report](docs/releases/v0.4.0/STABILIZATION_ACCEPTANCE.md)
-records the 2026-10-02 preflight and resumption checklist. The
-[earlier stable preparation report](docs/releases/v0.4.0/RELEASE_REPORT.md)
-retains its original snapshot and findings.
-Balance is provisional; complete-v0.4 human playtesting remains deferred.
-Complete source and separate frozen acceptance before reviewing a validated
-candidate. Release operations and publication remain the owner's decision.
+Source **0.4.0**, API **1.0**, save schema **16**. The current catalog contains
+nine classes, 126 unique skill definitions (130 per-class catalog entries),
+54 Talent nodes, 18 Sets/72 pieces, 33 Legendary powers and 26 equipment bases.
+Normal levels end at 40; normal tiers at 10; sequential Trials at 15; Paragon at 20.
 
-## Completed v0.3.0
+The 2026-10-07 [integration handoff](docs/releases/v0.4.0/STABILIZATION_ACCEPTANCE.md)
+records a locally prepared macOS Apple Silicon candidate and owner desktop receipt
+paths. Owner-operated source/frozen acceptance remains UNTESTED. This repository
+review did not receive or independently inspect that candidate. Human balance
+remains provisional; ad-hoc signing does not establish notarization.
 
-The stable annotated `v0.3.0` tag points to commit
-`2f54ec51cbc7d90b967b0469735d4c7c8f782b64`. Its release records are frozen.
-Town NPCs, Merchant, Blacksmith, Gold, Health Potions, +5 enhancement, five Sets,
-named controls, five classes and the Programming Window shipped with schema 9.
-See the [stable report](docs/releases/v0.3.0/RELEASE_REPORT.md).
+## Review priorities
 
-## Completed v0.2.0
+The [full repository assessment](docs/reviews/2026-10-07/REPORT.md) and
+[individual findings](docs/reviews/2026-10-07/FINDINGS.md) record evidence and next steps.
 
-Five classes, ranked skills and skill points, four shared active/passive slots,
-expanded builds and the detached Programming Window shipped with API 1.0 and
-schema 6. See the [stable release report](docs/releases/v0.2.0/RELEASE_REPORT.md).
+1. Repair missing presentation mappings for 13 active skills and validate real
+   committed casts, including the free Summon Guard starter.
+2. Resolve the four later classes' blocked natural Legendary acquisition; catalog
+   powers and initialized fixtures do not supply an obtainable first drop.
+3. Investigate retained runtime deadline failures without increasing execution
+   budgets; fix font-dependent Set tooltip overflow.
+4. Verify owner source/frozen interaction, then measure manual first-hour pacing,
+   early Ranger spacing, passive-slot value, Set collection and endgame motivation.
+5. Improve semantic documentation checks and keep current guides distinct from
+   baseline-specific feature reports. Review findings are open unless explicitly
+   marked corrected; this review does not tune production gameplay.
 
-## Future work
+Use [the current playtest guide](docs/reviews/2026-10-07/PLAYTEST.md) to record
+individual observations. Future gameplay changes, new content, Windows support,
+release versioning and publication need their own implementation scope.
 
-Further content and balance work need a separately authorized scope after stable preparation.
-Windows support requires separate platform investigation and native acceptance.
-These are candidates, not committed release promises.
+## Completed releases and foundations
 
-## Completed foundations
+The stable annotated `v0.3.0` tag is recorded at commit
+`2f54ec51cbc7d90b967b0469735d4c7c8f782b64`. Its
+[release records](docs/releases/v0.3.0/RELEASE_REPORT.md) describe five classes,
+town services, Gold/Potions, enhancement, five original Sets and schema 9.
+The [v0.2 report](docs/releases/v0.2.0/RELEASE_REPORT.md) describes five classes,
+ranked skills, four shared slots and the Programming Window with schema 6.
+v0.1 supplied shared manual/Python simulation, characters/gear, procedural
+maps, powers, crafting and finite challenges.
 
-Shared manual/Python simulation, persistent characters and gear, procedural
-dungeons, Legendary powers, crafting and finite challenges shipped in v0.1.
-Version-specific release and dated human feedback records live under `docs/releases/`.
-Required historical source correspondence lives under `docs/compliance/`.
+Historical reports describe their recorded baselines, including unresolved
+observations. They are evidence rather than current feature specifications.
+Required source correspondence remains under `docs/compliance/` and
+`docs/lgpl-provenance/`; see [the documentation index](docs/README.md).

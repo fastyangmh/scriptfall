@@ -33,7 +33,7 @@ an in-progress dungeon. Event completion adds no permanent progression unlock.
 
 Python can inspect `world.dungeon_events()` and submit
 `player.choose_event(event, "accept")` or `player.choose_event(event, "leave")`.
-See [scripting](../../SCRIPTING.md#optional-dungeon-events-f51) for observation
+See [scripting](../../SCRIPTING.md#optional-dungeon-events-f51--f52) for observation
 fields and event facts.
 
 

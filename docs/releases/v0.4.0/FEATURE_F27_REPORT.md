@@ -1,5 +1,9 @@
 # F27 Natural Progression and Loot Economy Validation
 
+> Historical baseline record. Counts, outcomes and task-scope statements describe
+> this report’s original run. Use [the current index](../../README.md) for present rules;
+> prior results do not establish current native or gameplay acceptance.
+
 2026-10-07 (Asia/Tokyo). **No production tuning justified by this bounded sample.** Nine fresh characters per policy reached level 40 through legal rewards, normal tiers and early Trials. This is deterministic automation, not human balance acceptance. Schema **16**, API **1.0**, application version unchanged. Original saves/settings/scripts/backups and Git/release state were not modified. Native/frozen acceptance stays pending; F7 remains **E — unresolved**; stop at F27.
 
 ## 1. Actual model, inspected in current code
@@ -14,7 +18,7 @@
 - Gold: fresh zero; kills drop uniform 1–3 × monster level × (boss 3, elite 2, ordinary 1). Scrap per kill: boss 3, elite 2, ordinary 25% for one; Dust: boss/elite one, ordinary zero. Detached deterministic streams. Potions have **no ground acquisition**, start zero, Merchant price **15**, stack five, heal 30% max HP, cooldown 30s. Merchant Common level-1 Helmet/Ring/Staff each **30**.
 - Sale Common/Magic/Rare/Legendary: **2/4/8/16 × item level**. Salvage Scrap/Dust/Essence: **1/0/0, 2/0/0, 2/1/0, 0/2/1**. Reroll has **no Gold cost**: `2*(1+rerolls)` Scrap, Rare/Legendary also `1+rerolls` Dust. Power replacement costs one Essence. Enhancement +0–5 scales only original base by `1+.1*N`; next step Gold `10*step*rarity_multiplier*(1+floor((pricing_level-1)/5))`, rarity multiplier 1–4; pricing level clamps to last base/category eligibility threshold. Scrap `2*step`, Dust `max(0,step-3)`; +0→5 costs **30 Scrap/3 Dust**. Rare high-level total ceiling **3,600 Gold**, Legendary **4,800**.
 
-The older `docs/gameplay/PROGRESSION.md` introduction and XP-discard paragraph are stale (five classes/schema 13/discard); authoritative code and this report establish nine classes/schema 16/Paragon overflow. This is a documentation finding, not evidence for changing XP.
+At the F27 review baseline, `docs/gameplay/PROGRESSION.md` had a stale introduction and XP-discard paragraph (five classes/schema 13/discard). Authoritative code established nine classes/schema 16/Paragon overflow. The integration update corrected that guide; this remains a historical documentation finding, not evidence for changing XP.
 
 ## 2. Reproducible policies and boundaries
 

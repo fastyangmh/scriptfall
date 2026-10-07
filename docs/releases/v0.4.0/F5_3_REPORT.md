@@ -1,5 +1,9 @@
 # F5.3 — Dungeon objective variations
 
+> Historical baseline record. Counts, outcomes and task-scope statements describe
+> this report’s original run. Use [the current index](../../README.md) for present rules;
+> prior results do not establish current native or gameplay acceptance.
+
 Baseline: clean index/worktree at `60569958781ae56ae1ce305ffc3b2d1b65dfc9e5`.
 Verified application 0.4.0, persistence schema 14, public API 1.0. Existing F5.1
 and F5.2 authority/discovery/independent spawn streams are preserved. No versions,

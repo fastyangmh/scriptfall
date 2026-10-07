@@ -26,11 +26,11 @@ Barbarian generates Fury on melee hits and spends it on heavy blows or vulnerabl
 Berserk windows; see [the Barbarian rules](docs/gameplay/CLASS_MECHANICS.md#barbarian-core-f9).
 Knight uses Resolve, a committed frontal guard and a finite defensive position; see
 [the Knight rules](docs/gameplay/CLASS_MECHANICS.md#knight-core-f8).
-Summoner is a bounded core with four actives, three passives and two transient
+The foundational Summoner core started with four actives, three passives and two transient
 minion types; see [its gameplay rules](docs/gameplay/CLASS_MECHANICS.md#summoner-core-f4).
-The five expanded classes each have eight active skills; the four bounded cores
-have four actives and three passives. Warrior/Ranger/Mage have eight passives each,
-and Rogue/Martial Artist have ten each. Skills have ranks 1–10, a skill-point
+After F19, Warrior/Ranger/Mage each have nine actives and nine passives;
+Rogue/Martial Artist each have nine actives and eleven passives.
+Summoner/Knight/Barbarian/Assassin each have five actives and four passives. Skills have ranks 1–10, a skill-point
 budget and exactly four shared active/passive loadout slots. Build changes and
 free respec take place in town. Ordinary attack remains available outside the slots.
 The detached Programming Window shares the game runtime and retains unsaved
@@ -43,6 +43,15 @@ balance is provisional. See the
 [current acceptance status](docs/releases/v0.4.0/STABILIZATION_ACCEPTANCE.md) and
 [roadmap](ROADMAP.md).
 
+## Known source issues from the 2026-10-07 review
+
+An accepted Summon Guard cast currently raises `KeyError` during presentation;
+13 active skill IDs lack feedback mappings. Normal drops convert Legendary rolls
+to Rare for Summoner, Knight, Barbarian and Assassin despite their catalog powers.
+The full regression run also has unresolved timing/layout failures. See the
+[review findings](docs/reviews/2026-10-07/FINDINGS.md) for exact evidence and status.
+These are open findings; this documentation change does not repair gameplay.
+
 ## Play the macOS candidate
 
 The v0.4.0 release target is **macOS on Apple Silicon only**. Windows has no
@@ -53,9 +62,11 @@ Python installation or terminal. The build uses an ad-hoc signature and is not
 Apple-notarized; distribution limitations are recorded in the
 [v0.4 release notes](docs/releases/v0.4.0/RELEASE_NOTES.md) and
 [earlier preparation report](docs/releases/v0.4.0/RELEASE_REPORT.md).
-Native/frozen acceptance for the current stabilization changes remains
-environment-blocked; no new validation candidate has been built. See the
-[current acceptance report](docs/releases/v0.4.0/STABILIZATION_ACCEPTANCE.md).
+The 2026-10-07 integration handoff records a locally prepared candidate; its
+receipts live on the owner desktop. Owner-operated source/frozen acceptance
+remains untested. See the [acceptance handoff](docs/releases/v0.4.0/STABILIZATION_ACCEPTANCE.md).
+The [repository review](docs/reviews/2026-10-07/REPORT.md) records newly reproduced
+source defects and validation limits; candidate preparation does not resolve them.
 The current source includes all nine classes listed above; Summoner, Knight, Barbarian and Assassin native/frozen acceptance is pending.
 
 With default controls, WASD/arrows move, Space attacks, 1–4 use equipped
@@ -105,12 +116,12 @@ Both manual and Python batch actions revalidate service access and unchanged
 quotes, persist once, and roll back the whole batch on failure. See
 [the F6.2 contract](SCRIPTING.md#item-protection-and-bulk-salesalvage).
 Guaranteed +5 Blacksmith enhancement and Merchant Health Potions are implemented.
-Nine [Equipment Sets](docs/gameplay/SETS.md) add cumulative equipped 2/3/4-piece
+Eighteen [Equipment Sets](docs/gameplay/SETS.md) add cumulative equipped 2/3/4-piece
 class bonuses, normal enhancement/reroll/salvage/sale and factual Python inspection.
 Blacksmith H opens Enhance (Shift+H from bulk Salvage; H there filters slots) and V returns to Forge; see
 [economy rules and controls](docs/gameplay/ECONOMY.md). Visuals and audio remain placeholders.
 Current [progression rules](docs/gameplay/PROGRESSION.md) cover finite Trials 1–15.
-Schema-14 saves cannot be opened by v0.3; use copied data for compatibility testing.
+Current schema-16 saves cannot be opened by v0.3; use copied data for compatibility testing.
 [Monster roles](docs/gameplay/MONSTERS.md) describe warned melee, support encounters
 and bounded high-tier density.
 
@@ -184,6 +195,9 @@ temporary directory. Ordinary test receipts and screenshots do not belong in `do
 
 ## Documentation
 
+- [Documentation index](docs/README.md): current guides and historical evidence.
+- [Full repository review](docs/reviews/2026-10-07/REPORT.md): technical/gameplay assessment and individual findings.
+- [Current human playtest guide](docs/reviews/2026-10-07/PLAYTEST.md): native checks and subjective gameplay observations.
 - [Architecture](ARCHITECTURE.md): simulation, persistence, scripting and UI boundaries.
 - [Contributing](CONTRIBUTING.md): source layout, coding conventions and checks.
 - [Scripting](SCRIPTING.md): controls, lifecycle, lessons and public strategies.
@@ -205,9 +219,10 @@ free town reset. B → Tab opens Attributes; native/frozen interaction acceptanc
 remains pending.
 
 F1.1 [saved build presets](docs/gameplay/BUILDS.md#saved-build-presets-f11) stores
-up to three complete attribute/skill recipes per character. B → Tab → Tab opens
-Presets; previews use current gear, and applying a recipe never switches items
-or Python scripts. All mutations require a living character in town.
+up to three attribute/skill/Talent recipes per character, with optional exact
+equipment capture. B → Tab → Tab opens Presets. Build-only application retains
+current gear; full equipment application moves the captured owned items between
+equipment, inventory and stash atomically. Python scripts are never switched. All mutations require a living character in town.
 
 ## Bounded Paragon progression (F3)
 

@@ -164,7 +164,7 @@ no discarded XP is reconstructed and no level is granted during migration.
 Owned items keep exact IDs, affix rolls, enhancement, Sets and Legendary powers.
 Characters resume in town with the existing full-health restore policy.
 History, settings, scripts, currencies and consumables retain existing semantics.
-Forward migration does not imply backward compatibility: a schema-11 save cannot
+Forward migration does not imply backward compatibility: a current schema-16 save cannot
 be opened by v0.3. Use copies of real save folders for development testing.
 
 ## Economy at higher levels
@@ -187,10 +187,12 @@ and roll back on persistence failure. Level-1 Merchant buy/sell remains 30/2 Gol
 Health Potions still cost 15 Gold and heal 30% of maximum HP: at unmodified level
 40 this is 170.4/119.1/102.9/131.7/148.5 HP in class order above. Gear modifies the
 same maximum-based healing; stack five and cooldown 30 seconds remain. No zero-cost
-or automatic high-level purchase path was introduced. Time to fund full enhancement
-and production level-1→40 pacing need further balance observation, not global retuning.
+or automatic high-level purchase path was introduced. The [F27 natural progression report](../releases/v0.4.0/FEATURE_F27_REPORT.md)
+records automated 1→40 pacing, funding, failures and policy limits. Human pacing
+and long-term service value still need observation; those receipts are not a
+global retuning mandate.
 
-## Trials 11–15 and schema 13
+## Trials 11–15 and historical schema-11 migration
 
 All Trials require character level 20 and successful normal Tier 7 history, then
 sequential completion of the preceding Trial. Recorded Trial 10 completions
@@ -225,7 +227,7 @@ migration replaces only that CHECK with 0–15, copying exact history values/IDs
 inside the existing transaction. Historical migrations are unchanged. All owned
 rolls, loadouts, balances, settings and script bytes retain their existing storage.
 No transient entities or active dungeon resume are saved. Older applications
-cannot open schema 13. Balance remains provisional and human playtesting deferred.
+cannot open current schema 16. Balance remains provisional and human playtesting deferred.
 
 ## Attribute Points (F1)
 
@@ -239,7 +241,8 @@ preview, living-town restriction, free confirmed reset and provisional tuning.
 
 ## Knight (F8)
 
-Knight adds four actives, three passives and two free starter grants. It uses the
+Knight began with four actives and three passives; F19 adds one of each, for
+five actives/four passives. Two free starter grants remain. It uses the
 existing rank 1–10 gates, four shared slots, allocation/Paragon rules and three
 character-owned presets. See [the complete Knight contracts](CLASS_MECHANICS.md#knight-core-f8)
 for exact rank values, directional eligibility, attribute benefits and lifecycle.

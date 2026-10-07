@@ -1,5 +1,9 @@
 # Scriptfall 0.3.0 release notes
 
+> Historical baseline record. Counts, outcomes and task-scope statements describe
+> this report’s original run. Use [the current index](../../README.md) for present rules;
+> prior results do not establish current native or gameplay acceptance.
+
 The scripting API remains **1.0** and the save schema remains **9**. Existing schema 5–8 saves are supported by the current migration path.
 
 ## Town & Services

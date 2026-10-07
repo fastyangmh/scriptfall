@@ -659,9 +659,10 @@ foundational public strategies, timing rules and stacking policies.
 
 ## Ranked skills and builds
 
-The five expanded classes each have eight active skills. Additional actives are unlearned
-until purchased for one skill point in town; original starter grants and the
-four equipped active/passive slots remain unchanged. Upgrades cost one point,
+The five expanded classes each have nine active skills; the four later classes
+each have five. Additional actives are unlearned until purchased for one skill
+point in town; original starter grants and four shared active/passive slots remain.
+Ranks 2–5 cost one point each; ranks 6–10 cost 2/2/3/3/4 points,
 and free town respec restores the original starter build. New skills are never
 auto-equipped into an existing save. See [roster and rank milestones](docs/gameplay/BUILDS.md).
 
@@ -744,7 +745,7 @@ same domain commands, including all location and ownership checks.
 Approach the Blacksmith before `player.salvage`, `player.reroll` or
 `player.apply_legendary_power`. Updated examples 14–16 navigate using NPC facts.
 Existing signatures and API version 1.0 remain intact. Character Gold and merchant
-transaction sequence persist in current schema 15; schema 5–14 saves migrate forward
+transaction sequence persist in current schema 16; schema 5–15 saves migrate forward
 without changing existing equipment or inventory. Gold gain/spend and buy/sell facts use bounded
 structured events (`gold_gained`, `gold_spent`, `item_bought`, `item_sold`);
 `gold_dropped` records newly observed currency. No economy events run per frame.

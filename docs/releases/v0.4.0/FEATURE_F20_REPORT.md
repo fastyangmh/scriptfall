@@ -1,5 +1,9 @@
 # F20 — Equipment Base and Drop Variety
 
+> Historical baseline record. Counts, outcomes and task-scope statements describe
+> this report’s original run. Use [the current index](../../README.md) for present rules;
+> prior results do not establish current native or gameplay acceptance.
+
 F20 adds exactly six class-neutral ordinary bases through the existing item
 catalog and generation pipeline. No old base stats, slots, rarities, currencies,
 materials, class rules, power triggers, Sets or version numbers changed. Git and

@@ -1,5 +1,9 @@
 # F13 — Loot Filter and Optional Auto-Loot
 
+> Historical baseline record. Counts, outcomes and task-scope statements describe
+> this report’s original run. Use [the current index](../../README.md) for present rules;
+> prior results do not establish current native or gameplay acceptance.
+
 Implemented against the actual current baseline: nine classes, schema 16, API 1.0,
 nine Sets and 33 Legendary powers. The worktree was clean at entry. No Git/release
 operations, version changes, original user-data writes or candidate builds occurred.

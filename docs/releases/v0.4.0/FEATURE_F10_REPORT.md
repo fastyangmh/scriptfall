@@ -1,5 +1,9 @@
 # F10 Assassin core gameplay
 
+> Historical baseline record. Counts, outcomes and task-scope statements describe
+> this report’s original run. Use [the current index](../../README.md) for present rules;
+> prior results do not establish current native or gameplay acceptance.
+
 Implemented 2026-10-05 from HEAD `d71ba7a58b7b53029ddc2064e0b3b39a1f8b4bdb`.
 The actual index/worktree were clean; HEAD, status and both empty patches are
 retained in ignored `build/validation/f10-20261005/`. Source remains **0.4.0**,

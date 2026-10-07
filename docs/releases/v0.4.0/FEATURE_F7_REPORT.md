@@ -1,5 +1,9 @@
 # F7 — In-game example browser and safe script loading
 
+> Historical baseline record. Counts, outcomes and task-scope statements describe
+> this report’s original run. Use [the current index](../../README.md) for present rules;
+> prior results do not establish current native or gameplay acceptance.
+
 Implemented against HEAD `0f63f4df14cb3008db3e977026436c8a46f159f3` and an
 actually clean initial working tree. The HEAD, porcelain status, staged diff and
 initial save/script hashes are recorded in ignored

@@ -348,8 +348,8 @@ retaining RNG ownership, deterministic identical inputs and rarity probabilities
 
 ## Summoner builds and attributes (F4)
 
-The [Summoner core](CLASS_MECHANICS.md#summoner-core-f4) adds four actives and three
-passives. Spirit Bolt and Summon Guard are free level-one grants; the other skills
+The foundational [Summoner core](CLASS_MECHANICS.md#summoner-core-f4) has four
+actives and three passives; F19 brings the current roster to five and four. Spirit Bolt and Summon Guard are free level-one grants; the other skills
 use ordinary point costs and four shared slots. An example guard build equips
 Spirit Bolt, Summon Guard, Bound Vigor and Spirit Ward. A mixed build equips
 Spirit Bolt, Summon Guard, Summon Spirit and Spirit Training. These are legal
@@ -366,7 +366,8 @@ Source skills must remain equipped and valid. Successful removal/reset/preset
 application dismisses dependent minions; applying a preset never summons anything.
 Presets preserve earned/current Paragon, and failed saves restore the previous
 build and minions. Rank scaling, spawn rejection, resource costs and cooldowns
-remain authoritative. Schema 14 stores Summoner IDs and builds without a migration;
+remain authoritative. Summoner uses generic class/build storage introduced before
+current schema 16; the class addition required no migration;
 active minion runtime is transient.
 
 For an early build keep the free rank-one Bolt/Guard slots: the
@@ -392,33 +393,43 @@ See [organization, access and Python rules](../../SCRIPTING.md#inventory-organiz
 
 ## Knight (F8)
 
-Knight adds four actives, three passives and two free starter grants. It uses the
+Knight started with four actives and three passives; F19 brings the current roster
+to five actives and four passives. Two starter rank-one grants remain free. It uses the
 existing rank 1–10 gates, four shared slots, allocation/Paragon rules and three
 character-owned presets. See [the complete Knight contracts](CLASS_MECHANICS.md#knight-core-f8)
 for exact rank values, directional eligibility, attribute benefits and lifecycle.
 
 ## Barbarian (F9)
 
-Four actives and three passives share the current four slots, ranks 1–10,
+The original four actives and three passives, plus the F19 active/passive additions,
+share four slots, ranks 1–10,
 attributes, three atomic presets and bounded Paragon. Controlled spending:
 Fury Strike / Heavy Swing / Measured Fury / Thick Hide. Berserk offense (level
 five): Fury Strike / Heavy Swing / Berserk / Reckless Power. See the
 [complete Fury, rank, attribute and lifecycle contracts](CLASS_MECHANICS.md#barbarian-core-f9).
 F11 adds Berserk Economy for burst-window Fury spending and Measured Slam for
-controlled spending outside Berserk; no Sets are added.
+controlled spending outside Berserk. Tempered Fury and the F26 alternative Set
+are available through current class-matched Set drops.
 
 ## Assassin (F10)
 
-Four actives: Assassin Cut, Patient Mark, Precision Strike, Measured Step. Three
-passives: Patient Focus, Energy Reserve, Light Footwork. Two legal free starter
+Foundational actives: Assassin Cut, Patient Mark, Precision Strike, Measured Step.
+Foundational passives: Patient Focus, Energy Reserve, Light Footwork. F19 adds
+Prepared Dart and one passive, bringing the current roster to five/four. Two legal free starter
 grants; normal four shared slots, ranks 1–10, attributes, presets and Paragon.
 See [the complete Energy/mark/build contract](CLASS_MECHANICS.md#assassin-core-f10).
 Prepared marks are transient and cancel only after successful build persistence.
 F11 adds Patient Followthrough for ready-Mark followups and Measured Reserves
-for Measured Step Energy recovery. No dedicated Sets are added; native/frozen
-acceptance remains pending.
+for Measured Step Energy recovery. Wayfarer and its F26 alternative are current
+class Sets; native/frozen owner acceptance remains pending.
 
 ## F11 Legendary build directions
+
+Acquisition limitation: the catalog contains two dedicated powers for each later
+class, but normal `roll_loot` still converts their Legendary rolls to Rare. These
+directions describe defined/initialized power mechanics; fresh natural characters
+cannot obtain their first Legendary or extract its power through current drops.
+See [the review](../reviews/2026-10-07/REPORT.md) for the open acquisition finding.
 
 Summoner can coordinate Guard then Spirit hits for a bounded Mana window or
 use Regroup for a short minion repositioning burst. Knight can save a spender for

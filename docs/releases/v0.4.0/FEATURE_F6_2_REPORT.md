@@ -1,5 +1,9 @@
 # F6.2 — Item protection and safe bulk sale/salvage
 
+> Historical baseline record. Counts, outcomes and task-scope statements describe
+> this report’s original run. Use [the current index](../../README.md) for present rules;
+> prior results do not establish current native or gameplay acceptance.
+
 Implemented on HEAD `a328874a433cdf4e3a621aec425cc7da2dd91f13` with a clean
 actual initial working tree, recorded in ignored
 `build/validation/batch-f6-2/baseline.json`. No Git/release mutations, application

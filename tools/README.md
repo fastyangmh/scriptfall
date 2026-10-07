@@ -31,7 +31,7 @@ Native controllers are trusted host acceptance scripts, not public scripting API
 | Native Set/economy loop | `tools.set_economy_cocoa`; `tools.set_economy_packaged --executable …` |
 | Five-class editor/content | `tools.programming_acceptance --controller tools/native_content_controller.py` (add `--executable …` for frozen validation) |
 | Native encounter/editor acceptance | `tools.programming_acceptance --controller tools/native_encounter_controller.py` (two isolated theme rooms per class, initialized level 20; add `--executable …` for the final package) |
-| Clean frozen economy/relaunch | `tools.clean_install_economy --executable … --class warrior --output …` (repeat for all five classes) |
+| Clean frozen economy/relaunch | `tools.clean_install_economy --executable … --class warrior --output …` (repeat for all nine current classes; verify controller coverage) |
 | Frozen upgrades/scripts | `tools.stable_save_upgrade`, `tools.release_upgrade`, `tools.script_preservation_smoke` (`--executable … --output …`) |
 | Packaging/compliance | `tools.build_release --platform macos`; `tools.review_notice_artifact --bundle … --output …`; `tools.prepare_release_assets --lgpl-kit …` |
 
@@ -176,8 +176,11 @@ comparisons (four classes × no power/each F11 power × 0/2/4 Set pieces). Four 
 armor bases/rolls/modifiers remain identical across each class, so only membership
 changes between thresholds. It records damage, resource, minion, Guard, Berserk,
 Mark, cooldown-refund and outcome facts; it is not natural progression acceptance.
-The maintained Set/economy driver now enumerates nine Sets, expanding combined
-headless coverage from 43 to 47 flows without changing individual runtime budgets.
+The headless Set/economy driver enumerates the current 18-Set catalog; the old
+43→47 flow total described its nine-Set baseline and is not a newly measured
+current total. The shared native/frozen controller still asserts exactly nine
+Sets and must be updated before current acceptance can complete. See the
+[review finding](../docs/reviews/2026-10-07/FINDINGS.md#sf-088-native-set-acceptance-catalog-drift).
 
 
 F16: `python -m tools.f16_measurements --output build/validation/batch-f16/new.json`
@@ -209,3 +212,16 @@ Trial runs under maintained policies. It refuses existing receipts and uses no
 original user data. See [Dungeon Mutators](../docs/gameplay/DUNGEON_MUTATORS.md).
 
 F26: `python -m tools.f26_measurements --output build/validation/batch-f26/<fresh>.json` records 54 initialized ten-second comparisons with exact replay (no/old/new Set at zero Talents, new Set with A/B/mixed), bounded timings and 180,000 deterministic drop rolls. New Set armor uses identical fixed rolls across arms. The integrated Set driver now collects each of 18 Sets with a public visible-item policy that ignores duplicates and unrelated Sets; generation, run limits and runtime budgets remain unchanged.
+
+## Natural progression and repository review
+
+`python -m tools.f27_measurements --output <new-directory>` runs the disposable
+natural 1→40 policies and ledger/replay audits. See its CLI for fresh output and
+worker limits. Preserve policy/seed/fixture distinctions; do not replace prior
+failures with passing retries. The 2026-10-07 [review](../docs/reviews/2026-10-07/REPORT.md)
+records current validation and remaining native/gameplay limitations.
+
+Historical migration tools require the actual `v0.1.0`/`v0.2.0` tags and source
+objects. Fetch repository history/tags in a normal developer checkout before
+running them. A contents-only connector snapshot cannot satisfy `git archive`
+provenance; do not manufacture tags or silently skip their assertions.

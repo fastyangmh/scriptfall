@@ -1,5 +1,9 @@
 # Scriptfall Stabilization Batch C3
 
+> Historical baseline record. Counts, outcomes and task-scope statements describe
+> this report’s original run. Use [the current index](../../README.md) for present rules;
+> prior results do not establish current native or gameplay acceptance.
+
 Late-game item value/cost alignment is complete in source/domain coverage.
 Prospective enhancement pricing now stops at each base/rarity's last definition
 threshold. Item power, generation, stored levels, sale and salvage remain unchanged.

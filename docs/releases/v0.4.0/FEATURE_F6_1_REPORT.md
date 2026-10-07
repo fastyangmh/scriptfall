@@ -1,5 +1,9 @@
 # F6.1 — Inventory organization and character stash
 
+> Historical baseline record. Counts, outcomes and task-scope statements describe
+> this report’s original run. Use [the current index](../../README.md) for present rules;
+> prior results do not establish current native or gameplay acceptance.
+
 Feature implementation on HEAD `7b3524ee1ffc61e80b8a147a4bb2c0d4d01ccdac`.
 Initial actual tracked/staged/unstaged and nonignored untracked working tree was
 clean; recorded under ignored `build/validation/batch-f6-1/baseline.json`. No Git

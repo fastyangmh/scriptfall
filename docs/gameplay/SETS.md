@@ -1,6 +1,6 @@
 # Equipment Sets
 
-Nine sets exist, one per playable class. Each has four pieces: helmet, chest, gloves and
+Eighteen Sets exist, two per playable class. Each has four pieces: helmet, chest, gloves and
 boots. Membership uses stable `set_id` and `set_piece_id` fields, independent of
 names and rarity. Pieces are Rare equipment with ordinary 3–4 affixes and existing
 base-stat formulas.
@@ -45,6 +45,10 @@ Misses and rejected casts grant no on-hit refunds or generations. Class caps app
 Piece names combine set name and slot. IDs use `set_id:slot`, such as
 `ashwalker:chest`. These reuse existing bases and equipment slots. No class,
 skill, level, monster or dungeon cap changes accompany sets.
+
+The first tables describe the original nine identities; the [F26 second wave](#f26-second-equipment-wave)
+adds the other nine. Bonuses count matching pieces within one identity, never
+across both class Sets.
 
 ## Acquisition and services
 

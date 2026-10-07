@@ -1,5 +1,9 @@
 # F26 Second Equipment Set Wave
 
+> Historical baseline record. Counts, outcomes and task-scope statements describe
+> this report’s original run. Use [the current index](../../README.md) for present rules;
+> prior results do not establish current native or gameplay acceptance.
+
 2026-10-07 (Asia/Tokyo). Exactly nine new Sets, eighteen total. Schema 16, API 1.0 and application version retained. No Git/release operations or original user-data writes. F7 remains **E — unresolved**. Native/frozen acceptance remains pending; older candidates do not represent F26.
 
 ## Catalog and architecture

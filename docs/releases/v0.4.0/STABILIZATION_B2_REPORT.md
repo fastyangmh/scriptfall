@@ -1,5 +1,9 @@
 # Scriptfall Stabilization Batch B2
 
+> Historical baseline record. Counts, outcomes and task-scope statements describe
+> this report’s original run. Use [the current index](../../README.md) for present rules;
+> prior results do not establish current native or gameplay acceptance.
+
 Both historical inputs reproduce in the supplied implementation. This batch
 bounds death/reward ID retention to the owned enemy roster and avoids rewriting
 unchanged dungeon history within the existing synchronous transaction. It does
