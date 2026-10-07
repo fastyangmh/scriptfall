@@ -1,163 +1,185 @@
-# Combined F1–F22 candidate and owner desktop acceptance
+# Combined F1–F27 integration candidate and owner desktop acceptance
 
-2026-10-06 (Asia/Tokyo). F1–F21 gameplay is frozen; F22 is bounded UI polish.
-Application **0.4.0**, schema **16**, API **1.0** remain unchanged. Historical F7
-attribution remains **E — unresolved**. No staging/commit/tag/push/publication,
-release-version choice, notarization or F23. Previous F10 candidate is preserved.
+2026-10-07 (Asia/Tokyo). Gameplay/content development is frozen through F27.
+Application **0.4.0**, save schema **16**, scripting API **1.0**. Historical F7
+attribution remains **E — unresolved**. Stop after candidate preparation; no F28,
+version choice, Git write, publication or notarization is authorized.
 
-## Candidate and evidence
+## Definitive candidate and evidence
 
-The fresh candidate root is `build/validation/batch-f22/candidate/` (**C** below).
-It includes all current F11–F22 production modules/resources; no F10 artifact is
-reused. Exact source identity, read-only HEAD, sorted per-file hashes and isolated
-checkout are in `C/candidate-inputs.json` and `C/source-snapshot/`. An uncommitted
-candidate is identified by its manifest, not HEAD alone. Private saves/scripts,
-settings, backups, logs, build receipts and environments are excluded as inputs.
+**C** is `/Users/austin_yang/Desktop/scriptfall/build/validation/f1-f27-20261007/candidate`.
+This is a new candidate; F22 and all older artifacts remain preserved. Its sorted
+per-file source manifest, read-only Git HEAD, staged/unstaged state and content
+identity are in `C/candidate-inputs.json`. The manifest includes uncommitted
+integration documentation explicitly. Its SHA-256 identity is a content identity,
+not a Git commit. `C/source-snapshot-final/` is the exact candidate input checkout;
+source, resources, tests, canonical examples, catalogs, build configuration and
+locked dependencies are hashed. Actual catalogs contain nine classes, 126 skills,
+54 Talent nodes, 18 Sets/72 pieces, 26 bases, 51 examples and 150 asset entries.
+The initial complete collection contains 4,893 cases; final pass/failure/skip
+counts are recorded in `C/full-final/summary.json`. Private user data and generated evidence are
+excluded. `C/previous-acceptance.md` retains the preceding F22 handoff verbatim;
+no previous native PASS or owner observation was established there.
 
-Build command, environment, logs and exit status: `C/build-command.json`,
-`C/build.log`, `C/build-status.json`. Command shape:
+Frozen scope: skill ranks 1–10, Attributes, Build Presets including equipment and
+Talents, Paragon, Talents; Warrior, Ranger, Mage, Rogue, Martial Artist, Summoner,
+Knight, Barbarian, Assassin; F11 Legendary powers, original/F26 Sets, F20 bases,
+enhancement/reroll, stash, protection/bulk actions, Loot Filter/Auto-Loot;
+universal Evade, F15 navigation, Elite affixes/Grave Warden phase, tactical
+archetypes; events/optional encounters, Boss Hunt/Purge/Seal Breaker, Winding
+Ossuary/Ember Halls, Trial Mutators; Programming Window/Example Browser,
+controls/rebinding and F22 UI fixes. No new gameplay/content is introduced.
+
+The definitive result receipts are `C/full-final/summary.json`, `C/validators.json`,
+`C/f27-reuse.json`, `C/fixture-results.json`, `C/build-status.json`,
+`C/artifact-results.json`, `C/notices-built.json`, `C/notices-extracted.json` and
+`C/final-verification.json`. Inspect their actual exit/status fields; this checklist
+alone does not establish PASS. They record exact commands, elapsed times, current
+counts, initial failures and any separately labelled retries. Automated evidence
+is **TOOL_OBSERVED**, independent of the owner matrix below.
+
+The full maintained command is the repository's locked Python running
+`-m tools.run_tests --workers 4 --output C/full-final`, from the final snapshot (with read-only original GIT_DIR and explicit snapshot GIT_WORK_TREE). Every collected
+case must run exactly once; failure/error/skip and duplicate/missing cases fail.
+Maintained validators run in that snapshot so default outputs cannot overwrite
+old evidence. Generated API/controls/examples are checked against canonical
+inputs; generation is needed only for drift. Catalogs/assets remain authoritative
+maintained inputs, with no redundant generated documentation.
+
+## Deterministic regression evidence map
+
+| Area | Current automated protection / authoritative receipts |
+| --- | --- |
+| Combat/rewards | full combat/class/progression tests; campaigns; mobility parity; F11/F12/F19/F26 measurement receipts |
+| Navigation | full F15/F17 tests; F17 traversal and generation measurements |
+| Dungeon generation/themes | full dungeon/objective/F17 fingerprints; F17 measurements |
+| Encounters/monsters | full F16/F18 tests; F16/F18 measurements and exact replay |
+| Inventory ownership/transactions | full economy/item-safety/stash/F24/F26 tests; economy/enhancement scenarios; catalog audit |
+| Build Presets/equipment | full presets/F24 tests; F24 measurements with A→B→A ownership and independent readers |
+| Talents | full F25 tests; F25 grant/replay/loadout measurements |
+| Sets/Legendary/base items | full F11/F20/F26/Set tests; F11/F12/F20/F26 measurements; item-value/catalog audits |
+| Loot/economy | natural-economy and Set-economy flows; full F13 tests; reused F27 ledger/replay audit |
+| Settings/controls | full controls/F22/focus tests; generated controls check |
+| Editor/document lifecycle | full Programming Window/browser/clipboard/runtime/document tests; examples validation |
+| Trial Mutators | full F23 tests; F23 controlled/natural/replay measurements |
+
+All newly run module logs and command receipts are under C. F27's expensive
+natural 1→40 runs are **REUSED**, not newly rerun, only after exact production
+source digest agreement. Existing [F27 report](FEATURE_F27_REPORT.md) and
+`build/validation/f27-ledger-audited/audit.json` remain authoritative: all nine
+classes reached 40 under both policies, deterministic replay/ledger audits passed,
+no production tuning justified. Early Ranger policy deaths remain a playtest
+observation; automation does not establish human balance. Initial full-suite failures are retained in `C/full/`: three missing documentation
+links and an isolated-checkout historical Git archive path error. F27 local tool/
+receipt paths now use explicit code text; findings and evidence remain unchanged.
+Final full-suite results are in `C/full-final/`. Integration corrects
+the stale schema/class/Paragon introductory text in the current progression
+guide; historical F27 findings remain intact.
+
+## Save compatibility and isolation
+
+Maintained save-layout/migration tests and fresh-process fixture receipts protect
+supported old characters without Attributes/Talents/new fields, old Build-only
+presets, equipment-aware F24 and Talent-aware F25 presets, F26 Set and F20 base
+items, and run-local F23 cleanup. No candidate-preparation migration is added.
+Every database is synthetic or copied into a verified isolated directory; original
+saves/scripts/settings are never opened for mutation. Fresh-process restoration,
+integrity, ownership, script bytes and transient-state cleanup are checked.
+
+Explicit `--user-data` is supported by the actual candidate CLI/UserPaths.
+It contains `scriptfall.db`, schema backups (`scriptfall.db.bak`), settings in the
+database, UUID `scripts/<id>/player.py`, logs and import markers. It suppresses
+working-directory legacy import. Do not add `--legacy-root`, external `--database`
+or `--script`, or omit the explicit root. No normal user-data fallback is allowed.
+
+`C/fixtures-final-verified/` and `C/fixtures-f27-verified-03/` contain declared initialized acceptance fixtures,
+not natural-play balance evidence. `C/desktop-source/run-01/` and
+`C/desktop-extracted/run-01/` are separate writable copies. Each retry requires a
+new copy/root. Never run SOURCE and FROZEN against one database or mutate bases.
+Source launch (normal owner desktop; no dummy video or frame limit):
 
 ```sh
-.venv/bin/python -m tools.build_release --platform macos --output-dir C/frozen
-```
-
-The actual command uses absolute paths, snapshot cwd and explicit PYTHONPATH.
-Candidate archive: `C/Scriptfall-F22-integration.zip`; exact **SHA-256** is recorded
-in `C/SHA256SUMS.txt` and `C/artifact-results.json`. Built app:
-`C/frozen/Scriptfall.app`; extracted app: `C/extracted/frozen/Scriptfall.app`.
-These receipts are authoritative for build/static PASS or FAIL; a checklist or
-source test result alone cannot establish successful packaging. Signing is local
-**ad-hoc**, with strict/deep verification of built and extracted apps; no Developer
-ID release signature or notarization. This is a validation candidate.
-
-Static inspection checks every collected source module and embedded PYZ code,
-entrypoint, sprites/audio bytes, all nine classes, F11 powers/F12 Sets/F13 loot,
-F14 Evade/F15 navigation/F16 encounters/F17 themes/F18 enemies/F19 skills/F20
-bases/F21 controls/F22 UI, 51 actual maintained examples, generated API/controls,
-licenses/notices, document links, version/arm64 and package hygiene. ZIP payloads,
-symlinks and extracted bundle must match; static validation never means native PASS.
-
-Final complete suite (after all production changes): **4,152 passed**, zero
-failures/errors/skips, each collected case exactly once, four zero worker exits,
-**52.51 seconds**. Command:
-
-```sh
-.venv/bin/python -m tools.run_tests --workers 4 --timings build/validation/batch-f21/full-corrected/full.xml --output build/validation/batch-f22/full-final
-```
-
-Focused initial **294 passed**; expanded focused **482 passed**; final service
-message verification is retained separately. No assertions/skips/runtime budgets
-or unrelated goldens were weakened. All **18 maintained validators passed** (47 headless flows, 51 examples, 23 save
-layouts and catalog/build/economy/generated-reference checks). They ran in a fresh
-isolated source copy, with command/exit/time receipts in
-`build/validation/batch-f22/validators.json`. Outputs cannot overwrite F21 evidence.
-Historical 63 combat and 36 navigation/map/drop comparisons are retained at F21;
-F22 changes no game module, so those receipts remain applicable. Current full
-suite covers relevant F16/F18 fixtures, F17 fingerprints, F19 catalogs/ranks,
-F20 economy/catalogs and F21 settings/dispatch. Generated references/examples
-are checked again against the final documentation before assembly.
-
-UI inventory, concrete defects, fixes, focus policy and performance boundaries:
-[the one F22 report](FEATURE_F22_REPORT.md). Native launch TOOL probe failed at
-SDL display initialization: **The video driver did not add any displays**.
-Raw evidence: `build/validation/batch-f22/native-probe.txt`. Native source,
-frozen and extracted-frozen interaction remain **UNTESTED**. No USER_REPORTED
-observations exist yet. Automation cannot certify legibility, reachability,
-clipboard integration, independent-window usability or subjective comfort.
-
-## Isolation and fixtures
-
-Only explicit `--user-data` fixture roots are permitted for this checklist.
-Do not pass `--legacy-root`, external `--database`/`--script`, or launch with the
-normal user-data default. Explicit user data suppresses working-directory legacy
-imports. Database/settings/backups/logs and UUID scripts stay under each root.
-No original save/backup/settings/script is used for mutation.
-
-`C/fixture-results.json` records nine actual new-character/default/reopen checks,
-five declared initialized level-40 boundary fixtures, three objective seeds and
-a synthetic consistent-copy schema-14→16 upgrade. These are not naturally played
-progression. `C/fixtures-final-verified/` is read-only fixture material for acceptance;
-**copy it** into separate `C/desktop-source/` and `C/desktop-extracted/` roots before
-launch. Every acceptance retry gets a new directory. Never overwrite these bases
-or an earlier retry; record which copy/character/seed/class was used. Use a fresh
-empty root to check normal creation. Fixture preparation verifies script hashes,
-logical reload, transient-state cleanup and original synthetic-copy preservation.
-
-Source launch from the source snapshot (absolute paths recommended):
-
-```sh
-PYTHONPATH=C/source-snapshot/src .venv/bin/python -m scriptfall --user-data C/desktop-source/run-01
+PYTHONPATH=/Users/austin_yang/Desktop/scriptfall/build/validation/f1-f27-20261007/candidate/source-snapshot-final/src /Users/austin_yang/Desktop/scriptfall/.venv/bin/python -m scriptfall --user-data /Users/austin_yang/Desktop/scriptfall/build/validation/f1-f27-20261007/candidate/desktop-source/run-01
 ```
 
 Extracted-frozen launch:
 
 ```sh
-C/extracted/frozen/Scriptfall.app/Contents/MacOS/Scriptfall --user-data C/desktop-extracted/run-01
+/Users/austin_yang/Desktop/scriptfall/build/validation/f1-f27-20261007/candidate/extracted/frozen/Scriptfall.app/Contents/MacOS/Scriptfall --user-data /Users/austin_yang/Desktop/scriptfall/build/validation/f1-f27-20261007/candidate/desktop-extracted/run-01
 ```
 
-Replace **C** with the absolute candidate-root path. Use the repository's locked
-absolute Python path for source. Copy a chosen initialized fixture to `run-01`
-first, or leave that directory absent for fresh creation. Run normally on the
-owner desktop without dummy video or a frame limit. Start both modes separately;
-source behavior does not establish frozen behavior.
+Use a fresh absent root for real new-character creation. Other prepared classes
+and Set/Talent/preset fixtures can be copied to new run directories for sampling.
 
-## One bounded owner checklist
+## Build, archive and signing
 
-Each cell starts **UNTESTED**. Record actual owner observations as
-**USER_REPORTED** and keep automated/tool evidence separately labelled **TOOL**.
-PASS requires interaction with the behavior in that mode. Silence, suite/static
-success or a screenshot lacking the relevant behavior cannot imply PASS.
-Representative sampling suffices; no nine-class × theme × objective cross product.
+The maintained build is locked Python `-m tools.build_release --platform macos
+--output-dir C/frozen`, with snapshot cwd, explicit snapshot PYTHONPATH and isolated
+PyInstaller cache. Exact command/environment/status are retained. Final archive:
+`C/Scriptfall-F1-F27-integration.zip`. `C/artifact-results.json` records its absolute
+and relative path, byte size and SHA-256; `C/SHA256SUMS.txt` records the checksum.
+A fresh `C/extracted/` is used. Every archive payload, extracted file and symlink
+must agree with the build. Static inspection compares packaged Python source and
+embedded executable code, current catalogs/examples/generated references/assets,
+notices, links, architecture/version and hygiene. Mapped native notices are
+reviewed for both built and extracted apps. This establishes package consistency,
+not native interaction or legal clearance.
 
-| Group / expected behavior | Source observed / status | Extracted-frozen observed / status | Retry / screenshot/error evidence |
-| --- | --- | --- | --- |
-| A Launch/create/Continue; smoke all nine classes; correct sprite/resource/starter slots; no startup errors | — / UNTESTED | — / UNTESTED | — |
-| B HP/resource/four skills/cooldowns/Evade; Summoner count/orders, Knight Guard/Resolve, Barbarian benefit/drawback/recovery, Assassin preparing/ready/consumption; readable without overlaps | — / UNTESTED | — / UNTESTED | — |
-| C Inventory/equipment/comparison; long F20 names, Set versus power, protection versus bulk selection; stash panes/capacity; merchant potion/currency; Forge salvage/reroll/power/Enhance preview and reject/cancel/commit; dummy access and out-of-range reason | — / UNTESTED | — / UNTESTED | — |
-| D Skills first/last F19 entry with arrows/wheel/click; full selected name, ranks/points/learned versus equipped, four slots; Attributes and Paragon preview/cancel/reset; preset save/name/overwrite/delete/apply | — / UNTESTED | — / UNTESTED | — |
-| E Controls grouping/context/long labels; rebind key and Mouse 2/3; named conflict; cancel/apply; reset-one/all; modified marker; fixed Enter/Esc; reload keeps bindings | — / UNTESTED | — / UNTESTED | — |
-| F F4 independent window open/close/resize/refocus; type gameplay keys with zero leakage; multiline paste/copy/cut/undo; dirty/save/external conflict; saved-file Run/Reload, syntax/runtime error; example search/filter/preview/safe load; Save/Discard/Cancel | — / UNTESTED | — / UNTESTED | — |
-| G Representative Boss Hunt/Purge/Seal Breaker, fog/seals/progress, event choice/cost and optional-state distinction; F16 elite/Grave Warden phase, F17 themes and F18 telegraphs; hidden information remains hidden | — / UNTESTED | — / UNTESTED | — |
-| H Save/quit then fresh-process Continue; build/equipment/stash/loot/settings/script persist; transient minions/Mark/effects clean; supported copied-save upgrade; extracted runtime works outside checkout | — / UNTESTED | — / UNTESTED | — |
+Established signing is **ad-hoc**, verified with `codesign --verify --deep --strict`
+for both apps. No Developer ID or notarization/distribution-ready claim. Build or
+inspection failures remain retained, and a replacement requires a fresh candidate
+directory. Full source validation must remain applicable to the final build.
 
-For each observation include expected versus observed, PASS/FAIL/UNTESTED, mode,
-fixture, retry number and evidence path if available. Keyboard focus must be
-visible; selected/disabled/protected states must be understandable beyond color.
-Check supported 1×/2×/3× window sizes and fullscreen letterboxing on representative
-panels, plus editor resizing. Tooltips/details near edges and dense encounter
-readability are owner checks, not assumed from geometry assertions.
+## Bounded owner acceptance
 
-## Bounded fix loop and stopping point
+All owner-operated observations use **USER_REPORTED**; tool receipts use
+**TOOL_OBSERVED**. Neither tests, static inspection, screenshots lacking relevant
+motion/interaction, nor silence imply native PASS. Unperformed checks stay
+**UNTESTED**. Record expected/observed behavior, mode, fixture/class/seed, retry,
+PASS/FAIL and evidence path. SOURCE and FROZEN native acceptance are independently
+**UNTESTED**; no owner observations have yet been supplied for this candidate.
 
-### Owner session — 2026-10-06 (Asia/Tokyo)
+| SOURCE group | Representative check | Owner observation / status |
+| --- | --- | --- |
+| A Launch/nine-class smoke | Create/Continue; all nine sprites/resources/starters | — / UNTESTED |
+| B HUD/F14 combat | Resource/four slots/cooldowns/Evade; readable telegraphs and animations | — / UNTESTED |
+| C Skills/F19/Talents | First/last entry, rank/points/slots, Talent path/node readability; Attributes/Paragon | — / UNTESTED |
+| D Inventory/equipment/stash/F20 | Long base names, comparison, protection/bulk actions, services and tooltips | — / UNTESTED |
+| E Sets/Legendary | Old/new Set descriptions and thresholds versus power | — / UNTESTED |
+| F F24 equipment presets | Preview/cancel/apply A→B→A, missing-owned-item reason, readable equipment changes | — / UNTESTED |
+| G Controls | Key/mouse rebinding/conflicts/reset/apply/reload, ergonomics/fixed Enter/Esc | — / UNTESTED |
+| H Programming/Examples | Independent-window focus, no key leakage, clipboard/undo/dirty lifecycle/modal cancel, search/load/run | — / UNTESTED |
+| I Dungeon objectives/events | Representative Hunt/Purge/Seal, choice/cost/optional encounter distinction | — / UNTESTED |
+| J F16/F17/F18 | One new theme/archetype/Elite and Grave Warden presentation; motion/telegraph clarity | — / UNTESTED |
+| K Trial Mutators | One nonzero entry/HUD/reward and return cleanup | — / UNTESTED |
+| L Persistence | Save/quit/fresh-process Continue; build/gear/stash/settings/script, transient cleanup | — / UNTESTED |
 
-Requested sequence: SOURCE A F22 regression, B controls/focus, C inventory/build/
-services, D Programming Window, E gameplay, F dungeon presentation, G persistence;
-then only the requested critical extracted-FROZEN representative flows. These
-session group letters differ from the historical checklist above.
+| FROZEN critical sample | Owner observation / status |
+| --- | --- |
+| Launch; one old class plus several new classes | — / UNTESTED |
+| Talents and equipment preset swap | — / UNTESTED |
+| New Set/base tooltip and Controls | — / UNTESTED |
+| Programming Window/clipboard/focus/modal lifecycle | — / UNTESTED |
+| One new dungeon/monster/Elite and one Trial Mutator | — / UNTESTED |
+| Save/quit/fresh-process persistence outside checkout | — / UNTESTED |
 
-Preparation evidence **TOOL**: archive SHA-256 matches
-`95c1eb7902f2e2cb113248014bfec6e6ebf5ccb903bf5a4a025155c2432da5b7`.
-Copied verified `mage-level-40` into `C/desktop-source/run-01`, preserving the
-fixture base and existing desktop copies. Character:
-`021a2b68-f2b1-4a6e-9020-32ef3a29fbb9`; initial attempt, no retry, no dungeon
-seed selected. No source changes, rebuild, suite rerun or Git/release operations.
+Prioritize text readability, clipping, mouse hit targets, key ergonomics,
+animation/telegraphs, tooltips, Talent nodes, Set descriptions, preset preview,
+clipboard, window focus and modal behavior. Sample supported window scales,
+fullscreen and editor resizing; no class × build × theme × objective cross product.
+Do not redo deterministic arithmetic through native checks. Subjective progression,
+drops, early Ranger spacing, forge/Merchant choices and human balance remain
+owner playtest limitations; automation does not prove perfect balance.
 
-| Session step | Mode | Owner evidence | Expected result | Observed result | Status | Retry |
-| --- | --- | --- | --- | --- | --- | --- |
-| A1 Skills arrows/wheel | SOURCE | USER_REPORTED pending | Selection follows navigation; first/last entries reachable; no gameplay input leakage | No owner observation yet | UNTESTED | None |
-| A1 Skills long names | SOURCE | USER_REPORTED pending | Rows stay within bounds; selected full name remains readable | No owner observation yet | UNTESTED | None |
-| A1 Skills click bounds | SOURCE | USER_REPORTED pending | Visible rows select the intended skill; right details/blank space do not change skill/slot selection | No owner observation yet | UNTESTED | None |
-| A1 Skills selection after scrolling | SOURCE | USER_REPORTED pending | Highlight and full-name/details agree with the intended selected skill | No owner observation yet | UNTESTED | None |
+## Bounded defect loop and decision boundary
 
-All remaining SOURCE session steps and all FROZEN steps remain **UNTESTED**.
-No confirmed owner defect or owner PASS exists. Acceptance is in progress;
-readiness for the owner's release-version decision is not established.
+Reproduce any real defect, retain initial evidence, implement the smallest fix
+with focused regression, rerun affected validators and full suite when its source
+identity is invalidated, then rebuild into a fresh directory. Never weaken budgets,
+assertions, skips or unrelated expectations. Preserve failed candidates.
 
-For a concrete native defect: retain exact reproduction and initial evidence,
-classify severity, implement the smallest UI fix, add a focused regression, run
-affected validators, and run a complete suite only if previous full evidence is
-inapplicable. Rebuild in a fresh directory from the final source. Serious defects
-must remain FAIL until corrected and retried. Do not tune balance or begin broad
-redesign. Screen readers, localization, color modes, font selection and gamepad
-support are future scope. Stop at this F22 candidate and owner handoff.
+A passing final automated/package receipt makes this candidate ready for **owner
+acceptance**. It supplies technical evidence for a subsequent separate release-
+version decision, but owner SOURCE/FROZEN acceptance and human balance remain
+pending. No release-version decision or distribution-ready approval is established.
+Stop at F27 candidate preparation; the user performs all Git/release operations.

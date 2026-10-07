@@ -1,14 +1,14 @@
 # Progression in 0.4.0
 
 These are prepared v0.4 rules; balance remains provisional. API remains 1.0;
-save schema is 13. Five classes, four shared active/passive slots, rank 10,
+save schema is 16. Nine classes, four shared active/passive slots, rank 10,
 +5 enhancement, four [dungeon themes](DUNGEON_THEMES.md) and fifteen finite Abyss Trials.
 
 ## Character experience and growth
 
 Character levels run from 1 to 40. At level L below 40, the next level costs
 `100 + 40 × (L − 1)` XP. One reward may cross multiple thresholds. At level 40,
-XP is zero and further XP is discarded. Levels 1–19 retain their old thresholds;
+character XP is zero; overflow and further rewards enter Paragon. Levels 1–19 retain their old thresholds;
 level 20 now requires 860 XP to advance instead of discarding rewards.
 
 | Level | Cumulative XP from level 1 | Next-level XP |
