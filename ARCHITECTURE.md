@@ -367,7 +367,8 @@ capture/restore include stash, retaining unrelated pending-save revision state.
 
 Schema 15 introduces only `stash_slots`: per-character stable positions 0–59 and
 composite foreign keys to canonical `item_instances(character_id, id)`. Repository
-save includes stash in the existing canonical item/affix replacement transaction;
+save includes stash in the canonical item/affix transaction (now synchronized
+incrementally; see the persistence section below);
 load/validation requires exactly one carried/equipped/stashed location for every
 owned instance, rejects foreign references and invalid capacity, and refuses
 corruption without dropping data. Historical migrations are unchanged. Older saves
@@ -468,3 +469,21 @@ still contributes frame latency, so this does not establish a fixed frame-time c
 `last_execution_ms` measures the whole execution boundary, including observation
 preparation and command commit. `last_observation_ms` identifies host input cost;
 it is not a separate measurement of every remaining user/host phase.
+
+## Overlay management and incremental persistence
+
+Inspection overlays discard accumulated combat time. `Simulation.flush_management`
+uses the same domain validators as tick-bound commands for equipment, builds,
+crafting, town economy, stash, protection and allocation operations, plus Stop.
+Combat, world transitions, pickups/drops and potions remain queued until a tick.
+`Application.flush_management` observes ownership and persists changed state
+without advancing damage, cooldowns, regeneration, movement or the simulation clock.
+Programming retains its existing live, pause and single-step modes.
+
+The repository batches owned affix reads and retains unchanged rows during saves.
+Slot and preset replacements release uniqueness before insertion inside the same
+transaction. Run-history comparison uses a one-character committed checkpoint,
+checked against the database character timestamp; unchanged history requires no
+run query, while changed IDs are read in batches of at most 900. Fresh repositories
+fall back to complete comparison. Successful load/commit acknowledges the checkpoint;
+rollback does not. Full history still resides in memory and is validated on save.

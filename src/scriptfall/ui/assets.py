@@ -36,7 +36,9 @@ class Assets:
 
     def path(self, category, name):
         try:
-            path = self.root / self.manifest[category][name]
+            path = (self.root / self.manifest[category][name]).resolve()
+            if not path.is_relative_to(self.root.resolve()):
+                raise AssetError(f'Asset path escapes Scriptfall asset directory: {name}')
         except KeyError:
             raise AssetError(f'Unknown Scriptfall {category} asset: {name}') from None
         if not path.is_file():

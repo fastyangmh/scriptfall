@@ -13,6 +13,7 @@ import traceback
 from typing import Callable
 from scriptfall.game.commands import command_batch
 from scriptfall.scripting.observations import observation_batch
+from scriptfall.scripting.limits import MAX_SOURCE_BYTES
 
 
 class ScriptState(StrEnum):
@@ -171,7 +172,7 @@ class ScriptRuntime:
         try:
             stat = self.path.stat()
             self._revision = (stat.st_mtime_ns, stat.st_size)
-            if stat.st_size > 262144:
+            if stat.st_size > MAX_SOURCE_BYTES:
                 raise ValueError('Script exceeds 256 KiB')
             filename = str(self.path.resolve())
             code = compile(self.path.read_text(encoding='utf-8'), filename, 'exec')

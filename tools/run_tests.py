@@ -49,6 +49,14 @@ def verify_cases(expected, reported):
         raise ValueError('Worker results contain missing, extra, or duplicate cases')
 
 
+def worker_command(shard_path, pytest_arguments):
+    """Pass node IDs through a UTF-8 file, avoiding OS argv size limits."""
+    loader = ('import json,sys,pytest; '
+              'cases=json.loads(open(sys.argv[1],encoding="utf-8").read()); '
+              'raise SystemExit(pytest.main([*sys.argv[2:],*cases]))')
+    return [sys.executable, '-c', loader, str(shard_path), *pytest_arguments]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--workers', type=int, default=min(8, os.cpu_count() or 1))
@@ -78,10 +86,12 @@ def main():
             directories.append(directory)
             log = (output / f'worker-{index}.txt').open('w')
             streams.append(log)
-            processes.append(subprocess.Popen([sys.executable, '-m', 'pytest', '-q',
-                '--basetemp', str(Path(directory.name) / 'tests'),
+            shard_path = Path(directory.name) / 'cases.json'
+            shard_path.write_text(json.dumps(shard, ensure_ascii=False), encoding='utf-8')
+            arguments = ['-q', '--basetemp', str(Path(directory.name) / 'tests'),
                 '-o', f'cache_dir={Path(directory.name) / "cache"}',
-                f'--junitxml={output / f"worker-{index}.xml"}', *shard],
+                f'--junitxml={output / f"worker-{index}.xml"}']
+            processes.append(subprocess.Popen(worker_command(shard_path, arguments),
                 cwd=ROOT, stdout=log, stderr=subprocess.STDOUT))
         statuses = [process.wait() for process in processes]
     finally:

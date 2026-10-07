@@ -163,6 +163,11 @@ class Presentation:
         self.shake_until = 0
         self.notices = deque(maxlen=3)
         self.failure = None
+        self.target_id = None
+
+    def select_target(self, state, target_id):
+        """Show selected intent only while the target is alive and visible."""
+        self.target_id = next((e.id for e in state.enemies if e.id == target_id and e.alive), None)
 
     def configure(self, preferences):
         self.preferences = preferences
@@ -200,7 +205,7 @@ class Presentation:
             self.spawn(kind, tick, origin if kind not in ('rain',) else aim, aim, color, radius,
                        duration=24 if kind in ('arrow', 'fireball') else 30)
         if skill == 'fireball':
-            self.spawn('explosion', tick + 15, aim, color=color, radius=radius, duration=16)
+            self.spawn('explosion', tick, aim, color=color, radius=radius, duration=16)
         for power in data.get('powers', ()):
             # Additional-hit powers are displayed only by actual damage facts.
             if power not in ('whirlwind_echo', 'splitting_arrows', 'twin_flame', 'storm_of_arrows'):
@@ -212,6 +217,7 @@ class Presentation:
         changed = self.map_key != map_key
         if changed or (self.last_tick is not None and state.tick < self.last_tick):
             self.effects.clear(); self.corpses.clear(); self.actors.clear(); self.notices.clear()
+            self.target_id = None
             if self.last_tick is not None and state.tick < self.last_tick:
                 self.last_id = 0
                 self.failure = None
@@ -230,6 +236,7 @@ class Presentation:
                 if entity.alive and dist(old_position, entity.position) > 18 and entity.elite_modifiers:
                     self.spawn('teleport', state.tick, old_position, color=(182, 143, 220))
                     self.spawn('teleport', state.tick, entity.position, color=(182, 143, 220))
+        self.select_target(state, self.target_id)
         sounds = 0
         for event in state.events:
             if event.id <= self.last_id:
@@ -250,6 +257,8 @@ class Presentation:
             if sounds < 8 and state.tick - event.tick < 18 and not paused:
                 self.audio.event(event); sounds += 1
             if event.type == 'skill_cast':
+                if event.target_id is not None:
+                    self.select_target(state, event.target_id)
                 self._skill(event)
             elif event.type in ('player_damaged', 'enemy_damaged'):
                 data = event.data
@@ -354,18 +363,11 @@ class Presentation:
                 label = font.render(effect.label, False, color)
                 surface.blit(label, (x - label.get_width() // 2, round(y - 22 - age / 3)))
             elif effect.kind in ('arrow', 'fireball', 'cold', 'enemy_fire'):
-                dx, dy = end[0] - x, end[1] - y
-                fraction = min(1, progress * 1.5)
-                px, py = round(x + dx * fraction), round(y + dy * fraction)
-                if effect.kind == 'arrow':
-                    length = max(1, hypot(dx, dy))
-                    ux, uy = dx / length, dy / length
-                    pygame.draw.line(surface, color, (px - ux * 10, py - uy * 10), (px, py))
-                    pygame.draw.lines(surface, color, False, [(px - ux * 4 - uy * 3, py - uy * 4 + ux * 3),
-                        (px, py), (px - ux * 4 + uy * 3, py - uy * 4 - ux * 3)])
-                else:
-                    sprite = self.assets.sprite(effect.kind)
-                    surface.blit(sprite, (px - 6, py - 4))
+                # Hits have already resolved. Trace to the impact immediately;
+                # never imply a travelling projectile that can still be dodged.
+                if age < 6:
+                    pygame.draw.line(surface, color, (x, y), end)
+                pygame.draw.circle(surface, color, end, max(1, round(4 * (1 - progress))), 1)
             elif effect.kind == 'lightning':
                 dx, dy = end[0] - x, end[1] - y
                 points = [(x, y)] + [(round(x + dx * i / 5 + (3 if i % 2 else -3)), round(y + dy * i / 5 + (i % 2 * 4 - 2))) for i in range(1, 5)] + [end]

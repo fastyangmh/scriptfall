@@ -34,6 +34,15 @@ from scriptfall.ui.exit_guard import ExitGuard
 
 POTION_HUD_Y = (184, 197)
 
+def submit_player_command(simulation, presentation, command):
+    simulation.commands.submit(command)
+    if isinstance(command, Attack) or getattr(command, 'target_id', None) is not None:
+        presentation.select_target(simulation.snapshot(), command.target_id)
+
+def overlay_paused(panel, forge, builds, settings, pause, menu_settings):
+    return bool(panel.open or forge.open or builds.open or settings.open or pause is not None or menu_settings)
+
+
 def potion_hud(view):
     """Snapshot eligibility; the submitted command still revalidates."""
     reason = {'consumable not owned': 'Empty', 'player is dead': 'Dead',
@@ -560,7 +569,7 @@ def _launch(paths, logger, force_title=False) -> bool:
                             pointer_aim = (pointer[0] + ox, pointer[1] + oy)
                             if getattr(event, 'mod', 0) & pygame.KMOD_SHIFT or selected.definition.targeting == 'position':
                                 aim = pointer_aim
-                        simulation.commands.submit(skill_slot(simulation.snapshot(),
+                        submit_player_command(simulation, presentation, skill_slot(simulation.snapshot(),
                             slot, aim, pointer=pointer_aim))
                     elif action_name == 'basic_attack':
                         pointer = transform.point(pygame.mouse.get_pos())
@@ -569,7 +578,7 @@ def _launch(paths, logger, force_title=False) -> bool:
                         ox, oy = presentation.offset
                         enemy = manual_target(simulation.snapshot(), (pointer[0] + ox, pointer[1] + oy))
                         if enemy:
-                            simulation.commands.submit(Attack(enemy.id))
+                            submit_player_command(simulation, presentation, Attack(enemy.id))
                 elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                     pointer = transform.point(event.pos)
                     if pointer is None:
@@ -598,7 +607,7 @@ def _launch(paths, logger, force_title=False) -> bool:
                                 simulation.commands.submit(decision)
                             continue
                         ox, oy = presentation.offset
-                        simulation.commands.submit(click(simulation.snapshot(), x + ox, y + oy, selected_tier, selected_theme, selected_challenge))
+                        submit_player_command(simulation, presentation, click(simulation.snapshot(), x + ox, y + oy, selected_tier, selected_theme, selected_challenge))
             command = game_keys.movement()
             if pause is not None or panel.open or forge.open or builds.open or programming.captures_keyboard or settings.open or not programming_window.game_focused:
                 game_keys.held.clear()
@@ -606,8 +615,15 @@ def _launch(paths, logger, force_title=False) -> bool:
             moving = bool(command.dx or command.dy)
             if pygame.key.get_mods() & (pygame.KMOD_CTRL | pygame.KMOD_GUI | pygame.KMOD_ALT):
                 moving = False
-            if pause is not None or menu_settings or not running:
+            overlays_paused = overlay_paused(panel, forge, builds, settings, pause, menu_settings)
+            if overlays_paused or not running:
                 accumulator = 0.0
+                if running:
+                    if application:
+                        application.flush_management()
+                    else:
+                        simulation.flush_management()
+                programming.step_requested = False
             elif programming.simulation_paused:
                 accumulator = STEP if programming.step_requested else 0.0
                 programming.step_requested = False
@@ -633,7 +649,7 @@ def _launch(paths, logger, force_title=False) -> bool:
                     programming_window.refresh_main()
                     programming.sync_text_input(external_active=(builds.naming or (panel.open and panel.organization.searching) or forge.searching) and programming_window.game_focused and pause is None and not settings.open, suspended=pause is not None or settings.open or forge.open or builds.open, reset=True)
             automation = runtime.state.value == 'Running'
-            presentation.update(simulation.snapshot(), programming.simulation_paused)
+            presentation.update(simulation.snapshot(), overlays_paused or programming.simulation_paused)
             draw(surface, simulation, font, automation, show_log, panel, selected_tier, selected_theme, presentation, selected_challenge)
             if application and application.pending_save:
                 surface.blit(font.render('Save pending; retrying', False, (255, 220, 90)), (12, 28))

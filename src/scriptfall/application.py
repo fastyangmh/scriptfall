@@ -14,6 +14,7 @@ class Application:
         self.repository = SaveRepository(database)
         self.state = state
         self.repository._loaded_timestamps[state.character_id] = state.last_played_at
+        self.repository._committed_runs = (state.character_id, state.last_played_at, state.runs)
         self.simulation = restore(state)
         self.simulation.economy.persist = lambda: self.save(transaction=True)
         self.simulation.talents.persist = lambda: self.save(transaction=True)
@@ -139,6 +140,13 @@ class Application:
 
     def tick(self) -> None:
         self.simulation.tick()
+        self._finish_commands()
+
+    def flush_management(self) -> None:
+        self.simulation.flush_management()
+        self._finish_commands()
+
+    def _finish_commands(self) -> None:
         self._observe()
         fingerprint = self._ownership()
         if (fingerprint != self._observed_ownership or

@@ -42,7 +42,9 @@ shared deterministic setup; reports measure facts without tuning gameplay.
 
 `python -m tools.run_tests --workers 14` runs every collected test in separate
 pytest processes, with independent temporary directories and pytest caches.
-The default is at most eight workers. Use `--timings previous-full.xml` to balance
+The default is at most eight workers; CI uses one worker for bounded runtime checks.
+Shard IDs travel through UTF-8 JSON files, avoiding OS command-line length limits.
+Use `--timings previous-full.xml` to balance
 groups using a previous JUnit receipt; this never filters the collection.
 Known campaign/replay pairs stay in the same worker so they share the first
 immutable result; the replay still runs a fresh simulation and runtime.

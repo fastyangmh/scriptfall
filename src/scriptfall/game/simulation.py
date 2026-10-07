@@ -924,6 +924,25 @@ class Simulation:
             else:
                 self.logs.append('[Command] attack rejected: invalid target')
 
+    def flush_management(self) -> None:
+        """Apply overlay operations, retaining combat intentions for the next tick."""
+        from scriptfall.game.commands import MANAGEMENT_COMMAND_TYPES
+        pending = self.commands.drain()
+        deferred = []
+        index = -1
+        try:
+            for index, command in enumerate(pending):
+                if isinstance(command, MANAGEMENT_COMMAND_TYPES):
+                    self._command(command)
+                else:
+                    deferred.append(command)
+        finally:
+            # Preserve unprocessed intentions even if an unexpected domain error
+            # interrupts the management pass. The failed operation is not replayed.
+            for command in (*deferred, *pending[index + 1:]):
+                self.commands.submit(command)
+        self.observe()
+
     def tick(self, dt: float = STEP) -> None:
         if not isfinite(dt) or dt <= 0 or dt > 0.1:
             raise ValueError('Tick duration must be in (0, 0.1]')

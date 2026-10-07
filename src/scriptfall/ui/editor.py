@@ -1,10 +1,29 @@
 """Small file-backed text editor. No runtime or simulation state lives here."""
+from dataclasses import dataclass
 from pathlib import Path
+from sys import getsizeof
 import os
 import tempfile
 import pygame
 from scriptfall.ui.bindings import KEYMAP
 from scriptfall.scripting.templates import TEMPLATES
+from scriptfall.scripting.limits import MAX_SOURCE_BYTES
+
+MAX_HISTORY_BYTES = 1024 * 1024
+MAX_HISTORY_EDITS = 100
+
+
+@dataclass(frozen=True)
+class TextEdit:
+    start: int
+    before: str
+    after: str
+    cursor: int
+    anchor: int
+
+    @property
+    def size(self):
+        return getsizeof(self.before) + getsizeof(self.after)
 
 
 class EditorConflict(OSError):
@@ -18,8 +37,8 @@ class CodeEditor:
         self.cursor = self.anchor = 0
         self.scroll = self.column_scroll = 0
         self.visible_rows = 14
-        self._undo: list[tuple[str, int, int]] = []
-        self._redo: list[tuple[str, int, int]] = []
+        self._undo: list[TextEdit] = []
+        self._redo: list[TextEdit] = []
 
     @property
     def dirty(self) -> bool:
@@ -41,6 +60,7 @@ class CodeEditor:
         return False
 
     def save(self, *, overwrite_external: bool = False) -> None:
+        self._validate_size(self.text)
         disk = self.path.read_text(encoding='utf-8', errors='replace') if self.path.exists() else None
         if disk != self._disk and not overwrite_external:
             raise EditorConflict('File changed externally. Ctrl/Cmd+Shift+S explicitly overwrites it; close/reopen a clean editor to refresh.')
@@ -55,25 +75,38 @@ class CodeEditor:
             if os.path.exists(name):
                 os.unlink(name)
 
-    def insert(self, value: str) -> None:
-        start, end = self.selection
-        if len(self.text) - (end - start) + len(value) > 262144:
-            raise ValueError('Editor buffer exceeds 256 KiB')
-        self._redo.clear()
-        self._undo.append((self.text, self.cursor, self.anchor))
-        self._undo = self._undo[-100:]
-        self.text = self.text[:start] + value + self.text[end:]
+    @staticmethod
+    def _validate_size(text):
+        if len(text.encode('utf-8')) > MAX_SOURCE_BYTES:
+            raise ValueError('Editor buffer exceeds 256 KiB of UTF-8 source')
+
+    @property
+    def history_bytes(self):
+        return sum(edit.size for edit in self._undo + self._redo)
+
+    def _trim_history(self):
+        while (len(self._undo) + len(self._redo) > MAX_HISTORY_EDITS
+                or self.history_bytes > MAX_HISTORY_BYTES):
+            (self._undo or self._redo).pop(0)
+
+    def _edit(self, start, end, value):
+        text = self.text[:start] + value + self.text[end:]
+        self._validate_size(text)
+        before = self.text[start:end]
+        if before != value:
+            self._redo.clear()
+            self._undo.append(TextEdit(start, before, value, self.cursor, self.anchor))
+            self._trim_history()
+            self.text = text
         self.cursor = self.anchor = start + len(value)
         self.ensure_visible()
 
+    def insert(self, value: str) -> None:
+        self._edit(*self.selection, value)
+
     def replace_buffer(self, text: str) -> None:
         """One undoable document edit; retains the character's path and disk baseline."""
-        if len(text) > 262144:
-            raise ValueError('Editor buffer exceeds 256 KiB')
-        previous = (self.text, self.cursor, self.anchor)
-        self.anchor, self.cursor = 0, len(self.text)
-        self.insert(text)
-        self._undo[-1] = previous
+        self._edit(0, len(self.text), text)
         self.move_cursor(0)
         self.scroll = self.column_scroll = 0
 
@@ -137,8 +170,11 @@ class CodeEditor:
                 redo = event.key == KEYMAP.key('redo', 'editor') or shift
                 source, destination = (self._redo, self._undo) if redo else (self._undo, self._redo)
                 if source:
-                    destination.append((self.text, self.cursor, self.anchor))
-                    self.text, self.cursor, self.anchor = source.pop()
+                    edit = source.pop()
+                    destination.append(TextEdit(edit.start, edit.after, edit.before, self.cursor, self.anchor))
+                    self.text = self.text[:edit.start] + edit.before + self.text[edit.start+len(edit.after):]
+                    self.cursor, self.anchor = edit.cursor, edit.anchor
+                    self._trim_history()
                     self.ensure_visible()
             return
         row, column = self.row_column()

@@ -80,7 +80,11 @@ The **Examples** tab provides searchable maintained lessons, requirements and re
 previews; explicit Load replaces only the buffer with dirty-script protection.
 Command/Ctrl+S saves code in the editor and F5 runs the saved file. With programming
 focus, F6 pauses/resumes automation; F9 stops it. F7 pauses simulation and F8 steps
-one tick. The [authoritative controls reference](docs/controls/CONTROLS.md) covers the
+one tick. Inventory, Build, Forge, Settings and Pause freeze combat and automation;
+management actions still validate and save without advancing time. A TARGET ring
+identifies the last selected living, visible enemy. Ordinary resolved ranged hits
+show an immediate trace and impact; ground-hazard warnings precede their damage.
+The [authoritative controls reference](docs/controls/CONTROLS.md) covers the
 full keymap and panel navigation. See [Python workflow and controls](SCRIPTING.md) and the in-game Controls
 for the full workflow. Controls supports confirmed remapping, conflict rejection and
 reset-one/reset-all. Custom controls persist as global user settings; C remains

@@ -205,7 +205,8 @@ from the script. Engine API internals are excluded from line counting.
 On POSIX main threads, a restored `SIGALRM`/interval timer also interrupts ordinary
 blocking sleeps and imported Python loops. The runtime avoids replacing an already
 active embedding timer. Other platforms/worker threads use the trace fallback.
-Output is capped at 8,192 characters per execution, script source/buffer at 256 KiB,
+Output is capped at 8,192 characters per execution; saved script source and editor
+insertion/replacement are limited to 256 KiB of UTF-8 bytes (not characters),
 and command batches at queue capacity (128). Successful executions commit ordinary
 commands; failed/over-budget executions discard their command batch. A timer/trace
 error enters Error and leaves the main loop able to handle input and simulation.
@@ -511,6 +512,10 @@ combat → event → loot → compare → equip → exploration → boss → com
 Existing deterministic campaigns and persistence/progression regressions remain.
 
 The editor supports system clipboard copy/paste, undo/redo and conflict-safe saving.
+Undo/redo retains edit deltas, with at most 100 combined edits and 1 MiB of retained
+Python string storage; oldest history is discarded when either limit is reached.
+An oversized externally edited file can be opened for repair but cannot be saved
+or run until reduced below the source limit.
 It has no autocomplete, breakpoint debugger or isolated worker process. Sustained
 human usability and balance playtesting remain pending. Current source results
 are recorded in the [C3 validation report](docs/releases/v0.4.0/STABILIZATION_C3_REPORT.md);

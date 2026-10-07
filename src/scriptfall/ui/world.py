@@ -187,6 +187,12 @@ def draw_world(surface: pygame.Surface, state: Snapshot, font: pygame.font.Font,
             surface.blit(label, (max(1, min(359 - label.get_width(), x - label.get_width() // 2)), y - 35))
     draw_ground_loot(surface, state, font, (ox, oy), assets=assets, visible=presentation.show_loot)
     presentation.draw_effects(surface, state, font)
+    target = next((e for e in state.enemies if e.id == presentation.target_id and e.alive), None)
+    if target:
+        x, y = round(target.position[0] - ox), round(target.position[1] - oy)
+        pygame.draw.circle(surface, (255, 245, 210), (x, y - 8), 16, 1)
+        label = font.render('TARGET', False, (255, 245, 210))
+        surface.blit(label, (max(1, min(359 - label.get_width(), x - label.get_width() // 2)), y + 9))
     boss = next((enemy for enemy in state.enemies if enemy.is_boss and enemy.alive), None)
     if boss:
         pygame.draw.rect(surface, (22, 22, 31), (67, 3, 226, 24))
