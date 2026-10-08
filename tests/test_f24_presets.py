@@ -9,17 +9,14 @@ from uuid import uuid4
 import pygame
 import pytest
 from scriptfall.application import Application
-from scriptfall.game.commands import (SaveBuildPreset, OverwriteBuildPreset, RenameBuildPreset,
-    DeleteBuildPreset, ApplyBuildPreset, EquipItem, UnequipItem, CommandQueue, AllocateAttribute,
-    ResetAttributes, LearnSkill, EquipSkill, UpgradeSkill, RespecSkills)
+from scriptfall.game.commands import SaveBuildPreset, OverwriteBuildPreset, RenameBuildPreset, DeleteBuildPreset, ApplyBuildPreset, EquipItem, UnequipItem, AllocateAttribute, ResetAttributes, LearnSkill, EquipSkill
 from scriptfall.game.combat.effects import StatusEffect
 from scriptfall.game.items.definitions import BASE_ITEMS
 from scriptfall.game.items.generation import generate_item
 from scriptfall.game.items.models import Rarity
-from scriptfall.game.items.sets import EQUIPMENT_SETS, generate_set_piece
+from scriptfall.game.items.sets import generate_set_piece
 from scriptfall.game.items.slots import EquipmentSlot as Slot
-from scriptfall.game.paragon import Paragon
-from scriptfall.game.presets import preview_preset, validate_records
+from scriptfall.game.presets import preview_preset
 from scriptfall.game.progression import Progression
 from scriptfall.game.simulation import Simulation
 from scriptfall.persistence import PersistenceError

@@ -1,5 +1,9 @@
 # F5.2 — Optional dangerous rooms
 
+> Historical baseline record. Counts, outcomes and task-scope statements describe
+> this report’s original run. Use [the current index](../../README.md) for present rules;
+> prior results do not establish current native or gameplay acceptance.
+
 F5.2 adds exactly Elite Hunt and Trial Chamber through the F5.1 event authority.
 The [event guide](../../gameplay/DUNGEON_EVENTS.md) defines placement, compositions,
 requirements, rewards, immutable API facts and run lifecycle.

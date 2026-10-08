@@ -3,13 +3,13 @@ from scriptfall.persistence.models import BuildPresetRow
 from scriptfall.game.presets import BuildPreset
 import json
 from dataclasses import fields
-from sqlalchemy import delete, select
+from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from scriptfall.game.items.models import RolledAffix
 from scriptfall.game.items.slots import EquipmentSlot
 from scriptfall.persistence import PersistenceError
 from scriptfall.persistence.database import Database
-from scriptfall.persistence.mappers import Preferences, RunRecord, SaveState, reconstruct_item, validate
+from scriptfall.persistence.mappers import Preferences, RunRecord, SaveState, _ValidatedRunHistory, reconstruct_item, validate
 from scriptfall.persistence.models import (Character, Item, Affix, InventorySlot,
     EquipmentSlotRow, StashSlot, Waypoint, DungeonRun, Setting, MaterialBalance, LegendaryUnlock)
 
@@ -24,6 +24,8 @@ class SaveRepository:
     def __init__(self, database: Database) -> None:
         self.database = database
         self._loaded_timestamps = {}
+        self._committed_runs = None
+        self._validated_history = None
 
     def save_preferences(self, preferences):
         # Validate through a detached temporary state; no character is created.
@@ -80,8 +82,12 @@ class SaveRepository:
                 preferences = Preferences(**{field.name: settings.get(field.name, field.default)
                                              for field in fields(Preferences)})
                 items = {}
+                rolls = {}
+                for affix in session.scalars(select(Affix).join(Item, Affix.item_id == Item.id)
+                        .where(Item.character_id == active).order_by(Affix.item_id, Affix.position)):
+                    rolls.setdefault(affix.item_id, []).append(affix)
                 for row in session.scalars(select(Item).where(Item.character_id == active)):
-                    affixes = list(session.scalars(select(Affix).where(Affix.item_id == row.id).order_by(Affix.position)))
+                    affixes = rolls.get(row.id, [])
                     if [a.position for a in affixes] != list(range(len(affixes))):
                         raise PersistenceError(f'Invalid affix ordering for {row.id}')
                     items[row.id] = reconstruct_item(row.id, row.base_id, row.rarity, row.item_level,
@@ -154,12 +160,14 @@ class SaveRepository:
                                   tuple(build['slots']) if build is not None else (), character.gold, character.economy_sequence, stacks, allocations, tuple(presets), paragon['level'], paragon['xp'], tuple((id, paragon['allocations'][id]) for id in NODES), stash, tuple(sorted(talents.items())))
                 validate(state)
                 self._loaded_timestamps[state.character_id] = state.last_played_at
+                self._committed_runs = (state.character_id, state.last_played_at, state.runs)
+                self._validated_history = _ValidatedRunHistory.from_state(state)
                 return state
         except (SQLAlchemyError, ValueError, KeyError, TypeError, OverflowError) as error:
             raise PersistenceError(f'Cannot load save: {error}') from error
 
     def save(self, state: SaveState) -> None:
-        validate(state)
+        validate(state, _history=self._validated_history)
         try:
             with self.database.sessions.begin() as session:
                 existing = session.get(Character, state.character_id)
@@ -170,6 +178,7 @@ class SaveRepository:
                     raise PersistenceError('Stale reader cannot overwrite newer character state')
                 if existing is not None and existing.last_played_at > state.last_played_at:
                     raise PersistenceError('Stale save cannot overwrite newer character state')
+                committed_stamp = existing.last_played_at if existing is not None else None
                 session.merge(Character(id=state.character_id, name=state.name, class_id=state.class_id,
                     created_at=state.created_at, last_played_at=state.last_played_at, seed=state.seed,
                     entered_runs=state.entered_runs, completed_runs=state.completed_runs, level=state.level, experience=state.experience, crafting_sequence=state.crafting_sequence, gold=state.gold, economy_sequence=state.economy_sequence,
@@ -179,68 +188,115 @@ class SaveRepository:
                     skill_build_json=json.dumps({'points': state.skill_points, 'ranks': dict(state.skill_ranks),
                                                  'slots': state.skill_slots, **({'talents': dict(state.talent_allocations)} if state.talent_allocations else {})}, sort_keys=True) if state.skill_points is not None else None))
                 session.flush()
-                session.execute(delete(BuildPresetRow).where(BuildPresetRow.character_id == state.character_id))
-                for position, recipe in enumerate(state.build_presets):
-                    session.add(BuildPresetRow(id=recipe.id, character_id=state.character_id, position=position,
-                        name=recipe.name, class_id=recipe.class_id, payload_json=json.dumps({
-                            'version': recipe.format_version, 'allocations': recipe.attribute_allocations,
-                            'ranks': recipe.skill_ranks, 'slots': recipe.skill_slots,
-                            **({'equipment': recipe.equipment} if recipe.equipment_captured else {}),
-                            **({'talents': recipe.talents} if recipe.talents is not None else {})}, ensure_ascii=False)))
-                # Deleting instances cascades to their rolls and ownership rows.
-                session.execute(delete(Item).where(Item.character_id == state.character_id))
-                session.execute(delete(Waypoint).where(Waypoint.character_id == state.character_id))
-                for _, item in state.inventory + state.equipment + state.stash:
-                    session.add(Item(id=item.id, character_id=state.character_id, base_id=item.base_id,
-                                     rarity=item.rarity.value, item_level=item.item_level, legendary_power_id=item.legendary_power_id,
-                                     reroll_slot=item.reroll_slot, reroll_count=item.reroll_count, power_changed=item.power_changed, enhancement_level=item.enhancement_level,
-                                     set_id=item.set_id, set_piece_id=item.set_piece_id, protected=item.protected))
-                session.flush()
-                for _, item in state.inventory + state.equipment + state.stash:
-                    for position, roll in enumerate(item.affixes):
-                        session.add(Affix(item_id=item.id, position=position, definition_id=roll.definition_id,
-                                          tier=roll.tier, value=roll.value))
-                for position, item in state.inventory:
-                    session.add(InventorySlot(character_id=state.character_id, position=position, item_id=item.id))
-                for position, item in state.stash:
-                    session.add(StashSlot(character_id=state.character_id, position=position, item_id=item.id))
-                for slot, item in state.equipment:
-                    session.add(EquipmentSlotRow(character_id=state.character_id, slot=slot.value, item_id=item.id))
-                for waypoint in state.waypoints:
-                    session.add(Waypoint(character_id=state.character_id, waypoint_id=waypoint))
-                self._save_runs(session, state)
-                session.execute(delete(MaterialBalance).where(MaterialBalance.character_id == state.character_id))
-                session.execute(delete(LegendaryUnlock).where(LegendaryUnlock.character_id == state.character_id))
-                for material, quantity in state.materials:
-                    session.add(MaterialBalance(character_id=state.character_id, material_id=material, quantity=quantity))
-                for power in state.legendary_library:
-                    session.add(LegendaryUnlock(character_id=state.character_id, legendary_power_id=power))
-                for key, value in [('active_character', state.character_id)] + [
-                        (field.name, getattr(state.preferences, field.name)) for field in fields(Preferences)]:
-                    session.merge(Setting(key=key, value_json=json.dumps(value)))
+                def owned(model):
+                    return select(model).where(model.character_id == state.character_id)
+                self._sync_rows(session, BuildPresetRow, owned(BuildPresetRow), [dict(
+                    id=recipe.id, character_id=state.character_id, position=position,
+                    name=recipe.name, class_id=recipe.class_id, payload_json=json.dumps({
+                        'version': recipe.format_version, 'allocations': recipe.attribute_allocations,
+                        'ranks': recipe.skill_ranks, 'slots': recipe.skill_slots,
+                        **({'equipment': recipe.equipment} if recipe.equipment_captured else {}),
+                        **({'talents': recipe.talents} if recipe.talents is not None else {})}, ensure_ascii=False))
+                    for position, recipe in enumerate(state.build_presets)])
+                self._save_items(session, state)
+                for model, collection, key in ((InventorySlot, state.inventory, 'position'),
+                        (StashSlot, state.stash, 'position'), (EquipmentSlotRow, state.equipment, 'slot')):
+                    self._sync_rows(session, model, owned(model), [dict(
+                        character_id=state.character_id, item_id=item.id,
+                        **{key: position.value if key == 'slot' else position}) for position, item in collection])
+                self._sync_rows(session, Waypoint, owned(Waypoint), [dict(
+                    character_id=state.character_id, waypoint_id=id) for id in state.waypoints])
+                checkpoint = self._committed_runs
+                prior = (checkpoint[2] if existing is not None and checkpoint is not None
+                    and checkpoint[:2] == (state.character_id, committed_stamp) else None)
+                self._save_runs(session, state, prior)
+                self._sync_rows(session, MaterialBalance, owned(MaterialBalance), [dict(
+                    character_id=state.character_id, material_id=id, quantity=q) for id, q in state.materials])
+                self._sync_rows(session, LegendaryUnlock, owned(LegendaryUnlock), [dict(
+                    character_id=state.character_id, legendary_power_id=id) for id in state.legendary_library])
+                values = [('active_character', state.character_id)] + [
+                    (field.name, getattr(state.preferences, field.name)) for field in fields(Preferences)]
+                self._sync_rows(session, Setting, select(Setting).where(Setting.key.in_([key for key, _ in values])),
+                    [dict(key=key, value_json=json.dumps(value)) for key, value in values])
                 session.flush()
             self._loaded_timestamps[state.character_id] = state.last_played_at
+            self._committed_runs = (state.character_id, state.last_played_at, state.runs)
+            if self._validated_history is None or not self._validated_history.matches(state):
+                self._validated_history = _ValidatedRunHistory.from_state(state)
         except (SQLAlchemyError, PersistenceError, OverflowError) as error:
             raise PersistenceError(f'Cannot save character: {error}') from error
 
     @staticmethod
-    def _save_runs(session, state: SaveState) -> None:
-        """Compare committed history in this transaction; retain unchanged rows.
+    def _sync_rows(session, model, query, values):
+        """Retain unchanged rows; release uniqueness before moves or replacements."""
+        keys = tuple(column.name for column in model.__table__.primary_key)
+        existing = {tuple(getattr(row, key) for key in keys): row for row in session.scalars(query)}
+        desired = {tuple(value[key] for key in keys): value for value in values}
+        for key, row in tuple(existing.items()):
+            value = desired.get(key)
+            if value is None or any(getattr(row, name) != v for name, v in value.items()):
+                session.delete(row)
+                del existing[key]
+        session.flush()
+        session.add_all(model(**value) for key, value in desired.items() if key not in existing)
 
-        No process-local checkpoint is acknowledged before commit. A new reader,
-        failure/retry and character switch all use the database as the baseline.
-        The detached state remains authoritative, including supported removals.
+    @classmethod
+    def _save_items(cls, session, state):
+        owned = state.inventory + state.equipment + state.stash
+        existing = {row.id: row for row in session.scalars(select(Item).where(Item.character_id == state.character_id))}
+        desired = {item.id for _, item in owned}
+        for id, row in existing.items():
+            if id not in desired:
+                session.delete(row)
+        for _, item in owned:
+            values = dict(id=item.id, character_id=state.character_id, base_id=item.base_id,
+                rarity=item.rarity.value, item_level=item.item_level, legendary_power_id=item.legendary_power_id,
+                reroll_slot=item.reroll_slot, reroll_count=item.reroll_count, power_changed=item.power_changed,
+                enhancement_level=item.enhancement_level, set_id=item.set_id,
+                set_piece_id=item.set_piece_id, protected=item.protected)
+            row = existing.get(item.id)
+            if row is None:
+                session.add(Item(**values))
+            else:
+                for name, value in values.items():
+                    if getattr(row, name) != value:
+                        setattr(row, name, value)
+        session.flush()
+        cls._sync_rows(session, Affix, select(Affix).join(Item, Affix.item_id == Item.id)
+            .where(Item.character_id == state.character_id), [dict(item_id=item.id, position=position,
+                definition_id=roll.definition_id, tier=roll.tier, value=roll.value)
+                for _, item in owned for position, roll in enumerate(item.affixes)])
+
+    @staticmethod
+    def _save_runs(session, state: SaveState, previous=None) -> None:
+        """A timestamp-checked committed checkpoint limits history reads to changes.
+
+        Fresh repositories fall back to database comparison. Only successful load
+        or commit acknowledges a checkpoint; rollback never advances it. A single
+        character checkpoint is retained, including removals and number swaps.
         """
-        existing = {row.id: row for row in session.scalars(
-            select(DungeonRun).where(DungeonRun.character_id == state.character_id))}
+        if previous is not None and previous == state.runs:
+            return
         desired = {run.id: run for run in state.runs}
+        if previous is not None:
+            prior = {run.id: run for run in previous}
+            changed = sorted(id for id in prior.keys() | desired.keys()
+                if (old := prior.get(id)) is not (new := desired.get(id)) and old != new)
+            existing = {}
+            for start in range(0, len(changed), 900):
+                existing.update((row.id, row) for row in session.scalars(select(DungeonRun).where(
+                    DungeonRun.character_id == state.character_id, DungeonRun.id.in_(changed[start:start+900]))))
+            desired = {id: desired[id] for id in changed if id in desired}
+        else:
+            existing = {row.id: row for row in session.scalars(
+                select(DungeonRun).where(DungeonRun.character_id == state.character_id))}
         # Release number uniqueness before inserts or renumbering, including swaps.
         for id, row in tuple(existing.items()):
             if id not in desired or row.run_number != desired[id].number:
                 session.delete(row)
                 del existing[id]
         session.flush()
-        for run in state.runs:
+        for run in desired.values():
             values = {field.name: getattr(run, field.name) for field in fields(RunRecord)
                       if field.name != 'number'}
             values['run_number'] = run.number

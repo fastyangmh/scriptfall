@@ -9,7 +9,7 @@ from statistics import median
 from time import perf_counter
 from unittest.mock import patch
 
-from scriptfall.game.dungeon.generation import DungeonConfig, DungeonGenerator
+from scriptfall.game.dungeon.generation import DungeonConfig
 from scriptfall.game.dungeon.themes import DUNGEON_THEMES
 from scriptfall.game.dungeon.world import WorldState
 import scriptfall.game.dungeon.pathfinding as paths

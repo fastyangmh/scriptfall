@@ -1,4 +1,4 @@
-"""Controlled level-40 Talent matrix, exact replay and bounded local timings."""
+"""Controlled level-40 Set/Talent comparisons, exact replay and natural drop rolls."""
 import argparse
 from collections import Counter
 from dataclasses import asdict
@@ -11,7 +11,6 @@ from tools.f19_measurements import build
 from scriptfall.game.classes import CLASSES
 from scriptfall.game.commands import CastSkill, Attack, FocusMinions, RegroupMinions, AllocateTalent
 from scriptfall.game.progression import Progression
-from scriptfall.game.skills import SKILLS
 from scriptfall.game.simulation import STEP
 from scriptfall.game.stats import StatModifier
 from scriptfall.game.talents import NODES, validate_allocations

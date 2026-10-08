@@ -1,10 +1,8 @@
 """Town forge input submits only confirmed ordinary commands; native layout smoke."""
-from dataclasses import replace
 from random import Random
 import pygame
-import pytest
 import scriptfall
-from scriptfall.game.commands import ExecuteItemBatch, SalvageItem, RerollAffix, ApplyLegendaryPower
+from scriptfall.game.commands import ExecuteItemBatch, RerollAffix
 from scriptfall.game.items.generation import generate_item
 from scriptfall.game.items.models import Rarity
 from scriptfall.game.simulation import Simulation

@@ -11,6 +11,38 @@ from scriptfall.scripting.observations import _observations, observation_batch, 
 from scriptfall.scripting.runtime import ScriptRuntime, ScriptState
 
 
+@pytest.mark.parametrize('class_id', ['assassin', 'summoner'])
+def test_snapshot_shares_visibility_pass_for_enemy_mark_and_minion_views(monkeypatch, class_id):
+    from scriptfall.game.combat.assassin import TargetMark
+    from scriptfall.game.commands import CastSkill
+
+    game = Simulation(class_id, 123, start='town')
+    game._command(EnterDungeon(seed=123))
+    hidden = next(enemy for enemy in game.enemies if enemy.is_boss)
+    if class_id == 'summoner':
+        game._command(CastSkill('summon_guard'))
+        game.minions.owned[0].target_id = hidden.id
+    game.skills.mechanics.mark = TargetMark(0, hidden.id, 0, 2, .75, 1)
+    game.minions.focus = hidden.id
+    calls = []
+    visible = game._visible_enemies
+    def read():
+        calls.append(1)
+        return visible()
+    monkeypatch.setattr(game, '_visible_enemies', read)
+    state = game.snapshot()
+    assert len(calls) == 1
+    assert hidden.id not in {enemy.id for enemy in state.enemies}
+    assert state.mark.target_id is None and state.minion_focus is None
+    assert all(minion.target_id is None for minion in state.minions)
+    game.player.x, game.player.y = hidden.x, hidden.y
+    game.world.discover((hidden.x, hidden.y))
+    state = game.snapshot()
+    assert len(calls) == 2
+    assert state.mark.target_id == state.minion_focus == hidden.id
+    assert all(minion.target_id == hidden.id for minion in state.minions)
+
+
 def test_independent_providers_and_same_tick_host_changes():
     first, second = Simulation('warrior'), Simulation('mage')
     a = PlayerAPI(observed_read(first.snapshot), first.commands.submit)
@@ -142,3 +174,49 @@ def test_shared_observation_preserves_fog_and_detached_views():
     hp = old.player.hp
     game.player.hp = 1
     assert read().player.hp == 1 and old.player.hp == hp
+
+
+def test_cold_host_observation_precedes_callback_budget_and_is_shared(tmp_path):
+    from time import sleep
+    game = Simulation('warrior')
+    original = game.snapshot
+    calls = []
+    def cold_read():
+        calls.append(1)
+        sleep(0.08)  # Deliberate host preparation exceeds the script budget.
+        return original()
+    game.snapshot = cold_read
+    scriptfall.bind(game)
+    path = tmp_path / 'strategy.py'
+    path.write_text('from scriptfall import player, world\ndef update():\n'
+                    '    _ = player.hp, player.hp, world.in_town()\n    player.stop()\n')
+    runtime = ScriptRuntime(path, game.logs.append, seconds=0.03)
+    runtime.update()
+    assert not runtime.last_error and runtime.state == ScriptState.RUNNING
+    assert len(calls) == 1 and runtime.last_observation_ms >= 70
+    assert len(game.commands.pending()) == 1
+    assert _observations.get() is None
+    # User blocking calls remain timed and discard their own staged commands.
+    game.commands.drain()
+    path.write_text('from scriptfall import player\nimport time\ndef update():\n'
+                    '    player.stop()\n    time.sleep(1)\n')
+    runtime.update()
+    assert runtime.state == ScriptState.ERROR and not game.commands.pending()
+    assert runtime.limit_diagnostic['seconds'] == 0.03
+    assert runtime.limit_diagnostic['observation_ms'] >= 70
+    assert _observations.get() is None
+
+
+def test_host_observation_failure_never_runs_callback_or_leaks_scope(tmp_path):
+    game = Simulation('warrior')
+    def failing_read():
+        raise ValueError('host observation failed')
+    game.snapshot = failing_read
+    scriptfall.bind(game)
+    path = tmp_path / 'strategy.py'
+    path.write_text('from scriptfall import player\ndef update():\n    player.stop()\n')
+    runtime = ScriptRuntime(path, game.logs.append)
+    runtime.update()
+    assert runtime.state == ScriptState.ERROR
+    assert 'host observation failed' in runtime.last_error
+    assert not game.commands.pending() and _observations.get() is None

@@ -1,5 +1,9 @@
 # F19 — Skill Expansion and Synergy
 
+> Historical baseline record. Counts, outcomes and task-scope statements describe
+> this report’s original run. Use [the current index](../../README.md) for present rules;
+> prior results do not establish current native or gameplay acceptance.
+
 Verified start: **3,592 tests passed**, clean worktree, nine classes, **108 unique
 skill definitions / 112 class-catalog entries**. Inventory was captured from live
 classes/definitions before design in `build/validation/batch-f19/current-skill-inventory.json`,

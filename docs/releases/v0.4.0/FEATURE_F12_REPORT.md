@@ -1,5 +1,9 @@
 # Feature F12: dedicated Equipment Sets
 
+> Historical baseline record. Counts, outcomes and task-scope statements describe
+> this report’s original run. Use [the current index](../../README.md) for present rules;
+> prior results do not establish current native or gameplay acceptance.
+
 Exactly four Sets were added to the existing framework. Initial staged/unstaged
 baseline was clean; actual baseline collection was **3,051 tests**, nine playable
 classes, five Sets, schema **16**, scripting API **1.0**, application **0.4.0**,

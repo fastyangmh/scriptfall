@@ -6,6 +6,7 @@ from pathlib import Path
 import ast
 import re
 import subprocess
+import unicodedata
 from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -39,6 +40,38 @@ def check_links(files, *, root=None):
     return errors
 
 
+def check_anchors(files, *, root=None):
+    """Resolve local Markdown fragments using GFM-style heading slugs."""
+    root = ROOT if root is None else Path(root)
+    files = list(files)
+    headings = {}
+    errors = []
+    for path in files:
+        text = re.sub(r'```.*?```', '', path.read_text(encoding='utf-8'), flags=re.S)
+        seen, slugs = {}, set()
+        for heading in re.findall(r'^#{1,6}\s+(.+?)\s*#*$', text, re.M):
+            heading = re.sub(r'!?\[([^]]+)\]\([^)]*\)', r'\1', heading)
+            heading = re.sub(r'<[^>]+>', '', heading).lower()
+            slug = ''.join(c for c in heading if c in ' -_' or
+                           unicodedata.category(c)[0] in 'LN').replace(' ', '-')
+            number = seen.get(slug, 0)
+            seen[slug] = number + 1
+            slugs.add(slug + (f'-{number}' if number else ''))
+        headings[path.resolve()] = slugs
+    for path in files:
+        text = re.sub(r'```.*?```', '', path.read_text(encoding='utf-8'), flags=re.S)
+        urls = re.findall(r'!?\[[^\]\n]*\]\(<?([^\s)>]+)>?(?:\s+"[^"]*")?\)', text)
+        urls += re.findall(r'^\s*\[[^\]]+\]:\s*<?([^\s>]+)>?', text, re.M)
+        for url in urls:
+            if '#' not in url or re.match(r'^[a-zA-Z][\w+.-]*:', url):
+                continue
+            target, fragment = url.split('#', 1)
+            destination = (path.parent / unquote(target)).resolve() if target else path.resolve()
+            if destination.suffix == '.md' and destination in headings and unquote(fragment) not in headings[destination]:
+                errors.append(f'{path.relative_to(root)}: missing section {url}')
+    return errors
+
+
 def check_validation_destinations(root=ROOT):
     """Reject obsolete receipt destinations and loose generated docs output.
 
@@ -64,17 +97,44 @@ def check_validation_destinations(root=ROOT):
     return errors
 
 
+def check_current_claims(root=ROOT):
+    """Check current guide claims without rewriting dated review/release evidence."""
+    from scriptfall.persistence.migrations import CURRENT_VERSION
+    from scriptfall.scripting.examples import ExampleCatalog
+
+    root = Path(root)
+    errors = []
+    guides = sorted(root.glob('*.md')) + sorted((root / 'docs/gameplay').glob('*.md'))
+    pattern = r'\b(?:current\s+(?:(?:save|database)\s+)?schema|(?:save|database)\s+schema)\s+(?:(?:is|remains)\s+)?\*{0,2}(\d+)\b'
+    for path in guides:
+        text = re.sub(r'```.*?```', '', path.read_text(encoding='utf-8'), flags=re.S)
+        for match in re.finditer(pattern, text, re.I):
+            if int(match[1]) != CURRENT_VERSION:
+                errors.append(f'{path.relative_to(root)}: stale current schema {match[1]}; expected {CURRENT_VERSION}')
+    count = len(ExampleCatalog(root / 'scripts/examples').entries)
+    for name in ('SCRIPTING.md', 'scripts/examples/README.md'):
+        path = root / name
+        if not path.is_file():
+            continue
+        for match in re.finditer(r'\b(\d+)\s+(?:Python\s+)?examples\b', path.read_text(encoding='utf-8')):
+            if int(match[1]) != count:
+                errors.append(f'{name}: stale example count {match[1]}; expected {count}')
+    return errors
+
+
 def main():
     from scriptfall.scripting.reference import markdown
     from scriptfall.scripting.api import PlayerAPI, WorldAPI, EventsAPI
 
-    errors = check_links(documentation_files()) + check_validation_destinations()
+    files = documentation_files()
+    errors = check_links(files) + check_anchors(files) + check_validation_destinations() + check_current_claims()
     for name in ('API_REFERENCE.md', 'src/scriptfall/resources/API_REFERENCE.md'):
         if (ROOT / name).read_text() != markdown():
             errors.append(f'{name}: differs from the canonical API catalog')
     snippet_count = 0
-    for name in ('README.md', 'SCRIPTING.md', 'API_REFERENCE.md'):
-        for index, source in enumerate(re.findall(r'```python\n(.*?)```', (ROOT / name).read_text(), re.S), 1):
+    for path in files:
+        name = path.relative_to(ROOT).as_posix()
+        for index, source in enumerate(re.findall(r'```python\n(.*?)```', path.read_text(), re.S), 1):
             try:
                 compile(source, f'{name}:snippet-{index}', 'exec')
                 snippet_count += 1
@@ -100,7 +160,7 @@ def main():
     if errors:
         raise SystemExit('\n'.join(errors))
     print(f'Passed: local links in {len(documentation_files())} Markdown files, both generated API references, '
-          f'{len(examples)} example syntax/API checks, {snippet_count} Python snippets, required license resources.')
+          f'{len(examples)} example syntax/API checks, {snippet_count} Python snippets, current schema/example claims, required license resources.')
 
 
 if __name__ == '__main__':

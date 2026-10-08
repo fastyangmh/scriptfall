@@ -42,9 +42,13 @@ class TownServicePanel:
             self.enhancement.confirmation = None
 
     def sync(self, state):
-        if state.map_kind != 'town':
+        self.sync_events(state.map_kind, state.events)
+
+    def sync_events(self, map_kind, events):
+        """Consume service events without requiring a full gameplay snapshot."""
+        if map_kind != 'town':
             self.service = None
-        for event in state.events:
+        for event in events:
             if event.id > self.seen_event and event.type == 'service_opened':
                 self.service = event.data['service'] if event.data['service'] in ('forge', 'merchant', 'stash') else None
                 self.index = 0
@@ -67,8 +71,8 @@ class TownServicePanel:
                 self.error = event.data['message']
             elif event.id > self.seen_event and event.type in ('item_bought', 'item_sold', 'item_enhanced'):
                 self.error = ''
-        if state.events:
-            self.seen_event = state.events[-1].id
+        if events:
+            self.seen_event = events[-1].id
         self.forge.open = self.service == 'forge'
 
     def rows(self, state):

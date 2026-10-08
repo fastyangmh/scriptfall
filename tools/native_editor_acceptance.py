@@ -39,7 +39,6 @@ def native(text, keycode=0, flags=0):
 
 
 import gc
-from pathlib import Path
 from scriptfall.ui.programming import ProgrammingUI
 from scriptfall.scripting.runtime import ScriptRuntime
 real_get=pygame.event.get

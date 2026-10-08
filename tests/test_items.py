@@ -12,6 +12,7 @@ from scriptfall.game.items.affixes import AFFIXES, AffixKind
 from scriptfall.game.items.definitions import BASE_ITEMS
 from scriptfall.game.items.generation import generate_item, weighted_choice
 from scriptfall.game.items.loot import BASIC_LOOT, RARITY_WEIGHTS, LootTable, roll_loot
+from scriptfall.game.classes import CLASSES
 from scriptfall.game.items.models import BaseItem, ItemInstance, Rarity, RolledAffix
 from scriptfall.game.items.slots import EquipmentSlot as Slot, ItemType, SLOT_TYPES
 from scriptfall.game.items.system import ItemSystem
@@ -626,3 +627,20 @@ def test_failed_unequip_full_inventory_preserves_stats_and_item_ownership():
     assert game.snapshot().stats == before.stats
     assert game.snapshot().equipment == before.equipment
     assert game.snapshot().inventory == before.inventory
+
+
+@pytest.mark.parametrize('class_id', CLASSES)
+def test_current_class_legendary_drop_is_obtainable_and_replayable(class_id):
+    from scriptfall.game.items.powers import LEGENDARY_POWERS
+    # Force category only, using normal eligible class/type/level selection.
+    table = LootTable(1, (('copper_ring', 1),), ((Rarity.LEGENDARY, 1),), (1, 1), set_weight=100)
+    item = roll_loot(table, Random(20261007), class_id=class_id)
+    assert item == roll_loot(table, Random(20261007), class_id=class_id)
+    assert item.rarity == Rarity.LEGENDARY and item.set_id is None
+    assert LEGENDARY_POWERS[item.legendary_power_id].class_id == class_id
+
+
+def test_legendary_drop_without_an_eligible_base_falls_back_to_rare():
+    table = LootTable(1, (('iron_sword', 1),), ((Rarity.LEGENDARY, 1),), (1, 1), (('twin_flame', 1),))
+    item = roll_loot(table, Random(7), class_id='mage')
+    assert item.rarity == Rarity.RARE and item.legendary_power_id is None

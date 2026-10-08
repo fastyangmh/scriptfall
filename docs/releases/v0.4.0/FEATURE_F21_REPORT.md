@@ -1,5 +1,9 @@
 # F21 Controls and Keybinding UX
 
+> Historical baseline record. Counts, outcomes and task-scope statements describe
+> this report’s original run. Use [the current index](../../README.md) for present rules;
+> prior results do not establish current native or gameplay acceptance.
+
 ## Production inventory (completed before production edits)
 
 Source: `ui/bindings.py`, `app.py`, `programming.py`, `programming_window.py`,

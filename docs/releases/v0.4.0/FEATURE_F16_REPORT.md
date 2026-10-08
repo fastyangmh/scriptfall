@@ -1,5 +1,9 @@
 # F16 — Elite affixes and Grave Warden phases
 
+> Historical baseline record. Counts, outcomes and task-scope statements describe
+> this report’s original run. Use [the current index](../../README.md) for present rules;
+> prior results do not establish current native or gameplay acceptance.
+
 Verified starting state: **3,288 collected tests**, nine classes, application 0.4.0, schema 16, API 1.0, clean worktree. Original player data, scripts, settings, backups and prior candidates were not modified. Fixtures are initialized in memory or use disposable isolated databases. Historical F7 attribution remains **E — unresolved**. Stop at F16; no staging, commits, tags, push, publication, version bumps or candidate rebuilds.
 
 ## Architecture and contracts

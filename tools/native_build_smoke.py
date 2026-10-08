@@ -7,6 +7,7 @@ import pygame
 from scriptfall.ui import app
 from scriptfall.scripting.api import PlayerAPI
 from scriptfall.application import Application
+from scriptfall.ui.bindings import KEYMAP
 
 
 def main():
@@ -17,14 +18,16 @@ def main():
     assert not args.data.exists(), 'Choose a new isolated user-data directory'
     args.output.parent.mkdir(parents=True,exist_ok=True)
     opened=[];frame=0;before=None
+    original_open=app.Application.__dict__['open']
     real_open=app.Application.open;real_get=pygame.event.get;real_flip=pygame.display.flip
     def open_app(*a,**kw):
         result=real_open(*a,**kw);opened.append(result);return result
     def key(k):return pygame.event.Event(pygame.KEYDOWN,key=k,mod=0)
+    def tap(k):return [key(k), pygame.event.Event(pygame.KEYUP,key=k)]
     def events():
-        schedule={2:[key(pygame.K_F6)],4:[key(pygame.K_DOWN)]*4,
+        schedule={2:tap(KEYMAP.key('build_panel')),4:[key(pygame.K_DOWN)]*4,
                   6:[key(pygame.K_RETURN)],8:[key(pygame.K_4),key(pygame.K_e)],
-                  12:[key(pygame.K_F6)],18:[key(pygame.K_F6)],24:[key(pygame.K_F6)]}
+                  12:tap(KEYMAP.key('build_panel')),18:tap(KEYMAP.key('build_panel')),24:tap(KEYMAP.key('build_panel'))}
         return real_get()+schedule.get(frame,[])
     def flip():
         nonlocal frame,before
@@ -49,7 +52,7 @@ def main():
                   '--no-audio','--no-auto','--frames','30']
         app.main()
     finally:
-        sys.argv=saved_argv;app.Application.open=staticmethod(real_open)
+        sys.argv=saved_argv;app.Application.open=original_open
         pygame.event.get=real_get;pygame.display.flip=real_flip
     loaded=Application.open(args.data/'scriptfall.db',log=lambda _:None)
     try:

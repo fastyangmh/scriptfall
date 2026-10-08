@@ -1,5 +1,9 @@
 # F15 — Pathfinding and navigation performance / reliability
 
+> Historical baseline record. Counts, outcomes and task-scope statements describe
+> this report’s original run. Use [the current index](../../README.md) for present rules;
+> prior results do not establish current native or gameplay acceptance.
+
 Verified starting state: clean worktree, nine classes, schema 16, public API 1.0,
 3,261 collected tests. No versions, gameplay coefficients, generation, original
 user data, Git state or integration candidates changed. Historical F7 attribution

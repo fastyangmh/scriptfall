@@ -1,0 +1,1503 @@
+{
+  "baseline_commit": "ebc5cae3936f15c897555f75a792ec0ba0f15be3",
+  "probe_command": "python -m tools.session_save_profile --cycles 4 --samples 5 --output <fresh>",
+  "limitations": [
+    "Initialized 24-item fixtures; five samples; not native or natural progression",
+    "Current RSS unavailable on this host; no p99 or maximum-capacity claim"
+  ],
+  "catalog": {
+    "classes": [
+      {
+        "id": "assassin",
+        "active": 5,
+        "passive": 4
+      },
+      {
+        "id": "barbarian",
+        "active": 5,
+        "passive": 4
+      },
+      {
+        "id": "knight",
+        "active": 5,
+        "passive": 4
+      },
+      {
+        "id": "summoner",
+        "active": 5,
+        "passive": 4
+      },
+      {
+        "id": "warrior",
+        "active": 9,
+        "passive": 9
+      },
+      {
+        "id": "ranger",
+        "active": 9,
+        "passive": 9
+      },
+      {
+        "id": "mage",
+        "active": 9,
+        "passive": 9
+      },
+      {
+        "id": "rogue",
+        "active": 9,
+        "passive": 11
+      },
+      {
+        "id": "martial_artist",
+        "active": 9,
+        "passive": 11
+      }
+    ],
+    "sets": [
+      {
+        "id": "stormforged",
+        "class": "warrior",
+        "pieces": 4
+      },
+      {
+        "id": "volleyguard",
+        "class": "ranger",
+        "pieces": 4
+      },
+      {
+        "id": "ashwalker",
+        "class": "mage",
+        "pieces": 4
+      },
+      {
+        "id": "venomknife",
+        "class": "rogue",
+        "pieces": 4
+      },
+      {
+        "id": "flowweaver",
+        "class": "martial_artist",
+        "pieces": 4
+      },
+      {
+        "id": "concordant",
+        "class": "summoner",
+        "pieces": 4
+      },
+      {
+        "id": "vigilant",
+        "class": "knight",
+        "pieces": 4
+      },
+      {
+        "id": "tempered",
+        "class": "barbarian",
+        "pieces": 4
+      },
+      {
+        "id": "wayfarer",
+        "class": "assassin",
+        "pieces": 4
+      },
+      {
+        "id": "ironpromise",
+        "class": "warrior",
+        "pieces": 4
+      },
+      {
+        "id": "trailbinding",
+        "class": "ranger",
+        "pieces": 4
+      },
+      {
+        "id": "pulsekeeper",
+        "class": "mage",
+        "pieces": 4
+      },
+      {
+        "id": "duelistweave",
+        "class": "rogue",
+        "pieces": 4
+      },
+      {
+        "id": "returninghand",
+        "class": "martial_artist",
+        "pieces": 4
+      },
+      {
+        "id": "wardcaller",
+        "class": "summoner",
+        "pieces": 4
+      },
+      {
+        "id": "oathbreaker",
+        "class": "knight",
+        "pieces": 4
+      },
+      {
+        "id": "stillfury",
+        "class": "barbarian",
+        "pieces": 4
+      },
+      {
+        "id": "patientedge",
+        "class": "assassin",
+        "pieces": 4
+      }
+    ],
+    "themes": [
+      {
+        "id": "ashen_catacombs",
+        "boss": "grave_warden"
+      },
+      {
+        "id": "infernal_crypt",
+        "boss": "ash_tyrant"
+      },
+      {
+        "id": "winding_ossuary",
+        "boss": "grave_warden"
+      },
+      {
+        "id": "ember_halls",
+        "boss": "ash_tyrant"
+      }
+    ]
+  },
+  "before": {
+    "environment": {
+      "head": "ebc5cae3936f15c897555f75a792ec0ba0f15be3",
+      "python": "Python 3.12.14",
+      "load": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "platform": "Linux-6.18.44-x86_64-with-glibc2.39",
+      "processors": 9,
+      "measured_at": "2026-10-07T05:51:34Z"
+    },
+    "saves": [
+      {
+        "history": 0,
+        "owned_items": 24,
+        "pragmas": {
+          "journal_mode": "delete",
+          "synchronous": 2,
+          "foreign_keys": 1
+        },
+        "application_save": {
+          "n": 5,
+          "median_ms": 13.503107998985797,
+          "p95_ms": 14.90977799767279,
+          "max_ms": 15.977897000993835
+        },
+        "capture": {
+          "n": 5,
+          "median_ms": 0.05253999916021712,
+          "p95_ms": 0.07203799759736285,
+          "max_ms": 0.2914079996116925
+        },
+        "repository_save": {
+          "n": 5,
+          "median_ms": 14.248972001951188,
+          "p95_ms": 15.889252001215937,
+          "max_ms": 16.987025999696925
+        },
+        "sql": [
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q001"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q002"
+          },
+          {
+            "executions": 1,
+            "affected": 1,
+            "statement_id": "Q003"
+          },
+          {
+            "executions": 1,
+            "affected": 0,
+            "statement_id": "Q004"
+          },
+          {
+            "executions": 1,
+            "affected": 24,
+            "statement_id": "Q005"
+          },
+          {
+            "executions": 1,
+            "affected": 1,
+            "statement_id": "Q006"
+          },
+          {
+            "executions": 24,
+            "affected": 24,
+            "statement_id": "Q007"
+          },
+          {
+            "executions": 82,
+            "affected": 82,
+            "statement_id": "Q008"
+          },
+          {
+            "executions": 24,
+            "affected": 24,
+            "statement_id": "Q009"
+          },
+          {
+            "executions": 1,
+            "affected": 1,
+            "statement_id": "Q010"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q011"
+          },
+          {
+            "executions": 1,
+            "affected": 3,
+            "statement_id": "Q012"
+          },
+          {
+            "executions": 1,
+            "affected": 0,
+            "statement_id": "Q013"
+          },
+          {
+            "executions": 3,
+            "affected": 3,
+            "statement_id": "Q014"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          }
+        ]
+      },
+      {
+        "history": 100,
+        "owned_items": 24,
+        "pragmas": {
+          "journal_mode": "delete",
+          "synchronous": 2,
+          "foreign_keys": 1
+        },
+        "application_save": {
+          "n": 5,
+          "median_ms": 15.828620998945553,
+          "p95_ms": 16.758642999775475,
+          "max_ms": 17.9459200007841
+        },
+        "capture": {
+          "n": 5,
+          "median_ms": 0.054281998018268496,
+          "p95_ms": 0.055322998377960175,
+          "max_ms": 0.058657999034039676
+        },
+        "repository_save": {
+          "n": 5,
+          "median_ms": 16.378781001549214,
+          "p95_ms": 16.68154599974514,
+          "max_ms": 17.22644700203091
+        },
+        "sql": [
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q001"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q002"
+          },
+          {
+            "executions": 1,
+            "affected": 1,
+            "statement_id": "Q003"
+          },
+          {
+            "executions": 1,
+            "affected": 0,
+            "statement_id": "Q004"
+          },
+          {
+            "executions": 1,
+            "affected": 24,
+            "statement_id": "Q005"
+          },
+          {
+            "executions": 1,
+            "affected": 1,
+            "statement_id": "Q006"
+          },
+          {
+            "executions": 24,
+            "affected": 24,
+            "statement_id": "Q007"
+          },
+          {
+            "executions": 82,
+            "affected": 82,
+            "statement_id": "Q008"
+          },
+          {
+            "executions": 24,
+            "affected": 24,
+            "statement_id": "Q009"
+          },
+          {
+            "executions": 1,
+            "affected": 1,
+            "statement_id": "Q010"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q011"
+          },
+          {
+            "executions": 1,
+            "affected": 3,
+            "statement_id": "Q012"
+          },
+          {
+            "executions": 1,
+            "affected": 0,
+            "statement_id": "Q013"
+          },
+          {
+            "executions": 3,
+            "affected": 3,
+            "statement_id": "Q014"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          }
+        ]
+      },
+      {
+        "history": 1000,
+        "owned_items": 24,
+        "pragmas": {
+          "journal_mode": "delete",
+          "synchronous": 2,
+          "foreign_keys": 1
+        },
+        "application_save": {
+          "n": 5,
+          "median_ms": 28.941962998942472,
+          "p95_ms": 29.271468996739713,
+          "max_ms": 32.04381500108866
+        },
+        "capture": {
+          "n": 5,
+          "median_ms": 0.06167299943626858,
+          "p95_ms": 0.062333998357644305,
+          "max_ms": 0.06543900235556066
+        },
+        "repository_save": {
+          "n": 5,
+          "median_ms": 29.25143900210969,
+          "p95_ms": 33.811597000749316,
+          "max_ms": 61.47290199805866
+        },
+        "sql": [
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q001"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q002"
+          },
+          {
+            "executions": 1,
+            "affected": 1,
+            "statement_id": "Q003"
+          },
+          {
+            "executions": 1,
+            "affected": 0,
+            "statement_id": "Q004"
+          },
+          {
+            "executions": 1,
+            "affected": 24,
+            "statement_id": "Q005"
+          },
+          {
+            "executions": 1,
+            "affected": 1,
+            "statement_id": "Q006"
+          },
+          {
+            "executions": 24,
+            "affected": 24,
+            "statement_id": "Q007"
+          },
+          {
+            "executions": 82,
+            "affected": 82,
+            "statement_id": "Q008"
+          },
+          {
+            "executions": 24,
+            "affected": 24,
+            "statement_id": "Q009"
+          },
+          {
+            "executions": 1,
+            "affected": 1,
+            "statement_id": "Q010"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q011"
+          },
+          {
+            "executions": 1,
+            "affected": 3,
+            "statement_id": "Q012"
+          },
+          {
+            "executions": 1,
+            "affected": 0,
+            "statement_id": "Q013"
+          },
+          {
+            "executions": 3,
+            "affected": 3,
+            "statement_id": "Q014"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q015"
+          }
+        ]
+      }
+    ],
+    "persisted_lifecycle": {
+      "rows": [
+        {
+          "cycle": 1,
+          "history": 1,
+          "processed": 0,
+          "rewarded": 0
+        },
+        {
+          "cycle": 2,
+          "history": 2,
+          "processed": 0,
+          "rewarded": 0
+        },
+        {
+          "cycle": 3,
+          "history": 3,
+          "processed": 0,
+          "rewarded": 0
+        },
+        {
+          "cycle": 4,
+          "history": 4,
+          "processed": 0,
+          "rewarded": 0
+        }
+      ],
+      "completed": 2,
+      "failed": 2,
+      "fresh_reload": true
+    }
+  },
+  "after": {
+    "environment": {
+      "head": "ebc5cae3936f15c897555f75a792ec0ba0f15be3",
+      "python": "Python 3.12.14",
+      "load": [
+        0.20361328125,
+        0.07373046875,
+        0.01708984375
+      ],
+      "platform": "Linux-6.18.44-x86_64-with-glibc2.39",
+      "processors": 9,
+      "measured_at": "2026-10-07T06:01:59Z"
+    },
+    "saves": [
+      {
+        "history": 0,
+        "owned_items": 24,
+        "pragmas": {
+          "journal_mode": "delete",
+          "synchronous": 2,
+          "foreign_keys": 1
+        },
+        "application_save": {
+          "n": 5,
+          "median_ms": 4.0573799997218885,
+          "p95_ms": 4.111061000003247,
+          "max_ms": 4.23831299849553
+        },
+        "capture": {
+          "n": 5,
+          "median_ms": 0.03256900163250975,
+          "p95_ms": 0.033349999284837395,
+          "max_ms": 0.037186000554356724
+        },
+        "repository_save": {
+          "n": 5,
+          "median_ms": 4.405945001053624,
+          "p95_ms": 4.776582998601953,
+          "max_ms": 5.213520998950116
+        },
+        "sql": [
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q001"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q002"
+          },
+          {
+            "executions": 1,
+            "affected": 1,
+            "statement_id": "Q003"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q016"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q017"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q018"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q019"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q020"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q021"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q022"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q023"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q024"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q025"
+          }
+        ]
+      },
+      {
+        "history": 100,
+        "owned_items": 24,
+        "pragmas": {
+          "journal_mode": "delete",
+          "synchronous": 2,
+          "foreign_keys": 1
+        },
+        "application_save": {
+          "n": 5,
+          "median_ms": 5.185788999369834,
+          "p95_ms": 6.536202999996021,
+          "max_ms": 10.64930700158584
+        },
+        "capture": {
+          "n": 5,
+          "median_ms": 0.06483699689852074,
+          "p95_ms": 0.07314100002986379,
+          "max_ms": 0.09883900202112272
+        },
+        "repository_save": {
+          "n": 5,
+          "median_ms": 7.400664999295259,
+          "p95_ms": 9.960680999938631,
+          "max_ms": 13.596536002296489
+        },
+        "sql": [
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q001"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q002"
+          },
+          {
+            "executions": 1,
+            "affected": 1,
+            "statement_id": "Q003"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q016"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q017"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q018"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q019"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q020"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q021"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q022"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q023"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q024"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q025"
+          }
+        ]
+      },
+      {
+        "history": 1000,
+        "owned_items": 24,
+        "pragmas": {
+          "journal_mode": "delete",
+          "synchronous": 2,
+          "foreign_keys": 1
+        },
+        "application_save": {
+          "n": 5,
+          "median_ms": 6.510004001029301,
+          "p95_ms": 7.002174999797717,
+          "max_ms": 11.701481998898089
+        },
+        "capture": {
+          "n": 5,
+          "median_ms": 0.04146200080867857,
+          "p95_ms": 0.043274998461129144,
+          "max_ms": 0.06116199801908806
+        },
+        "repository_save": {
+          "n": 5,
+          "median_ms": 6.384214997524396,
+          "p95_ms": 6.950638002308551,
+          "max_ms": 7.57635899935849
+        },
+        "sql": [
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q001"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q002"
+          },
+          {
+            "executions": 1,
+            "affected": 1,
+            "statement_id": "Q003"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q016"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q017"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q018"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q019"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q020"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q021"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q022"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q023"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q024"
+          },
+          {
+            "executions": 1,
+            "affected": -1,
+            "statement_id": "Q025"
+          }
+        ]
+      }
+    ],
+    "persisted_lifecycle": {
+      "rows": [
+        {
+          "cycle": 1,
+          "history": 1,
+          "processed": 0,
+          "rewarded": 0
+        },
+        {
+          "cycle": 2,
+          "history": 2,
+          "processed": 0,
+          "rewarded": 0
+        },
+        {
+          "cycle": 3,
+          "history": 3,
+          "processed": 0,
+          "rewarded": 0
+        },
+        {
+          "cycle": 4,
+          "history": 4,
+          "processed": 0,
+          "rewarded": 0
+        }
+      ],
+      "completed": 2,
+      "failed": 2,
+      "fresh_reload": true
+    }
+  },
+  "sql_statements": {
+    "Q001": "BEGIN",
+    "Q002": "SELECT characters.id, characters.name, characters.class_id, characters.created_at, characters.last_played_at, characters.seed, characters.entered_runs, characters.completed_runs, characters.level, characters.experience, characters.attribute_allocations_json, characters.paragon_json, characters.skill_build_json, characters.gold, characters.economy_sequence, characters.consumables_json, characters.crafting_sequence \nFROM characters \nWHERE characters.id = ?",
+    "Q003": "UPDATE characters SET last_played_at=? WHERE characters.id = ?",
+    "Q004": "DELETE FROM build_presets WHERE build_presets.character_id = ?",
+    "Q005": "DELETE FROM item_instances WHERE item_instances.character_id = ?",
+    "Q006": "DELETE FROM waypoints WHERE waypoints.character_id = ?",
+    "Q007": "INSERT INTO item_instances (id, character_id, base_id, rarity, item_level, legendary_power_id, reroll_slot, reroll_count, power_changed, enhancement_level, set_id, set_piece_id, protected) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    "Q008": "INSERT INTO item_affixes (item_id, position, definition_id, tier, value) VALUES (?, ?, ?, ?, ?)",
+    "Q009": "INSERT INTO inventory_slots (character_id, position, item_id) VALUES (?, ?, ?)",
+    "Q010": "INSERT INTO waypoints (character_id, waypoint_id) VALUES (?, ?)",
+    "Q011": "SELECT dungeon_runs.id, dungeon_runs.character_id, dungeon_runs.run_number, dungeon_runs.seed, dungeon_runs.class_id, dungeon_runs.started_at, dungeon_runs.completed_at, dungeon_runs.boss_defeated, dungeon_runs.returned_to_town, dungeon_runs.tier, dungeon_runs.level_at_start, dungeon_runs.level_at_completion, dungeon_runs.failed, dungeon_runs.challenge, dungeon_runs.theme \nFROM dungeon_runs \nWHERE dungeon_runs.character_id = ?",
+    "Q012": "DELETE FROM material_balances WHERE material_balances.character_id = ?",
+    "Q013": "DELETE FROM legendary_unlocks WHERE legendary_unlocks.character_id = ?",
+    "Q014": "INSERT INTO material_balances (character_id, material_id, quantity) VALUES (?, ?, ?)",
+    "Q015": "SELECT settings.\"key\", settings.value_json \nFROM settings \nWHERE settings.\"key\" = ?",
+    "Q016": "SELECT build_presets.id, build_presets.character_id, build_presets.position, build_presets.name, build_presets.class_id, build_presets.payload_json \nFROM build_presets \nWHERE build_presets.character_id = ?",
+    "Q017": "SELECT item_instances.id, item_instances.character_id, item_instances.base_id, item_instances.rarity, item_instances.item_level, item_instances.legendary_power_id, item_instances.reroll_slot, item_instances.reroll_count, item_instances.power_changed, item_instances.enhancement_level, item_instances.set_id, item_instances.set_piece_id, item_instances.protected \nFROM item_instances \nWHERE item_instances.character_id = ?",
+    "Q018": "SELECT item_affixes.item_id, item_affixes.position, item_affixes.definition_id, item_affixes.tier, item_affixes.value \nFROM item_affixes JOIN item_instances ON item_affixes.item_id = item_instances.id \nWHERE item_instances.character_id = ?",
+    "Q019": "SELECT inventory_slots.character_id, inventory_slots.position, inventory_slots.item_id \nFROM inventory_slots \nWHERE inventory_slots.character_id = ?",
+    "Q020": "SELECT stash_slots.character_id, stash_slots.position, stash_slots.item_id \nFROM stash_slots \nWHERE stash_slots.character_id = ?",
+    "Q021": "SELECT equipment_slots.character_id, equipment_slots.slot, equipment_slots.item_id \nFROM equipment_slots \nWHERE equipment_slots.character_id = ?",
+    "Q022": "SELECT waypoints.character_id, waypoints.waypoint_id \nFROM waypoints \nWHERE waypoints.character_id = ?",
+    "Q023": "SELECT material_balances.character_id, material_balances.material_id, material_balances.quantity \nFROM material_balances \nWHERE material_balances.character_id = ?",
+    "Q024": "SELECT legendary_unlocks.character_id, legendary_unlocks.legendary_power_id \nFROM legendary_unlocks \nWHERE legendary_unlocks.character_id = ?",
+    "Q025": "SELECT settings.\"key\", settings.value_json \nFROM settings \nWHERE settings.\"key\" IN (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+  },
+  "dependencies": [
+    "Pygments==2.21.0",
+    "SQLAlchemy==2.1.1",
+    "altgraph==0.17.5",
+    "iniconfig==2.3.0",
+    "packaging==26.3",
+    "platformdirs==4.12.0",
+    "pluggy==1.6.0",
+    "pygame-ce==2.5.8",
+    "pyinstaller-hooks-contrib==2026.7",
+    "pyinstaller==6.22.3",
+    "pytest==9.1.1",
+    "scriptfall==0.4.0",
+    "scriptfall==0.4.0",
+    "setuptools==84.0.0",
+    "typing_extensions==4.16.0"
+  ],
+  "validation": {
+    "complete_candidate": {
+      "workers": 1,
+      "wall_seconds": 323.89417709600093,
+      "tests": 4996,
+      "failures": 2,
+      "errors": 0,
+      "skipped": 0,
+      "worker_exit_codes": [
+        1
+      ],
+      "every_collected_case_executed_once": true
+    },
+    "final_complete_suite": {
+      "workers": 1,
+      "wall_seconds": 319.3814156010012,
+      "tests": 4996,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "worker_exit_codes": [
+        0
+      ],
+      "every_collected_case_executed_once": true
+    },
+    "baseline_cases_preserved": 4976,
+    "added_cases": 20,
+    "compiled_python_files": 400,
+    "markdown_files_checked": 86,
+    "python_snippets_checked": 367,
+    "canonical_examples": 51,
+    "dummy_sdl_smoke": [
+      {
+        "class": "assassin",
+        "frames": 3,
+        "exit_code": 0
+      },
+      {
+        "class": "barbarian",
+        "frames": 3,
+        "exit_code": 0
+      },
+      {
+        "class": "knight",
+        "frames": 3,
+        "exit_code": 0
+      },
+      {
+        "class": "summoner",
+        "frames": 3,
+        "exit_code": 0
+      },
+      {
+        "class": "warrior",
+        "frames": 3,
+        "exit_code": 0
+      },
+      {
+        "class": "ranger",
+        "frames": 3,
+        "exit_code": 0
+      },
+      {
+        "class": "mage",
+        "frames": 3,
+        "exit_code": 0
+      },
+      {
+        "class": "rogue",
+        "frames": 3,
+        "exit_code": 0
+      },
+      {
+        "class": "martial_artist",
+        "frames": 3,
+        "exit_code": 0
+      }
+    ]
+  }
+}

@@ -1,5 +1,9 @@
 # Feature F4: Summoner core gameplay
 
+> Historical baseline record. Counts, outcomes and task-scope statements describe
+> this report’s original run. Use [the current index](../../README.md) for present rules;
+> prior results do not establish current native or gameplay acceptance.
+
 ## Baseline and boundaries
 
 HEAD `afe6b350943c8a400eb01742686a63fa8ddbbe05`; actual initial index and working

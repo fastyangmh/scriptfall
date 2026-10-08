@@ -1,19 +1,15 @@
 """Finite challenge generation/progression and actual fixed-step build measurements."""
-from dataclasses import FrozenInstanceError, replace
+from dataclasses import FrozenInstanceError
 from pathlib import Path
-from random import Random
 import sys
 import pytest
 import scriptfall
 from scriptfall.game.challenges import available_challenges, modify_layout, MAX_ITEM_LEVEL
-from scriptfall.game.commands import EnterDungeon, ExitDungeon, StartTraining, MoveTo
 from scriptfall.game.dungeon.generation import DungeonGenerator
 from scriptfall.game.items.loot import BASIC_LOOT
 from scriptfall.game.difficulty import progression_loot
 from scriptfall.game.monsters.spawning import spawn_monster
 from scriptfall.game.monsters.definitions import MONSTERS
-from scriptfall.game.progression import Progression
-from scriptfall.game.simulation import Simulation
 from scriptfall.game.training import TrainingMeasurement
 from scriptfall.persistence.mappers import restore
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
@@ -111,7 +107,6 @@ def test_training_normal_combat_window_is_deterministic_and_immutable(class_id):
 
 
 def test_training_hit_damage_crit_count_and_fractional_simulation_duration():
-    from scriptfall.game.combat.damage import DamageEvent
     from types import SimpleNamespace
     measurement=TrainingMeasurement()
     assert measurement.view.dps == 0

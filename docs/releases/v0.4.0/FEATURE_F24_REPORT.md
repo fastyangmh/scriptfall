@@ -1,5 +1,9 @@
 # F24 Equipment Loadouts and Build Presets v2
 
+> Historical baseline record. Counts, outcomes and task-scope statements describe
+> this report’s original run. Use [the current index](../../README.md) for present rules;
+> prior results do not establish current native or gameplay acceptance.
+
 2026-10-06 (Asia/Tokyo). F24 only; application 0.4.0, schema 16 and API 1.0
 unchanged. No Git/release operation, original user-data write, candidate overwrite
 or F25 work. F7 remains **E — unresolved**. Native/frozen acceptance is pending;

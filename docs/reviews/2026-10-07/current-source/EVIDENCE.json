@@ -1,0 +1,565 @@
+{
+  "date": "2026-10-07",
+  "baseline_commit": "e5791ee78af0ac3529e35f058201548f84d30f3b",
+  "environment": {
+    "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+    "python": "3.13.2 (main, Mar 17 2025, 21:26:38) [Clang 20.1.0 ]",
+    "pygame": "2.5.8",
+    "sdl": "2.32.10",
+    "sqlalchemy": "2.1.1",
+    "pytest": "9.1.1",
+    "video_driver": "dummy for rendering probes",
+    "audio": "disabled for rendering probes"
+  },
+  "checks": [
+    {
+      "command": ".venv/bin/python -m tools.run_tests --workers 1",
+      "result": "PASS",
+      "receipt": "build/validation/current-review/full-tests/summary.json",
+      "details": {
+        "workers": 1,
+        "wall_seconds": 137.36095291702077,
+        "tests": 4996,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "worker_exit_codes": [
+          0
+        ],
+        "every_collected_case_executed_once": true
+      }
+    },
+    {
+      "command": ".venv/bin/python tools/check_docs.py",
+      "result": "PASS before new report files",
+      "details": {
+        "markdown_files": 86,
+        "python_snippets": 367,
+        "examples": 51,
+        "api_copies": 2
+      }
+    },
+    {
+      "command": ".venv/bin/python -m tools.controls_docs --check",
+      "result": "PASS"
+    },
+    {
+      "command": ".venv/bin/python -m tools.sync_examples --check",
+      "result": "PASS",
+      "details": {
+        "canonical_packaged_examples": 51
+      }
+    },
+    {
+      "command": ".venv/bin/python -m tools.catalog_audit",
+      "result": "PASS",
+      "details": {
+        "affixes": 50,
+        "powers": 33
+      }
+    },
+    {
+      "command": ".venv/bin/python -m tools.build_audit",
+      "result": "PASS",
+      "details": {
+        "initialized_build_fixtures": 15,
+        "class_skill_entries": 130,
+        "ranks_per_entry": 10,
+        "fixture_seconds": 1.95,
+        "initialized_classes": 5
+      }
+    },
+    {
+      "command": ".venv/bin/python -m tools.save_layouts",
+      "result": "PASS",
+      "details": {
+        "current_schema_layouts": 23,
+        "represented_classes": 5
+      }
+    },
+    {
+      "command": ".venv/bin/python build/validation/current-review/probes.py",
+      "result": "PASS diagnostic execution",
+      "details": "Passing execution does not mean all observed behaviors are correct; individual defects appear in probes."
+    },
+    {
+      "command": ".venv/bin/python -m scriptfall.scripting.runner --class warrior --seed 5 --ticks 18000 --script scripts/player.py",
+      "result": "FAIL expected objective completion",
+      "details": "Exit 1; 18,000 ticks; no completed run. Separate terminal diagnostic follows. No runtime_error."
+    },
+    {
+      "command": ".venv/bin/python build/validation/current-review/legacy_diagnostic.py",
+      "result": "Reproduced terminal stall",
+      "details": {
+        "script": "scripts/player.py",
+        "class": "warrior",
+        "seed": 5,
+        "ticks": 18000,
+        "completed_runs": 0,
+        "runtime_error": "",
+        "objective": {
+          "kind": "seal_breaker",
+          "run": 1,
+          "required": 3,
+          "remaining": [],
+          "boss_id": 117,
+          "progress": 0,
+          "boss_defeated": true,
+          "completed": false
+        },
+        "seals": [
+          [
+            "run1:seal:0",
+            "unused"
+          ],
+          [
+            "run1:seal:1",
+            "unused"
+          ],
+          [
+            "run1:seal:2",
+            "unused"
+          ]
+        ],
+        "live_enemies": 0,
+        "exploration_complete": true,
+        "exit_available": false,
+        "position": [
+          488.0,
+          568.0
+        ],
+        "last_logs": [
+          "[Item] Picked up Apprentice Wand",
+          "[Item] Picked up Abundant Duelist Gloves",
+          "[Combat] Player #0 takes 2.1 fire",
+          "[Combat] Player #0 takes 1.6 fire",
+          "[Combat] Player #0 takes 2.1 fire",
+          "[Skill] Casting Slash",
+          "[Combat] Cultist #106 takes 34.0 physical",
+          "[Combat] Cultist #106 died",
+          "[XP] +24 XP from Cultist",
+          "[Combat] Player #0 takes 1.6 fire",
+          "[Skill] Casting Slash",
+          "[Combat] Cinder Hexer #107 takes 34.0 physical",
+          "[Combat] Cinder Hexer #107 died",
+          "[XP] +20 XP from Cinder Hexer",
+          "[World] Opened door"
+        ]
+      }
+    }
+  ],
+  "probes": {
+    "environment": {
+      "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+      "python": "3.13.2 (main, Mar 17 2025, 21:26:38) [Clang 20.1.0 ]",
+      "pygame": "2.5.8"
+    },
+    "catalog": {
+      "assassin": {
+        "active": 5,
+        "passive": 4,
+        "starter": 2
+      },
+      "barbarian": {
+        "active": 5,
+        "passive": 4,
+        "starter": 2
+      },
+      "knight": {
+        "active": 5,
+        "passive": 4,
+        "starter": 2
+      },
+      "summoner": {
+        "active": 5,
+        "passive": 4,
+        "starter": 2
+      },
+      "warrior": {
+        "active": 9,
+        "passive": 9,
+        "starter": 4
+      },
+      "ranger": {
+        "active": 9,
+        "passive": 9,
+        "starter": 4
+      },
+      "mage": {
+        "active": 9,
+        "passive": 9,
+        "starter": 4
+      },
+      "rogue": {
+        "active": 9,
+        "passive": 11,
+        "starter": 6
+      },
+      "martial_artist": {
+        "active": 9,
+        "passive": 11,
+        "starter": 6
+      }
+    },
+    "missing_feedback": [],
+    "starter_render": {
+      "assassin": "PASS",
+      "barbarian": "PASS",
+      "knight": "PASS",
+      "summoner": "PASS",
+      "warrior": "PASS",
+      "ranger": "PASS",
+      "mage": "PASS",
+      "rogue": "PASS",
+      "martial_artist": "PASS"
+    },
+    "boss_equipment_samples": {
+      "assassin": {
+        "Magic": 511,
+        "Legendary": 412,
+        "Rare": 1024,
+        "Set": 53
+      },
+      "barbarian": {
+        "Magic": 506,
+        "Legendary": 412,
+        "Rare": 1027,
+        "Set": 55
+      },
+      "knight": {
+        "Magic": 501,
+        "Legendary": 412,
+        "Rare": 1017,
+        "Set": 70
+      },
+      "summoner": {
+        "Magic": 464,
+        "Legendary": 409,
+        "Rare": 1063,
+        "Set": 64
+      },
+      "warrior": {
+        "Magic": 508,
+        "Legendary": 412,
+        "Rare": 1022,
+        "Set": 58
+      },
+      "ranger": {
+        "Magic": 469,
+        "Legendary": 387,
+        "Rare": 1085,
+        "Set": 59
+      },
+      "mage": {
+        "Magic": 466,
+        "Legendary": 409,
+        "Rare": 1064,
+        "Set": 61
+      },
+      "rogue": {
+        "Magic": 499,
+        "Legendary": 412,
+        "Rare": 1025,
+        "Set": 64
+      },
+      "martial_artist": {
+        "Magic": 503,
+        "Legendary": 412,
+        "Rare": 1024,
+        "Set": 61
+      }
+    },
+    "build_text_overflow": [
+      {
+        "class": "mage",
+        "skill": "ice_lance",
+        "line": 0,
+        "width": 239,
+        "available": 232,
+        "text": "Base damage 1.8x / 1 hits / +60% frost_slow"
+      }
+    ],
+    "unfinished_objective_exit_hint": "Boss defeat unlocks exit",
+    "potion_hud_widths": [
+      {
+        "text": "Q Potion x0",
+        "width": 63,
+        "available": 110
+      },
+      {
+        "text": "Unavailable: Empty",
+        "width": 106,
+        "available": 110
+      }
+    ],
+    "small_window": {
+      "logical": [
+        480,
+        270
+      ],
+      "window": [
+        320,
+        200
+      ],
+      "rect": [
+        -80,
+        -35,
+        480,
+        270
+      ]
+    },
+    "xp_abrupt_loss": {
+      "live": 20,
+      "pending": false,
+      "reopened": 20
+    },
+    "summoner_remapping": {
+      "supported": [
+        [
+          "focus_minions",
+          [
+            "j"
+          ]
+        ]
+      ],
+      "rendered_literal": "G: focus pointer / H: regroup"
+    },
+    "loot_dedup_retention": {
+      "distinct_processed": 1000,
+      "dedup_ids": 1000,
+      "ground": 0
+    },
+    "sprite_inventory": {
+      "manifest_entries": 134,
+      "unique_file_contents": 59,
+      "shared_groups": [
+        [
+          "warrior",
+          "knight",
+          "barbarian"
+        ],
+        [
+          "mage",
+          "summoner"
+        ],
+        [
+          "rogue",
+          "assassin"
+        ],
+        [
+          "zombie",
+          "crypt_mauler",
+          "ossuary_brute"
+        ],
+        [
+          "skeleton_archer",
+          "bone_skirmisher"
+        ],
+        [
+          "cultist",
+          "cinder_hexer"
+        ],
+        [
+          "pyromancer",
+          "ember_cantor"
+        ],
+        [
+          "bone_knight",
+          "crypt_keeper"
+        ],
+        [
+          "ashen_catacombs_wall_0",
+          "ashen_catacombs_wall_1",
+          "ashen_catacombs_wall_2",
+          "ashen_catacombs_wall_3"
+        ],
+        [
+          "infernal_crypt_wall_0",
+          "infernal_crypt_wall_1",
+          "infernal_crypt_wall_2",
+          "infernal_crypt_wall_3"
+        ],
+        [
+          "icon_slash",
+          "icon_charge",
+          "icon_knight_strike",
+          "icon_fury_strike",
+          "icon_pressing_advance"
+        ],
+        [
+          "icon_war_cry",
+          "icon_summon_guard",
+          "icon_spirit_ward"
+        ],
+        [
+          "icon_basic_shot",
+          "icon_prepared_dart"
+        ],
+        [
+          "icon_multishot",
+          "icon_rain_of_arrows"
+        ],
+        [
+          "icon_fireball",
+          "icon_flame_wave",
+          "icon_spirit_bolt"
+        ],
+        [
+          "icon_chain_lightning",
+          "icon_summon_spirit"
+        ],
+        [
+          "icon_quick_strike",
+          "icon_finisher",
+          "icon_poison_blade",
+          "icon_assassin_cut",
+          "icon_patient_mark",
+          "icon_precision_strike",
+          "icon_venom_throw"
+        ],
+        [
+          "icon_fan_of_knives",
+          "icon_poison_trap"
+        ],
+        [
+          "icon_shadowstep",
+          "icon_measured_step"
+        ],
+        [
+          "icon_jab",
+          "icon_cleave",
+          "icon_heavy_strike",
+          "icon_aimed_shot",
+          "icon_piercing_shot",
+          "icon_binding_arrow",
+          "icon_ice_lance",
+          "icon_crippling_cut",
+          "icon_palm_strike",
+          "icon_judgment",
+          "icon_heavy_swing",
+          "icon_spacing_shot",
+          "icon_thermal_exchange",
+          "icon_resolve_wave"
+        ],
+        [
+          "icon_roundhouse",
+          "icon_counter",
+          "icon_flurry",
+          "icon_spirit_burst",
+          "icon_bulwark",
+          "icon_rally",
+          "icon_arcane_pulse",
+          "icon_venom_burst",
+          "icon_centering",
+          "icon_shield_guard",
+          "icon_sanctuary",
+          "icon_ground_slam",
+          "icon_berserk",
+          "icon_turning_sweep",
+          "icon_directed_ward",
+          "icon_fury_surge"
+        ],
+        [
+          "icon_dash_strike",
+          "icon_reposition",
+          "icon_lightning_orb"
+        ],
+        [
+          "item_sword",
+          "item_axe",
+          "item_bow",
+          "item_staff",
+          "item_wand"
+        ],
+        [
+          "item_helmet",
+          "item_chest",
+          "item_gloves",
+          "item_boots",
+          "item_shield"
+        ],
+        [
+          "item_focus",
+          "item_amulet",
+          "item_ring"
+        ]
+      ]
+    },
+    "source_inventory": {
+      "src": 172,
+      "tests": 69,
+      "scripts": 54,
+      "tools": 105
+    }
+  },
+  "loot_sample_method": {
+    "seed": 20261007,
+    "equipment_results_per_class": 2000,
+    "classes": 9,
+    "table": "LOOT_PROFILES boss equipment table",
+    "item_level": 40,
+    "not_measured": "natural run length or acquisition time"
+  },
+  "scope_limits": [
+    "No human gameplay/fun study",
+    "No physical keyboard/native Cocoa focus or IME acceptance",
+    "No new frozen distribution or signing/install validation",
+    "No remote workflow status inspected",
+    "No measured production p95/p99 save latency",
+    "No default parallel runner equivalence claim"
+  ],
+  "local_artifact_sha256": {
+    "build/validation/current-review/assassin-town.png": "48ba5b2ce45b7469901ac361d81adfbf4bc65cd3b808ddf4a6e42aea656a462b",
+    "build/validation/current-review/barbarian-build.png": "653cfb9055dc1ad5de81b37a1ca1c91d8ce0bbbe681a55b02baba77373a00070",
+    "build/validation/current-review/barbarian-town.png": "1e08ab120baae0e157adf751df52f2d0b1bb1e24b488b42e6ba508b646a45843",
+    "build/validation/current-review/build_reports.py": "22976ce97f8850f32b608cb9b76c90f24246efc6cbdee2e491085f36332b5d5b",
+    "build/validation/current-review/complete_findings.py": "8291e8204c36fb57d8eac1671fa7cfcf90309a1ed8e9504ac81f3dc5839cb2a2",
+    "build/validation/current-review/full-tests/collection.txt": "b9d93c982130a50aed1db4bf23324c40d3e6dbe9d9ef88f831e9365237d177b3",
+    "build/validation/current-review/full-tests/full.xml": "90f35d99463a0bcfe9fd9f4e71a5a7530f285ae8fb4f7819cbce6478edf40890",
+    "build/validation/current-review/full-tests/summary.json": "b895938085c5dec353f6d486aaaee8102b259306ba8dd55e32269763c6abc3bd",
+    "build/validation/current-review/full-tests/worker-0.txt": "36a72e5920ae7f1d078a9b289bf4208a11a5c83dd690c9262982bf558e04a8cb",
+    "build/validation/current-review/knight-town.png": "43c86380796bbdb33c4e7dcc0beb7a8be316968be4cc0871cecb81bcc604b61a",
+    "build/validation/current-review/legacy-diagnostic.json": "32872fadaf724fd8a11d91f4c514cc52380179dbaf71dd55bf502ae0e8a3ef81",
+    "build/validation/current-review/legacy_diagnostic.py": "1914c70874d589dbd2f273a6f02bc2ef5587a031998563b02f83c6f79c8922a8",
+    "build/validation/current-review/mage-town.png": "02665a639043af40bd4d17c7292c77472a802968d262f5cc9132bb539822a5d3",
+    "build/validation/current-review/martial_artist-town.png": "4e2b218e9e18318a1a2962d8de6d9819f8940ac4bfb9852b9bec9e244bfbda6c",
+    "build/validation/current-review/probes.json": "3212fc2e8661992473fb0b302f3e31c87f05528f7a343859ccdab03e70903027",
+    "build/validation/current-review/probes.py": "a64da4308322191321f7b4b8a9665f398c4650bd623cae26b7211dbe11694bb4",
+    "build/validation/current-review/ranger-town.png": "ca8474be62f57d7f830dfb3d22b435dde6be4d5595529b8c218542ce30e6ac05",
+    "build/validation/current-review/rogue-town.png": "00c027ac74dbb45c05795b8f32f6adbf1302ef99ad07f68aa135bc04ac51618d",
+    "build/validation/current-review/summoner-town.png": "865adc391871b6c084b19d9abaa1bca568834579b3176e12608850f1bf37db0c",
+    "build/validation/current-review/warrior-town.png": "c156ff8d3ac81282c3bcfbe7d76e55336b0eb2faa8e7598946636855ea7c14b3",
+    "build/validation/current-review/write_findings.py": "b751256ab0a74141a5f21439f7c138c1a1e1c36b85168682b5edb9984f878a61",
+    "build/validation/catalog.json": "9bc34ec83b9da9f674f01e57c8ac4d8ccc09409fa3ce19adb70cb6c7c4408325",
+    "build/validation/audit.json": "933f2369eada33b43549c510606ea919a0c258d51f7665e51e6bf00b01ce2df9",
+    "build/validation/save-layouts.json": "b49a272c2e48fa4fa800d6f77712a9438df606a9f90199a1ced06afbbbc5dbfa"
+  },
+  "post_report_checks": [
+    {
+      "command": ".venv/bin/python tools/check_docs.py",
+      "result": "PASS",
+      "markdown_files": 90,
+      "api_copies": 2,
+      "examples": 51,
+      "python_snippets": 367
+    },
+    {
+      "command": ".venv/bin/python -m pytest tests/test_documentation.py tests/test_release.py -q",
+      "result": "PASS",
+      "tests": 41,
+      "seconds": 1.49
+    },
+    {
+      "command": "Structured report consistency and evidence path audit",
+      "result": "PASS",
+      "current_records": 120,
+      "original_findings_reconciled": 88,
+      "all_current_records_complete_and_indexed": true,
+      "all_evidence_paths_exist": true
+    },
+    {
+      "command": "git diff --check",
+      "result": "PASS"
+    }
+  ]
+}

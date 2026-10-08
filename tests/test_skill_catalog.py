@@ -1,9 +1,8 @@
 """Expanded content, rank breakpoints, shared costs, bounded effects and saves."""
-from dataclasses import FrozenInstanceError, replace
+from dataclasses import FrozenInstanceError
 from random import Random
 from pathlib import Path
 import pytest
-import scriptfall
 from scriptfall.application import Application
 from scriptfall.game.classes import CLASSES
 from scriptfall.game.skills import SKILLS, CLASS_ACTIVES, F19_SKILLS, skill_resource_cost
@@ -18,10 +17,10 @@ from scriptfall.game.simulation import Simulation
 from scriptfall.game.items.powers import LEGENDARY_POWERS
 from scriptfall.game.items.generation import generate_item
 from scriptfall.game.items.models import Rarity
-from scriptfall.persistence.mappers import restore, logical_snapshot
+from scriptfall.persistence.mappers import logical_snapshot
 from scriptfall.scripting.api import PlayerAPI, WorldAPI
 from scriptfall.ui.input import skill_slot
-from tools.build_fixtures import BUILDS, prepare
+from tools.build_fixtures import BUILDS
 from tools.strategy_measurements import measure
 
 NEW_ACTIVE = tuple(s for skills in CLASS_ACTIVES.values() for s in skills if s not in {pair[0] for pair in F19_SKILLS.values()})

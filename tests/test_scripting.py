@@ -7,8 +7,7 @@ from time import monotonic
 from dataclasses import FrozenInstanceError
 import pytest
 import scriptfall
-from scriptfall.game.commands import (Attack, CastSkill, DropItem, EquipItem, EnterDungeon,
-                                     ExitDungeon, Explore, Interact, Move, MoveTo, PickupItem, Stop, UnequipItem)
+from scriptfall.game.commands import Attack, ExitDungeon, Explore, Move, Stop
 from scriptfall.game.events import EventBuffer
 from scriptfall.game.simulation import Simulation
 from scriptfall.game.items.generation import generate_item
@@ -592,3 +591,73 @@ def test_execution_timer_is_removed_before_bounded_command_commit(script, monkey
     runtime.update()
     assert runtime.state == ScriptState.RUNNING
     assert game.commands.pending() == (Stop(), Stop(), Stop())
+
+
+def test_completed_budget_releases_tracer_without_cyclic_collection():
+    import gc
+    import weakref
+    from scriptfall.scripting.runtime import execution_budget
+    enabled = gc.isenabled()
+    gc.disable()
+    try:
+        references = []
+        for _ in range(100):
+            with execution_budget('<host-test>', 0.1, 20000):
+                references.append(weakref.ref(sys.gettrace()))
+        assert all(reference() is None for reference in references)
+    finally:
+        if enabled:
+            gc.enable()
+
+
+def test_automatic_host_finalizers_run_after_timed_callback():
+    import gc
+    from scriptfall.scripting.runtime import execution_budget
+    enabled, thresholds = gc.isenabled(), gc.get_threshold()
+    during_callback = False
+    finalized = []
+    class HostCycle:
+        def __del__(self):
+            finalized.append(during_callback)
+    gc.collect()
+    gc.set_threshold(0)
+    gc.enable()
+    try:
+        cycle = HostCycle()
+        cycle.self = cycle
+        del cycle
+        with execution_budget('<host-test>', 0.1, 20000):
+            during_callback = True
+            gc.set_threshold(1, 1, 1)
+            allocations = [{} for _ in range(32)]
+            assert len(allocations) == 32
+            during_callback = False
+        assert gc.isenabled()
+        gc.collect()
+        assert finalized == [False]
+    finally:
+        during_callback = False
+        gc.set_threshold(*thresholds)
+        if enabled:
+            gc.enable()
+        else:
+            gc.disable()
+
+
+@pytest.mark.parametrize('enabled', [False, True])
+@pytest.mark.parametrize('fails', [False, True])
+def test_budget_restores_collection_policy_after_callback(enabled, fails):
+    import gc
+    from scriptfall.scripting.runtime import execution_budget
+    original = gc.isenabled()
+    (gc.enable if enabled else gc.disable)()
+    try:
+        try:
+            with execution_budget('<host-test>', 0.1, 20000):
+                if fails:
+                    raise ValueError('callback failed')
+        except ValueError:
+            assert fails
+        assert gc.isenabled() is enabled
+    finally:
+        (gc.enable if original else gc.disable)()

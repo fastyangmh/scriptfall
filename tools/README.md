@@ -10,7 +10,7 @@ Native controllers are trusted host acceptance scripts, not public scripting API
 | --- | --- |
 | Complete tests | `python -m pytest -q`; `python -m tools.run_tests` provides isolated groups |
 | Public scripting and docs | `tools.check_docs`, `tools.controls_docs --check`, `tools.validate_examples` |
-| Deterministic builds and skills | `tools.build_audit` (includes the `rank_audit` helper), `tools.strategy_measurements`, `tools.build_measurements`, `tools.starter_measurements` |
+| Deterministic builds and skills | `tools.build_audit` (15 original-five-class build fixtures; its `rank_audit` helper covers all current classes), `tools.strategy_measurements`, `tools.build_measurements`, `tools.starter_measurements` |
 | 56 release headless flows | `tools.campaigns` (25), `tools.mobility_parity` (3), `tools.natural_economy_campaigns` (10), `tools.set_economy_scenarios` (18) |
 | Initialized high-level progression | `tools.progression_scenarios` (15 level-40 campaigns and five service/save flows; not natural 1→40) |
 | F19 skill/build synergy | `tools.f19_measurements --output build/validation/batch-f19/<fresh>.json` (135 initialized encounters and exact replays, 81 legal budgets, 27 three-repeat timing cases; sustained enemies use declared ×10 HP fixtures; refuses existing output) |
@@ -24,14 +24,14 @@ Native controllers are trusted host acceptance scripts, not public scripting API
 | C3 item distributions and prospective enhancement | `tools.item_value_measurements --output build/validation/batch-c3/<fresh-name>.json` (80 base/rarity categories, three selected seeds, all Set pieces, +0/+1/+3/+5 facts and every step cost; refuses existing receipts) |
 | F1.1 presets | `tools.preset_scenarios --baseline <isolated-F1-HEAD-gameplay.json> --output build/validation/batch-f1-1/scenarios.json` (20 zero/save-only fixtures, ten allocated save-only comparisons and ten five-class A→B→A training scenarios) |
 | F1 attributes | `tools.attribute_measurements --baseline <isolated-HEAD-gameplay.json> --output build/validation/batch-f1/measurements.json` (20 exact zero-allocation comparisons, ten same-build allocated training profiles); `tools.historical_save_fixture` is an isolated-test helper, not a player-save editor |
-| Saves and migrations | `tools.economy_migrations`, `tools.save_audit`, `tools.save_layouts`, `tools.build_migration_smoke`, `tools.catalog_audit` |
+| Saves and migrations | `tools.economy_migrations`, `tools.save_audit`, `tools.save_layouts` (23 original-five-class representative layouts), `tools.build_migration_smoke`, `tools.catalog_audit` |
 | Script stress | `tools.script_reload_stress`, `tools.script_runtime_transitions`, `tools.release_soak` |
 | Callback observation profiling | `tools.observation_profile --output build/validation/batch-b1/profile` (sequential timing, snapshot counts and separate instrumented probes; disables existing reuse only in a diagnostic process) |
 | Native controls | `tools.controls_acceptance` (source or `--executable`; optional `--fullscreen`) |
 | Native Set/economy loop | `tools.set_economy_cocoa`; `tools.set_economy_packaged --executable …` |
 | Five-class editor/content | `tools.programming_acceptance --controller tools/native_content_controller.py` (add `--executable …` for frozen validation) |
 | Native encounter/editor acceptance | `tools.programming_acceptance --controller tools/native_encounter_controller.py` (two isolated theme rooms per class, initialized level 20; add `--executable …` for the final package) |
-| Clean frozen economy/relaunch | `tools.clean_install_economy --executable … --class warrior --output …` (repeat for all five classes) |
+| Clean frozen economy/relaunch | `tools.clean_install_economy --executable … --class warrior --output …` (repeat for all nine current classes; verify controller coverage) |
 | Frozen upgrades/scripts | `tools.stable_save_upgrade`, `tools.release_upgrade`, `tools.script_preservation_smoke` (`--executable … --output …`) |
 | Packaging/compliance | `tools.build_release --platform macos`; `tools.review_notice_artifact --bundle … --output …`; `tools.prepare_release_assets --lgpl-kit …` |
 
@@ -42,7 +42,10 @@ shared deterministic setup; reports measure facts without tuning gameplay.
 
 `python -m tools.run_tests --workers 14` runs every collected test in separate
 pytest processes, with independent temporary directories and pytest caches.
-The default is at most eight workers. Use `--timings previous-full.xml` to balance
+The default and CI use one worker to avoid worker contention in callback wall-clock
+checks. Parallel execution is opt-in; record the worker count when comparing results.
+Shard IDs travel through UTF-8 JSON files, avoiding OS command-line length limits.
+Use `--timings previous-full.xml` to balance
 groups using a previous JUnit receipt; this never filters the collection.
 Known campaign/replay pairs stay in the same worker so they share the first
 immutable result; the replay still runs a fresh simulation and runtime.
@@ -98,7 +101,9 @@ Initialized progression and encounters write `build/validation/progression/` and
 `build/validation/encounters/`; use explicit outputs to distinguish runs.
 `check_docs` checks maintained tool path literals against ordinary `docs/` output
 and verifies physical documentation hygiene. API and controls generators remain
-intentional documentation producers.
+intentional documentation producers. Current-guide schema claims and example
+counts are checked against the authoritative migration and example catalogs;
+dated release and review records retain their original numbers.
 
 Historical frozen-upgrade tools require the existing local version tags as read-only
 source inputs. `release_upgrade` produces schema 5 with the actual v0.1 writer;
@@ -176,8 +181,12 @@ comparisons (four classes × no power/each F11 power × 0/2/4 Set pieces). Four 
 armor bases/rolls/modifiers remain identical across each class, so only membership
 changes between thresholds. It records damage, resource, minion, Guard, Berserk,
 Mark, cooldown-refund and outcome facts; it is not natural progression acceptance.
-The maintained Set/economy driver now enumerates nine Sets, expanding combined
-headless coverage from 43 to 47 flows without changing individual runtime budgets.
+The headless Set/economy driver enumerates the current 18-Set catalog; the old
+43→47 flow total described its nine-Set baseline and is not a newly measured
+current total. The shared native/frozen controller now validates current class
+coverage and four-piece membership instead of a fixed nine-Set count. Actual
+Cocoa/frozen acceptance of repaired source remains separate. See the
+[maintenance record](../docs/reviews/2026-10-07/MAINTENANCE.md).
 
 
 F16: `python -m tools.f16_measurements --output build/validation/batch-f16/new.json`
@@ -209,3 +218,25 @@ Trial runs under maintained policies. It refuses existing receipts and uses no
 original user data. See [Dungeon Mutators](../docs/gameplay/DUNGEON_MUTATORS.md).
 
 F26: `python -m tools.f26_measurements --output build/validation/batch-f26/<fresh>.json` records 54 initialized ten-second comparisons with exact replay (no/old/new Set at zero Talents, new Set with A/B/mixed), bounded timings and 180,000 deterministic drop rolls. New Set armor uses identical fixed rolls across arms. The integrated Set driver now collects each of 18 Sets with a public visible-item policy that ignores duplicates and unrelated Sets; generation, run limits and runtime budgets remain unchanged.
+
+## Natural progression and repository review
+
+`python -m tools.f27_measurements --output <new-directory>` runs the disposable
+natural 1→40 policies and ledger/replay audits. See its CLI for fresh output and
+worker limits. Preserve policy/seed/fixture distinctions; do not replace prior
+failures with passing retries. The 2026-10-07 [review](../docs/reviews/2026-10-07/REPORT.md)
+records current validation and remaining native/gameplay limitations.
+
+Historical migration tools require the actual `v0.1.0`/`v0.2.0` tags and source
+objects. Fetch repository history/tags in a normal developer checkout before
+running them. A contents-only connector snapshot cannot satisfy `git archive`
+provenance; do not manufacture tags or silently skip their assertions.
+
+
+The maintained documentation check resolves local Markdown heading fragments,
+including duplicate/Unicode/reference-style headings, and compiles Python snippets
+from all current and historical Markdown files. Package/API and controls copies
+remain generated from their canonical registries. Automatic source CI fetches full
+history/tags and runs every collected case once with one worker, preserving logs
+and JUnit output. Multi-worker diagnostics are separately labelled; no execution
+budget is relaxed to suppress a failure.

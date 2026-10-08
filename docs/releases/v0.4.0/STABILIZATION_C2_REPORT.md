@@ -1,5 +1,9 @@
 # Scriptfall Stabilization Batch C2
 
+> Historical baseline record. Counts, outcomes and task-scope statements describe
+> this report’s original run. Use [the current index](../../README.md) for present rules;
+> prior results do not establish current native or gameplay acceptance.
+
 Boss mechanics and counterplay validation is complete at the domain/public-runtime
 level. **No production balance change is justified by this bounded sample.**
 Bare level-40 starter duels remain forgiving, including isolated Trial-15 Bosses;

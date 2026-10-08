@@ -1,5 +1,9 @@
 # F3: Bounded Paragon progression
 
+> Historical baseline record. Counts, outcomes and task-scope statements describe
+> this report’s original run. Use [the current index](../../README.md) for present rules;
+> prior results do not establish current native or gameplay acceptance.
+
 Implemented 2026-10-02 (Asia/Taipei). Starting and final HEAD:
 `882d734f96f52fd58655ca54fc299c48b175952f`. Actual starting staged, unstaged and
 untracked baseline was empty. App **0.4.0** and API **1.0** remain unchanged;

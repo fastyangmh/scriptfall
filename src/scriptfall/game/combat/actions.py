@@ -1,5 +1,5 @@
 """Skill state and execution; all victims go through the damage pipeline."""
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from random import Random
 from scriptfall.game.commands import CastSkill
 from scriptfall.game.progression import SKILL_POINTS_PER_LEVEL
@@ -119,10 +119,26 @@ class SkillBook:
             self.ranks[s] = rank + 1
             self.skill_points -= cost
 
-    def catalog_views(self, caster=None, powers=None, sets=None):
-        return tuple(self._view(s, caster, powers, sets) for s in self.catalog)
+    def _view_context(self, caster, powers, sets):
+        if caster is None:
+            return None
+        return (caster.stats.derived, tuple(self.ranks.items()), tuple(self.slots), self.level,
+                self.talent_allocations,
+                (self.mechanics.mark.owner_id, self.mechanics.mark.preparation_remaining > 1e-9,
+                 self.mechanics.mark.ready_remaining > 1e-9) if self.talent_allocations and self.mechanics.mark else None,
+                self.mechanics.talent_previous, self.mechanics.talent_sequence_remaining > 1e-9,
+                self.mechanics.talent_counter_remaining > 1e-9, self.mechanics.talent_command_remaining > 1e-9,
+                self.mechanics.combo_points, self.mechanics.flow, self.mechanics.mark is not None,
+                (caster.x, caster.y) if 'sanctuary_momentum' in self.slots or self.talent_allocations else None,
+                tuple((e.id, e.remaining > 1e-9) for e in caster.effects),
+                tuple(powers.active) if powers else (), tuple(sets.active) if sets else ())
 
-    def _view(self, s, caster=None, powers=None, sets=None):
+    def catalog_views(self, caster=None, powers=None, sets=None):
+        # Shared immutable inputs are identical for this pure catalog pass.
+        context = self._view_context(caster, powers, sets)
+        return tuple(self._view(s, caster, powers, sets, context) for s in self.catalog)
+
+    def _view(self, s, caster=None, powers=None, sets=None, context=None):
         rank = self.ranks.get(s, 0)
         cooldown = self.cooldowns.get(s, 0)
         unlocked = self.level >= SKILLS[s].unlock_level
@@ -130,18 +146,11 @@ class SkillBook:
         effective = None
         effective_cooldown = None
         reason = ''
-        context = None
         if caster is not None:
-            context = (caster.stats.derived, tuple(self.ranks.items()), tuple(self.slots), self.level,
-                       self.talent_allocations,
-                       (self.mechanics.mark.owner_id, self.mechanics.mark.preparation_remaining > 1e-9, self.mechanics.mark.ready_remaining > 1e-9) if self.talent_allocations and self.mechanics.mark else None,
-                       self.mechanics.talent_previous, self.mechanics.talent_sequence_remaining > 1e-9,
-                       self.mechanics.talent_counter_remaining > 1e-9, self.mechanics.talent_command_remaining > 1e-9,
-                       self.mechanics.combo_points, self.mechanics.flow, self.mechanics.mark is not None,
-                       (caster.x, caster.y) if 'sanctuary_momentum' in self.slots or self.talent_allocations else None,
-                       self.mechanics.mark.preparation_remaining > 1e-9 if s == 'prepared_dart' and self.mechanics.mark else None,
-                       tuple((e.id, e.remaining > 1e-9) for e in caster.effects), tuple(powers.active) if powers else (),
-                       tuple(sets.active) if sets else ())
+            if context is None:
+                context = self._view_context(caster, powers, sets)
+            context = (context, self.mechanics.mark.preparation_remaining > 1e-9
+                       if s == 'prepared_dart' and self.mechanics.mark else None)
         active = next((e.remaining for e in caster.effects if e.id == 'berserk' and e.remaining > 1e-9), 0) if caster is not None and s == 'berserk' else 0
         if s == 'berserk':
             context = (context, active)
@@ -155,50 +164,47 @@ class SkillBook:
                 effective_cooldown = skill_cooldown(effective, caster)
             except CastRejected as error:
                 reason = str(error)
-        if previous is None or previous[0] != base_signature:
-            view = SkillView(self.definition(s), cooldown, unlocked, rank, slot,
-                self._rank_definition(s, rank + 1) if rank < SKILLS[s].max_rank else None,
-                effective, effective_cooldown, reason, active_remaining=active,
-                recovery_remaining=max(0, cooldown-active) if s == 'berserk' else 0)
-            if view.next_rank:
-                required = rank_requirement(SKILLS[s], rank + 1)
-                cost = rank_point_cost(rank + 1)
-                upgrade_reason = (f'Requires level {required}' if self.level < required else
-                                  'Insufficient skill points' if self.skill_points < cost else '')
-                next_effective = None
-                next_cooldown = None
-                if caster is not None and SKILLS[s].category != SkillCategory.PASSIVE:
-                    try:
-                        next_effective = prepare_skill(view.next_rank, caster, self, powers, sets)
-                        next_cooldown = skill_cooldown(next_effective, caster)
-                    except CastRejected:
-                        pass
-                next_stats = None
-                capped = ()
-                if caster is not None and slot is not None and SKILLS[s].category == SkillCategory.PASSIVE:
-                    from scriptfall.game.stats import calculate_stats, StatModifier
-                    current_mods = view.definition.passive_modifiers
-                    next_mods = view.next_rank.passive_modifiers
-                    delta = tuple(StatModifier(m.stat, -m.flat, -m.percent) for m in current_mods) + next_mods
-                    if s == 'steadfast':
-                        from scriptfall.game.combat.effects import knight_position_modifiers
-                        position = (caster.x, caster.y)
-                        old_position = knight_position_modifiers(caster.effects, position, self.slots, self.ranks)
-                        next_position = knight_position_modifiers(caster.effects, position, self.slots, {**self.ranks, s: rank+1})
-                        delta += tuple(StatModifier(m.stat, -m.flat, -m.percent) for m in old_position) + next_position
-                    stats = caster.stats
-                    next_stats = calculate_stats(stats.base, stats.primary, stats.modifiers + stats.level_modifiers +
-                        stats.equipment_modifiers + stats.effect_modifiers + stats.allocation_modifiers + stats.paragon_modifiers + delta)
-                    capped = tuple(dict.fromkeys(m.stat for m in next_mods
-                        if getattr(next_stats, m.stat) == getattr(stats.derived, m.stat)))
-                from dataclasses import replace
-                view = replace(view, next_rank_level=required, next_rank_cost=cost,
-                               upgrade_reason=upgrade_reason, next_effective_definition=next_effective,
-                               next_effective_cooldown=next_cooldown, next_effective_stats=next_stats, capped_stat_fields=capped)
-            else:
-                from dataclasses import replace
-                view = replace(view, upgrade_reason='Maximum skill rank')
-            self._views[s] = (base_signature, view)
+        view = SkillView(self.definition(s), cooldown, unlocked, rank, slot,
+            self._rank_definition(s, rank + 1) if rank < SKILLS[s].max_rank else None,
+            effective, effective_cooldown, reason, active_remaining=active,
+            recovery_remaining=max(0, cooldown-active) if s == 'berserk' else 0)
+        if view.next_rank:
+            required = rank_requirement(SKILLS[s], rank + 1)
+            cost = rank_point_cost(rank + 1)
+            upgrade_reason = (f'Requires level {required}' if self.level < required else
+                              'Insufficient skill points' if self.skill_points < cost else '')
+            next_effective = None
+            next_cooldown = None
+            if caster is not None and SKILLS[s].category != SkillCategory.PASSIVE:
+                try:
+                    next_effective = prepare_skill(view.next_rank, caster, self, powers, sets)
+                    next_cooldown = skill_cooldown(next_effective, caster)
+                except CastRejected:
+                    pass
+            next_stats = None
+            capped = ()
+            if caster is not None and slot is not None and SKILLS[s].category == SkillCategory.PASSIVE:
+                from scriptfall.game.stats import calculate_stats, StatModifier
+                current_mods = view.definition.passive_modifiers
+                next_mods = view.next_rank.passive_modifiers
+                delta = tuple(StatModifier(m.stat, -m.flat, -m.percent) for m in current_mods) + next_mods
+                if s == 'steadfast':
+                    from scriptfall.game.combat.effects import knight_position_modifiers
+                    position = (caster.x, caster.y)
+                    old_position = knight_position_modifiers(caster.effects, position, self.slots, self.ranks)
+                    next_position = knight_position_modifiers(caster.effects, position, self.slots, {**self.ranks, s: rank+1})
+                    delta += tuple(StatModifier(m.stat, -m.flat, -m.percent) for m in old_position) + next_position
+                stats = caster.stats
+                next_stats = calculate_stats(stats.base, stats.primary, stats.modifiers + stats.level_modifiers +
+                    stats.equipment_modifiers + stats.effect_modifiers + stats.allocation_modifiers + stats.paragon_modifiers + delta)
+                capped = tuple(dict.fromkeys(m.stat for m in next_mods
+                    if getattr(next_stats, m.stat) == getattr(stats.derived, m.stat)))
+            view = replace(view, next_rank_level=required, next_rank_cost=cost,
+                           upgrade_reason=upgrade_reason, next_effective_definition=next_effective,
+                           next_effective_cooldown=next_cooldown, next_effective_stats=next_stats, capped_stat_fields=capped)
+        else:
+            view = replace(view, upgrade_reason='Maximum skill rank')
+        self._views[s] = (base_signature, view)
         return self._views[s][1]
 
     def advance(self, dt: float) -> None:
@@ -216,10 +222,8 @@ def apply_damage(request: DamageRequest, attacker: Entity, target: Entity,
         from scriptfall.game.combat.assassin import consume_mark
         event = consume_mark(event, attacker, skill, command, book)
     if any(e.id == 'warden_active' and e.remaining > 1e-9 for e in target.effects):
-        from dataclasses import replace
         event = replace(event, amount=event.amount * .5)
     if any(e.id == 'keeper_cover' and e.remaining > 1e-9 for e in target.effects):
-        from dataclasses import replace
         event = replace(event, amount=event.amount * .85)
     target.hp -= event.amount
     return event
@@ -238,7 +242,6 @@ def prepare_skill(skill, caster, book, powers=None, sets=None):
     if skill.id == 'berserk' and any(e.id == 'berserk' and e.remaining > 1e-9 for e in caster.effects):
         raise CastRejected('Berserk is active; benefit and drawback expire together')
     if skill.id == 'patient_mark':
-        from dataclasses import replace
         from scriptfall.game.combat.assassin import MARK_PREPARATION, MARK_WINDOW, MARK_BONUS
         skill = replace(skill, buff_duration=MARK_PREPARATION, slow_duration=MARK_WINDOW + book.mechanics.value(book, 'mark_window'), status_bonus=MARK_BONUS)
     if powers is not None:
@@ -250,7 +253,6 @@ def prepare_skill(skill, caster, book, powers=None, sets=None):
     if sets is not None:
         skill = sets.prepare(skill, book.mechanics, caster)
     if skill.guard_duration or skill.zone_duration:
-        from dataclasses import replace
         # Attack speed has no global upper cap. Shorten defensive windows in
         # the shared preview/action preparation, never alter cooldown rules.
         limit = skill_cooldown(skill, caster) * .6
@@ -306,7 +308,6 @@ def cast_skill(command: CastSkill, caster: Entity, enemies: list[Entity],
             raise CastRejected('summon requires owned map validation')
         summon = prepare_summon(skill)
     if skill.guard_duration and command.target_id is not None:
-        from dataclasses import replace
         target = next(e for e in enemies if e.id == command.target_id)
         if target.x == caster.x and target.y == caster.y:
             raise CastRejected('invalid direction')

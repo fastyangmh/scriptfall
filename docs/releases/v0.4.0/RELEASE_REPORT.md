@@ -1,5 +1,9 @@
 # Scriptfall v0.4.0 stable preparation report
 
+> Historical baseline record. Counts, outcomes and task-scope statements describe
+> this report’s original run. Use [the current index](../../README.md) for present rules;
+> prior results do not establish current native or gameplay acceptance.
+
 **v0.4.0 remains a local candidate pending the owner's release operations.**
 The pre-cleanup stable preparation below records historical completed validation.
 Cleanup validation and refreshed artifact identity are reported separately here;

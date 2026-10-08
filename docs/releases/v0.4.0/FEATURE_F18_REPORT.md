@@ -1,5 +1,9 @@
 # F18 — Monster Archetype Variety
 
+> Historical baseline record. Counts, outcomes and task-scope statements describe
+> this report’s original run. Use [the current index](../../README.md) for present rules;
+> prior results do not establish current native or gameplay acceptance.
+
 Verified start: **3,486 tests**, 14 monsters, nine classes, application **0.4.0**,
 schema **16**, API **1.0**, clean worktree. F18 adds exactly four ordinary enemies
 (18 total, 16 non-boss). No boss, affix family, class, progression, damage type or

@@ -9,7 +9,6 @@ from scriptfall.game.simulation import Simulation
 from scriptfall.game.models import Entity
 from scriptfall.game.stats import CharacterStats, Stats
 from scriptfall.ui.builds import BuildPanel
-from scriptfall.game.commands import UpgradeSkill, EquipSkill
 from scriptfall.ui.programming_window import ProgrammingWindow
 exec(Path(os.environ['SCRIPTFALL_NATIVE_HELPER']).read_text().split('\nimport gc\n')[0])
 _real_get = pygame.event.get
@@ -41,14 +40,14 @@ def events():
         assert view.rank == 2 and view.cooldown == expected
         assert f'cooldown {expected:g}s' in BuildPanel.facts(view.definition)[1]
         _facts['rank2'] = dict(skill=_skill, cooldown=view.cooldown, next_cooldown=view.next_rank.cooldown)
-        native('', 97)  # F6 through Cocoa host routing
+        native('b', 11)  # Build through Cocoa host routing
     if _frame == 6:
         panel = next(o for o in gc.get_objects() if isinstance(o, BuildPanel))
         assert panel.open
         panel.selected = game.skills.catalog.index(_skill)
     if _frame == 8:
         pygame.image.save(pygame.display.get_surface(), str(path.with_name('build.png')))
-        native('', 97)
+        native('b', 11)
         game.enemies = [Entity(1, 'Smoke target', _origin[0]+32, _origin[1],
                        CharacterStats(Stats(max_health=10000, attack_power=0, movement_speed=0)))]
         _before = game.player.view().position

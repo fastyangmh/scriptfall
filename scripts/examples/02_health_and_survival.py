@@ -1,4 +1,4 @@
-"""Example threshold policy. There are no potions; healing shrines are real objects."""
+"""Example low-HP policy using discovered healing shrines; buy Health Potions in town for carried healing."""
 from scriptfall import player, world
 
 

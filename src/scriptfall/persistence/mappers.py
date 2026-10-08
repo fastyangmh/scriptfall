@@ -191,7 +191,60 @@ def _timestamp(value: str) -> datetime:
     return parsed
 
 
-def validate(state: SaveState) -> None:
+@dataclass(frozen=True)
+class _ValidatedRunHistory:
+    """One fully validated immutable history, acknowledged after load or commit."""
+    character_id: str
+    class_id: str
+    entered_runs: int
+    runs: tuple[RunRecord, ...]
+
+    @classmethod
+    def from_state(cls, state):
+        # Unusual mutable/custom input still takes the complete validation path.
+        if type(state.runs) is tuple and all(type(run) is RunRecord for run in state.runs):
+            return cls(state.character_id, state.class_id, state.entered_runs, state.runs)
+        return None
+
+    def compatible(self, state):
+        return (state.character_id == self.character_id and state.class_id == self.class_id
+                and state.entered_runs >= self.entered_runs and type(state.runs) is tuple)
+
+    def matches(self, state):
+        return (self.compatible(state) and (state.runs is self.runs or
+                (len(state.runs) == len(self.runs) and
+                 all(run is prior for run, prior in zip(state.runs, self.runs)))))
+
+
+def _validate_run_history(state, *, previous=None):
+    if len({run.id for run in state.runs}) != len(state.runs) or len({run.number for run in state.runs}) != len(state.runs):
+        raise PersistenceError('Duplicate dungeon history')
+    known = ({run.id: run for run in previous.runs}
+             if previous is not None and previous.compatible(state) else {})
+    for run in state.runs:
+        # Identity preserves strict type checks; equality can coalesce bool/int/float.
+        if known.get(run.id) is run:
+            continue
+        UUID(run.id)
+        if type(run.challenge) is not int or not 0 <= run.challenge <= MAX_CHALLENGE or (run.challenge and run.tier != 7):
+            raise PersistenceError('Invalid challenge history')
+        if (type(run.tier) is not int or run.tier not in DUNGEON_TIERS or run.theme not in DUNGEON_THEMES
+                or type(run.level_at_start) is not int or not 1 <= run.level_at_start <= LEVEL_CAP
+                or (run.level_at_completion is not None and (type(run.level_at_completion) is not int or not run.level_at_start <= run.level_at_completion <= LEVEL_CAP))
+                or type(run.failed) is not bool or (run.failed and run.returned_to_town)):
+            raise PersistenceError('Invalid dungeon progression history')
+        if (type(run.number) is not int or not 1 <= run.number <= state.entered_runs
+                or type(run.seed) is not int or run.class_id != state.class_id
+                or type(run.boss_defeated) is not bool or type(run.returned_to_town) is not bool):
+            raise PersistenceError('Invalid dungeon history')
+        start = _timestamp(run.started_at)
+        if run.completed_at is not None and _timestamp(run.completed_at) < start:
+            raise PersistenceError('Invalid dungeon history timestamps')
+        if run.returned_to_town and (not run.boss_defeated or run.completed_at is None):
+            raise PersistenceError('Invalid completed dungeon history')
+
+
+def validate(state: SaveState, *, _history: _ValidatedRunHistory | None = None) -> None:
     try:
         UUID(state.character_id)
         from scriptfall.game.economy import MAX_GOLD
@@ -282,26 +335,8 @@ def validate(state: SaveState) -> None:
         if (len(set(state.waypoints)) != len(state.waypoints)
                 or any(not isinstance(w, str) or not w for w in state.waypoints)):
             raise PersistenceError('Invalid waypoint records')
-        if len({run.id for run in state.runs}) != len(state.runs) or len({run.number for run in state.runs}) != len(state.runs):
-            raise PersistenceError('Duplicate dungeon history')
-        for run in state.runs:
-            UUID(run.id)
-            if type(run.challenge) is not int or not 0 <= run.challenge <= MAX_CHALLENGE or (run.challenge and run.tier != 7):
-                raise PersistenceError('Invalid challenge history')
-            if (type(run.tier) is not int or run.tier not in DUNGEON_TIERS or run.theme not in DUNGEON_THEMES
-                    or type(run.level_at_start) is not int or not 1 <= run.level_at_start <= LEVEL_CAP
-                    or (run.level_at_completion is not None and (type(run.level_at_completion) is not int or not run.level_at_start <= run.level_at_completion <= LEVEL_CAP))
-                    or type(run.failed) is not bool or (run.failed and run.returned_to_town)):
-                raise PersistenceError('Invalid dungeon progression history')
-            if (type(run.number) is not int or not 1 <= run.number <= state.entered_runs
-                    or type(run.seed) is not int or run.class_id != state.class_id
-                    or type(run.boss_defeated) is not bool or type(run.returned_to_town) is not bool):
-                raise PersistenceError('Invalid dungeon history')
-            start = _timestamp(run.started_at)
-            if run.completed_at is not None and _timestamp(run.completed_at) < start:
-                raise PersistenceError('Invalid dungeon history timestamps')
-            if run.returned_to_town and (not run.boss_defeated or run.completed_at is None):
-                raise PersistenceError('Invalid completed dungeon history')
+        if _history is None or not _history.matches(state):
+            _validate_run_history(state, previous=_history)
     except (ValueError, TypeError, AttributeError, OverflowError) as error:
         if isinstance(error, PersistenceError):
             raise

@@ -11,8 +11,7 @@ from scriptfall.application import Application
 from scriptfall.game.simulation import Simulation
 from scriptfall.game.items.generation import generate_item, item_modifiers
 from scriptfall.game.items.models import Rarity
-from scriptfall.game.items.views import item_view
-from scriptfall.game.commands import SetItemProtected, ExecuteItemBatch, SellItem, SalvageItem, DepositItem, WithdrawItem, EquipItem, UnequipItem, checked_command
+from scriptfall.game.commands import SetItemProtected, ExecuteItemBatch, SellItem, SalvageItem, DepositItem, EquipItem, UnequipItem, checked_command
 from scriptfall.game.item_safety import preview_batch, execute_batch, batch_ids
 from scriptfall.game.economy import sell_price
 from scriptfall.game.crafting import salvage_yield

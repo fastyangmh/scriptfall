@@ -1,5 +1,9 @@
 # Feature F11: dedicated Legendary powers
 
+> Historical baseline record. Counts, outcomes and task-scope statements describe
+> this report’s original run. Use [the current index](../../README.md) for present rules;
+> prior results do not establish current native or gameplay acceptance.
+
 HEAD remains `1cb5bd83f10bc93891c05455461c806834a972d9`. Initial staged and
 unstaged baseline was clean. Actual archived collection: **2,921 tests**; nine
 classes, schema **16**, scripting API **1.0**, application **0.4.0**, 51 examples

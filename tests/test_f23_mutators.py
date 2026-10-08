@@ -1,5 +1,5 @@
 """Run-local mechanics, exact authority and unchanged ordinary inputs."""
-from dataclasses import FrozenInstanceError, replace
+from dataclasses import FrozenInstanceError
 from itertools import combinations
 import pytest
 import scriptfall
@@ -212,7 +212,6 @@ def test_completion_xp_level_paragon_boundary_and_cap():
 
 def test_optional_combat_uses_rules_but_event_payout_is_separate():
     from scriptfall.game.dungeon.events import prepare_guardians, reward
-    from scriptfall.game.dungeon.world import WorldObject
     from scriptfall.game.items.currency import Gold
     g=entered(42)
     obj=next(o for o in g.world.objects.values() if o.kind=='event')
@@ -245,4 +244,3 @@ def test_ui_preview_all_triplets_fit_existing_canvas():
             assert font.size(line)[0]<=342
             y+=16
         assert y<=206
-

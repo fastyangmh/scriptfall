@@ -1,6 +1,7 @@
 """Bounded execution of trusted local Python; this is not a security sandbox."""
 from contextlib import contextmanager, redirect_stdout
 from enum import StrEnum
+import gc
 from io import TextIOBase
 from pathlib import Path
 import signal
@@ -12,6 +13,7 @@ import traceback
 from typing import Callable
 from scriptfall.game.commands import command_batch
 from scriptfall.scripting.observations import observation_batch
+from scriptfall.scripting.limits import MAX_SOURCE_BYTES
 
 
 class ScriptState(StrEnum):
@@ -46,26 +48,36 @@ class Console(TextIOBase):
             self.pending = ''
 
 
-@contextmanager
-def execution_budget(filename: str, seconds: float, lines: int):
-    """Trace script-origin Python calls; POSIX main-thread timer catches sleeps."""
-    deadline, previous_trace, remaining = monotonic() + seconds, sys.gettrace(), lines
+class _ExecutionTrace:
+    """Per-callback tracer without a closure retaining its own function."""
 
-    def trace(frame, event, arg):
-        nonlocal remaining
+    def __init__(self, filename: str, seconds: float, lines: int):
+        self.filename, self.seconds, self.lines = filename, seconds, lines
+        self.remaining = lines
+        self.deadline = 0.0
+
+    def __call__(self, frame, event, arg):
         if event == 'call':
-            script = frame.f_code.co_filename == filename
+            script = frame.f_code.co_filename == self.filename
             # Frozen bytecode has relative co_filename values, while __file__
             # points inside the bundle. Module identity works in both hosts.
             module_name = frame.f_globals.get('__name__', '')
             engine = isinstance(module_name, str) and (module_name == 'scriptfall' or module_name.startswith('scriptfall.'))
-            caller_traced = frame.f_back is not None and frame.f_back.f_trace is trace
-            return trace if script or (caller_traced and not engine) else None
+            caller_traced = frame.f_back is not None and frame.f_back.f_trace is self
+            return self if script or (caller_traced and not engine) else None
         if event == 'line':
-            remaining -= 1
-            if remaining <= 0 or monotonic() >= deadline:
-                raise ExecutionLimit(f'execution budget exceeded ({lines} lines / {seconds:g}s)')
-        return trace
+            self.remaining -= 1
+            if self.remaining <= 0 or monotonic() >= self.deadline:
+                raise ExecutionLimit(f'execution budget exceeded ({self.lines} lines / {self.seconds:g}s)')
+        return self
+
+
+@contextmanager
+def execution_budget(filename: str, seconds: float, lines: int):
+    """Trace script-origin Python calls; POSIX main-thread timer catches sleeps."""
+    previous_trace = sys.gettrace()
+    collection_enabled = gc.isenabled()
+    trace = _ExecutionTrace(filename, seconds, lines)
 
     def timeout(signum, frame):
         raise ExecutionLimit(f'execution deadline exceeded ({seconds:g}s)')
@@ -75,6 +87,11 @@ def execution_budget(filename: str, seconds: float, lines: int):
         timer = False
     previous_handler = signal.getsignal(signal.SIGALRM) if timer else None
     try:
+        # Automatic collection can finalize host cycles left by earlier frames.
+        # Defer it to host work after this bounded callback; explicit gc.collect()
+        # in player code remains subject to the ordinary execution budget.
+        gc.disable()
+        trace.deadline = monotonic() + seconds
         sys.settrace(trace)
         if timer:
             signal.signal(signal.SIGALRM, timeout)
@@ -85,6 +102,10 @@ def execution_budget(filename: str, seconds: float, lines: int):
             signal.setitimer(signal.ITIMER_REAL, 0)
             signal.signal(signal.SIGALRM, previous_handler)
         sys.settrace(previous_trace)
+        if collection_enabled:
+            gc.enable()
+        else:
+            gc.disable()
 
 
 class ScriptRuntime:
@@ -105,19 +126,29 @@ class ScriptRuntime:
         self.last_error = ''
         self.last_execution_tick: int | None = None
         self.last_execution_ms = 0.0
+        self.last_observation_ms = 0.0
         self.executions = 0
         self.last_callback = None
         self.limit_diagnostic = None
 
-    def _execute(self, function, *, filename: str | None = None):
+    def _execute(self, function, *, filename: str | None = None, prepare_observation: bool = False):
         self.last_callback = getattr(function, '__name__', type(function).__name__)
         console, started = Console(self.log), monotonic()
+        self.last_observation_ms = 0.0
         try:
-            with (
-                redirect_stdout(console), command_batch(), observation_batch(),
-                execution_budget(filename if filename is not None else str(self.path.resolve()), self.seconds, self.lines),
-            ):
-                return function()
+            with redirect_stdout(console), command_batch(), observation_batch():
+                if prepare_observation:
+                    # Detached host facts are input preparation, like committing
+                    # the bounded command batch is host work after the callback.
+                    # Use the same scoped provider the public facades will read.
+                    from scriptfall import _bound_simulation, player
+                    if _bound_simulation is not None and _bound_simulation() is not None:
+                        observed_at = monotonic()
+                        player._read()
+                        self.last_observation_ms = (monotonic() - observed_at) * 1000
+                with execution_budget(filename if filename is not None else str(self.path.resolve()),
+                                      self.seconds, self.lines):
+                    return function()
         finally:
             console.flush()
             self.last_execution_ms = (monotonic() - started) * 1000
@@ -129,7 +160,7 @@ class ScriptRuntime:
             frames = traceback.extract_tb(error.__traceback__)[-8:]
             self.limit_diagnostic = dict(error=str(error), callback=self.last_callback,
                 tick=self.last_execution_tick, elapsed_ms=self.last_execution_ms,
-                seconds=self.seconds, lines=self.lines,
+                seconds=self.seconds, lines=self.lines, observation_ms=self.last_observation_ms,
                 frames=[dict(file=Path(f.filename).name, line=f.lineno, function=f.name) for f in frames])
         message = str(self.path) + '\n' + ''.join(traceback.format_exception(error))[-8192:]
         if message != self.last_error:
@@ -141,7 +172,7 @@ class ScriptRuntime:
         try:
             stat = self.path.stat()
             self._revision = (stat.st_mtime_ns, stat.st_size)
-            if stat.st_size > 262144:
+            if stat.st_size > MAX_SOURCE_BYTES:
                 raise ValueError('Script exceeds 256 KiB')
             filename = str(self.path.resolve())
             code = compile(self.path.read_text(encoding='utf-8'), filename, 'exec')
@@ -196,7 +227,7 @@ class ScriptRuntime:
                 return
             self.last_execution_tick = tick
             self.executions += 1
-            self._execute(self._module.update, filename=self._module_filename)
+            self._execute(self._module.update, filename=self._module_filename, prepare_observation=True)
             self._healthy_module = self._module
             self._healthy_filename = self._module_filename
         except (Exception, ExecutionLimit, SystemExit) as error:

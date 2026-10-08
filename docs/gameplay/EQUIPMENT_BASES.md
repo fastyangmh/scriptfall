@@ -75,9 +75,11 @@ Normal/elite/boss/chest profiles inherit this table. No selection draw is added.
 The shared pipeline rolls drop chance, weighted base, weighted rarity, then item
 level, affix count, each affix family/value, UUID and eligible Legendary power.
 An ineligible Legendary base can require the existing eligible-base replacement
-draw. Affix families cannot duplicate; pools/tiers remain type-based. The four
-newer classes still convert natural Legendary rolls to Rare because they have no
-ordinary drop power roster. Direct eligible dedicated-power fixtures still work.
+draw. Affix families cannot duplicate; pools/tiers remain type-based. All nine
+classes now use their eligible power catalogs for natural Legendary drops. A
+restricted table without any compatible positive-weight base falls back to Rare;
+ordinary profiles provide compatible alternatives. See the
+[maintenance correction](../reviews/2026-10-07/MAINTENANCE.md).
 
 Equipment RNG is separate from combat, map geometry/population and encounter AI.
 Base, affixes, UUID and powers share one equipment stream. Different item types

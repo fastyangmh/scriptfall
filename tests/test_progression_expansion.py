@@ -6,9 +6,8 @@ import sqlite3
 import pytest
 from scriptfall.application import Application
 from scriptfall.game.classes import CLASSES
-from scriptfall.game.commands import EnterDungeon, Interact, LearnSkill, UpgradeSkill, EquipSkill
+from scriptfall.game.commands import EnterDungeon, Interact, UpgradeSkill, EquipSkill
 from scriptfall.game.difficulty import DUNGEON_TIERS, monster_modifiers, progression_loot
-from scriptfall.game.dungeon.generation import DungeonGenerator
 from scriptfall.game.items.affixes import AFFIXES
 from scriptfall.game.items.generation import generate_item
 from scriptfall.game.items.loot import LOOT_PROFILES, roll_loot
@@ -17,7 +16,6 @@ from scriptfall.game.progression import CLASS_GROWTH, Progression, XP_TABLE
 from scriptfall.game.simulation import Simulation
 from scriptfall.game.enhancement import enhancement_cost, enhanced_item
 from scriptfall.game.economy import sell_price
-from scriptfall.persistence import migrations
 from scriptfall.scripting.api import PlayerAPI, WorldAPI
 
 

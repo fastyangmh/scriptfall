@@ -1,7 +1,6 @@
 """Navigation contracts measured in calls/state, never wall-clock budgets."""
 from unittest.mock import patch
 import pytest
-from scriptfall.game.dungeon.navigation import Navigator
 from scriptfall.game.dungeon.pathfinding import find_path
 from scriptfall.game.dungeon.maps import Tile, TileMap
 from scriptfall.game.dungeon.world import WorldState, WorldObject

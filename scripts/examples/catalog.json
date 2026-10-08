@@ -15,7 +15,7 @@
   {
     "id": "02_health_and_survival",
     "title": "02 Health And Survival",
-    "purpose": "Example threshold policy. There are no potions; healing shrines are real objects.",
+    "purpose": "Example low-HP policy using discovered healing shrines; buy Health Potions in town for carried healing.",
     "category": "Introduction",
     "classes": [],
     "kind": "snippet",
@@ -93,9 +93,9 @@
   {
     "id": "08_full_bot",
     "title": "08 Full Bot",
-    "purpose": "Trusted local combat and loot example for all three classes. Enable with F5 or --auto.",
+    "purpose": "Trusted local combat and loot example for Warrior, Ranger and Mage. Enable with F5 or --auto.",
     "category": "Standalone strategies",
-    "classes": [],
+    "classes": ["warrior", "ranger", "mage"],
     "kind": "standalone",
     "minimum_level": null,
     "skills": [],

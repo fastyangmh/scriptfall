@@ -33,8 +33,8 @@ charcoal, rust stone and ember accents. Decorations are nonblocking artwork.
 Unknown tiles stay near-black. Wall seams and a strong door silhouette identify
 collision; wall artwork never defines collision.
 
-Five distinct class palettes identify Warrior, Ranger, Mage, Rogue and Martial
-Artist; silhouettes and motion should remain readable at native pixel size. Skeletons use pale skulls, robe casters use hoods/staves, demons use
+Nine class entries cover Warrior, Ranger, Mage, Rogue, Martial Artist, Summoner,
+Knight, Barbarian and Assassin; silhouettes and motion should remain readable at native pixel size. Skeletons use pale skulls, robe casters use hoods/staves, demons use
 horns, Hellhounds use a horizontal silhouette, and bosses use larger crowned
 sprites. These are small original placeholders, not final production artwork.
 
@@ -42,9 +42,9 @@ sprites. These are small original placeholders, not final production artwork.
 
 Assets live inside the installable package at `src/scriptfall/assets/`:
 
-- `characters/`: warrior, ranger, mage, rogue and martial_artist atlases.
-- `monsters/`: ten atlas files serving twelve normal-monster definitions;
-  Crypt Mauler and Ember Cantor reuse Zombie and Pyromancer atlases.
+- `characters/`: nine playable-class atlases, including the four later cores.
+- `monsters/`: sixteen non-boss definitions, with shared placeholder atlases;
+  Crypt Mauler/Ember Cantor and later tactical archetypes reuse existing art families.
 - `bosses/`: grave_warden, ash_tyrant atlases.
 - `tiles/`: theme_floor_N / theme_wall_N, doors, chests, shrines, portals.
 - `items/`: item_TYPE icons.

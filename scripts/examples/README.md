@@ -39,7 +39,7 @@ the matching complete strategies to study target selection, generator choice,
 expanded passives and setup timing. Both sets use the same public API and ordinary
 command rules; starter here describes the policy, not a guaranteed level-1 loadout.
 
-All 45 Python examples are checked by `tools.check_docs` and executed on matching
+All 51 Python examples are checked by `tools.check_docs` and executed on matching
 classes by `tools.validate_examples`. Full strategies retain their own boilerplate. Examples 09–12 and 14 use bundled
 helpers; those helpers are included in source and packaged installs.
 
@@ -76,7 +76,7 @@ loadout, through the same public runtime and unchanged scripting deadline.
 
 ## Catalog and loading
 
-`catalog.json` is the authoritative metadata allowlist for all 45 examples.
+`catalog.json` is the authoritative metadata allowlist for all 51 examples.
 Introductory snippets, standalone strategies, class/build policies, inventory/economy
 and exploration/objective lessons have distinct labels. A snippet is not a complete
 bot. Requirements distinguish mandatory Summoner loadouts from suggested full-build

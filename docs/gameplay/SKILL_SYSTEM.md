@@ -73,7 +73,8 @@ A level gate permits purchase; it does not provide points. All learned skills,
 including unequipped skills, consume the same budget. Reset refunds those actual
 investments. Preset validation and active saves use the same costs and gates;
 locked or over-budget recipes remain inspectable and never partially apply.
-Schema remains 13: active ranks and recipes already store validated JSON integers,
+High ranks added no migration at their schema-13 baseline. Current schema is 16;
+active ranks and recipes already store validated JSON integers,
 so no database constraint or forward migration needs changing.
 
 For each rank beyond five, damage and periodic-damage coefficients add 0.10 to
@@ -100,7 +101,8 @@ progression or human acceptance.
 
 ## Knight (F8)
 
-Knight adds four actives, three passives and two free starter grants. It uses the
+Knight began with four actives and three passives; F19 brings the current roster
+to five actives/four passives. Two free starter grants remain. It uses the
 existing rank 1–10 gates, four shared slots, allocation/Paragon rules and three
 character-owned presets. See [the complete Knight contracts](CLASS_MECHANICS.md#knight-core-f8)
 for exact rank values, directional eligibility, attribute benefits and lifecycle.
@@ -115,12 +117,14 @@ Reckless Power use ordinary passive learning and slots. All use current rank
 
 ## Assassin (F10)
 
-Four actives: Assassin Cut, Patient Mark, Precision Strike, Measured Step. Three
-passives: Patient Focus, Energy Reserve, Light Footwork. Two legal free starter
+The four foundational actives are Assassin Cut, Patient Mark, Precision Strike
+and Measured Step; the three foundational passives are Patient Focus, Energy
+Reserve and Light Footwork. F19 adds an active/passive pair, for five/four total. Two legal free starter
 grants; normal four shared slots, ranks 1–10, attributes, presets and Paragon.
 See [the complete Energy/mark/build contract](CLASS_MECHANICS.md#assassin-core-f10).
 Prepared marks are transient and cancel only after successful build persistence.
-F11 provides dedicated Assassin Legendary powers; no dedicated Sets are added.
+F11 defines dedicated Assassin Legendary powers, obtainable through current
+class/type/level-eligible drops described in the linked mechanics guide. Wayfarer and the F26 alternative are current Sets.
 Native/frozen acceptance remains pending. See [F11 rules](CLASS_MECHANICS.md#f11-dedicated-legendary-mechanics).
 
 ## Universal Evade

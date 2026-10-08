@@ -1,5 +1,9 @@
 # Scriptfall Stabilization Batch B1
 
+> Historical baseline record. Counts, outcomes and task-scope statements describe
+> this report’s original run. Use [the current index](../../README.md) for present rules;
+> prior results do not establish current native or gameplay acceptance.
+
 The snapshot optimization is **already implemented at the supplied HEAD**.
 This batch verifies its benefit and lifecycle, adds focused regressions and a
 bounded measurement tool, and documents the existing boundary. No runtime

@@ -8,7 +8,7 @@ from time import perf_counter
 import scriptfall
 from scriptfall.game.simulation import Simulation
 from scriptfall.game.progression import Progression
-from scriptfall.game.commands import (AllocateAttribute, CastSkill, EnterDungeon,
+from scriptfall.game.commands import (AllocateAttribute, EnterDungeon,
     LearnSkill, EquipSkill, UpgradeSkill)
 from scriptfall.scripting.runtime import ScriptRuntime
 

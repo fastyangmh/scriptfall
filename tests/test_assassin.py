@@ -1,6 +1,5 @@
 """F10 mark authority, transactions and isolated real-character progression."""
 from dataclasses import FrozenInstanceError, replace
-from random import Random
 from unittest.mock import patch
 import pytest
 from scriptfall.application import Application
@@ -9,9 +8,7 @@ from scriptfall.game.progression import Progression
 from scriptfall.game.models import Entity
 from scriptfall.game.stats import CharacterStats, Stats, StatModifier
 from scriptfall.game.skills import SKILLS
-from scriptfall.game.commands import (CastSkill, LearnSkill, EquipSkill, UnequipSkill,
-    UpgradeSkill, RespecSkills, SaveBuildPreset, ApplyBuildPreset, AllocateAttribute, EnterDungeon,
-    AllocateParagon, ResetParagon)
+from scriptfall.game.commands import CastSkill, LearnSkill, EquipSkill, UnequipSkill, UpgradeSkill, RespecSkills, SaveBuildPreset, ApplyBuildPreset, AllocateAttribute, EnterDungeon, ResetParagon
 from scriptfall.game.combat.actions import cast_skill, prepare_skill
 from scriptfall.game.combat.damage import DamageRequest
 from scriptfall.game.combat.effects import StatusEffect, advance_effects

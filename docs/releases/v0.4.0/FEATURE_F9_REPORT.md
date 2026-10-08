@@ -1,5 +1,9 @@
 # F9 Barbarian core gameplay
 
+> Historical baseline record. Counts, outcomes and task-scope statements describe
+> this report’s original run. Use [the current index](../../README.md) for present rules;
+> prior results do not establish current native or gameplay acceptance.
+
 Implemented 2026-10-05 against HEAD `22763d5a5287889fb95d2031afb6670e355cd1cf`.
 Initial index and working tree were clean; actual status, HEAD and both empty
 patches are retained under `build/validation/f9-20261005/`. Application **0.4.0**,

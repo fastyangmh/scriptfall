@@ -27,7 +27,6 @@ def events():
     result = _window_events()
     import scriptfall
     from scriptfall.game.simulation import Simulation
-    from scriptfall.game.classes import CLASSES
     from scriptfall.game.skills import CLASS_ACTIVES
     from scriptfall.game.items.generation import generate_item
     from scriptfall.game.items.models import Rarity

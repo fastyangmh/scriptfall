@@ -46,7 +46,14 @@ def update():
 ```
 
 `update()` normally runs every six simulation ticks (10 Hz). Commands take effect
-on the next simulation tick. The shared queue validates payload types/shapes and
+on the next simulation tick. The host prepares one detached bound-game snapshot before
+timing the callback, then shares it for that callback's public reads. The default
+script budget remains 0.1 seconds/20,000 traced lines; sleeps/runaways and failed
+command batches retain their limits. Host snapshot preparation and bounded command
+commit run outside timed user execution; total callback timing includes host work.
+Automatic cyclic collection is deferred until timed execution completes, then its
+previous policy is restored. Explicit player `gc.collect()` remains timed. Snapshot scopes are
+released after success or failure; they never persist across callbacks. The shared queue validates payload types/shapes and
 detaches coordinate lists into numeric tuples, so malformed API arguments become
 readable script errors instead of failing later inside the simulation. Reading after `player.equip()` still reads the current
 snapshot; return and inspect the result on a later update. Attack pursues a visible
@@ -90,7 +97,7 @@ not change Python or simulation pause policy; preview shows runtime state. Pendi
 loads are canceled when leaving the browser, hiding the window or changing the
 character/session. Existing character-switch dirty-script protection still applies.
 
-Source and packaged apps read the same generated allowlisted resources: 45 examples
+Source and packaged apps read the same generated allowlisted resources: 51 examples
 and their single canonical catalog in `scripts/examples/catalog.json`. The bundled
 `build_strategy` and `loot_filter` helpers are generated from their maintained
 repository sources, so examples 09–12 and 14 need no checkout imports. There is no
@@ -198,7 +205,8 @@ from the script. Engine API internals are excluded from line counting.
 On POSIX main threads, a restored `SIGALRM`/interval timer also interrupts ordinary
 blocking sleeps and imported Python loops. The runtime avoids replacing an already
 active embedding timer. Other platforms/worker threads use the trace fallback.
-Output is capped at 8,192 characters per execution, script source/buffer at 256 KiB,
+Output is capped at 8,192 characters per execution; saved script source and editor
+insertion/replacement are limited to 256 KiB of UTF-8 bytes (not characters),
 and command batches at queue capacity (128). Successful executions commit ordinary
 commands; failed/over-budget executions discard their command batch. A timer/trace
 error enters Error and leaves the main loop able to handle input and simulation.
@@ -504,6 +512,10 @@ combat → event → loot → compare → equip → exploration → boss → com
 Existing deterministic campaigns and persistence/progression regressions remain.
 
 The editor supports system clipboard copy/paste, undo/redo and conflict-safe saving.
+Undo/redo retains edit deltas, with at most 100 combined edits and 1 MiB of retained
+Python string storage; oldest history is discarded when either limit is reached.
+An oversized externally edited file can be opened for repair but cannot be saved
+or run until reduced below the source limit.
 It has no autocomplete, breakpoint debugger or isolated worker process. Sustained
 human usability and balance playtesting remain pending. Current source results
 are recorded in the [C3 validation report](docs/releases/v0.4.0/STABILIZATION_C3_REPORT.md);
@@ -659,9 +671,10 @@ foundational public strategies, timing rules and stacking policies.
 
 ## Ranked skills and builds
 
-The five expanded classes each have eight active skills. Additional actives are unlearned
-until purchased for one skill point in town; original starter grants and the
-four equipped active/passive slots remain unchanged. Upgrades cost one point,
+The five expanded classes each have nine active skills; the four later classes
+each have five. Additional actives are unlearned until purchased for one skill
+point in town; original starter grants and four shared active/passive slots remain.
+Ranks 2–5 cost one point each; ranks 6–10 cost 2/2/3/3/4 points,
 and free town respec restores the original starter build. New skills are never
 auto-equipped into an existing save. See [roster and rank milestones](docs/gameplay/BUILDS.md).
 
@@ -744,7 +757,7 @@ same domain commands, including all location and ownership checks.
 Approach the Blacksmith before `player.salvage`, `player.reroll` or
 `player.apply_legendary_power`. Updated examples 14–16 navigate using NPC facts.
 Existing signatures and API version 1.0 remain intact. Character Gold and merchant
-transaction sequence persist in current schema 15; schema 5–14 saves migrate forward
+transaction sequence persist in current schema 16; schema 5–15 saves migrate forward
 without changing existing equipment or inventory. Gold gain/spend and buy/sell facts use bounded
 structured events (`gold_gained`, `gold_spent`, `item_bought`, `item_sold`);
 `gold_dropped` records newly observed currency. No economy events run per frame.

@@ -339,3 +339,29 @@ def test_dedicated_tooltips_show_class_thresholds_and_fit_existing_detail_area(c
     assert 'Requires ' + cls in lines[0] and '4/4' in lines[0]
     assert all('[ACTIVE] ' + str(n) + ':' in lines[n-1] for n in (2,3,4))
     assert all(ui_font(12).size(line)[0] <= 468 for line in lines)
+
+
+def test_active_set_cache_reuses_derivation_and_tracks_content_rollback(monkeypatch):
+    import scriptfall.game.combat.sets as module
+    g = fixture('barbarian', count=4)
+    original = module.active_bonuses
+    calls = []
+    def counted(items, class_id):
+        calls.append(items)
+        return original(items, class_id)
+    monkeypatch.setattr(module, 'active_bonuses', counted)
+    # A fresh consumer makes cache boundaries explicit.
+    sets = module.SetEffects(g.items.equipment, 'barbarian')
+    before = sets.active
+    assert len(before) == 3
+    assert sets.active is before and len(calls) == 1
+    saved = dict(g.items.equipment._slots)
+    revision = g.items.equipment.revision
+    g.items.equipment._slots.pop(next(slot for slot, item in saved.items() if item.set_id == 'tempered'))
+    assert len(sets.active) == 2
+    # Transaction rollback may retain/reuse the same revision.
+    g.items.equipment._slots = saved
+    g.items.equipment.revision = revision
+    assert sets.active == before and len(calls) == 3
+    sets.class_id = 'mage'
+    assert not sets.active and len(calls) == 4

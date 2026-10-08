@@ -3,7 +3,7 @@ from pathlib import Path
 import json
 import pytest
 
-from tools.check_docs import check_links, main
+from tools.check_docs import check_current_claims, check_links, main
 from tools.build_release import configuration, prepare_documentation
 
 
@@ -82,6 +82,32 @@ def test_readme_tracks_authoritative_version_and_schema():
     assert f'save schema **{CURRENT_VERSION}**' in readme
 
 
+def test_current_claims_detect_stale_guides_and_preserve_historical_records(tmp_path):
+    from scriptfall.persistence.migrations import CURRENT_VERSION
+
+    examples = tmp_path / 'scripts/examples'
+    examples.mkdir(parents=True)
+    (examples / 'catalog.json').write_text('[]')
+    gameplay = tmp_path / 'docs/gameplay'
+    gameplay.mkdir(parents=True)
+    (gameplay / 'MONSTERS.md').write_text('Current save schema is **1**.\n')
+    (tmp_path / 'SCRIPTING.md').write_text('Resources: 45 examples\n')
+    (examples / 'README.md').write_text('All 45 Python examples\n')
+    history = tmp_path / 'docs/releases/v0.1.0'
+    history.mkdir(parents=True)
+    (history / 'REPORT.md').write_text('Current save schema is **1**.\n')
+    errors = check_current_claims(tmp_path)
+    assert len(errors) == 3
+    assert any('MONSTERS.md: stale current schema 1' in error for error in errors)
+    assert any('SCRIPTING.md: stale example count 45' in error for error in errors)
+    assert any('scripts/examples/README.md: stale example count 45' in error for error in errors)
+    (gameplay / 'MONSTERS.md').write_text(f'Current save schema is **{CURRENT_VERSION}**.\n'
+                                        'Schema 1 introduced the original layout.\n')
+    (tmp_path / 'SCRIPTING.md').write_text('Resources: 0 examples\n')
+    (examples / 'README.md').write_text('All 0 Python examples\n')
+    assert check_current_claims(tmp_path) == []
+
+
 def test_validation_outputs_stay_out_of_docs(tmp_path):
     from tools.check_docs import check_validation_destinations
     tools = tmp_path / 'tools'
@@ -100,3 +126,26 @@ def test_validation_outputs_stay_out_of_docs(tmp_path):
     assert len(errors) == 2
     assert any('obsolete validation path' in error for error in errors)
     assert any('loose historical output' in error for error in errors)
+
+
+def test_local_heading_links_detect_missing_fragments_and_duplicate_slugs(tmp_path):
+    from tools.check_docs import check_anchors
+    target = tmp_path / 'target.md'
+    target.write_text('# Optional events (F5.1 / F5.2)\n## Same\n## Same\n## 中文標題\n')
+    page = tmp_path / 'guide.md'
+    page.write_text('[valid](target.md#optional-events-f51--f52)\n'
+                    '[duplicate](target.md#same-1)\n[unicode](target.md#中文標題)\n'
+                    '[missing](target.md#optional-events-f51)\n'
+                    '[remote](https://example.com/#anything)\n'
+                    '```python\nsource = "[ignored](target.md#missing)"\n```\n')
+    assert check_anchors([page, target], root=tmp_path) == [
+        'guide.md: missing section target.md#optional-events-f51']
+
+
+def test_local_reference_style_and_same_page_fragments(tmp_path):
+    from tools.check_docs import check_anchors
+    page = tmp_path / 'page.md'
+    page.write_text('# Valid\n[good](#valid)\n[bad](#lost)\n[reference][ref]\n'
+                    '[ref]: page.md#absent\n')
+    assert check_anchors([page], root=tmp_path) == [
+        'page.md: missing section #lost', 'page.md: missing section page.md#absent']

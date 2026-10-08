@@ -1,5 +1,9 @@
 # F2: Skill rank progression and targeted Legendary powers
 
+> Historical baseline record. Counts, outcomes and task-scope statements describe
+> this report’s original run. Use [the current index](../../README.md) for present rules;
+> prior results do not establish current native or gameplay acceptance.
+
 Implemented 2026-10-02 (Asia/Taipei). HEAD was
 `709d8c7f5879dadd5bc2cfacaaf62ba24ebc16f8`; actual staged, unstaged and
 untracked baseline was empty. Read F1/F1.1 reports and inspected the current

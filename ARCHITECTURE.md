@@ -54,15 +54,16 @@ A failed replan replaces old waypoints. Death, roster removal and lifecycle
 cleanup release navigation state. Accepted Evade cancels player navigation;
 it does not request a path or automatically resume movement.
 
-## Five classes and builds
+## Nine classes and builds
 
-`game/classes.py` contains immutable definitions for Warrior, Ranger, Mage, Rogue
-and Martial Artist. Composition selects resource, growth, starter skills and
+`game/classes.py` contains immutable definitions for Warrior, Ranger, Mage, Rogue,
+Martial Artist, Summoner, Knight, Barbarian and Assassin. Composition selects resource, growth, starter skills and
 mechanic metadata. `game/skills.py` owns skill/passive definitions, rank resolution
-and `SkillBook`; no class-specific engine subclasses are required.
+and `combat/actions.py` owns `SkillBook`; no class-specific engine subclasses are required.
 
-Every class has eight actives. Passive counts are 8/8/8/10/10 in the class order
-above. The earned point budget is two per character level, with ranks 1–5 and
+Warrior/Ranger/Mage have nine actives and nine passives; Rogue/Martial Artist
+have nine actives and eleven passives. The four later classes have five actives
+and four passives. The earned point budget is two per character level, with ranks 1–10 and
 exactly four persistent active/passive slots. Living characters learn, upgrade,
 equip, unequip and freely respec in town through shared commands. Only equipped
 passives apply. Ordinary attack works without occupying a slot. Loadout changes
@@ -117,6 +118,20 @@ Rebinding uses a new provider, nested callbacks use a separate scope and restore
 their parent, and no snapshot survives in the cache across callbacks. UI snapshot
 reads outside the public facade do not share this cache.
 
+`WorldAPI.path_to` reads current state on every call and retains only the latest
+tile-centered path result. Reuse requires the same immutable map view, player tile
+and destination tile. New map views clear the result, including failed searches,
+so changes to doors, discovery or terrain trigger a fresh search. Closed-door
+destinations keep the existing adjacent-tile selection and tie-breaking rules.
+Terrain and path cache entries publish their lookup keys and values together so
+interrupted script callbacks cannot leave a mismatched cache entry.
+
+The UI constructs one detached snapshot after the frame's commands and ticks,
+then shares it with presentation and drawing. Input handlers still request fresh
+state, and the rendered snapshot is never reused across frames. Each snapshot
+computes enemy visibility once for enemy, mark, minion and minion-focus views. Service
+event synchronization reads the event stream directly.
+
 Execution, source, output and queue budgets bound common mistakes. Python remains
 trusted local code with ordinary process permissions; this is not a security
 sandbox. Trace/POSIX timer guards do not isolate arbitrary native code or processes.
@@ -149,6 +164,11 @@ Secondary rendering runs at 15 Hz while idle and repaints on input/resize.
 Presentation consumes snapshots/events for camera, pixel assets, animation, VFX,
 audio and bounded feedback. Projectiles visualize already resolved damage; animation
 never controls combat timing. The game canvas stays 480×270 when programming opens.
+Each presentation retains one 95×65 transparent minimap tile layer for its latest
+immutable map view. A new view after discovery, door or map changes rebuilds the
+layer; player and object markers are drawn fresh each frame. Unmapped scenes clear
+the layer, and replacing it releases the previous view. Fractional tile projection
+rounds in canvas coordinates before translating into the cached layer.
 See [art direction](ART_DIRECTION.md) for scaling and asset conventions.
 
 ## Release resources
@@ -267,16 +287,21 @@ unverified; the current release report records actual measured display condition
 
 Application observation revisions are separate from the last successfully
 persisted revision. Normal failed autosaves keep a pending revision and retry the
-latest live state after 60 simulation ticks, with repeated identical errors
-suppressed. The HUD shows pending persistence. Idle ticks do not save. Economy
+latest live state after 60 simulation ticks or one second of monotonic host time,
+whichever comes first. Management passes retry even while panels freeze ticks,
+with repeated identical errors suppressed. The HUD shows pending persistence.
+Idle ticks do not save. Economy
 persistence explicitly uses the transaction path: its existing synchronous rollback
 owns provisional purchases/payments/upgrades; failed provisional ownership is
 never queued for replay. Pending normal history remains eligible for retry.
 
 Manual single-target slot/basic actions hit-test the current pointer in world
-coordinates after integer scaling/letterboxing and camera conversion. Live visible
-hits within 12 world units win, with distance then entity ID breaking ties. There
-is no persistent selected-target UI. Nearest-player fallback applies only when no
+coordinates after display scaling/letterboxing and camera conversion. Enlargement
+uses an integer scale; windows smaller than the logical canvas fit the whole canvas
+with a fractional downscale and inverse input based on its rounded pixel bounds.
+Live visible hits within 12 world units win, with distance then entity ID breaking ties. There
+is a persistent target ring showing the last visible target intent; it does not
+lock subsequent targeting. Nearest-player fallback applies only when no
 live visible pointer hit exists. Explicit hits retain their ID through authoritative
 validation: a slot cast logs invalid/out-of-range rejection; basic attacks retain
 the existing chase behavior. Position/direction/Shift alternate casts are unchanged.
@@ -366,7 +391,8 @@ capture/restore include stash, retaining unrelated pending-save revision state.
 
 Schema 15 introduces only `stash_slots`: per-character stable positions 0–59 and
 composite foreign keys to canonical `item_instances(character_id, id)`. Repository
-save includes stash in the existing canonical item/affix replacement transaction;
+save includes stash in the canonical item/affix transaction (now synchronized
+incrementally; see the persistence section below);
 load/validation requires exactly one carried/equipped/stashed location for every
 owned instance, rejects foreign references and invalid capacity, and refuses
 corruption without dropping data. Historical migrations are unchanged. Older saves
@@ -422,3 +448,79 @@ Legendary/Set reconciliation remain authoritative. Old recipes omit Talent
 capture and preserve current allocation; newly captured empty recipes explicitly
 clear it. Generic character/preset JSON accepts validated optional Talent data
 within schema 16; no migration, new table, version bump or earned-point column.
+
+
+## Correctness maintenance (2026-10-07)
+
+Application observes `(normal level, normal XP)` alongside persistent ownership at
+tick boundaries. A sub-level reward alone now marks the save dirty; failures retain
+the existing retry cadence and capture latest live state. The unread duplicate
+fingerprint field was removed.
+
+Skill catalog previews share one immutable input context within a pure catalog
+pass, with per-skill preparation/Berserk conditions retained. Active Set derivation
+holds one contents/class-keyed result; actual equipment values, rather than only a
+revision counter, invalidate it across mutations and transaction rollback. No
+snapshot or public API is made mutable by these optimizations.
+
+Presentation feedback enumerates the complete current active roster; tests use
+class catalogs rather than the feedback table as the coverage oracle. Loot uses
+class/type/level eligibility for all nine classes, with a Rare fallback for
+restricted tables without a compatible weighted base. See the
+[maintenance evidence](docs/reviews/2026-10-07/MAINTENANCE.md).
+
+
+For runtime updates, the host primes the bound public observation provider inside
+the observation/command scopes before entering the user execution timer. This
+keeps detached engine input construction outside the callback's 0.1-second budget,
+just as bounded command commit already occurs after timer removal. Lazy independent
+providers and top-level module execution retain their existing behavior. Public
+reads share the primed snapshot; scope teardown and command rollback run on errors.
+`last_observation_ms` and timeout diagnostics distinguish input preparation from
+user limits. Slow-input and actual-user-sleep regressions test both boundaries.
+
+The budget tracer is a per-callback callable object, so completed callbacks do not
+leave a self-referencing trace closure for cyclic collection. Tracer construction precedes
+the deadline; prior tracing and POSIX timers retain their restoration contracts.
+This removes avoidable cyclic allocation without changing script budget values.
+
+Automatic cyclic collection is deferred during bounded script execution and its
+previous enabled/disabled policy is restored after tracing/timers are restored.
+Host input preparation and post-callback work retain collection. Explicit player
+`gc.collect()` remains timed; reference counting continues normally. Host collection
+still contributes frame latency, so this does not establish a fixed frame-time cap.
+
+`last_execution_ms` measures the whole execution boundary, including observation
+preparation and command commit. `last_observation_ms` identifies host input cost;
+it is not a separate measurement of every remaining user/host phase.
+
+## Overlay management and incremental persistence
+
+Inspection overlays discard accumulated combat time. `Simulation.flush_management`
+uses the same domain validators as tick-bound commands for equipment, builds,
+crafting, town economy, stash, protection and allocation operations, plus Stop.
+Combat, world transitions, pickups/drops and potions remain queued until a tick.
+`Application.flush_management` observes ownership and persists changed state
+without advancing damage, cooldowns, regeneration, movement or the simulation clock.
+Programming retains its existing live, pause and single-step modes.
+
+The repository batches owned affix reads and retains unchanged rows during saves.
+Slot and preset replacements release uniqueness before insertion inside the same
+transaction. Run-history comparison uses a one-character committed checkpoint,
+checked against the database character timestamp; unchanged history requires no
+run query, while changed IDs are read in batches of at most 900. Fresh repositories
+fall back to complete comparison. Successful load/commit acknowledges the checkpoint;
+rollback does not.
+
+A separate one-character validation checkpoint retains fully validated immutable
+run records after successful load or commit. Saves skip the history checks only
+when every record is the same object, the character and class match, and the
+entered-run bound has not decreased. Changed history still checks duplicate IDs
+and run numbers across the whole history, then validates each new or replaced
+record. Reused records must be identical objects from the acknowledged checkpoint,
+with the same character and class and an entered-run bound that has not decreased.
+Every load and standalone validation checks all records; all other save fields
+are validated on every save. Run comparison also skips field comparisons for
+identical records, retaining value comparison for replaced records. Rollback never
+acknowledges new history. Full history still resides in memory, and loading or
+changing it retains work proportional to its size.

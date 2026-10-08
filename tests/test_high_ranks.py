@@ -1,7 +1,6 @@
 """F2 costs, live gates, old effects, high-rank recipes and pure observations."""
-from dataclasses import replace
 import pytest
-from scriptfall.game.skills import SKILLS, F19_SKILLS, rank_point_cost, rank_requirement
+from scriptfall.game.skills import SKILLS, F19_SKILLS, rank_point_cost
 from scriptfall.game.classes import CLASSES
 from scriptfall.game.combat.actions import SkillBook
 from scriptfall.game.commands import UpgradeSkill, RespecSkills

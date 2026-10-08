@@ -1,5 +1,9 @@
 # F17 — Dungeon map and theme variety
 
+> Historical baseline record. Counts, outcomes and task-scope statements describe
+> this report’s original run. Use [the current index](../../README.md) for present rules;
+> prior results do not establish current native or gameplay acceptance.
+
 Starting state verified: **3,326 collected tests** (original two-theme catalog), nine classes,
 application 0.4.0, schema 16, API 1.0, clean worktree. Fixtures use memory or
 isolated disposable databases/scripts. Original saves, settings, scripts and

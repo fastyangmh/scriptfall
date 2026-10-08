@@ -5,7 +5,7 @@ import pytest
 from scriptfall.game.commands import (Evade, Move, Attack, CastSkill, CommandQueue,
     EnterDungeon, ExitDungeon, ResetAttributes, ResetParagon, SaveBuildPreset, ApplyBuildPreset)
 from scriptfall.game.simulation import Simulation
-from scriptfall.game.evade import EvadeState, DISTANCE, WINDOW_SECONDS, RECHARGE_SECONDS
+from scriptfall.game.evade import DISTANCE
 from scriptfall.game.skills import DamageType
 from scriptfall.game.combat.effects import StatusEffect
 from scriptfall.game.dungeon.maps import TileMap, Tile

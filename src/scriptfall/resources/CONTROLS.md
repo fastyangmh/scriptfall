@@ -14,7 +14,10 @@ Unmodified keyboard keys are supported. Combat/world edge actions also accept
 Mouse 2/3. Mouse 1 stays contextual pointer/UI selection; wheel stays scrolling.
 Modifier combinations are not remappable: Shift skill aiming and native editing remain intact.
 Gameplay is suppressed by editor/search/name focus and modal panels; simulation
-continues in Programming. Pause retains its existing simulation pause contract.
+continues in Programming unless explicitly paused. Inventory, Build, Forge,
+Settings and Pause freeze combat and automation; management operations still
+validate and save without advancing time. Closing a panel resumes without catch-up.
+Single-step requests are ignored while these overlays are open.
 Bindings use stable action IDs in global Preferences, shared across characters.
 Missing/new IDs receive defaults; unknown/removed IDs are ignored. Invalid or
 conflicting stored overrides warn and fall back together to defaults while preserving
@@ -133,6 +136,8 @@ pages the exact preview. Sort/scroll preserve selections; filters clear hidden I
 Left returns to Merchant Buy; Tab/R opens reroll and Shift+H opens Enhance from
 bulk Salvage (H filters slots). / search consumes typing before window shortcuts.
 
+Build Skills: PageUp/PageDown or wheel over details scrolls all current/next-rank
+facts. Up/Down or wheel over the list selects a skill. Long details wrap to fit.
 Build Tab cycles Skills → Attributes → Presets → Paragon → Talents. Presets use N to name/save,
 F2 rename, Enter preview/confirm, O overwrite confirmation and Delete deletion
 confirmation. Esc cancels name entry or a pending operation before closing.
@@ -204,6 +209,8 @@ Talents; old presets without Talent data preserve the current allocation.
 | Equip | E |
 | Unequip | U |
 | Respec | R |
+| Detail Up | PAGE UP |
+| Detail Down | PAGE DOWN |
 
 ### Merchant
 

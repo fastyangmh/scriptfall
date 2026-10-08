@@ -1,4 +1,4 @@
-"""Forty-eight affix definitions; families exclude duplicate stats."""
+"""Equipment affix definitions; families exclude duplicate stats."""
 from dataclasses import dataclass, fields
 from enum import StrEnum
 from math import isfinite

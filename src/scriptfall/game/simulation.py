@@ -205,6 +205,7 @@ class Simulation:
         owned = {enemy.id for enemy in self.enemies}
         self._processed_deaths.intersection_update(owned)
         self._rewarded_monsters.intersection_update(owned)
+        self.items._looted_monsters.intersection_update(owned)
 
     def clear_navigation(self) -> None:
         self.minions.clear(self)
@@ -301,6 +302,8 @@ class Simulation:
         return self._challenge_cache
 
     def snapshot(self) -> Snapshot:
+        visible_enemies = self._visible_enemies()
+        visible_enemy_ids = {enemy.id for enemy in visible_enemies}
         catalog = self.skills.catalog_views(self.player, self.powers, self.sets)
         equipped = tuple(v for slot in self.skills.slots if slot is not None
                          for v in catalog if v.id == slot)
@@ -316,7 +319,7 @@ class Simulation:
             self.player.stats.equipment_modifiers + tuple(talent_effects) +
             self.player.stats.allocation_modifiers + self.player.stats.paragon_modifiers)
         from scriptfall.game.item_safety import available_services
-        return Snapshot(self.player.view(), tuple(e.view() for e in self._visible_enemies()),
+        return Snapshot(self.player.view(), tuple(e.view() for e in visible_enemies),
                         self.width, self.height, self.class_definition.name,
                         self.class_definition.resource_name, self.player.stats.resource,
                         self.player.stats.derived.max_resource, self.player.stats.derived,
@@ -351,9 +354,9 @@ class Simulation:
                         self.player.stats.modifiers + self.player.stats.level_modifiers + self.player.stats.equipment_modifiers +
                         self.player.stats.effect_modifiers + self.player.stats.allocation_modifiers,
                         talent_allocations=self.talents.allocations, talent_preview_modifiers=talent_preview_modifiers,
-                        mark=self.skills.mechanics.mark.view({e.id for e in self._visible_enemies()}) if self.skills.mechanics.mark else None,
-                        minions=self.minions.views(self), minion_order=self.minions.order,
-                        minion_focus=self.minions.focus if any(e.id == self.minions.focus for e in self._visible_enemies()) else None,
+                        mark=self.skills.mechanics.mark.view(visible_enemy_ids) if self.skills.mechanics.mark else None,
+                        minions=self.minions.views(self, visible_enemy_ids=visible_enemy_ids), minion_order=self.minions.order,
+                        minion_focus=self.minions.focus if self.minions.focus in visible_enemy_ids else None,
                         objective=self.world.objective.view() if self.world.objective else None,
                         evade=self.evade.view(), loot_filter=self.loot_filter, auto_loot_policy=self.auto_loot_policy,
                         auto_loot_enabled=self.auto_loot_enabled, auto_loot_status=self.auto_loot_status,
@@ -923,6 +926,25 @@ class Simulation:
                 self._direction, self._destination = (0, 0), None
             else:
                 self.logs.append('[Command] attack rejected: invalid target')
+
+    def flush_management(self) -> None:
+        """Apply overlay operations, retaining combat intentions for the next tick."""
+        from scriptfall.game.commands import MANAGEMENT_COMMAND_TYPES
+        pending = self.commands.drain()
+        deferred = []
+        index = -1
+        try:
+            for index, command in enumerate(pending):
+                if isinstance(command, MANAGEMENT_COMMAND_TYPES):
+                    self._command(command)
+                else:
+                    deferred.append(command)
+        finally:
+            # Preserve unprocessed intentions even if an unexpected domain error
+            # interrupts the management pass. The failed operation is not replayed.
+            for command in (*deferred, *pending[index + 1:]):
+                self.commands.submit(command)
+        self.observe()
 
     def tick(self, dt: float = STEP) -> None:
         if not isfinite(dt) or dt <= 0 or dt > 0.1:

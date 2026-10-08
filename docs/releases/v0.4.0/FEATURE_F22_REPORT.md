@@ -1,5 +1,9 @@
 # F22 UI polish and desktop acceptance preparation
 
+> Historical baseline record. Counts, outcomes and task-scope statements describe
+> this report’s original run. Use [the current index](../../README.md) for present rules;
+> prior results do not establish current native or gameplay acceptance.
+
 2026-10-06 (Asia/Tokyo). F1–F21 gameplay is frozen. Application 0.4.0,
 schema 16 and API 1.0 remain unchanged. F7 attribution remains **E — unresolved**.
 No Git/release operations, original user-data writes, content additions or F23.

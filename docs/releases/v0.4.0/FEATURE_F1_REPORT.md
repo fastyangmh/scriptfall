@@ -1,5 +1,9 @@
 # F1: Attribute Allocation and Class-Specific Effects
 
+> Historical baseline record. Counts, outcomes and task-scope statements describe
+> this report’s original run. Use [the current index](../../README.md) for present rules;
+> prior results do not establish current native or gameplay acceptance.
+
 Implemented 2026-10-02 (Asia/Taipei). Starting HEAD:
 `3abd6926fe54e87d7868eb09cd7f1a9d74c31c78`; actual staged, unstaged and
 untracked working-tree baseline was empty. The isolated HEAD collection was

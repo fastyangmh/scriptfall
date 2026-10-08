@@ -1,7 +1,7 @@
 """Generate/check the authoritative keyboard reference from the active defaults."""
 import argparse
 from pathlib import Path
-from scriptfall.ui.bindings import KEYMAP, CONTEXT_BINDINGS, ACTION_REGISTRY, Keymap
+from scriptfall.ui.bindings import CONTEXT_BINDINGS, ACTION_REGISTRY, Keymap
 
 
 def markdown():
@@ -20,7 +20,10 @@ def markdown():
         'Mouse 2/3. Mouse 1 stays contextual pointer/UI selection; wheel stays scrolling.',
         'Modifier combinations are not remappable: Shift skill aiming and native editing remain intact.',
         'Gameplay is suppressed by editor/search/name focus and modal panels; simulation',
-        'continues in Programming. Pause retains its existing simulation pause contract.',
+        'continues in Programming unless explicitly paused. Inventory, Build, Forge,',
+        'Settings and Pause freeze combat and automation; management operations still',
+        'validate and save without advancing time. Closing a panel resumes without catch-up.',
+        'Single-step requests are ignored while these overlays are open.',
         'Bindings use stable action IDs in global Preferences, shared across characters.',
         'Missing/new IDs receive defaults; unknown/removed IDs are ignored. Invalid or',
         'conflicting stored overrides warn and fall back together to defaults while preserving',
@@ -78,7 +81,9 @@ def markdown():
         'pages the exact preview. Sort/scroll preserve selections; filters clear hidden IDs.',
         'Left returns to Merchant Buy; Tab/R opens reroll and Shift+H opens Enhance from',
         'bulk Salvage (H filters slots). / search consumes typing before window shortcuts.', '']
-    lines += ['Build Tab cycles Skills → Attributes → Presets → Paragon → Talents. Presets use N to name/save,',
+    lines += ['Build Skills: PageUp/PageDown or wheel over details scrolls all current/next-rank',
+        'facts. Up/Down or wheel over the list selects a skill. Long details wrap to fit.',
+        'Build Tab cycles Skills → Attributes → Presets → Paragon → Talents. Presets use N to name/save,',
         'F2 rename, Enter preview/confirm, O overwrite confirmation and Delete deletion',
         'confirmation. Esc cancels name entry or a pending operation before closing.',
         'Up/Down scrolls full pending differences. All mutations require living town.',

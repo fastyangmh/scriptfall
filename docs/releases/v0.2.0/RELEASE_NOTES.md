@@ -1,5 +1,9 @@
 # Scriptfall v0.2.0
 
+> Historical baseline record. Counts, outcomes and task-scope statements describe
+> this report’s original run. Use [the current index](../../README.md) for present rules;
+> prior results do not establish current native or gameplay acceptance.
+
 Stable release for macOS Apple Silicon; public scripting API 1.0, save schema 6.
 Changes since v0.1.0:
 

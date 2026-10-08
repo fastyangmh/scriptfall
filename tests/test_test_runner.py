@@ -29,3 +29,22 @@ def test_partition_keeps_cached_campaign_and_independent_replay_together():
                        [('campaign', 'replay', 'removed_case')])
     assert ['campaign', 'replay'] in shards
     verify_cases(cases, [case for shard in shards for case in shard])
+
+
+def test_worker_selects_exact_unicode_cases_from_file(tmp_path):
+    import json
+    import subprocess
+    import xml.etree.ElementTree as ET
+    from tools.run_tests import worker_command
+    source = tmp_path / 'test_selection.py'
+    source.write_text("import pytest\n@pytest.mark.parametrize('x',[1,2,3],ids=['space id','中文','unused'])\ndef test_value(x): assert x > 0\n", encoding='utf-8')
+    shard = tmp_path / 'cases.json'
+    shard.write_text(json.dumps([str(source) + '::test_value[space id]',
+                                str(source) + '::test_value[中文]']), encoding='utf-8')
+    report = tmp_path / 'report.xml'
+    command = worker_command(shard, ['-q', '-o', 'disable_test_id_escaping_and_forfeit_all_rights_to_community_support=True', '--junitxml=' + str(report)])
+    assert all('::test_value' not in argument for argument in command)
+    result = subprocess.run(command, text=True, capture_output=True)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert {case.attrib['name'] for case in ET.parse(report).getroot().iter('testcase')} == {
+        'test_value[space id]', 'test_value[中文]'}

@@ -1,73 +1,76 @@
 # Scriptfall v0.4.0 release notes
 
-This prepares the local stable candidate; publication remains the owner’s decision.
-Application version **0.4.0**,
-save schema **11**, scripting API **1.0**. Intended release scope is macOS
-Apple Silicon. No supported Windows package is provided.
+Current source: application **0.4.0**, save schema **16**, scripting API **1.0**.
+The intended package scope is macOS Apple Silicon. No supported current Windows
+package or public download is configured. These notes describe source content;
+publication and owner native acceptance are separate from this review.
 
 ## Changes since v0.3
 
-- Character progression continues from level 20 through **40**. Normal tiers
-  **8–10** unlock at levels 25, 30 and 35; tiers 1–7 retain their access rules.
-  Five classes, four shared active/passive slots, skill rank 5 and enhancement
-  +5 remain. Skill points remain two per level; some classes saturate their
-  finite skill catalog before spending all level-40 points.
-- **Crypt Mauler** appears in Catacombs from tier 2 with a fixed 1.2-second
-  SLAM warning. **Ember Cantor** appears in Infernal from tier 3 with CHANT and
-  temporary nonstacking HASTE for at most two ordinary allies. Seeded paired
-  encounters retain introductory-room safety and bounded special composition.
-- Normal tiers 8–10 and new **Abyss Trials 11–15** add at most three melee
-  placements across eligible rooms, with at most four monsters per room.
-  Trials require level 20, completed normal Tier 7, then sequential completion.
-  Trial 15 is the finite cap. Default starting population is at most 28;
-  Catacombs has at most six lifetime boss summons (34 total spawned).
-- Normal monster/item levels reach **51/52**; Trials reach **66/67**. Eight
-  existing advanced affixes gain tier 4 at item level 40, with no stronger tier
-  above that level. Sets, Legendary powers, sale and salvage rules remain.
-- Enhancement Gold prices now stop at definition-derived pricing ceilings:
-  item level 1 for Common and 40 for Magic/Rare/Legendary and Sets. The rule
-  applies to future enhancements of existing and new gear; stored item levels,
-  rolls, +N and balances are preserved, with no historical refunds.
-- Stabilization adds pending-save retries, pointer targeting and eligible-loot
-  pickup fixes, dirty-script Save/Discard/Cancel exits, and clearer Potion,
-  effective-skill, elemental-stat and death feedback.
-- Python observes immutable visible SLAM circles and CHANT/HASTE effects through
-  existing queries. Hazard views now include compatible duration/label fields.
+- Nine classes: Warrior, Ranger, Mage, Rogue, Martial Artist, Summoner, Knight,
+  Barbarian and Assassin. After F19, the first three have nine actives/nine
+  passives, Rogue/Martial Artist nine/eleven, and the later four five/four.
+- Normal level 40, normal tiers 1–10 and sequential Abyss Trials 1–15. Trials
+  require level 20 and completed normal Tier 7. Monster/item ceilings are 51/52
+  in normal runs and 66/67 in Trials. Item levels above 40 do not unlock a fifth
+  affix tier or raise fixed equipment-base stats.
+- Skill ranks 1–10 share an 80-point cap budget and four active/passive slots.
+  Attributes earn 39 points; six Talent Points fund two ordered paths per class.
+  Per-character Paragon ends at 20 with four capped node types.
+- Three build presets per character support attributes, ranks, slots and Talents,
+  with optional exact owned equipment capture. Build-only application retains
+  current equipment; full captured application transfers ownership atomically.
+  Both preserve current Paragon and scripts.
+- Character Stash: 60 equipment slots, alongside 30 carried slots. Sorting and
+  filtering, item protection and confirmed bulk sale/salvage preserve item IDs.
+- Four dungeon themes, three normal objective types, seeded optional events/
+  encounters, tactical archetypes, ten Elite modifiers and warned boss attacks.
+  Bounded extra density and six finite Trial Mutators vary existing encounters.
+- Universal Evade, ground Loot Filter/Auto-Loot and persisted control remapping.
+  Remapping validates conflicts; recovery/menu/programming shortcuts remain fixed.
+- 26 equipment bases, 18 Sets/72 pieces and 33 catalog Legendary powers.
+  Natural Legendary drops now use eligible class/type/level powers for all nine
+  classes; restricted tables without compatible weighted bases fall back to Rare.
+- Guaranteed +5 base enhancement, affix rerolls and extracted-power library.
+  Enhancement pricing ceilings are level 1 for Common and 40 for other current
+  categories. Gold, rolls and old investments are retained without refunds.
+- Programming Window/Example Browser, 51 packaged lessons, dirty-buffer guards,
+  effective-skill/Potion/death feedback, save retry and input/ownership fixes.
+  Art and synthesized audio remain placeholders.
 
-See [progression rules](../../gameplay/PROGRESSION.md),
-[monster counterplay](../../gameplay/MONSTERS.md),
-[controls](../../controls/CONTROLS.md) and the [scripting guide](../../../SCRIPTING.md).
+See [progression](../../gameplay/PROGRESSION.md),
+[monsters](../../gameplay/MONSTERS.md),
+[class mechanics](../../gameplay/CLASS_MECHANICS.md), [Sets](../../gameplay/SETS.md),
+[controls](../../controls/CONTROLS.md) and [scripting](../../../SCRIPTING.md).
 
 ## Compatibility and distribution
 
-Supported older saves migrate forward to schema 11, including stable v0.3
-schema 9 and v0.4 schema 10/11. Migration preserves owned state and script bytes;
-previously discarded capped XP is not reconstructed. Back up the external data
-folder before updating. Characters resume in town; active dungeons do not resume.
-Schema-11 saves cannot be opened by v0.3. Replacing the app retains external saves.
+Supported schema-5–15 saves migrate forward to schema 16. Migration preserves
+owned gear/builds, balances and scripts; old capped XP is not reconstructed.
+Back up external data before upgrading. Loading starts in town; active dungeons,
+combat transients and unsaved editor buffers are not resumed. Older applications
+cannot open current schema-16 data. Replace the app while retaining external saves.
 
-The macOS builder signs the app ad hoc; it does not perform Apple notarization.
-Distribute the macOS ZIP together with the exact Scriptfall source ZIP and corresponding LGPL source
-kit; local preparation does not establish public availability. Graphics/audio
-remain placeholders. No key remapping or additional platform support is added.
+The macOS builder signs ad hoc and does not notarize. Engineering delivery uses
+an application ZIP, matching Scriptfall source ZIP and corresponding LGPL kit;
+see [source delivery](../../../LGPL_DISTRIBUTION.md) and
+[rebuild instructions](../../../RELINKING.md). This review does not inspect a
+macOS artifact or establish public availability or legal clearance.
 
-## Validation disclosure and remaining limits
+## Open review findings and evidence limits
 
-Current stabilization has automated source/domain coverage. Native macOS and
-frozen-package acceptance for these changes remain pending: the 2026-10-02
-preflight found no usable graphical display, and no new validation candidate was
-built. See the [combined acceptance status](STABILIZATION_ACCEPTANCE.md) and
-[C3 source validation](STABILIZATION_C3_REPORT.md). Earlier native/frozen results
-apply to their recorded snapshots. Dedicated human playtesting of the complete
-v0.4 feature set remains deferred; balance is provisional.
+The [2026-10-07 repository review](../../reviews/2026-10-07/REPORT.md) records
+baseline defects and its original failed/retry results. The subsequent
+[maintenance record](../../reviews/2026-10-07/MAINTENANCE.md) distinguishes repairs:
+all active feedback mappings, later-class natural powers, sub-level XP saves,
+shorter Set text, reused preview context, current native-controller checks and
+source CI. Current validation results and retained intermediate failures are in
+that follow-up; human/native acceptance is not inferred from source tests.
 
-Earlier human testing of older versions retains its historical context. The
-[release report](RELEASE_REPORT.md) preserves RC1 findings and earlier stable
-preparation results; it does not certify the current stabilization snapshot.
-Legal initialized high-end fixtures and accelerated service fixtures do not
-establish natural level-1-to-40 pacing or long-term funding/Potion balance.
-Historical and initial RC1 isolated scripting deadline failures have an unconfirmed cause;
-a timeout stops automation until explicit reload/run while manual play remains
-available. The runtime retains its 0.1-second/20,000-line budget. Short soak
-results do not establish long-session memory behavior. Dense labels can overlap;
-warning readability and other display/input configurations await human testing.
+The [integration handoff](STABILIZATION_ACCEPTANCE.md) records owner desktop
+candidate/receipt locations. Owner source/frozen observations remain UNTESTED;
+older native results certify only their own baselines. The
+[F27 report](FEATURE_F27_REPORT.md) contains prior natural 1→40 automated evidence
+for all nine classes under two policies. Those expensive campaigns were not
+rerun here; initialized build checks and automation do not prove human balance.
+The [historical preparation report](RELEASE_REPORT.md) retains its original scope.

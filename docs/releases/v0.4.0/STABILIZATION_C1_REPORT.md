@@ -1,5 +1,9 @@
 # Scriptfall Stabilization Batch C1
 
+> Historical baseline record. Counts, outcomes and task-scope statements describe
+> this report’s original run. Use [the current index](../../README.md) for present rules;
+> prior results do not establish current native or gameplay acceptance.
+
 Combat Feedback and Effective-Value Presentation is implemented. This batch
 changes observed facts and presentation, with small pure extractions from the
 existing command paths. No gameplay balancing, new systems, release operation

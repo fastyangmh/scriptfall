@@ -48,6 +48,132 @@ def history(app, count=100):
     assert app.save()
 
 
+def test_unchanged_immutable_history_reuses_validation_but_changed_and_loaded_runs_validate(tmp_path, monkeypatch):
+    from scriptfall.persistence import mappers
+
+    app = Application.open(tmp_path / 'save.db', log=lambda _: None)
+    history(app, 5)
+    checks = []
+    validate_history = mappers._validate_run_history
+    def check(state, **kwargs):
+        checks.append(state.runs)
+        validate_history(state, **kwargs)
+    monkeypatch.setattr(mappers, '_validate_run_history', check)
+    app.simulation.economy.wallet.gain(7)
+    assert app.save() and not checks
+    app.runs[-1] = replace(app.runs[-1], seed=999)
+    assert app.save() and len(checks) == 1
+    assert app.save() and len(checks) == 1
+    loaded = app.repository.load()
+    assert len(checks) == 2 and loaded.runs == tuple(app.runs) and loaded.gold == 7
+    mappers.validate(loaded)  # Standalone validation always checks the complete input.
+    assert len(checks) == 3
+    app.database.close()
+
+
+def test_changed_history_reuses_record_checks_and_load_validates_all_records(tmp_path, monkeypatch):
+    from scriptfall.persistence import mappers
+
+    app = Application.open(tmp_path / 'save.db', log=lambda _: None)
+    history(app, 5)
+    checked = []
+    uuid = mappers.UUID
+    def check(value):
+        if value != app.state.character_id:
+            checked.append(value)
+        return uuid(value)
+    monkeypatch.setattr(mappers, 'UUID', check)
+    app.runs[-1] = replace(app.runs[-1], seed=777)
+    assert app.save() and checked == [app.runs[-1].id]
+    checked.clear()
+    app.simulation.world.run = app._observed_run = 6
+    app.runs.append(replace(app.runs[-1], id=str(uuid4()), number=6,
+                            boss_defeated=False, returned_to_town=False,
+                            completed_at=None, level_at_completion=None))
+    assert app.save() and checked == [app.runs[-1].id]
+    checked.clear()
+    loaded = app.repository.load()
+    assert checked == [run.id for run in app.runs]
+    assert loaded.runs == tuple(app.runs)
+    app.database.close()
+
+
+@pytest.mark.parametrize('field', ['id', 'number'])
+def test_changed_history_checks_duplicates_against_reused_records(tmp_path, field):
+    from scriptfall.persistence import PersistenceError
+
+    app = Application.open(tmp_path / 'save.db', log=lambda _: None)
+    history(app, 3)
+    original = app.state
+    bad = replace(original.runs[-1], **{field: getattr(original.runs[0], field)})
+    with pytest.raises(PersistenceError, match='Duplicate dungeon history'):
+        app.repository.save(replace(original, runs=original.runs[:-1] + (bad,)))
+    assert fresh(app.database.path).runs == original.runs
+    app.database.close()
+
+
+@pytest.mark.parametrize('context', ['character', 'class', 'bound', 'mutable_history'])
+def test_record_validation_reuse_requires_compatible_immutable_history(tmp_path, monkeypatch, context):
+    from scriptfall.persistence import mappers
+
+    app = Application.open(tmp_path / 'save.db', log=lambda _: None)
+    history(app, 3)
+    state = replace(app.state, runs=app.state.runs[:-1], completed_runs=2)
+    if context == 'character':
+        state = replace(state, character_id=str(uuid4()))
+    elif context == 'class':
+        state = replace(state, class_id='ranger', skill_points=None, skill_ranks=(), skill_slots=())
+    elif context == 'bound':
+        state = replace(state, entered_runs=2)
+    else:
+        state = replace(state, runs=list(state.runs))
+    checked = []
+    uuid = mappers.UUID
+    def check(value):
+        if value != state.character_id:
+            checked.append(value)
+        return uuid(value)
+    monkeypatch.setattr(mappers, 'UUID', check)
+    if context == 'class':
+        with pytest.raises(mappers.PersistenceError, match='Invalid dungeon history'):
+            mappers.validate(state, _history=app.repository._validated_history)
+        assert checked == [state.runs[0].id]
+    else:
+        mappers.validate(state, _history=app.repository._validated_history)
+        assert checked == [run.id for run in state.runs]
+    app.database.close()
+
+
+@pytest.mark.parametrize('changes', [dict(seed=123.0), dict(number=True), dict(tier=1.0),
+                                    dict(challenge=False), dict(level_at_start=True),
+                                    dict(boss_defeated=1), dict(returned_to_town=1), dict(failed=0)])
+def test_equal_but_new_run_record_cannot_bypass_strict_validation(tmp_path, changes):
+    from scriptfall.persistence import PersistenceError
+
+    app = Application.open(tmp_path / 'save.db', log=lambda _: None)
+    history(app, 1)
+    original = app.state
+    bad = replace(original.runs[0], **changes)
+    assert bad == original.runs[0]  # Python equality coalesces bool/int/float values.
+    with pytest.raises(PersistenceError):
+        app.repository.save(replace(original, runs=(bad,)))
+    assert fresh(app.database.path).runs == original.runs
+    app.database.close()
+
+
+@pytest.mark.parametrize('changes', [dict(entered_runs=0, completed_runs=0), dict(class_id='ranger')])
+def test_history_checkpoint_respects_class_and_run_counter_bounds(tmp_path, changes):
+    from scriptfall.persistence import PersistenceError
+
+    app = Application.open(tmp_path / 'save.db', log=lambda _: None)
+    history(app, 1)
+    original = app.state
+    state = replace(original, skill_points=None, skill_ranks=(), skill_slots=(), **changes)
+    with pytest.raises(PersistenceError, match='Invalid dungeon history'):
+        app.repository.save(state)
+    app.database.close()
+
+
 @pytest.mark.parametrize('theme', ['ashen_catacombs', 'infernal_crypt'])
 @pytest.mark.parametrize('boundary', ['success', 'death'])
 def test_roster_cleanup_and_deduplication(theme, boundary):
@@ -64,6 +190,7 @@ def test_roster_cleanup_and_deduplication(theme, boundary):
     game._record_damage(damage)
     assert rewards == (game.progression.xp, game.progression.level, tuple(game.items.ground))
     assert old_id in game._processed_deaths and old_id in game._rewarded_monsters
+    assert old_id in game.items._looted_monsters
     game.skills.mechanics.traps.append(Trap((enemy.x, enemy.y), SKILLS['poison_trap'], 10, 1, 30))
     enemy.effects.append(StatusEffect('poison', 30, 0, 30, 1))
     enemy_ref = weakref.ref(enemy)
@@ -78,6 +205,7 @@ def test_roster_cleanup_and_deduplication(theme, boundary):
         game.recover_from_death()
         assert not game.commands.pending()
     assert not game._processed_deaths and not game._rewarded_monsters
+    assert not game.items._looted_monsters
     assert not game.skills.mechanics.traps and not game.ai.brains
     del enemy
     assert enemy_ref() is None  # no forced GC needed for discarded entity
@@ -93,6 +221,7 @@ def test_roster_cleanup_and_deduplication(theme, boundary):
     enemy.hp = 0
     game._record_damage(damage)
     assert old_id in game._processed_deaths and old_id in game._rewarded_monsters
+    assert old_id in game.items._looted_monsters
 
 
 def test_training_replacement_prunes_only_discarded_roster():
@@ -104,6 +233,7 @@ def test_training_replacement_prunes_only_discarded_roster():
     game.world.town()
     game.start_training()
     assert not game._processed_deaths and not game._rewarded_monsters
+    assert not game.items._looted_monsters
 
 
 @pytest.mark.parametrize('failed', [False, True])
@@ -148,6 +278,7 @@ def test_commit_failure_retains_pending_and_retry_uses_latest_state(tmp_path, ne
     app = Application.open(path, log=lambda _: None)
     history(app)
     original = app.state
+    history_checkpoint = app.repository._validated_history
     app.runs[-1] = replace(app.runs[-1], seed=777)
     item = generate_item('iron_sword', Rarity.RARE, 10, Random(1))
     app.simulation.items.inventory.add(item)
@@ -157,6 +288,7 @@ def test_commit_failure_retains_pending_and_retry_uses_latest_state(tmp_path, ne
     event.listen(app.database.engine, 'commit', fail)
     assert not app.save()
     assert app.pending_save and app._persisted_revision == before_revision
+    assert app.repository._validated_history is history_checkpoint
     assert logical_snapshot(fresh(path)) == logical_snapshot(original)
     event.remove(app.database.engine, 'commit', fail)
     if newer_change:
@@ -248,3 +380,32 @@ assert r.returned_to_town == (sys.argv[2] == 'success')
 a.database.close()
 '''
     subprocess.run([sys.executable, '-c', code, str(path), boundary], check=True)
+
+
+def test_sublevel_xp_survives_abrupt_host_loss_without_loot(tmp_path):
+    path = tmp_path / 'xp.db'
+    app = Application.open(path, new=True, log=lambda _: None)
+    app.simulation.grant_xp(20, 'regression reward')
+    assert app.simulation.progression.level == 1
+    app.tick()
+    assert not app.pending_save
+    # Bypass ordinary close, which would otherwise hide autosave omissions.
+    app.database.close()
+    assert fresh(path).experience == 20
+
+
+def test_sublevel_xp_save_failure_retries_latest_reward(tmp_path):
+    path = tmp_path / 'xp-retry.db'
+    app = Application.open(path, new=True, log=lambda _: None)
+    def fail(conn):
+        raise SQLAlchemyError('injected XP commit failure')
+    event.listen(app.database.engine, 'commit', fail)
+    app.simulation.grant_xp(10, 'regression reward')
+    app.tick()
+    assert app.pending_save and fresh(path).experience == 0
+    event.remove(app.database.engine, 'commit', fail)
+    app.simulation.grant_xp(10, 'regression reward')
+    while app.simulation.ticks < app._retry_at:
+        app.tick()
+    assert not app.pending_save and fresh(path).experience == 20
+    app.database.close()

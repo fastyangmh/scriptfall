@@ -92,15 +92,19 @@ class WorldAPI:
         self._read, self._submit = read, submit
 
     def _terrain_for(self, view: MapView) -> TileMap:
-        if view is not getattr(self, "_terrain_view", None):
-            self._terrain_cache = TileMap(
+        cached = getattr(self, "_terrain_cache", None)
+        if cached is None or cached[0] is not view:
+            terrain = TileMap(
                 view.width,
                 view.height,
                 view.tile_size,
                 tuple(tuple(tile or Tile.WALL for tile in row) for row in view.tiles),
             )
-            self._terrain_view = view
-        return self._terrain_cache
+            self._path_cache = None
+            # Publish key and value together, including across script deadlines.
+            self._terrain_cache = (view, terrain)
+            return terrain
+        return cached[1]
 
     def enemies(self) -> tuple[EntityView, ...]:
         return self._read().enemies
@@ -334,6 +338,9 @@ class WorldAPI:
             return ()
         terrain = self._terrain_for(view)
         start, goal = terrain.cell(*state.player.position), terrain.cell(x, y)
+        cached = self._path_cache
+        if cached is not None and cached[0] == (start, goal):
+            return cached[1]
         goals = (
             [(goal[0] + dx, goal[1] + dy) for dx, dy in NEIGHBORS]
             if goal in view.closed_doors
@@ -344,10 +351,10 @@ class WorldAPI:
             for destination in goals
             if (path := find_path(terrain, start, destination, view.closed_doors))
         ]
-        if not paths:
-            return ()
-        path = min(paths, key=lambda p: (len(p), p))
-        return tuple(terrain.center(cell) for cell in path)
+        path = min(paths, key=lambda p: (len(p), p)) if paths else ()
+        result = tuple(terrain.center(cell) for cell in path)
+        self._path_cache = ((start, goal), result)
+        return result
 
     def available_dungeon_tiers(self) -> tuple[int, ...]:
         return self._read().available_tiers

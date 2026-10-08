@@ -1,7 +1,5 @@
 """Public end-to-end loot/crafting/challenge/reload scenarios with actual combat."""
-from dataclasses import replace
 from pathlib import Path
-from random import Random
 import sys
 import pytest
 import scriptfall
