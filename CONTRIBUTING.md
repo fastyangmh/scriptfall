@@ -6,10 +6,9 @@ Use Python 3.12+ for development and the locked dependencies:
 uv sync --locked --extra dev --extra build
 ```
 
-The current macOS candidate uses CPython 3.13.2 on Apple Silicon, matching the
-retained runtime notices and provenance. Use `--python 3.13.2` when syncing a
-release build environment. The manual GitHub Actions workflow builds a candidate;
-it does not establish native interaction acceptance or publish a release.
+The macOS build workflow uses CPython 3.13.2 on Apple Silicon. Use
+`--python 3.13.2` when syncing that build environment. The manual GitHub Actions
+workflow builds an artifact; it does not publish or notarize a release.
 
 ## Repository layout
 
@@ -25,12 +24,14 @@ it does not establish native interaction acceptance or publish a release.
 | `tests/` | Regression and deterministic behavior checks |
 | `tools/` | Build, audit and acceptance tools; see [the tool guide](tools/README.md) |
 | `docs/gameplay/`, `docs/controls/` | Current gameplay rules and generated controls |
-| `docs/releases/`, `docs/compliance/` | Versioned findings and source provenance |
 | `build/validation/`, `dist/` | Ignored generated evidence and build output |
 
 Keep local saves, environment files, bytecode, validation receipts and screenshots
-out of tracked source. Preserve historical release findings and compliance inputs;
-they describe their original baselines. Do not replace them with current results.
+out of tracked source. Maintained documentation describes current behavior. Remove
+obsolete feature reports, superseded instructions and duplicate guides instead of
+appending a new historical section. Keep required license texts and current
+distribution/rebuild instructions; place generated acceptance evidence under
+`build/validation/` with the source/build identity.
 
 Packaged API/controls copies deliberately duplicate their repository references.
 `scripts/player.py` retains the legacy entry point, while `08_full_bot.py` remains
@@ -58,7 +59,7 @@ changing historical ones. Keep application version, scripting API version and
 save schema version separate.
 
 Write regression tests for changed behavior and observed failures. Acceptance
-tools use isolated saves and retain their original evidence. A passing retry does
+tools use isolated saves and retain generated evidence outside maintained guides. A passing retry does
 not explain a failure, and headless tests do not establish native keyboard, IME,
 multi-monitor or human gameplay acceptance.
 
@@ -92,10 +93,11 @@ API references, example syntax/API names, required notices and documentation
 output locations. Release asset validation checks sprites and audio, including
 that resolved paths stay inside the asset directory. The release builder stages
 guides with their repository directory structure and validates their local links.
-Copies at the resource/distribution root use adjusted links; historical source
-documents retain their original text in versioned directories.
+Copies at the resource/distribution root use adjusted links. Packaged guides
+contain the current root/docs/tool/example guides; use code-formatted source paths
+rather than links to source files absent from the distribution.
 
-## Current source manual checks
+## Manual checks
 
 Record the source commit or candidate hash, class, seed, font, display scale and
 input bindings for each observation. These are acceptance expectations, not
@@ -104,12 +106,9 @@ completed native or human verification. Use disposable characters.
 | Check | Current expectation |
 | --- | --- |
 | Management panels | Inventory, Build, Forge, Settings and Pause freeze simulation and Python. Permitted management commands still validate, apply and save; closing resumes without catch-up. Programming retains explicit live/pause/step controls, and dungeon event choices remain live. |
-| Skill inspection | Inspect all nine classes, including Berserk and higher ranks. Current/next-rank facts fit the details column; PageUp/PageDown or the wheel over details reveals the full text without selecting another skill. |
-| World guidance | Town service labels remain separate; nearby prompts show full object names. Locked exits describe the unfinished Boss Hunt, Purge or Seal Breaker work. |
+| Character workspace | I opens Inventory and B opens Skills in the same seven-section workspace. Overview shows all nine gear slots, complete grouped stats and four skills together. Tab changes focus; brackets change sections; Esc cancels the innermost operation. |
+| Skill inspection | Inspect all nine classes, locked/passive/empty slots, resource requirements, cooldowns, Berserk and higher ranks. Overview and gameplay cards share readiness rules; full details remain scrollable without selecting another skill. |
+| World guidance | Fixed HUD text stays outside the scene; object labels and aim/loot markers remain readable. Sidebar wheel shows full feedback and class/objective facts without pausing; M opens paused World details. Locked exits describe unfinished objectives. |
 | Remapped orders | Remap Summoner focus/regroup and confirm both input and HUD hints use the new bindings. |
 | Window sizing | At scales 1/2/3 and after shrinking below the logical canvas, all four canvas corners remain visible and pointer actions hit their displayed targets. |
 | Native and frozen host | Independently test real keyboard/focus, CJK/IME, clipboard, audio, multi-monitor placement, save recovery and packaged resources on the exact candidate. Dummy SDL and source tests do not establish these results. |
-
-The [baseline playtest guide](docs/reviews/2026-10-07/PLAYTEST.md) supplies broader
-gameplay observations. Apply the current pause expectations above in place of
-its historical live-settings expectation; retain the dated baseline record.

@@ -1,129 +1,266 @@
-"""Generate/check the authoritative keyboard reference from the active defaults."""
+"""Generate/check the controls and interaction design from registry defaults."""
 import argparse
 from pathlib import Path
 from scriptfall.ui.bindings import CONTEXT_BINDINGS, ACTION_REGISTRY, Keymap
 
 
+FEEDBACK = {
+    'inventory': 'Open/toggle Inventory in the single Character workspace; persistent stats and skills stay visible.',
+    'build_panel': 'Open Skills directly in Character; equipment stays visible beside management controls.',
+    'world_info': 'Read complete world/target/effect/objective facts and map; freezes world and Python.',
+    'basic_attack': 'Selected target receives an in-range attack; failure explains range/visibility.',
+    'evade': 'Movement/facing direction; charge and cooldown update or blocked reason.',
+    'target_next': 'Visible legal target marker and name change; empty set clears selection.',
+    'target_previous': 'Visible legal target marker and name change.',
+    'clear_target': 'Clear enemy selection; ground/direction skills return to facing aim.',
+    'aim_nearer': 'Clear selected enemy and move facing ground aim nearer; marker respects skill range.',
+    'aim_farther': 'Clear selected enemy and move facing ground aim farther; marker respects skill range.',
+    'use_health_potion': 'HP, potion count and cooldown update or unavailable reason.',
+    'focus_minions': 'Selected legal target becomes minion focus; unsupported-class reason.',
+    'regroup_minions': 'Minions return toward player; unsupported-class reason.',
+    'interact': 'Named nearby object opens/activates; unavailable reason.',
+    'pickup': 'Nearby visible eligible loot is collected; capacity/range feedback.',
+    'loot_labels': 'Ground names show/hide; Auto-Loot setting remains independent.',
+    'restart': 'Dead player restarts; living players cannot restart accidentally.',
+    'theme': 'Selected dungeon theme label changes.',
+    'trials': 'Selected normal/Trial mode and unlock state change.',
+    'previous_tier': 'Selected dungeon tier decreases within unlocked bounds.',
+    'next_tier': 'Selected dungeon tier increases within unlocked bounds.',
+    'back': 'Cancel innermost edit/confirmation, then return; gameplay opens Pause.',
+    'step_simulation': 'One tick while explicitly paused; ignored in management overlays.',
+}
+
+
+def feedback(action):
+    if action.startswith('move_'):
+        return 'Player walks in held direction; diagonal speed normalized, opposites cancel.'
+    if action.startswith('skill_slot_'):
+        return 'Slot casts or reports empty/passive/cooldown/resource/target restriction.'
+    return FEEDBACK.get(action, 'Named panel or runtime state updates; focused owner handles the event.')
+
+
+def disposition(action):
+    if action.startswith('move_'):
+        return 'Adjusted: fixed arrows; remove WASD and remapping to prevent alternate walking.'
+    if action == 'loot_labels':
+        return 'Adjusted: V frees Tab for target/focus navigation.'
+    if action in ('inventory', 'build_panel'):
+        return 'Adjusted: direct sections in one character workspace, avoiding stacked management windows.'
+    if action == 'world_info':
+        return 'Added: full read-only details preserve information abbreviated in the combat HUD.'
+    if action in ('target_next', 'target_previous', 'clear_target', 'aim_nearer', 'aim_farther'):
+        return 'Added: complete combat without moving the pointer.'
+    if action in ('basic_attack', 'evade', 'focus_minions') or action.startswith('skill_slot_'):
+        return 'Adjusted: keyboard target/facing resolves without pointer dependency.'
+    return 'Retained: existing purpose and authoritative command validation.'
+
+
+FLOWS = (
+    ('Title / character selection', 'First/retained menu option', 'Arrows or Tab select; Enter/click opens; wheel scrolls list', 'Continue selected character or choose next screen', 'Esc returns; Quit exits title', 'Title', 'No simulation/runtime'),
+    ('New character / name', 'Name text + first class action', 'Unicode typing; Backspace; Change Class; Create', 'Nonempty name creates chosen class; no gameplay shortcuts', 'Create commits; Esc/Back cancels', 'Title', 'No simulation/runtime'),
+    ('Learn / Controls reference / diagnostics / credits / recovery', 'First option; text begins at top', 'PageUp/PageDown or wheel reads wrapped full text; arrows choose action', 'Read all content; recovery retains original save', 'Enter/click action; Esc/Back returns', 'Owning menu', 'No simulation/runtime'),
+    ('Gameplay / HUD / minimap / objectives', 'Game window; no target initially', 'Fixed arrows; target cycle; combat; nearby object/loot; label/log toggles; wheel over sidebar information', 'Selected target and command target agree; readable sidebar/bottom HUD keeps fixed text outside scene; full status/objective text scrolls', 'Esc opens Pause; M opens complete paused details', 'Gameplay', 'Live, including sidebar scrolling; manual movement/actions suspend automation callbacks temporarily'),
+    ('World details / Map', 'Details region on World details page', 'M opens; [ / ] chooses details/map; PageUp/PageDown or wheel reads complete content; Tab/ShiftTab focuses Details/Close', 'Complete effects, selected target, objective, mutators and map information; read-only inspection', 'Esc or Close returns; M toggles', 'Gameplay', 'Simulation and automation paused; no ticks/RNG/state mutation'),
+    ('Death', 'Death notice / restart action', 'Restart key shown in death notice', 'Restart through normal game lifecycle', 'Restart is only legal while dead', 'Town/gameplay', 'Death/domain rules'),
+    ('Pause', 'Resume', 'Arrows/Tab or pointer selects Resume/Programming/API Reference/Settings/Controls/Learn to Play/Save/Return to Title/Quit', 'Selected destination or save result', 'Esc resumes; dirty code uses separate save/discard/cancel', 'Gameplay / chosen panel', 'Simulation and automation paused'),
+    ('Character workspace', 'Inventory for I; Skills for B', 'Direct header selects Overview / Inventory / Skills / Attributes / Presets / Paragon / Talents; [ / ] cycles sections; Tab changes focused region', 'One shared workspace; persistent gear or stats/skills summary; no extra window', 'Search/name/confirmation must finish or cancel before switching; Esc cancels inner state then closes', 'Gameplay', 'Simulation and automation paused; physical window size preserved'),
+    ('Character Overview', 'Equipment region and first gear slot', 'I then [ or click Overview; Tab/ShiftTab traverses equipment, carried items, stats, skills, details, actions; arrows/click select; PageUp/PageDown or detail wheel reads full text', 'Nine gear slots, all final stat groups and four skill slots visible side by side; full selected details on the same page', 'Enter equips/unequips or opens the relevant management section; Esc closes', 'Character section or gameplay', 'Simulation and automation paused; inspection never mutates game data'),
+    ('Inventory Items / equipment', 'Carried item list; selected stable ID', 'Tab/ShiftTab changes region; arrows select every gear slot/item; Enter equip/unequip; U alias; D drop; Search/Done starts/ends text capture', 'Details, comparison and disabled reasons update; search owns its bottom row and hides Drop/Protect/Ring actions', 'Esc cancels inner search/action then closes workspace', 'Gameplay', 'Simulation and automation paused'),
+    ('Inventory Stats / comparison', 'Selected region or stat page', 'V Stats alias; C compare; J/K ring comparisons; details scroll; [ / ] chooses another Character section', 'Core/Offense/Defense/Utility and complete item facts available', 'Esc returns/closes', 'Inventory / gameplay', 'Simulation and automation paused'),
+    ('Organization / search / protection', 'Current list and stable item ID', 'O sort; M direction; P rarity; H slot; / search; X clear; L protect; Shift+L unprotect', 'Filter/sort preserve valid identity; hidden or removed selections clear', 'Enter/Esc ends text input; another Esc closes panel', 'Owning list', 'Inherits owner pause state'),
+    ('Merchant Buy / potions / Sell', 'Offer/item list', '[ / ] modes; Tab focus; arrows select; Enter/button preview; Space selects bulk IDs', 'Named items, exact Gold cost/proceeds and unavailable reasons', 'Second Enter/confirm commits; Esc cancels preview first', 'Merchant list / gameplay', 'Simulation and automation paused'),
+    ('Forge Salvage / Reroll / Powers / Enhance', 'Item list', '[ / ] service; Tab focus; arrows select choices; buttons/key aliases preview', 'Exact target, resource cost and effect; protected items excluded', 'Separate confirm commits; Esc cancels then closes', 'Owning service / gameplay', 'Simulation and automation paused'),
+    ('Stash carried / stored', 'Carried pane and stable item ID', 'Tab cycles carried/stored, details and actions; arrows/click select; Enter/Transfer moves item; sort/filter/search', 'Transfer validates capacity; selection reconciles after removal', 'Esc ends search before closing', 'Gameplay', 'Simulation and automation paused'),
+    ('Training dummy', 'Nearby world object or selected target', 'Attack/cast; Interact resets existing measurements', 'DPS/hits remain visible; no XP/loot/Gold', 'Move away; no modal confirmation', 'Gameplay', 'Live'),
+    ('Character Skills', 'Skill list', '[ / ] character section; Tab focus; arrows select skill/slot; Enter learn; E equip; U unequip; R reset preview', 'Current/next rank, resources, slot state and town restrictions', 'Reset requires confirmation; Esc cancels first', 'Build / gameplay', 'Simulation and automation paused'),
+    ('Character Attributes', 'Attribute list', 'Arrows select; allocation buttons/keyboard; reset preview', 'Point budget and projected result', 'Separate confirm; Esc cancels first', 'Build / gameplay', 'Simulation and automation paused'),
+    ('Character Presets / name entry', 'Saved preset list', 'N save; F2 rename; Enter apply preview; O overwrite; Delete delete; pointer equivalents', 'Full name/difference/cost details; Unicode text owns keys', 'Separate confirm; Esc cancels naming or preview', 'Presets / Build', 'Simulation and automation paused'),
+    ('Character Paragon / Talents', 'Node list', 'Arrows/click inspect; Enter allocation preview; R reset preview; details scroll', 'Unlock/points/effect and unavailable reason', 'Separate confirm; Esc cancels before closing', 'Build / gameplay', 'Simulation and automation paused'),
+    ('Settings', 'First/retained setting', 'Arrows/Tab select; Left/Right or minus/plus adjust; boolean row click toggles; Controls row opens', 'Effective value persists; Show ground and Auto-Loot clearly separate', 'Esc/Back closes; ordinary preference changes apply immediately', 'Owning title/Pause/gameplay', 'Simulation and automation paused'),
+    ('Controls list', 'Selected action', 'Arrows/wheel select; Tab focuses Rebind/Reset one/Reset all/Back; row click synchronizes selection', 'Current/default key, modified marker and Fixed labels', 'Enter or explicit button starts one operation; Esc returns', 'Settings or owning menu', 'Inherits management pause'),
+    ('Controls capture / confirmation', 'Capture or Apply', 'Unmodified key/Mouse 2/3 proposes; Tab switches Apply/Cancel; click equivalent', 'Conflict reason or named proposed change; defaults preview before reset', 'Separate Enter/Apply saves; Esc/Cancel discards', 'Same selected controls row', 'Inherits management pause'),
+    ('Dungeon entrance / tier / theme / Trial', 'Nearby portal prompt', '[ / ] tier; T theme; N Trial; Interact enters', 'Selection, unlock requirement and objective visible', 'World action validates; no forced walking', 'Dungeon gameplay', 'Live'),
+    ('Dungeon event choice / progress / completion', 'Nearby event choice', 'E/Interact opens live choices; arrows/Tab choose; Enter accepts; buttons match; Interact exits when legal', 'Choice result or unfinished objective reason; completion reward/result', 'Esc cancels choice only; normal exit interaction returns', 'Dungeon or town gameplay', 'Live; visible event status'),
+    ('Programming Editor, native or embedded', 'Retained editor caret', 'Unicode/IME text; cursor/selection; clipboard; undo/redo; save; script controls', 'Dirty/runtime/error state; pointer never supplies keyboard gameplay aim', 'Esc hides; unsaved replacement/exit opens nested confirmation', 'Retained editor buffer / game', 'Live unless explicitly paused; scripts have separate Run/Pause/Stop'),
+    ('Programming API / Console / Events / Examples', 'Current tab/category/list', 'Ctrl/Cmd+Tab cycles panels; Shift reverses; Ctrl/Cmd+O opens Examples; API [ / ] categories; arrows/page/wheel scroll; click tabs/toolbars', 'Full reference/output/example and runtime result', 'Example replacement protects dirty buffer; Esc returns/hides', 'Retained Programming tab/editor', 'Live unless explicitly paused'),
+    ('Dirty code / external edit / exit confirmation', 'Save / safe choice', 'Tab/arrows select; Save, Discard or Cancel; explicit conflict overwrite', 'Named pending operation and save error; failed save keeps buffer/window', 'Separate confirm applies; Esc cancels only this dialog', 'Previous screen and exact buffer', 'Host exit dialog pauses; owner otherwise retains its pause state'),
+)
+
+
 def markdown():
-    keymap = Keymap()  # Documentation always describes registry defaults, not active preferences.
+    keymap = Keymap()
     lines = ['# Scriptfall controls', '',
-        'The in-game title and pause menus include **Controls**. Keyboard shortcuts',
-        'belong to the focused window. Gameplay uses held movement and one action per',
-        'press; editing and menu arrow navigation may repeat.', '',
-        'This reference is generated from `ui/bindings.py` with `python -m tools.controls_docs`.',
-        'Controls in title/pause menus and Settings supports user remapping.',
-        'Up/Down or wheel selects; Enter captures an input then confirms it; Esc cancels.',
-        'Delete previews reset-one; R previews reset-all; Enter confirms resets.',
-        'Conflicts are rejected without changing other actions. Modified rows show *.',
-        'Enter, Esc, menu navigation and Programming shortcuts remain fixed and recoverable.',
-        'Unmodified keyboard keys are supported. Combat/world edge actions also accept',
-        'Mouse 2/3. Mouse 1 stays contextual pointer/UI selection; wheel stays scrolling.',
-        'Modifier combinations are not remappable: Shift skill aiming and native editing remain intact.',
-        'Gameplay is suppressed by editor/search/name focus and modal panels; simulation',
-        'continues in Programming unless explicitly paused. Inventory, Build, Forge,',
-        'Settings and Pause freeze combat and automation; management operations still',
-        'validate and save without advancing time. Closing a panel resumes without catch-up.',
-        'Single-step requests are ignored while these overlays are open.',
-        'Bindings use stable action IDs in global Preferences, shared across characters.',
-        'Missing/new IDs receive defaults; unknown/removed IDs are ignored. Invalid or',
-        'conflicting stored overrides warn and fall back together to defaults while preserving',
-        'other settings. Display-label changes need no migration; there are no legacy aliases.', '']
-    groups = {}
+        'Generated from `ui/bindings.py` and this interaction design by `python -m tools.controls_docs`.',
+        'Both repository and packaged copies must match. In-game hints use the **active** keymap;',
+        'the tables below show defaults. Title, Pause and Settings all expose Controls.', '',
+        '## Shared input rules', '',
+        'Event ownership is: focused window → topmost confirmation/rebind capture → text input →',
+        'current panel/focus region → gameplay. A consumed event cannot also act on the world.',
+        'Tab advances focus, Shift+Tab reverses it, and [ / ] changes pages. Arrows select within',
+        'the focused region, Enter executes its main action and Esc cancels the innermost operation.',
+        'A fresh press is required after focus/panel/capture transitions; held keys never replay.',
+        'Arrow navigation and text editing may repeat. Combat, transactions, toggles and confirmations',
+        'are one action per physical press, including backends without a repeat flag.',
+        'A preview and its confirmation always require separate input events.', '',
+        'All Character sections, World details/Map, town management services, Settings and Pause freeze simulation and Python.',
+        'Permitted management commands still validate, apply and save without advancing time.',
+        'Closing resumes without catch-up; single-step cannot bypass a management overlay.',
+        'Programming has independent script Run/Pause/Stop and simulation Pause/Step controls.',
+        'Dungeon event choices remain live. Readouts, previews and rendering never advance time or RNG.', '',
+        '## Complete gameplay action table', '',
+        '| Action ID | Player name | Default input | Context | Trigger | Remappable | Feedback | Existing action decision |',
+        '| --- | --- | --- | --- | --- | --- | --- | --- |']
     for action, item in ACTION_REGISTRY.items():
-        groups.setdefault(item.category, []).append(action)
-    for group, actions in groups.items():
-        lines += ['## '+group, '', '| Action | Binding | Context | Remappable |', '| --- | --- | --- | --- |']
+        binding = keymap.label(action).replace('|', '\\|')
+        if action == 'target_previous':
+            binding += ' / Shift+Tab'
+        lines.append(f'| `{action}` | {item.name} | {binding} | {item.context} | {"Held" if action.startswith("move_") else "Single press"} | {"Yes" if item.remappable else "Fixed"} | {feedback(action)} | {disposition(action)} |')
+    lines += ['', '## Pointer, modified and local actions', '',
+        '| Action ID | Player name | Default input | Context | Trigger | Remappable | Feedback / decision |',
+        '| --- | --- | --- | --- | --- | --- | --- |',
+        '| `pointer_primary` | Select / nearby interaction | Mouse 1 | World | Single click | Fixed | Adjusted: select legal enemy or interact/pick up within range; never walk or pursue. Empty ground has no move command. |',
+        '| `pointer_aim` | Explicit world aim | Shift + skill | Gameplay | Single press | Fixed modifier | Retained: valid world pointer supplies aim; HUD/outside-window pointer cannot become a world coordinate. |',
+        '| `focus_previous` | Previous focus / target | Shift+Tab | Panel / gameplay | Single press | Fixed modifier | Adjusted: reverse focused region or current target cycle; editor Tab remains indentation. |',
+        '| `scroll` | Scroll list / full detail | Wheel over region; PageUp/PageDown in panels | Panels / gameplay sidebar information | Repeat | Fixed | Retained: scroll owning region; details do not silently change another list selection. Gameplay sidebar wheel remains live; M details pauses. |',
+        '| `save` | Save character / script | Cmd/Ctrl+S | Focused game / editor | Single press | Fixed | Retained: save appropriate owner; error keeps unsaved state. |',
+        '| `overwrite_external` | Overwrite external script change | Cmd/Ctrl+Shift+S | Editor conflict | Single press | Fixed | Retained: explicit overwrite; ordinary save preserves conflict protection. |',
+        '| `protect` / `unprotect` | Protect / unprotect item | L / Shift+L | Item lists | Single press | Fixed | Retained: visible protected state guards sale/salvage. |',
+        '| `bulk_select` | Select item for bulk service | Space / row click | Sell / Salvage | Single press | Fixed | Retained: exact stable item IDs; preview names and totals before confirmation. |',
+        '| `text_entry` | Search / name / code | Unicode text / IME | Focused text field | Text / editing repeat | Fixed | Retained: WASD characters remain ordinary editable text; no gameplay intent. |',
+        '| `programming.cycle_panel` | Next / previous Programming panel | Cmd/Ctrl+Tab / Cmd/Ctrl+Shift+Tab; click tab | Programming | Single press | Fixed | Added: Editor, Console, API, Events, Examples remain reachable without consuming editor Tab. |',
+        '| `programming.examples` | Browse/load example script | Cmd/Ctrl+O; Examples button | Programming | Single press | Fixed | Added shortcut/pointer parity; dirty replacement has Save / Discard / Cancel. |',
+        '| `programming.toolbar` | Save, Run, Pause Py, Stop Py, Pause game, Step, Template, Examples | Named toolbar buttons; corresponding fixed shortcuts | Programming | Single click/press | Fixed | Added complete pointer route using the same semantic operations; no simulated keys. |', '']
+    for context, actions in CONTEXT_BINDINGS.items():
+        lines += ['### '+context.title(), '',
+            '| Action ID | Player name | Default input | Context | Trigger | Remappable | Feedback / decision |',
+            '| --- | --- | --- | --- | --- | --- | --- |']
         for action in actions:
-            labels = ' / '.join(__import__('pygame').key.name(key).upper().replace('ESCAPE', 'Esc').replace('RETURN', 'Enter') for key in keymap.keys(action))
-            item = ACTION_REGISTRY[action]
-            lines.append(f'| {item.name} | {labels} | {item.context} | {"Yes" if item.remappable else "Fixed"} |')
+            labels = keymap.label(action, context)
+            if context == 'editor' and action in ('select_all', 'copy', 'cut', 'paste', 'undo', 'redo', 'save'):
+                labels = 'Cmd/Ctrl+' + labels
+            result = ('Adjusted: [ / ] changes page; Tab changes focus.' if action in ('attributes', 'next_service', 'previous_service', 'previous_tab', 'next_tab', 'focus_next', 'previous_category', 'next_category') else
+                      'Retained: focused selection, value or operation updates; unavailable action reports reason.')
+            trigger = 'Repeat navigation/editing' if action in ('previous', 'next', 'left', 'right', 'up', 'down', 'backspace', 'delete', 'scroll_up', 'scroll_down', 'page_up', 'page_down', 'detail_up', 'detail_down') else 'Single press'
+            name = 'Next character section' if context == 'build' and action == 'attributes' else action.replace('_', ' ').title()
+            lines.append(f'| `{context}.{action}` | {name} | {labels} | {context} | {trigger} | Fixed | {result} |')
         lines += ['']
-    lines += ['Active skills use their slot key. Passive and empty slots never cast.',
-        'G focuses Summoner minions on the enemy under the pointer; H regroups without attacking.',
-        'Orders never teleport, heal or reset cooldowns; editor focus consumes typing.',
-        'C Evades toward the world pointer: up to 40 units, two charges, fixed sequential 4s recharge.',
-        'The 0.20s window avoids direct enemy hits, not DoT, hazards or HP costs. No auto direction.',
-        'Fully blocked/zero directions consume nothing. UI and editor focus consume the key.',
-        'Shift + a slot aims at the pointer where the skill supports it.',
-        'Q submits the authoritative Health Potion command: 30% HP, 30-second cooldown,',
-        'maximum stack five. It does not edit HP in the UI.', '',
-        'E uses the nearest object, including every NPC, the portal, doors and chests.',
-        'Approach until the contextual prompt appears. Its label comes from the current',
-        'binding. F collects nearby equipment, Gold and materials. Left click moves,',
-        'attacks a target, collects nearby loot or approaches/interacts with an NPC.', '',
-        'The town Training Dummy is immortal and grants no XP, loot or Gold. Attack it',
-        'to measure DPS; E nearby resets the existing metrics. Results remain on the town HUD.', '',
-        'I and B switch directly between Inventory and Build, closing any town service.',
-        'The same key toggles its panel. Esc cancels a pending service preview first,',
-        'then closes the panel; from gameplay it opens Pause, where Esc resumes.',
-        'Esc in Programming hides that window without pausing simulation.', '',
-        'Cmd/Ctrl+S saves the character with game focus, or the script with editor focus.',
-        'Cmd/Ctrl+Shift+S explicitly overwrites an external script edit conflict.',
-        'F5 runs the saved file; F6 consistently pauses/resumes Python, and B opens Build.',
-        'Opening Programming clears held movement; returning requires a fresh game press.',
-        'Editor typing never moves/casts/consumes/interacts. Game typing never edits code.',
-        'On macOS, system function-key settings may require Fn for F4.', '',
-        '## Panel shortcuts', '',
-        'Every panel displays its local actions. Merchant Left/Right explicitly selects',
-        'BUY/SELL; Enter previews the selected price, then a second press confirms.',
-        'Esc cancels the preview before closing. Gold and mode are always visible.',
-        'Blacksmith V/H selects Forge/Enhance. Salvage, Reroll and Powers have distinct',
-        'tabs with selected item, cost, effect and confirmation. Equipment Set details',
-        'show names, worn contribution, piece counts and ACTIVE/LOCKED thresholds.', '']
-    lines += ['Character Stash uses ordinary town interaction. Tab switches carried/stored lists,',
-        'Up/Down or pointer selects one stable item ID, and Enter/the button transfers it.',
-        'O cycles slot/name/rarity/level sort; M changes direction; P/H filter rarity/slot.',
-        '/ focuses text search; X clears filters. Search consumes gameplay and global keys;',
-        'Enter/Esc ends search, and Esc then closes. Scroll does not change item identity.', '']
-    lines += ['Inventory, stash and carried services: L protects; Shift+L unprotects from sale/salvage.',
-        'Inventory U retains unequip. Merchant Sell / Blacksmith Salvage: Space or row click',
-        'selects explicit IDs; Enter previews then confirms; Esc cancels. Up/Down or wheel',
-        'pages the exact preview. Sort/scroll preserve selections; filters clear hidden IDs.',
-        'Left returns to Merchant Buy; Tab/R opens reroll and Shift+H opens Enhance from',
-        'bulk Salvage (H filters slots). / search consumes typing before window shortcuts.', '']
-    lines += ['Build Skills: PageUp/PageDown or wheel over details scrolls all current/next-rank',
-        'facts. Up/Down or wheel over the list selects a skill. Long details wrap to fit.',
-        'Build Tab cycles Skills → Attributes → Presets → Paragon → Talents. Presets use N to name/save,',
-        'F2 rename, Enter preview/confirm, O overwrite confirmation and Delete deletion',
-        'confirmation. Esc cancels name entry or a pending operation before closing.',
-        'Up/Down scrolls full pending differences. All mutations require living town.',
-        'Paragon unlocks at normal level 40: Up/Down inspect nodes, Enter previews then',
-        'confirms one point, R previews free reset, and Esc cancels. Presets preserve',
-        'current Paragon progression and allocations.',
-        'Talents: Up/Down or click a node; Enter previews then confirms; R previews a free town reset.',
-        'Wheel scrolls effect details; Esc cancels. Tier 1/2/3 cost 1/1/2 Talent Points.',
-        'Talents unlock at level 20; grants at 20,24,28,32,36,40, maximum six. New presets capture',
-        'Talents; old presets without Talent data preserve the current allocation.', '']
-    for context in ('inventory', 'organization', 'stash', 'build', 'merchant', 'blacksmith', 'forge', 'enhance', 'settings', 'menu'):
-        lines += ['### '+context.title(), '', '| Action | Binding |', '| --- | --- |']
-        for action in CONTEXT_BINDINGS[context]:
-            labels = ' / '.join(__import__('pygame').key.name(key).upper().replace('RETURN', 'Enter') for key in keymap.keys(action, context))
-            lines.append(f'| {action.replace("_", " ").title()} | {labels} |')
-        lines += ['']
-    lines += ['## Editor conventions', '',
-        'Cmd/Ctrl+A/C/X/V selects all/copies/cuts/pastes. Cmd/Ctrl+Z undoes;',
-        'Cmd/Ctrl+Shift+Z or Ctrl+Y redoes. Arrows, Home/End and Page Up/Down navigate;',
-        'Shift extends selection. Enter inserts an indented newline, Tab indents,',
-        'Backspace/Delete removes text, click places the cursor and wheel scrolls.',
-        'API uses Tab/Left/Right for categories and Up/Down/Page Up/Page Down to scroll.',
-        'Console uses Page Up/Page Down to scroll. Native clipboard behavior is preserved.', '',
-        'Developer-only launch flags and acceptance controllers are documented separately;',
-        'there are no cheat/spawn keys or keyboard simulation APIs. Controller support',
-        'is not available. Remapping belongs to user settings, never the gameplay Python API.', '']
-    lines += ['## Ground loot settings', '',
-        'The existing settings panel scrolls with Up/Down; Left/Right toggles the selected rule.',
-        'Show ground rules default to all categories: Common, Magic, Rare, Legendary, Set,',
-        'Gold and materials. Set membership takes precedence over rarity. Hide affects',
-        'markers, labels and click/F selection only; explicit script pickup by ID remains valid.',
-        'Auto-Loot defaults off, with an independent Gold/materials-only policy. Enabled',
-        'Auto-Loot uses current sight and the normal 24-unit radius, never equip/sell/salvage.',
-        'The HUD displays enabled/full-inventory status. Full equipment stays on the ground.',
-        'Rules use existing global settings shared by characters in the same database.', '']
+    lines += ['## Interface flow table', '',
+        '| Screen / state | Initial focus | Available operations | Result | Confirm / cancel | Return location | Simulation / Python |',
+        '| --- | --- | --- | --- | --- | --- | --- |']
+    lines += ['| ' + ' | '.join(flow) + ' |' for flow in FLOWS]
+    lines += ['', '## Arrow movement and keyboard combat', '',
+        'Only ↑ / ↓ / ← / → create ordinary manual movement. W/A/S/D do not walk, and',
+        'Controls cannot rebind movement or give another gameplay action an arrow key.',
+        'Opposite directions cancel; diagonals normalize speed; releasing one direction retains',
+        'the other. Focus loss, minimization and panel changes clear held manual intent.',
+        'An unrelated focus cleanup preserves legal Python navigation.', '',
+        'Clicking empty ground never walks. Clicking distant loot/NPCs or manually attacking a',
+        'distant enemy never approaches it; move with arrows until the range requirement is met.',
+        'Python `player.move()`, `player.move_to()` and scripted pursuit/attack remain available.',
+        'Monster/minion navigation, skill dash/teleport, recall and scene transitions are retained.', '',
+        'Tab chooses the next visible legal enemy; Shift+Tab or Z chooses the previous one.',
+        'The selected marker/name represents the command target and clears when it becomes illegal.',
+        'Backspace clears selection explicitly. - / = also clears selection and switches ground aim',
+        'back to movement/facing; the marker and distance label show the affected skill and range.',
+        'Keyboard single-target attacks/skills use the selected legal target, then nearest visible target. Movement direction',
+        'then selected target, then last facing provides direction; ground skills use the target',
+        'or the facing aim point; - / = changes distance by 16 units within 16–112 and skill range. Shift requests world',
+        'pointer aiming where supported. Evade follows current movement, then last facing.',
+        'Pointer resting on HUD, outside the window or in Programming never disables keyboard combat.',
+        'All range, sight, collision, resource, cooldown and skill displacement rules remain authoritative.',
+        'Manual inputs temporarily suspend automation callbacks while arrows are held or a manual',
+        'command executes. The next eligible callback resumes without catch-up.', '',
+        'Space attacks once per press. 1–4 use the four persistent skill slots; empty/passive slots',
+        'never cast, and cooldown/resource/locked states remain inspectable. C Evade keeps its',
+        'two charges, up-to-40-unit displacement, sequential 4-second recharge and 0.20-second window.',
+        'Q uses a Health Potion (30% HP, 30-second cooldown, stack five). G focuses Summoner minions',
+        'on the selected legal target; H regroups. These commands never bypass class or domain rules.', '',
+        'E interacts with the nearby named object or resets nearby training metrics; F collects',
+        'nearby eligible equipment, Gold and materials. The Training Dummy grants no rewards.',
+        'I opens Inventory and B opens Skills directly in the Character workspace. Esc first cancels',
+        'inner state, then closes the workspace. Confirmations, naming and search must finish or cancel',
+        'before switching sections; typed or confirming keys cannot select a different section.', '',
+        '## Rebinding and upgrade repair', '',
+        'Controls shows fixed arrow movement, fixed recovery/Programming keys and customizable actions.',
+        'Select a row by arrows or click; choose Rebind/Enter, press a key or Mouse 2/3, then separately',
+        'Apply/Enter. Reset one/Delete and Reset all/R also preview their scope before confirmation.',
+        'Buttons, row selection, Apply, Cancel and Back support mouse and keyboard focus.',
+        'Enter, Esc, arrows and Mouse 1 remain reserved. Wheel is scrolling. Modified bindings are',
+        'unsupported, preserving Shift aim/focus and native text editing. Changed rows show `*`.', '',
+        'Stored stable action IDs migrate locally: old movement overrides become fixed arrows;',
+        'other actions claiming arrows, invalid inputs or conflicting keys revert only where necessary.',
+        'Other valid custom bindings and all unrelated preferences/characters survive. Defaults reserve',
+        'their keys unless valid overrides free them; registry order resolves colliding custom overrides.',
+        'Unknown IDs are ignored. The title/Controls notice and game log explain repaired entries.',
+        'Persisted normalized overrides load identically in a new process; reset uses the same defaults.', '',
+        '## Reading, settings and editor conventions', '',
+        'Full long text wraps and scrolls: PageUp/PageDown or wheel in detail/information regions.',
+        'During gameplay, hover over the right-side STATUS / OBJECTIVE region and use the wheel',
+        'to read complete status, effects, feedback and objective text. Sidebar scrolling keeps play live.',
+        'M opens World details / Map for complete status effects, selected target, objectives,',
+        'mutators and map facts omitted or shortened on the combat HUD. [ / ] switches its two pages;',
+        'Tab/Shift+Tab focuses Details or Close. Esc/Close returns. Inspection pauses world and Python',
+        'without changing gameplay data, consuming RNG or advancing time.',
+        'Use Tab/Shift+Tab for focus and [ / ] for pages; literal brackets remain editable in code.',
+        'Character sections are Overview → Inventory → Skills → Attributes → Presets → Paragon → Talents.',
+        'The seven header buttons select sections directly; [ / ] cycles this single section list.',
+        'Tab/Shift+Tab changes focus regions inside the current section. Every section offers',
+        'keyboard selection and pointer actions. Resets, preset deletion/overwrite and trades expose',
+        'their object/cost/consequence before confirmation. Search/name capture owns all typed keys.',
+        'Inventory Search changes to Done while typing; Done or Esc ends capture before item actions.',
+        'Pending Merchant/Forge quotes retain ownership: [ / ], tabs and service shortcuts cannot',
+        'discard them. Confirm the displayed quote, or cancel with Esc before changing pages.',
+        'Overview shows all nine equipment slots, every final stat group and the four skill slots',
+        'side by side. Select any item, stat or skill to update the same-page scrolling details.',
+        'Inventory and growth sections retain a permanent stats/skills or equipment summary.',
+        'Stash Tab/Shift+Tab cycles carried/stored panes, details and actions. Inventory equipment focus reaches every slot;',
+        'Enter or U can unequip the selected slot. Sort/filter/transfer reconcile stable IDs.', '',
+        '## Window size, gameplay HUD and character layout', '',
+        'The default physical window is **1280×720**. Window-size choices 1/2/3 select',
+        '**640×360 / 1280×720 / 1920×1080**; existing stored values remain compatible.',
+        'The complete logical view uses nearest-neighbor fitted scaling, including fractional',
+        'enlargement, and centered aspect-ratio letterboxing. Pointer input inverts the same rectangle.',
+        'Main gameplay has a 1280×720 presentation with native 16/18-pixel antialiased HUD text.',
+        'The 360×210 pixel-art scene is enlarged into (16, 16, 936, 546); it carries necessary',
+        'object labels, damage, loot and target/aim markers. Fixed controls and state text stay outside it.',
+        'The right sidebar holds the minimap, target/boss or town options, scrolling status/objective',
+        'information and Inventory/Skills/Code/Settings/World details buttons. Interaction hints,',
+        'Gold and Python state sit below the scene. HP/resource bars, four skill cards, Potion',
+        'and Evade occupy the bottom. All existing keyboard bindings remain available.',
+        'Character has a 1280×720 logical workspace. Its Overview displays gear, stats and skills',
+        'together; other sections reuse a 480×270 management pane at 2× starting at (16, 88)',
+        'with the persistent summary beside it. No additional window opens to inspect a row.',
+        'Changing sections or showing/hiding the embedded editor preserves physical window size.',
+        'Explicit window-size/fullscreen changes in Settings, or native resizing, change it.', '',
+        'Settings supports arrows/Tab and row clicks, minus/plus size/value buttons, booleans and Back.',
+        '**Show ground** changes visible markers/labels and manual selection. **Auto-Loot** independently',
+        'collects nearby visible eligible drops within the normal 24-unit range and never equips, sells',
+        'or salvages. Auto-Loot defaults off; its category policy defaults to Gold/materials only.',
+        'Full-inventory equipment remains on the ground; scripts retain explicit pickup-by-ID semantics.', '',
+        'Cmd on macOS and Ctrl on other supported platforms apply to A/C/X/V, Z, S and editor shortcuts.',
+        'Cmd/Ctrl+Shift+Z or Ctrl+Y redo; Shift extends cursor selection. Enter inserts an indented',
+        'newline; Tab indents; Home/End, arrows and page keys navigate; native clipboard and IME remain.',
+        'F5 runs the saved file; F6 pauses/resumes scripts; F9 stops. F7/F8 pause/step simulation.',
+        'F4 opens/focuses Programming, F10 API, F11 template, F12 events and backtick console.',
+        'Within Programming, Cmd/Ctrl+Tab cycles Editor, Console, API, Events and Examples;',
+        'add Shift to reverse. Cmd/Ctrl+O opens Examples. Clickable tabs and Save/Run/Pause Py/',
+        'Stop Py/Pause game/Step/Template/Examples toolbar provide the same operations.',
+        'Detached Programming has a 480×320 minimum. Its embedded fallback uses a 640×520',
+        'legacy combined gameplay/editor canvas with complete controls, fitted inside the current',
+        'physical window. This fallback uses its own layout, separate from the main gameplay HUD.',
+        'It never automatically resizes the window; scaling/letterboxing preserves hit testing.',
+        'On macOS, function-key system settings may require Fn for F3–F12.',
+        'Hiding Programming retains buffer/undo/scroll. Unsaved exit, replacement and external conflicts',
+        'retain Save / Discard / Cancel protection; failed save keeps the editor available.', '',
+        'Native Cocoa event automation is separate from physical keyboard, IME and human gameplay',
+        'acceptance. Developer validation commands are in the tool guide; no cheat/spawn inputs or',
+        'physical input API are exposed to player scripts. Controller support is not provided.', '']
     return '\n'.join(lines)
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__); parser.add_argument('--check', action='store_true')
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--check', action='store_true')
     args = parser.parse_args(); text = markdown()
     for path in (Path('docs/controls/CONTROLS.md'), Path('src/scriptfall/resources/CONTROLS.md')):
         if args.check:
@@ -132,4 +269,5 @@ def main():
             path.write_text(text)
 
 
-if __name__ == '__main__': main()
+if __name__ == '__main__':
+    main()

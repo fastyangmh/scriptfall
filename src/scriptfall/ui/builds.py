@@ -5,6 +5,8 @@ from scriptfall.ui.bindings import KEYMAP
 import pygame
 from scriptfall.game.commands import LearnSkill, UpgradeSkill, EquipSkill, UnequipSkill, RespecSkills
 from scriptfall.ui.items import modifier_label
+from scriptfall.ui.navigation import (buttons, cycle_focus, draw_text_view, focus_step, hit, paint_controls,
+                                     pointer, tab_step, wrapped_lines)
 
 
 def skill_row_label(skill, selected, font, width=220):
@@ -22,7 +24,7 @@ def skill_row_label(skill, selected, font, width=220):
 def skill_detail_lines(skill, font, width=232):
     """Wrap complete current and next-rank facts to the actual detail width."""
     cost = (f'+{skill.next_rank_cost}pt @Lv{skill.next_rank_level}' if skill.next_rank else 'max rank') if skill.learned else f'learn {skill.next_rank_cost}pt'
-    messages = [f'Lv {skill.unlock_level} / max {skill.definition.max_rank} / {cost}',
+    messages = [skill.name, f'Lv {skill.unlock_level} / max {skill.definition.max_rank} / {cost}',
                 *BuildPanel.facts(skill.effective_definition or skill.definition),
                 'Tags: ' + ', '.join(skill.tags)]
     if skill.category == 'active':
@@ -60,11 +62,20 @@ def skill_detail_lines(skill, font, width=232):
 @dataclass
 class BuildPanel:
     open: bool = False
+    workspace_mode: bool = False
     selected: int = 0
     slot: int = 0
     scroll: int = 0
     detail_scroll: int = 0
     _detail_skill_id: str | None = field(default=None, init=False, repr=False)
+
+    focus: str = "list"
+    action_index: int = 0
+    hover: str | None = None
+    pending_skill: str | None = None
+    character_id: str | None = None
+    preset_selected_id: str | None = None
+    preset_selection_missing: bool = False
 
     talents_tab: bool = False
     talent_selected: int = 0
@@ -98,43 +109,178 @@ class BuildPanel:
         return self.open and self.presets_tab and self.name_action is not None
 
     def cancel_pending(self):
-        self.pending_attribute = self.pending_preset = self.name_action = self.pending_paragon = self.pending_talent = None
+        self.pending_skill = self.pending_attribute = self.pending_preset = self.name_action = self.pending_paragon = self.pending_talent = None
+
+    @property
+    def tab_index(self):
+        return 4 if self.talents_tab else 3 if self.paragon_tab else 2 if self.presets_tab else 1 if self.attributes_tab else 0
+
+    def select_tab(self, index):
+        self.cancel_pending()
+        self.attributes_tab, self.presets_tab, self.paragon_tab, self.talents_tab = (index == i for i in range(1, 5))
+        self.focus, self.action_index = 'list', 0
+
+    def tabs(self):
+        if self.workspace_mode:
+            return ()
+        return buttons(tuple((f'tab_{i}', name) for i, name in enumerate(('Skills', 'Attributes', 'Presets', 'Paragon', 'Talents'))), y=3, width=420, height=18)
+
+    def controls(self):
+        if self.naming:
+            actions = (('learn_upgrade', 'Save name'), *( (('preset_capture', 'Gear on/off'),) if self.name_action[0] == 'save' else ()), ('back', 'Cancel'))
+        elif self.pending_skill or self.pending_attribute or self.pending_paragon or self.pending_talent or self.pending_preset:
+            actions = (('learn_upgrade', 'CONFIRM'), ('back', 'Cancel'))
+            if self.pending_preset:
+                mode = ('preset_capture', 'Gear on/off') if self.pending_preset[0] == 'overwrite' else ('preset_mode', 'Apply mode') if self.pending_preset[0] == 'apply' else None
+                if mode:
+                    actions = (actions[0], mode, actions[1])
+        elif self.presets_tab:
+            actions = (('preset_save', 'New'), ('preset_rename', 'Rename'), ('preset_overwrite', 'Replace'), ('preset_delete', 'Delete'), ('learn_upgrade', 'Apply'))
+        elif self.tab_index:
+            actions = (('learn_upgrade', 'Preview'), ('respec', 'Reset'), ('back', 'Close'))
+        else:
+            actions = (('learn_upgrade', 'Learn / rank'), ('equip', 'Equip'), ('unequip', 'Unequip'), ('respec', 'Reset'))
+        return buttons(actions, y=235, height=17)
 
     def handle(self, event, state, submit, transform=None):
-        if self.naming:
-            return self.handle_presets(event, state, submit)
-        if KEYMAP.matches(event, 'build_panel'):
+        if event.type == pygame.KEYDOWN and getattr(event, 'repeat', False):
+            return self.open
+        if self.character_id is None:
+            self.character_id = state.character_id
+        elif self.character_id != state.character_id:
+            self.character_id = state.character_id
             self.cancel_pending()
+            self.selected = self.preset_selected = self.detail_scroll = 0
+            self.preset_selected_id = None
+            self.preset_selection_missing = False
+        if self.presets_tab and self.preset_selected_id is not None:
+            index = next((i for i, p in enumerate(state.build_presets) if p.id == self.preset_selected_id), None)
+            if index is None:
+                self.preset_selected_id = None
+                self.preset_selection_missing = True
+                self.preset_message = 'Selected preset disappeared; choose a row again'
+            else:
+                self.preset_selected = index
+        elif self.presets_tab and state.build_presets and not self.preset_selection_missing:
+            self.preset_selected = min(self.preset_selected, len(state.build_presets)-1)
+            self.preset_selected_id = state.build_presets[self.preset_selected].id
+        if self.pending_preset and not any(p.id == self.pending_preset[1] for p in state.build_presets):
+            self.pending_preset = None
+            self.preset_message = 'Selected preset disappeared; select and preview again'
+        if self.name_action and self.name_action[0] == 'rename' and not any(p.id == self.name_action[1] for p in state.build_presets):
+            self.name_action = None
+            self.preset_message = 'Selected preset disappeared; rename cancelled'
+        if self.naming:
+            control = hit(self.controls(), pointer(event, transform)) if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 else None
+            return self.handle_presets(event, state, submit, control.action if control else None)
+        if any((self.pending_skill, self.pending_attribute, self.pending_preset,
+                self.pending_paragon, self.pending_talent)):
+            # The preview owns navigation until confirmation or cancellation.
+            # Workspace delegates also pass through this boundary, so neither
+            # keyboard page keys nor an inner tab can silently discard it.
+            if tab_step(event):
+                return True
+            if (event.type == pygame.MOUSEBUTTONDOWN and event.button == 1
+                    and hit(self.tabs(), pointer(event, transform)) is not None):
+                return True
+        if KEYMAP.matches(event, 'build_panel'):
+            if self.pending_skill or self.pending_attribute or self.pending_preset or self.pending_paragon or self.pending_talent:
+                return True
             self.open = not self.open
             return True
         if not self.open:
             return False
-        if event.type == pygame.KEYDOWN and event.key == KEYMAP.key("attributes", "build"):
-            if self.talents_tab:
-                self.talents_tab = False
-            elif self.paragon_tab:
-                self.paragon_tab, self.talents_tab = False, True
-            elif self.presets_tab:
-                self.presets_tab = False
-                self.paragon_tab = True
-            elif self.attributes_tab:
-                self.attributes_tab, self.presets_tab = False, True
-            else:
-                self.attributes_tab = True
+        if tab_step(event):
+            self.select_tab((self.tab_index+tab_step(event)) % 5)
+            return True
+        if focus_step(event):
+            regions = ('list', 'slots', 'details', 'actions') if self.tab_index == 0 else ('list', 'details', 'actions')
+            self.focus = cycle_focus(self.focus, regions, focus_step(event))
+            return True
+        action = None
+        point = pointer(event, transform)
+        if event.type == pygame.MOUSEMOTION:
+            control = hit((*self.tabs(), *self.controls()), point)
+            self.hover = control.action if control else None
+            return True
+        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            control = hit((*self.tabs(), *self.controls()), point)
+            if control:
+                if control.action.startswith('tab_'):
+                    self.select_tab(int(control.action[-1]))
+                    return True
+                self.focus = 'actions'
+                self.action_index = self.controls().index(control)
+                action = control.action
+            elif point is not None:
+                x, y = point
+                if self.tab_index in (1, 2, 3) and 10 <= x < 470:
+                    top, spacing, count = (58, 14, 4) if self.paragon_tab else (43, 13, len(state.build_presets) if self.presets_tab else 3)
+                    index = int((y-top)//spacing)
+                    if top <= y < top+count*spacing:
+                        self.focus = 'list'
+                        field = 'paragon_selected' if self.paragon_tab else 'preset_selected' if self.presets_tab else 'attribute_selected'
+                        setattr(self, field, index)
+                        if self.presets_tab:
+                            self.preset_selected_id = state.build_presets[index].id
+                            self.preset_selection_missing = False
+                        self.cancel_pending()
+                        return True
+                if (self.tab_index == 0 and 238 <= x < 470 and 40 <= y < 220) or (self.tab_index != 0 and 132 <= y < 230):
+                    self.focus = 'details'
+                    return True
+                self.focus = 'slots' if self.tab_index == 0 and 10 <= x < 230 and 174 <= y < 222 else 'list'
+        if event.type == pygame.KEYDOWN:
+            if self.focus == 'actions' and event.key in (pygame.K_LEFT, pygame.K_RIGHT, pygame.K_UP, pygame.K_DOWN):
+                self.action_index = (self.action_index + (-1 if event.key in (pygame.K_LEFT, pygame.K_UP) else 1)) % len(self.controls())
+                return True
+            if self.focus == 'actions' and event.key == pygame.K_RETURN:
+                action = self.controls()[self.action_index % len(self.controls())].action
+            elif self.focus == 'slots' and event.key in (pygame.K_UP, pygame.K_DOWN):
+                self.slot = (self.slot + (-1 if event.key == pygame.K_UP else 1)) % 4
+                return True
+            elif self.focus == 'slots' and event.key == pygame.K_RETURN:
+                action = 'equip'
+            if event.key in (pygame.K_PAGEUP, pygame.K_PAGEDOWN) or self.focus == 'details' and event.key in (pygame.K_UP, pygame.K_DOWN):
+                step = (-1 if event.key in (pygame.K_PAGEUP, pygame.K_UP) else 1) * (5 if event.key in (pygame.K_PAGEUP, pygame.K_PAGEDOWN) else 1)
+                field = 'preset_detail_scroll' if self.presets_tab else 'talent_scroll' if self.talents_tab else 'detail_scroll'
+                setattr(self, field, max(0, getattr(self, field)+step))
+                return True
+        if event.type == pygame.MOUSEWHEEL:
+            if point is None:
+                return True
+            detail = pygame.Rect(238, 40, 232, 180) if self.tab_index == 0 else pygame.Rect(10, 132, 460, 98)
+            if detail.collidepoint(point):
+                field = 'preset_detail_scroll' if self.presets_tab else 'talent_scroll' if self.talents_tab else 'detail_scroll'
+                setattr(self, field, max(0, getattr(self, field)-event.y))
+                return True
+            if not pygame.Rect(10, 40, 220 if self.tab_index == 0 else 460, 98).collidepoint(point):
+                return True
+            field, count = ('selected', len(state.skill_catalog)) if self.tab_index == 0 else ('attribute_selected', 3) if self.attributes_tab else ('preset_selected', len(state.build_presets)) if self.presets_tab else ('paragon_selected', 4) if self.paragon_tab else ('talent_selected', 6)
+            setattr(self, field, max(0, min(count-1, getattr(self, field)-event.y)))
+            if self.presets_tab and state.build_presets:
+                self.preset_selected_id = state.build_presets[self.preset_selected].id
+                self.preset_selection_missing = False
             self.cancel_pending()
             return True
-        if self.talents_tab:
-            return self.handle_talents(event, state, submit, transform)
-        if self.paragon_tab:
-            return self.handle_paragon(event, state, submit)
-        if self.presets_tab:
-            return self.handle_presets(event, state, submit)
-        if self.attributes_tab:
-            return self.handle_attributes(event, state, submit)
-        if event.type == pygame.KEYDOWN:
-            key = event.key
+        handler = self.handle_talents if self.talents_tab else self.handle_paragon if self.paragon_tab else self.handle_presets if self.presets_tab else self.handle_attributes if self.attributes_tab else self.handle_skills
+        before = (self.pending_skill, self.pending_attribute, self.pending_preset, self.pending_paragon, self.pending_talent, self.name_action)
+        result = handler(event, state, submit, action=action, **({'transform': transform} if self.tab_index in (0, 4) else {}))
+        after = (self.pending_skill, self.pending_attribute, self.pending_preset, self.pending_paragon, self.pending_talent, self.name_action)
+        if before != after and any(after):
+            self.action_index = 0
+        return result
+
+    def handle_skills(self, event, state, submit, transform=None, action=None):
+        if event.type == pygame.KEYDOWN or action is not None:
+            key = KEYMAP.key(action, "build") if action and action != "back" else KEYMAP.key("back") if action else event.key
+            if self.pending_skill and key in (KEYMAP.key('equip', 'build'), KEYMAP.key('unequip', 'build')):
+                return True
             if key == KEYMAP.key('back'):
-                self.open = False
+                if self.pending_skill:
+                    self.pending_skill = None
+                else:
+                    self.open = False
             elif key in (KEYMAP.key('previous', 'build'), KEYMAP.key('next', 'build')):
                 self.selected = (self.selected + (-1 if key == KEYMAP.key('previous', 'build') else 1)) % len(state.skill_catalog)
             elif key in (KEYMAP.key('previous_slot', 'build'), KEYMAP.key('next_slot', 'build')):
@@ -142,6 +288,10 @@ class BuildPanel:
             elif key in (KEYMAP.key('select_slot_1', 'build'), KEYMAP.key('select_slot_2', 'build'), KEYMAP.key('select_slot_3', 'build'), KEYMAP.key('select_slot_4', 'build')):
                 self.slot = key - KEYMAP.key('select_slot_1', 'build')
             elif key == KEYMAP.key('learn_upgrade', 'build'):
+                if self.pending_skill == 'respec':
+                    submit(RespecSkills())
+                    self.pending_skill = None
+                    return True
                 skill = state.skill_catalog[self.selected]
                 submit(UpgradeSkill(skill.id) if skill.learned else LearnSkill(skill.id))
             elif key == KEYMAP.key('equip', 'build'):
@@ -149,7 +299,7 @@ class BuildPanel:
             elif key == KEYMAP.key('unequip', 'build'):
                 submit(UnequipSkill(self.slot))
             elif key == KEYMAP.key('respec', 'build'):
-                submit(RespecSkills())
+                self.pending_skill = 'respec'
             elif key in (KEYMAP.key('detail_up', 'build'), KEYMAP.key('detail_down', 'build')):
                 self.detail_scroll = max(0, self.detail_scroll + (-5 if key == KEYMAP.key('detail_up', 'build') else 5))
         elif event.type == pygame.MOUSEWHEEL:
@@ -260,6 +410,27 @@ class BuildPanel:
                 f'Gain {skill.resource_gain:g} / restore {skill.resource_restore:g} / Combo +{skill.combo_gain}']
 
     def draw(self, surface, state, font):
+        self._draw_current(surface, state, font)
+        pygame.draw.rect(surface, (21, 22, 30), (0, 0, 480, 22))
+        if self.workspace_mode:
+            title = ('Skills', 'Attributes', 'Presets', 'Paragon', 'Talents')[self.tab_index]
+            surface.blit(font.render(title, False, (225, 212, 171)), (10, 3))
+        else:
+            paint_controls(surface, font, self.tabs(), selected=f'tab_{self.tab_index}', hover=self.hover)
+        pygame.draw.rect(surface, (21, 22, 30), (0, 222, 480, 31))
+        hint = 'Tab/Shift+Tab focus: ' + self.focus + ' | [ ] pages | PgUp/PgDn details'
+        if self.pending_skill:
+            hint = 'RESET all skill ranks / refund points / clear four slots; Enter confirms'
+        surface.blit(font.render(hint, False, (225, 212, 171)), (10, 223))
+        controls = self.controls()
+        self.action_index %= len(controls)
+        paint_controls(surface, font, controls, selected=controls[self.action_index].action if self.focus == 'actions' else None, hover=self.hover)
+        if self.tab_index == 0:
+            rect = {'list': pygame.Rect(8, 38, 224, 88), 'slots': pygame.Rect(8, 172, 224, 50), 'details': pygame.Rect(236, 38, 236, 184)}.get(self.focus)
+            if rect:
+                pygame.draw.rect(surface, (230, 207, 149), rect, 1)
+
+    def _draw_current(self, surface, state, font):
         if self.talents_tab:
             self.draw_talents(surface, state, font)
             return
@@ -276,7 +447,7 @@ class BuildPanel:
         def text(message, x, y, color=(216, 208, 187)):
             surface.blit(font.render(message, False, color), (x, y))
         text(f'SKILLS / {state.skill_points} Skill Points / {KEYMAP.label("build_panel")} close / {KEYMAP.label("back")} back', 10, 10)
-        text('Town only / Tab: Attributes / free skill respec', 10, 25)
+        text(f'{state.skill_points} Skill Points / town only / free reset', 10, 25)
         self.selected = min(self.selected, len(state.skill_catalog) - 1)
         self.scroll = max(0, min(self.scroll, self.selected))
         if self.selected >= self.scroll + 7:
@@ -312,12 +483,12 @@ class BuildPanel:
                   'RespecSkills': 'Skills reset'}
         text(next((str(e.data.get('message', labels.get(e.data.get('action'), 'Build updated')))[:84] for e in reversed(state.events) if e.type in ('build_changed', 'build_rejected')), 'Active and passive skills share all four slots'), 10, 254)
 
-    def handle_paragon(self, event, state, submit):
+    def handle_paragon(self, event, state, submit, action=None):
         from scriptfall.game.paragon import NODES, preview_snapshot
         from scriptfall.game.commands import AllocateParagon, ResetParagon
-        if event.type != pygame.KEYDOWN:
+        if event.type != pygame.KEYDOWN and action is None:
             return True
-        key = event.key
+        key = KEYMAP.key(action, "build") if action and action != "back" else KEYMAP.key("back") if action else event.key
         if key == KEYMAP.key('back'):
             if self.pending_paragon:
                 self.pending_paragon = None
@@ -348,43 +519,31 @@ class BuildPanel:
     def draw_paragon(self, surface, state, font):
         from scriptfall.game.paragon import NODES, preview_snapshot, preview_reset_snapshot
         surface.fill((21, 22, 30))
-        def text(message, y):
-            surface.blit(font.render(message, False, (216, 208, 187)), (10, y))
         p = state.paragon
-        text(f'PARAGON {p.level}/20 / Normal level {state.progression.level}/40 / Tab: Talents', 10)
-        text('MAX: no XP bank' if p.capped else f'XP {p.xp}/{p.xp_required}' if state.progression.level == 40 else 'Unlocks at normal level 40', 25)
-        text(f'{p.available_points} points available / 20 total / each node capped at 10', 39)
+        status = f'Paragon {p.level}/20 / {p.available_points} points / XP {p.xp}/{p.xp_required}' if state.progression.level == 40 else 'Paragon unlocks at normal level 40'
+        surface.blit(font.render(status, False, (216, 208, 187)), (10, 25))
         for i, (node, n) in enumerate(p.allocations):
-            text(f'{">" if i == self.paragon_selected else " "} {node}: {n}/10 / +{NODES[node]:g} per point', 58 + i*14)
+            surface.blit(font.render(f'{">" if i == self.paragon_selected else " "} {node}: {n}/10 / +{NODES[node]:g} per point', False, (216, 208, 187)), (10, 58+i*14))
         node = tuple(NODES)[self.paragon_selected]
-        text(f'Current final {node}: {getattr(state.stats, node):.6g}', 124)
+        lines = [f'Current final {node}: {getattr(state.stats, node):.6g}', 'Town / living / level 40 only. Reset refunds allocations; earned level and XP remain.']
         if self.pending_paragon == 'reset':
-            text('RESET: clears Paragon allocations only; earned level/XP stay.', 137)
             after = preview_reset_snapshot(state)
-            for i, id in enumerate(NODES):
-                text(f'{id}: {getattr(state.stats, id):.6g} -> {getattr(after, id):.6g}', 149+i*9)
+            lines = ['RESET PARAGON: all allocations cleared; skill and gear builds stay.']+[f'{id}: {getattr(state.stats, id):.6g} -> {getattr(after, id):.6g}' for id in NODES]+lines
         elif self.pending_paragon:
             try:
                 preview = preview_snapshot(state, self.pending_paragon)
-                text(f'Preview +1 {node} / cost {preview.cost} / remaining {preview.remaining}', 145)
-                old, new = getattr(preview.before, node), getattr(preview.after, node)
-                text(f'Final {old:.6g} -> {new:.6g}' + (' (no gain/capped)' if preview.limited else ' (rounded)' if f'{old:.6g}' == f'{new:.6g}' else ''), 159)
-            except ValueError as error:
-                text(str(error), 145)
-        text('Living / town only / free reset / HP and resource clamp only', 185)
-        text('Presets exclude Paragon and preserve current allocations.', 199)
-        text('Up/Down inspect / Enter preview then confirm / R reset preview', 230)
-        text('Esc cancels pending changes / Tab next tab', 242)
-        message = next((e.data.get('message', 'Paragon confirmed') for e in reversed(state.events)
-                        if e.type in ('paragon_changed', 'paragon_rejected')), '')
-        text((self.paragon_message or message)[:86], 254)
+                lines = [f'Allocate +1 {node}: cost {preview.cost} / remaining {preview.remaining}', f'Final {getattr(preview.before, node):.6g} -> {getattr(preview.after, node):.6g}'+(' [capped]' if preview.limited else '')]+lines
+            except ValueError as error: lines.insert(0, str(error))
+        message = next((e.data.get('message', 'Paragon confirmed') for e in reversed(state.events) if e.type in ('paragon_changed', 'paragon_rejected')), '')
+        if self.paragon_message or message: lines.insert(0, self.paragon_message or message)
+        self.detail_scroll = draw_text_view(surface, font, pygame.Rect(10, 120, 460, 102), lines, self.detail_scroll)
 
-    def handle_attributes(self, event, state, submit):
+    def handle_attributes(self, event, state, submit, action=None):
         from scriptfall.game.attributes import ATTRIBUTE_IDS, preview_snapshot
         from scriptfall.game.commands import AllocateAttribute, ResetAttributes
-        if event.type != pygame.KEYDOWN:
+        if event.type != pygame.KEYDOWN and action is None:
             return True
-        key = event.key
+        key = KEYMAP.key(action, "build") if action and action != "back" else KEYMAP.key("back") if action else event.key
         if key == KEYMAP.key('back'):
             if self.pending_attribute is not None:
                 self.pending_attribute = None
@@ -419,49 +578,42 @@ class BuildPanel:
     def draw_attributes(self, surface, state, font):
         from scriptfall.game.attributes import attribute_views, available_points, preview_snapshot
         surface.fill((21, 22, 30))
-        def text(message, y, color=(216, 208, 187)):
-            surface.blit(font.render(message, False, color), (10, y))
-        text(f'ATTRIBUTES / {available_points(state.progression.level, state.attribute_allocations)} points / Tab: Presets', 10)
-        text('Town only / one point per level after level 1 / reset is free', 25)
+        surface.blit(font.render(f'{available_points(state.progression.level, state.attribute_allocations)} Attribute Points / town / living only', False, (216, 208, 187)), (10, 25))
         views = attribute_views(state.class_id, state.attribute_allocations)
         for i, view in enumerate(views):
-            text(f'{">" if i == self.attribute_selected else " "} {view.id.title()}: {view.allocated} allocated', 43 + i*13)
+            surface.blit(font.render(f'{">" if i == self.attribute_selected else " "} {view.id.title()}: {view.allocated} allocated', False, (216, 208, 187)), (10, 43+i*13))
         view = views[self.attribute_selected]
-        text('Per point: +1 ' + view.id + (' / primary: +0.5 base attack power' if view.id == state.primary_stat else ''), 87)
-        text('Allocation benefit: ' + ', '.join(modifier_label(m) for m in view.additional), 101)
-        text('Normal modifiers and caps apply; values are not DPS estimates.', 115)
+        lines = ['Per point: +1 '+view.id+(' / primary: +0.5 base attack power' if view.id == state.primary_stat else ''),
+                 'Allocation benefit: '+', '.join(modifier_label(m) for m in view.additional),
+                 'Normal modifiers and caps apply; values are not DPS estimates.']
         if self.pending_attribute == 'reset':
-            text('PENDING RESET: clears allocations; skills and gear stay.', 137)
-            text('Enter confirms / Esc cancels / current HP/resource clamp only', 150)
+            lines = ['RESET attributes: clears allocations; skills and gear stay.', 'Free refund; current HP/resource clamp only. Enter confirms / Esc cancels.']+lines
         elif self.pending_attribute is not None:
             try:
                 preview = preview_snapshot(state, self.pending_attribute)
-                text(f'PENDING +1 {preview.attribute} / cost 1 / remaining {preview.remaining}', 137)
-                for i, (name, before, after) in enumerate(preview.changes):
-                    text(f'{name}: {before:.6g} -> {after:.6g}' + (' (capped/no gain)' if name in preview.limited else ' (display rounded)' if f'{before:.6g}' == f'{after:.6g}' else ''), 150+i*13)
-                text('Enter confirms current state / Esc cancels', 214)
-            except ValueError as error:
-                text('Preview unavailable: ' + str(error), 137)
+                lines = [f'Allocate +1 {preview.attribute}: cost 1 / remaining {preview.remaining}',
+                         *[f'{name}: {before:.6g} -> {after:.6g}'+(' [capped/no gain]' if name in preview.limited else ' [display rounded]' if f'{before:.6g}' == f'{after:.6g}' else '') for name, before, after in preview.changes]]+lines
+            except ValueError as error: lines.insert(0, 'Preview unavailable: '+str(error))
         else:
-            text('CONFIRMED final: AP %.6g / HP %.6g / armor %.6g' % (state.stats.attack_power, state.stats.max_health, state.stats.armor), 137)
-            text('Resource %.6g / regen %.6g / speed %.6g' % (state.stats.max_resource, state.stats.resource_regeneration, state.stats.attack_speed), 150)
-            text('Crit chance %.6g / multiplier %.6g' % (state.stats.critical_chance, state.stats.critical_damage), 163)
-        text('Up/Down inspect / Enter preview then confirm / R reset preview', 230)
-        message = next((e.data.get('message', 'Attributes confirmed') for e in reversed(state.events)
-                        if e.type in ('attributes_changed', 'attributes_rejected')), '')
-        text((self.attribute_message or message)[:86], 254)
+            lines += ['CONFIRMED final: AP %.6g / HP %.6g / armor %.6g' % (state.stats.attack_power, state.stats.max_health, state.stats.armor),
+                      'Resource %.6g / regen %.6g / speed %.6g' % (state.stats.max_resource, state.stats.resource_regeneration, state.stats.attack_speed),
+                      'Crit chance %.6g / multiplier %.6g' % (state.stats.critical_chance, state.stats.critical_damage)]
+        message = next((e.data.get('message', 'Attributes confirmed') for e in reversed(state.events) if e.type in ('attributes_changed', 'attributes_rejected')), '')
+        if self.attribute_message or message: lines.insert(0, self.attribute_message or message)
+        self.detail_scroll = draw_text_view(surface, font, pygame.Rect(10, 86, 460, 136), lines, self.detail_scroll)
 
-    def handle_presets(self, event, state, submit):
+    def handle_presets(self, event, state, submit, action=None):
         from scriptfall.game.presets import preset_name, preview_preset
         from scriptfall.game.commands import (SaveBuildPreset, RenameBuildPreset, OverwriteBuildPreset,
                                              ApplyBuildPreset, DeleteBuildPreset)
-        if event.type == pygame.KEYDOWN:
-            if event.key == KEYMAP.key('preset_capture', 'build') and (
+        key = KEYMAP.key(action, 'build') if action and action != 'back' else KEYMAP.key('back') if action else getattr(event, 'key', None)
+        if event.type == pygame.KEYDOWN or action is not None:
+            if key == KEYMAP.key('preset_capture', 'build') and (
                     self.name_action is not None and self.name_action[0] == 'save' or
                     self.pending_preset is not None and self.pending_preset[0] == 'overwrite'):
                 self.capture_equipment = not self.capture_equipment
                 return True
-            if event.key == KEYMAP.key('preset_mode', 'build') and self.pending_preset is not None and self.pending_preset[0] == 'apply':
+            if key == KEYMAP.key('preset_mode', 'build') and self.pending_preset is not None and self.pending_preset[0] == 'apply':
                 self.preset_apply_mode = 'build_only' if self.preset_apply_mode == 'full' else 'full'
                 return True
         if self.name_action is not None:
@@ -469,12 +621,12 @@ class BuildPanel:
                 candidate = self.name_text + event.text
                 if len(candidate) <= 24:
                     self.name_text = candidate
-            elif event.type == pygame.KEYDOWN:
-                if event.key == KEYMAP.key('back'):
+            elif event.type == pygame.KEYDOWN or action is not None:
+                if key == KEYMAP.key('back'):
                     self.name_action = None
-                elif event.key == pygame.K_BACKSPACE:
+                elif key == pygame.K_BACKSPACE:
                     self.name_text = self.name_text[:-1]
-                elif event.key == KEYMAP.key('learn_upgrade', 'build'):
+                elif key == KEYMAP.key('learn_upgrade', 'build'):
                     try:
                         name = preset_name(self.name_text)
                         action, id = self.name_action
@@ -484,9 +636,9 @@ class BuildPanel:
                     except ValueError as error:
                         self.preset_message = str(error)
             return True
-        if event.type != pygame.KEYDOWN:
+        if event.type != pygame.KEYDOWN and action is None:
             return True
-        key = event.key
+        key = KEYMAP.key(action, "build") if action and action != "back" else KEYMAP.key("back") if action else event.key
         if key == KEYMAP.key('back'):
             if self.pending_preset is not None:
                 self.pending_preset = None
@@ -499,6 +651,11 @@ class BuildPanel:
                 self.preset_detail_scroll = max(0, self.preset_detail_scroll + step)
             elif state.build_presets:
                 self.preset_selected = (self.preset_selected + step) % len(state.build_presets)
+                self.preset_selected_id = state.build_presets[self.preset_selected].id
+                self.preset_selection_missing = False
+            return True
+        if self.preset_selection_missing and key != KEYMAP.key('preset_save', 'build'):
+            self.preset_message = 'Selected preset disappeared; choose a row again'
             return True
         if key == KEYMAP.key('learn_upgrade', 'build') and self.pending_preset is None and state.build_presets:
             self.preset_selected = min(self.preset_selected, len(state.build_presets)-1)
@@ -618,6 +775,7 @@ class BuildPanel:
                      'No preset is automatically applied on load.']
         else:
             lines = ['No presets. N names and saves the current build.']
+        lines = wrapped_lines(lines, self._unicode_name_font or font, 460)
         self.preset_detail_scroll = min(self.preset_detail_scroll, max(0, len(lines)-7))
         for i, line in enumerate(lines[self.preset_detail_scroll:self.preset_detail_scroll+7]):
             text(line, 132+i*12)
@@ -627,11 +785,11 @@ class BuildPanel:
                          if e.type in ('preset_changed', 'preset_rejected')), '')
         text(self.preset_message or feedback, 254)
 
-    def handle_talents(self, event, state, submit, transform=None):
+    def handle_talents(self, event, state, submit, transform=None, action=None):
         from scriptfall.game.talents import views, preview_snapshot
         from scriptfall.game.commands import AllocateTalent, ResetTalents
         nodes = views(state.class_id,state.progression.level,state.talent_allocations)
-        key = event.key if event.type == pygame.KEYDOWN else None
+        key = KEYMAP.key(action, "build") if action and action != "back" else KEYMAP.key("back") if action else event.key if event.type == pygame.KEYDOWN else None
         if event.type == pygame.MOUSEWHEEL:
             self.talent_scroll = max(0,self.talent_scroll-event.y)
             return True
@@ -642,10 +800,6 @@ class BuildPanel:
                 if 10 <= x < 460 and 54 <= y < 138:
                     self.talent_selected = min(5,int((y-54)//14))
                     self.pending_talent = None
-                elif 10 <= x < 220 and 226 <= y < 242:
-                    key = KEYMAP.key('learn_upgrade','build')
-                elif 225 <= x < 460 and 226 <= y < 242:
-                    key = KEYMAP.key('respec','build')
         if key == KEYMAP.key('back'):
             if self.pending_talent is not None: self.pending_talent = None
             else: self.open = False
@@ -685,7 +839,7 @@ class BuildPanel:
             n=v.node
             text(f'{">" if i == self.talent_selected else " "} {n.path_name} T{n.tier}: {n.name} / {n.cost} TP / {v.state}',54+i*14)
         node = nodes[self.talent_selected].node
-        lines = ['Prerequisite: '+(node.prerequisite or 'none'),node.description]
+        lines = [node.path_name+' / '+node.name, 'Prerequisite: '+(node.prerequisite or 'none'),node.description]
         lines += ['Active: '+v.node.description for v in nodes if v.allocated]
         if self.pending_talent:
             try:
@@ -696,7 +850,7 @@ class BuildPanel:
                 # Put confirmation first so active effects cannot obscure it.
                 lines = lines[-3:]+lines[:-3]
             except ValueError as error: lines.insert(0,str(error))
-        lines = [line for message in lines for line in wrap(message,84)]
+        lines = wrapped_lines(lines, font, 460)
         self.talent_scroll = min(self.talent_scroll,max(0,len(lines)-7))
         for i,line in enumerate(lines[self.talent_scroll:self.talent_scroll+7]): text(line,145+i*11)
         text('Enter: preview / confirm                 R: free reset preview',230)

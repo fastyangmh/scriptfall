@@ -1,9 +1,9 @@
 # Skill points, ranks and loadouts
 
-Current version `0.4.0`, API 1.0, schema 16. After F19, Warrior/Ranger/Mage have
-nine actives and nine passives; Rogue/Martial Artist have nine actives and eleven
+Warrior/Ranger/Mage have nine actives and nine passives;
+Rogue/Martial Artist have nine actives and eleven
 passives. Summoner/Knight/Barbarian/Assassin have five actives and four passives.
-F19 adds one optional active and passive per class without changing starter grants.
+Each catalog includes an optional sequencing active/passive pair; starter grants remain free.
 See the [complete roster](BUILDS.md) and [class mechanics](CLASS_MECHANICS.md).
 
 The earned point budget is **2 × character level**, up to 80 at level 40.
@@ -27,9 +27,12 @@ not auto-equipped into old saves. Rank effects come from each definition's resol
 tables, including mechanical milestones; use current/next-rank views rather than
 assuming every skill scales identically.
 
-B with game focus opens Skills/Build. Up/Down selects a skill, Left/Right or 1–4
-selects a slot, Enter learns/upgrades, E equips, U clears and R respecs. F6 with
-programming focus pauses/resumes automation instead.
+B with game focus opens **Skills** in the Character workspace. Up/Down selects a
+skill; Left/Right or 1–4 selects a slot. Enter learns/upgrades, E equips and U clears.
+R previews a respec; Enter confirms and Esc cancels. Every operation has a clickable
+control. [ / ] cycles the seven Character sections; Tab/Shift+Tab changes focus.
+Full details scroll with PageUp/PageDown or the wheel over their region. Opening
+Character pauses simulation and Python; F6 in Programming instead pauses scripts.
 
 Python reads `skill_points`, `available_skills()`, `learned_skills()`,
 `equipped_skills()`, `skill_slots()` and `skill_rank(id)`. Writes use
@@ -37,9 +40,8 @@ Python reads `skill_points`, `available_skills()`, `learned_skills()`,
 They take effect on a later tick; views are immutable detached facts. See the
 [API reference](../../API_REFERENCE.md).
 
-Schema 6 persists explicit points, sorted ranks and exactly four slots. Migration
-from schema 5 supplies deterministic starter defaults while preserving previous
-ownership/progression/settings. Transient combat mechanics resume reset in town.
+Saved builds persist validated learned ranks and exactly four slots. Loading
+resumes in town with transient combat mechanics reset.
 
 Level-20/30/40 budgets, catalog saturation and representative loadout costs are
 recorded in [progression rules](PROGRESSION.md). Four slots and rank 10 remain fixed.
@@ -56,7 +58,7 @@ Missing Combo/Flow produces no prepared value and an explicit reason. Damage fac
 in Build are base multipliers; target status, isolation, critical hits, triggered
 extra hits and post-hit refunds remain conditional and are not predicted DPS.
 
-## F2 high ranks
+## Rank progression
 
 Ranks 1–5 preserve their exact effects and prices. All skills cap at learned rank
 10. The following gates apply in addition to the skill's own unlock level:
@@ -73,9 +75,6 @@ A level gate permits purchase; it does not provide points. All learned skills,
 including unequipped skills, consume the same budget. Reset refunds those actual
 investments. Preset validation and active saves use the same costs and gates;
 locked or over-budget recipes remain inspectable and never partially apply.
-High ranks added no migration at their schema-13 baseline. Current schema is 16;
-active ranks and recipes already store validated JSON integers,
-so no database constraint or forward migration needs changing.
 
 For each rank beyond five, damage and periodic-damage coefficients add 0.10 to
 the original-base multiplier (1.5 at five to 2.0 at ten); duration and capped
@@ -96,43 +95,13 @@ Views expose `next_rank_level`, `next_rank_cost`, `upgrade_reason`,
 and `capped_stat_fields`. Passive stat previews apply only while equipped;
 conditional hooks retain their documented trigger conditions. None previews
 future target selection or refunds. The existing cooldown countdown stays separate.
-Balance is provisional; initialized level-40 fixtures do not establish natural
-progression or human acceptance.
-
-## Knight (F8)
-
-Knight began with four actives and three passives; F19 brings the current roster
-to five actives/four passives. Two free starter grants remain. It uses the
-existing rank 1–10 gates, four shared slots, allocation/Paragon rules and three
-character-owned presets. See [the complete Knight contracts](CLASS_MECHANICS.md#knight-core-f8)
-for exact rank values, directional eligibility, attribute benefits and lifecycle.
-
-## Barbarian (F9)
-
-Fury Strike and Heavy Swing are free learned/equipped level-one grants.
-Ground Slam learns at three, Berserk at five; Thick Hide, Measured Fury and
-Reckless Power use ordinary passive learning and slots. All use current rank
-1–10 costs/gates and four shared slots. See
-[the complete class contracts](CLASS_MECHANICS.md#barbarian-core-f9).
-
-## Assassin (F10)
-
-The four foundational actives are Assassin Cut, Patient Mark, Precision Strike
-and Measured Step; the three foundational passives are Patient Focus, Energy
-Reserve and Light Footwork. F19 adds an active/passive pair, for five/four total. Two legal free starter
-grants; normal four shared slots, ranks 1–10, attributes, presets and Paragon.
-See [the complete Energy/mark/build contract](CLASS_MECHANICS.md#assassin-core-f10).
-Prepared marks are transient and cancel only after successful build persistence.
-F11 defines dedicated Assassin Legendary powers, obtainable through current
-class/type/level-eligible drops described in the linked mechanics guide. Wayfarer and the F26 alternative are current Sets.
-Native/frozen acceptance remains pending. See [F11 rules](CLASS_MECHANICS.md#f11-dedicated-legendary-mechanics).
 
 ## Universal Evade
 
 All nine classes have Evade outside their four skill/passive slots. Press **C**
-toward the world pointer, or submit `player.evade("east")` / `player.evade((dx, dy))`.
+along held arrow movement or the last facing direction, or submit `player.evade("east")` / `player.evade((dx, dy))`.
 Direction is explicit, finite and normalized; diagonal intent has the same distance.
-Zero directions and a pointer outside the world viewport reject without cost.
+Zero script directions reject without cost. Keyboard Evade does not depend on pointer position.
 There is no target selection or automatic dodge policy.
 
 Evade performs up to **40 world units** immediately using ordinary two-unit axis
@@ -151,7 +120,7 @@ Town permits Evade and recharge. Successful and rejected map transitions, and tr
 clear the active window; successful transitions preserve charges and recharge, like
 ordinary skill cooldowns. Death, host shutdown and character switching clear the
 window without refilling. Process load/restart creates a fresh full pool, following
-non-persistent skill cooldowns. Active windows are never saved; schema remains 16.
+non-persistent skill cooldowns. Active windows are never saved.
 Stopping/pausing Python alone does not cancel a manually initiated action.
 
 The defensive window is **[start, start + 0.20 seconds)**. Timer boundaries use the
@@ -181,45 +150,46 @@ It changes no skill cooldown, cost or harmful effect. Dead-player attempts rejec
 Evade is separate from Shield Guard and Measured Step; Counter remains armed on a
 dodged hit, Mark and Berserk remain active, and Summoner minions keep their orders.
 
-The compact HUD shows charges, seconds until the next charge, rejection/dodge
-feedback and a short ring while active. Held/repeated keys do not retrigger; text
+The bottom Evade card shows charges and recharge status; the sidebar holds
+rejection/dodge feedback and the world shows a short active ring. Held/repeated keys do not retrigger; text
 fields, modal panels and Programming Window focus own their keys. The immutable
 `player.evade_state` exposes charge/window/distance/recharge/status facts without
 incoming-attack prediction. Existing scripts behave identically without Evade input.
 
 
-F16 encounter categories reuse the same authoritative damage path. Grave Warden's
+Encounter damage follows the same authoritative path. Grave Warden's
 Phase-2 cleave is a qualifying physical direct hit (Evade/Guard/eligible Berserk).
 Volatile and Arcane Zone are fire ground hazards (no Evade direct-hit avoidance,
 no Shield Guard or Resolve, existing Berserk exclusion). Evade never cancels a
 phase, deletes a hazard, interrupts recovery or grants class successful-hit hooks.
 Warden protection halves already calculated incoming damage once, including
 minion hits and DoT; it does not mutate base armor or run the damage RNG twice.
-See [exact timings and geometry](MONSTERS.md#f16-elite-combat-affixes).
+See [exact timings and geometry](MONSTERS.md).
 
-## F19 sequencing and positioning
+## Sequencing and positioning
 
-All nine new actives unlock at level 8 and cost one point to learn. New passives
-use the existing level-one passive gate. Every addition uses ranks 1–10, the same
+The nine sequencing actives unlock at level 8 and cost one point to learn. Their
+passives use the level-one passive gate. Each uses ranks 1–10, the same
 incremental costs and level gates, and the same four shared slots. Discrete hit,
-chain and Combo milestones remain unchanged; new skills add no rank-based target
+chain and Combo milestones remain unchanged; sequencing skills add no rank-based target
 counts. Continuous damage, cost, cooldown, duration and passive magnitudes use
 the existing ranked resolver. Six conditional cost passives contribute to the
 same 50% passive-discount ceiling as tag efficiency; existing Set/Legendary cost
 rules then retain their usual order. Post-hit refunds stay outside previews.
 
 `player.cast(id, ...)` remains the generic interface. `skill_ready(id)` uses the
-observed effective cost and current mechanic rejection reason when an F19 skill is
-equipped; old loadouts retain their existing readiness checks. It does not predict
-range, visibility, target burn/poison, placement or future procs. A ready Directed
+observed effective cost and current mechanic rejection reason when the skill is
+equipped. It does not predict range, visibility, target burn/poison, placement or
+future procs. A ready Directed
 Ward still requires living eligible owned summons. Prepared Dart readiness requires
 an owned preparing Mark, while casting also validates its visible target.
 
-Successful persisted build changes cancel F19 temporary windows and minion wards;
+Successful persisted build changes cancel sequencing temporary windows and minion wards;
 failed persistence retains the prior build, vitals, cooldowns and effects. Saves
-persist generic learned IDs/ranks and slots; old characters get no new grants.
-See [the roster and contracts](BUILDS.md#f19-skill-expansion-and-synergy) and the
-[measured budgets and limits](../releases/v0.4.0/FEATURE_F19_REPORT.md).
+persist validated learned IDs/ranks and slots. These optional skills are learned
+with the same point budget and never granted automatically.
+See [the roster and contracts](BUILDS.md#sequencing-and-positioning) and
+[point budgets](PROGRESSION.md#skill-point-budget).
 
 The Build Skills catalog has a seven-row viewport. Arrows, the mouse wheel and
 row clicks select a skill; scrolling stops at the first/last entry for the wheel.

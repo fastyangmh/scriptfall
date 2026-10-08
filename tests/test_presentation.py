@@ -86,12 +86,12 @@ def test_clip_loop_clamp_and_animation_direction_priority():
     assert actor.state == 'death'
 
 
-@pytest.mark.parametrize('window,scale', [((960, 540), 2), ((1280, 720), 2), ((1920, 1080), 4), ((700, 410), 1)])
-def test_integer_scale_and_letterbox_inverse(window, scale):
+@pytest.mark.parametrize('window,scale', [((960, 540), 2), ((1280, 720), 8/3), ((1920, 1080), 4), ((700, 410), 700/480)])
+def test_fitted_scale_and_letterbox_inverse(window, scale):
     transform = DisplayTransform((480, 270), window)
-    assert transform.scale == scale
-    point = transform.rect.x + 90 * scale, transform.rect.y + 47 * scale
-    assert transform.point(point) == (90, 47)
+    assert transform.scale == pytest.approx(scale)
+    point = transform.rect.x + 90 * transform.rect.width/480, transform.rect.y + 47 * transform.rect.height/270
+    assert transform.point(point) == pytest.approx((90, 47))
     assert transform.point((-1, -1)) is None
 
 

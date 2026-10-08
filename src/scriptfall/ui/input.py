@@ -1,5 +1,6 @@
 """Translate manual intentions into the same commands as the Python API."""
-from scriptfall.game.commands import Attack, CastSkill, DropItem, EquipItem, Move, MoveTo, PickupItem, UnequipItem, Interact, EnterDungeon
+from dataclasses import dataclass
+from scriptfall.game.commands import Attack, CastSkill, DropItem, EquipItem, Move, PickupItem, UnequipItem, Interact, EnterDungeon
 from scriptfall.game.models import Snapshot
 from math import hypot
 from scriptfall.game.skills import Targeting
@@ -34,26 +35,144 @@ def movement(left: bool, right: bool, up: bool, down: bool) -> Move:
     return Move(int(right) - int(left), int(down) - int(up))
 
 
-def click(state: Snapshot, x: float, y: float, tier: int | None = None, theme: str = 'ashen_catacombs', challenge: int = 0) -> Attack | PickupItem | Interact | MoveTo | EnterDungeon:
+def target_candidates(state: Snapshot):
+    """Visible living enemies, ordered deterministically without game mutation."""
+    from scriptfall.game.dungeon.maps import TileMap
+    from scriptfall.game.dungeon.world import PERCEPTION_RANGE
+    if state.player.hp <= 0:
+        return ()
+    view = state.map_view
+    terrain = TileMap(view.width, view.height, view.tile_size, view.tiles) if view else None
+    origin = state.player.position
+
+    def visible(enemy):
+        return enemy.hp > 0 and (terrain is None or (
+            hypot(enemy.position[0] - origin[0], enemy.position[1] - origin[1]) <= PERCEPTION_RANGE
+            and terrain.line_clear(terrain.cell(*origin), terrain.cell(*enemy.position), view.closed_doors)))
+
+    return tuple(sorted((enemy for enemy in state.enemies if visible(enemy)),
+                        key=lambda enemy: (hypot(enemy.position[0] - origin[0],
+                                                  enemy.position[1] - origin[1]), enemy.id)))
+
+
+@dataclass
+class ManualCombat:
+    """Host-owned keyboard target/facing state; never changes domain data.
+
+    An explicit pointer supplies aim only for that action. Keyboard direction
+    skills use held movement, selected target, then last facing; ground skills
+    use the selected position or a point along movement/last facing. Evade uses
+    movement/last facing. Target locks survive pointer movement, not lost sight.
+    """
+    selected_id: int | None = None
+    facing: tuple[float, float] = (1.0, 0.0)
+    move_direction: tuple[float, float] = (0.0, 0.0)
+    aim_distance: float = 64.0
+
+    def update_movement(self, command: Move) -> None:
+        length = hypot(command.dx, command.dy)
+        self.move_direction = (command.dx / length, command.dy / length) if length else (0.0, 0.0)
+        if length:
+            self.facing = self.move_direction
+
+    def reconcile(self, state: Snapshot):
+        target = next((enemy for enemy in target_candidates(state) if enemy.id == self.selected_id), None)
+        if target is None:
+            self.selected_id = None
+        return target
+
+    def select(self, state: Snapshot, target_id: int | None):
+        self.selected_id = target_id
+        return self.reconcile(state)
+
+    def cycle(self, state: Snapshot, reverse: bool = False):
+        candidates = target_candidates(state)
+        if not candidates:
+            self.selected_id = None
+            return None
+        ids = tuple(enemy.id for enemy in candidates)
+        if self.selected_id in ids:
+            index = (ids.index(self.selected_id) + (-1 if reverse else 1)) % len(ids)
+        else:
+            index = -1 if reverse else 0
+        target = candidates[index]
+        self.selected_id = target.id
+        return target
+
+    def target(self, state: Snapshot):
+        target = self.reconcile(state)
+        if target is None:
+            target = next(iter(target_candidates(state)), None)
+            self.selected_id = target.id if target else None
+        return target
+
+    def attack(self, state: Snapshot) -> Attack | None:
+        target = self.target(state)
+        return Attack(target.id, pursue=False) if target else None
+
+    def adjust_aim(self, steps: int) -> float:
+        self.aim_distance = max(16.0, min(112.0, self.aim_distance + 16 * steps))
+        return self.aim_distance
+
+    def aim_point(self, state: Snapshot, reach: float | None = None) -> tuple[float, float]:
+        direction = self.move_direction if any(self.move_direction) else self.facing
+        distance = self.aim_distance if reach is None else min(reach, self.aim_distance)
+        return (state.player.position[0] + direction[0] * distance,
+                state.player.position[1] + direction[1] * distance)
+
+    def skill(self, state: Snapshot, slot: int, *, pointer=None) -> CastSkill | None:
+        selected = next((skill for skill in state.skills if skill.slot == slot), None)
+        if selected is None or selected.category == 'passive':
+            return None
+        definition = selected.definition
+        if pointer is not None:
+            command = skill_slot(state, slot, aim=pointer, pointer=pointer)
+            if command and command.target_id is not None:
+                self.select(state, command.target_id)
+            return command
+        target = self.reconcile(state)
+        if definition.targeting in (Targeting.SELF, Targeting.AROUND_PLAYER):
+            return CastSkill(definition.id)
+        if definition.targeting == Targeting.POSITION:
+            return CastSkill(definition.id, position=target.position if target else self.aim_point(state, definition.range))
+        if definition.targeting == Targeting.DIRECTION:
+            if any(self.move_direction):
+                return CastSkill(definition.id, direction=self.move_direction)
+            if target:
+                return CastSkill(definition.id, target_id=target.id)
+            return CastSkill(definition.id, direction=self.facing)
+        target = self.target(state)
+        return CastSkill(definition.id, target_id=target.id if target else None)
+
+    def evade(self):
+        from scriptfall.game.commands import Evade
+        return Evade(*(self.move_direction if any(self.move_direction) else self.facing))
+
+    def order(self, state: Snapshot, action: str):
+        from scriptfall.game.commands import FocusMinions, RegroupMinions
+        if action == 'regroup_minions':
+            return RegroupMinions()
+        target = self.target(state)
+        return FocusMinions(target.id if target else -2147483648)
+
+
+def click(state: Snapshot, x: float, y: float, tier: int | None = None, theme: str = 'ashen_catacombs', challenge: int = 0) -> Attack | PickupItem | Interact | EnterDungeon | None:
+    """Select/act in place; authoritative range failures never become walking."""
     enemy = pointer_target(state, (x, y))
     if enemy:
-        return Attack(enemy.id)
-    candidates = [item for item in eligible_loot(state, within_range=False)
+        return Attack(enemy.id, pursue=False)
+    candidates = [item for item in eligible_loot(state, within_range=False, require_capacity=False)
                   if hypot(item.position[0] - x, item.position[1] - y) <= 8]
     loot = min(candidates, key=lambda item: (hypot(item.position[0] - x, item.position[1] - y),
                isinstance(item, ItemView), item.id), default=None)
     if loot:
-        if hypot(loot.position[0] - state.player.position[0], loot.position[1] - state.player.position[1]) <= state.pickup_range:
-            return PickupItem(loot.id)
-        return MoveTo(*loot.position)
+        return PickupItem(loot.id)
     obj = min(state.objects, key=lambda o: hypot(o.position[0] - x, o.position[1] - y), default=None)
     if obj and hypot(obj.position[0] - x, obj.position[1] - y) <= 9:
-        if obj.kind == 'npc' and hypot(obj.position[0] - state.player.position[0], obj.position[1] - state.player.position[1]) > state.interaction_range:
-            return MoveTo(*obj.position)
         if obj.kind == 'entrance' and tier is not None:
             return EnterDungeon(tier=7 if challenge else tier, theme=theme, challenge=challenge)
         return Interact(obj.id)
-    return MoveTo(x, y)
+    return None
 
 
 def skill_slot(state: Snapshot, slot: int,
@@ -77,7 +196,7 @@ def skill_slot(state: Snapshot, slot: int,
 
 
 def pointer_target(state: Snapshot, aim: tuple[float, float]):
-    return min((e for e in state.enemies if e.hp > 0 and
+    return min((e for e in target_candidates(state) if
                 hypot(e.position[0] - aim[0], e.position[1] - aim[1]) <= 12),
                key=lambda e: (hypot(e.position[0] - aim[0], e.position[1] - aim[1]), e.id), default=None)
 
@@ -86,12 +205,10 @@ def manual_target(state: Snapshot, aim=None):
     # The target ring is feedback, not a targeting lock. A pointer hit is explicit;
     # nearest fallback is allowed only when the pointer hits no live enemy.
     indicated = pointer_target(state, aim) if aim is not None else None
-    return indicated or min((e for e in state.enemies if e.hp > 0),
-        key=lambda e: (hypot(e.position[0] - state.player.position[0],
-                            e.position[1] - state.player.position[1]), e.id), default=None)
+    return indicated or next(iter(target_candidates(state)), None)
 
 
-def eligible_loot(state: Snapshot, *, within_range=True):
+def eligible_loot(state: Snapshot, *, within_range=True, require_capacity=True):
     from scriptfall.game.items.currency import GoldView
     from scriptfall.game.items.materials import MaterialView, MAX_MATERIAL
     from scriptfall.game.economy import MAX_GOLD
@@ -118,7 +235,7 @@ def eligible_loot(state: Snapshot, *, within_range=True):
             eligible = balances.get(item.material_id, 0) + item.quantity <= MAX_MATERIAL
         else:
             eligible = len(state.inventory) < state.inventory_capacity
-        if eligible:
+        if eligible or not require_capacity:
             result.append(item)
     return result
 

@@ -5,6 +5,7 @@ from textwrap import wrap
 from scriptfall.ui.items import ItemPanel
 from scriptfall.ui.bindings import KEYMAP
 from scriptfall.game.commands import DepositItem, WithdrawItem
+from scriptfall.ui.navigation import buttons, cycle_focus, focus_step, hit, paint_controls, pointer
 
 
 @dataclass
@@ -13,6 +14,11 @@ class StashPanel:
     storing: bool = True
     error: str = ''
     character_id: str | None = None
+    focus: str = 'inventory'
+    action_index: int = 0
+
+    def controls(self):
+        return buttons((('transfer', 'Enter DEPOSIT' if self.storing else 'Enter WITHDRAW'), ('protect', 'Protect / unprotect'), ('back', 'Esc Close')))
 
     @property
     def searching(self):
@@ -26,6 +32,8 @@ class StashPanel:
         return state if self.storing else replace(state, inventory=state.stash, inventory_capacity=state.stash_capacity)
 
     def handle(self, event, state, submit, transform=None):
+        if event.type == pygame.KEYDOWN and getattr(event, 'repeat', False):
+            return True
         view = self.view(state)
         panel = self.panes[0 if self.storing else 1]
         panel.rows(view)
@@ -33,7 +41,12 @@ class StashPanel:
             if panel.selected_id not in {item.id for item in panel.rows(view)}:
                 panel.selected_id = None
             return True
-        point = transform.point(event.pos) if transform and hasattr(event, 'pos') else getattr(event, 'pos', None)
+        point = pointer(event, transform)
+        if focus_step(event):
+            self.focus = cycle_focus(self.focus, ('inventory', 'stash', 'details', 'actions'), focus_step(event))
+            if self.focus in ('inventory', 'stash'):
+                self.storing = self.focus == 'inventory'
+            return True
         if event.type == pygame.KEYDOWN:
             if event.key == pygame.K_l:
                 item = panel.selected(view)
@@ -41,22 +54,38 @@ class StashPanel:
                     from scriptfall.game.commands import SetItemProtected
                     submit(SetItemProtected(item.id, not bool(getattr(event, "mod", 0) & pygame.KMOD_SHIFT), state.character_id))
                 return True
-            if KEYMAP.matches(event, 'switch', 'stash'):
-                self.storing = not self.storing
+            if event.key in (pygame.K_PAGEUP, pygame.K_PAGEDOWN) or self.focus == 'details' and event.key in (pygame.K_UP, pygame.K_DOWN):
+                panel.detail_scroll = max(0, panel.detail_scroll + (-1 if event.key in (pygame.K_PAGEUP, pygame.K_UP) else 1)*3)
+            elif self.focus == 'actions' and event.key in (pygame.K_LEFT, pygame.K_RIGHT):
+                self.action_index = (self.action_index+(-1 if event.key == pygame.K_LEFT else 1)) % len(self.controls())
             elif KEYMAP.action(event, 'stash') in ('previous', 'next'):
                 panel.navigate(view, -1 if KEYMAP.matches(event, 'previous', 'stash') else 1)
             elif KEYMAP.matches(event, 'transfer', 'stash'):
-                self.transfer(state, submit)
+                action = self.controls()[self.action_index].action if self.focus == 'actions' else 'transfer'
+                if action == 'transfer': self.transfer(state, submit)
+                elif action == 'protect': panel.activate('protect', view, submit)
         elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 and point:
             x, y = point
+            control = hit(self.controls(), point)
+            if control:
+                self.focus = 'actions'
+                self.action_index = self.controls().index(control)
+                if control.action == 'transfer': self.transfer(state, submit)
+                elif control.action == 'protect': panel.activate('protect', view, submit)
+                return True
             if 0 <= x < 480 and 0 <= y < 22:
                 self.storing = x < 240
+                self.focus = 'inventory' if self.storing else 'stash'
             elif 10 <= x < 242 and 34 <= y < 142:
                 panel.click(view, x, y)
-            elif 12 <= x < 290 and 246 <= y < 258:
-                self.transfer(state, submit)
+                self.focus = 'inventory' if self.storing else 'stash'
+            elif 10 <= x < 470 and 149 <= y < 234:
+                self.focus = 'details'
         elif event.type == pygame.MOUSEWHEEL:
-            panel.scroll = max(0, min(panel.scroll-event.y, max(0, len(panel.rows(view))-9)))
+            if point is None or pygame.Rect(10, 34, 232, 108).collidepoint(point):
+                panel.scroll = max(0, min(panel.scroll-event.y, max(0, len(panel.rows(view))-9)))
+            elif pygame.Rect(10, 149, 460, 85).collidepoint(point):
+                panel.detail_scroll = max(0, panel.detail_scroll-event.y)
         return True
 
     def transfer(self, state, submit):
@@ -95,8 +124,7 @@ class StashPanel:
             surface.set_clip(clip)
 
         pygame.draw.rect(surface, (18, 18, 28), (0, 224, 480, 46))
-        surface.blit(font.render(f'{len(panel.rows(view))} visible / Tab switches / L protect / Shift+L unprotect', False, (200, 205, 220)), (12, 224))
+        surface.blit(font.render(f'{len(panel.rows(view))} visible / Tab focus: {self.focus} / PgUp/PgDn details', False, (200, 205, 220)), (12, 224))
         surface.blit(font.render(self.error[:72], False, (255, 155, 140)), (12, 235))
-        surface.blit(font.render('Enter: ' + ('DEPOSIT' if self.storing else 'WITHDRAW') + ' selected item', False, (240, 215, 150)), (12, 246))
-        surface.blit(font.render('Close', False, (200, 205, 220)), (360, 246))
+        paint_controls(surface, font, self.controls(), selected=self.controls()[self.action_index].action if self.focus == 'actions' else None)
         panel.organization.draw(surface, font)

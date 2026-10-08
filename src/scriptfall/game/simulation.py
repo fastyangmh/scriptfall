@@ -922,10 +922,20 @@ class Simulation:
             self.navigator.clear(self.player.id)
         elif isinstance(command, Attack):
             if any(e.id == command.target_id for e in self._visible_enemies()):
-                self._target, self._exploring = command.target_id, False
-                self._direction, self._destination = (0, 0), None
+                if command.pursue:
+                    self._target, self._exploring = command.target_id, False
+                    self._direction, self._destination = (0, 0), None
+                else:
+                    # Manual combat may interrupt script pursuit, but must not
+                    # overwrite the independently held arrow direction. Resolve
+                    # this press now so a following Move cannot cancel its cast.
+                    self._target, self._destination, self._exploring = None, None, False
+                    self.navigator.clear(self.player.id)
+                    primary = SKILLS[self.skills.skill_ids[0]]
+                    self._cast(CastSkill(primary.id, target_id=command.target_id), basic_attack=True)
             else:
                 self.logs.append('[Command] attack rejected: invalid target')
+                self.emit('skill_rejected', 0, skill_id=self.skills.skill_ids[0], message='invalid target')
 
     def flush_management(self) -> None:
         """Apply overlay operations, retaining combat intentions for the next tick."""

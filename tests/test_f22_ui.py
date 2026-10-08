@@ -15,12 +15,12 @@ def test_skill_catalog_wheel_bounds_selection_and_command_identity(class_id):
     panel = BuildPanel(open=True)
     commands = []
     for _ in state.skill_catalog:
-        assert panel.handle(pygame.event.Event(pygame.MOUSEWHEEL, y=-1), state, commands.append)
+        assert panel.handle(pygame.event.Event(pygame.MOUSEWHEEL, y=-1, pos=(20, 50)), state, commands.append)
     assert panel.selected == len(state.skill_catalog) - 1
     assert commands == []
     panel.handle(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RETURN), state, commands.append)
     assert commands[-1].skill_id == state.skill_catalog[-1].id
-    panel.handle(pygame.event.Event(pygame.MOUSEWHEEL, y=100), state, commands.append)
+    panel.handle(pygame.event.Event(pygame.MOUSEWHEEL, y=100, pos=(20, 50)), state, commands.append)
     assert panel.selected == 0
 
 

@@ -1,4 +1,4 @@
-# Town economy — v0.4
+# Town economy
 
 [Equipment Sets](SETS.md) use Rare enhancement costs, ordinary
 Rare salvage (2 Scrap + 1 Dust), and normal carried-item sale (8 × level Gold).
@@ -19,10 +19,10 @@ sold. Town, life, NPC proximity/geometry, sequence, funds, capacity and ownershi
 checks precede mutation; a failed save restores exact state. Bought level-1 Common
 equipment sells for 2 Gold, so buy/sell cycles cannot generate Gold.
 
-Blacksmith: approach and press E. V selects the existing Forge; H selects
-Enhance. Up/Down selects owned carried or equipped equipment; Enter previews,
-then Enter confirms. The mouse title button switches Forge/Enhance; the enhancement
-navigation and confirmation controls also accept clicks. Preview shows current
+Blacksmith: approach and press E. Click a service tab or use [ / ] for Salvage,
+Reroll, Legendary and Enhance. Tab/Shift+Tab changes focus. In Enhance, Up/Down
+selects carried or equipped gear; Enter previews, then a separate Enter confirms.
+Labeled mouse controls provide the same navigation, confirmation and cancellation. Preview shows current
 and next base values, every cost, balances and whether requirements are met.
 
 All equipment, including Legendary gear, may advance from +0 to +5. Each level
@@ -59,19 +59,9 @@ its +3→+4 step costs 960 Gold. UI and `player.enhancement_cost(item)` use the 
 pure resolver as the action. Inspection does not save, emit events, spend or roll.
 The action revalidates service access, ownership, sequence and resources.
 
-Batch C3 applies this rule prospectively to old and new gear alike. Historical
-charges are neither refunded nor reconstructed. Stored levels, exact rolls,
-enhancement and saved balances are unchanged; no schema migration is needed.
-Before C3, level-derived prices continued past the verified power plateaus:
-level-67 Rare/Legendary totals were 6,300/8,400 Gold. Current totals are 3,600/4,800.
-The bounded audit found no documented sink rationale supporting that extra
-charge for equivalent attainable power. This is a pricing policy change, not a
-claim that all high-level loot is balanced. Higher levels still increase sale
-value and source rewards; sell/salvage formulas are unchanged.
-
 ## What item level controls
 
-All twenty bases have an item-generation minimum of 1 and fixed base modifiers;
+All 26 bases have an item-generation minimum of 1 and fixed base modifiers;
 equipment has no character-level gate or base class restriction. Source level,
 stored item level, eligible distribution, exact RNG rolls and enhancement +N are
 separate facts. A larger displayed level never guarantees a better roll.
@@ -81,9 +71,9 @@ separate facts. A larger displayed level never guarantees a better roll.
 | Common, every base | Fixed original base at 1; no affixes | Original base × (1 + .1N); pricing ceiling 1 | 2 × level Gold / 1 Scrap | Dungeon 1–67, training 1–12; Merchant Helmet/Ring/Staff 1 |
 | Magic/Rare weapons: Sword/Axe/Bows/Staff/Wand | Ordinary affixes 1/10/20; applicable advanced attribute/health/resource tiers 10/20/30/40 | Same base scaling; ceiling 40 | 4/8 × level; 2 Scrap / Rare adds 1 Dust | Dungeon 1–67; training 1–12 |
 | Magic/Rare defense: Shield/Helmet/Chest/Gloves/Boots/Focus | Same tier boundaries, restricted by item type; fixed armor/attributes/resource/speed bases | Same; ceiling 40 | Same Magic/Rare yields | Dungeon 1–67; training 1–12 |
-| Magic/Rare accessories: Copper Ring/Silver Amulet | Same tier boundaries; applicable accessory families, fixed HP/resource base | Same; ceiling 40 | Same Magic/Rare yields | Dungeon 1–67; training 1–12 |
+| Magic/Rare accessories: Rings/Amulets | Same tier boundaries; applicable accessory families, fixed HP/resource base | Same; ceiling 40 | Same Magic/Rare yields | Dungeon 1–67; training 1–12 |
 | Legendary, every base | Four affixes; same type-specific tiers; eligible powers start at 1 or 10, with type/class filters; powers do not scale with item level | Base only; power unchanged; ceiling 40 includes full applicable power eligibility | 16 × level / 2 Dust + 1 Essence; extracts power | Dungeon 1–67; training 1–12; replacement inherits level |
-| All five Sets / twenty pieces | Rare rolls (3–4), fixed membership and class-conditioned 2/4-piece bonuses; no extra level threshold; Legendary drops reserved | Base only; bonuses unchanged; Rare ceiling 40 | 8 × level / 2 Scrap + 1 Dust | Configured dungeon profiles 1–67; no Merchant or default training Sets |
+| All eighteen Sets / seventy-two pieces | Rare rolls (3–4), fixed membership and class-conditioned 2/3/4-piece bonuses; no extra level threshold; Legendary drops reserved | Base only; bonuses unchanged; Rare ceiling 40 | 8 × level / 2 Scrap + 1 Dust | Configured dungeon profiles 1–67; no Merchant or default training Sets |
 
 Magic rolls 1–2 affixes, Rare 3–4, Legendary exactly four. Family exclusion and
 type restrictions apply; strongest eligible tier is selected before its value
@@ -110,7 +100,7 @@ use `(base + flat + primary AP bonus) × (1 + summed percentages)` with existing
 caps and conditional Set/Legendary mechanics. Character context determines the
 result; the preview's base values must not be read as total character power.
 
-No new material is introduced. Existing salvage yields remain unchanged. Normal
+Normal
 monsters have an independent seeded 25% chance to drop one Scrap; elites drop two
 Scrap and one Arcane Dust; bosses drop three Scrap and one Arcane Dust. Drops use
 ordinary ground loot, discovery, range, line of sight and pickup commands. They
@@ -118,8 +108,8 @@ consume no equipment capacity, grant no XP and never enter equipment rarity or
 affix filters. The dummy drops nothing. `world.material_drops()` exposes factual
 views; `player.materials()` reports the existing persistent balances.
 
-Merchant: E nearby, Left Buy/Right Sell, E Equipment/C Consumables, Up/Down, Enter twice
-to preview/confirm. Stable unlimited offers include Health Potion at 15 Gold.
+Merchant: E nearby opens Equipment, Potions and Sell tabs. Click tabs or use
+[ / ]; Tab/Shift+Tab changes focus, arrows select, and Enter previews then confirms. Stable unlimited offers include Health Potion at 15 Gold.
 Potion facts live in `game/consumables.py`: ID `health_potion`, heals 30% maximum
 HP (capped at maximum), carries at most five, cooldown 30 simulation seconds.
 The stack is separate from equipment slots. Potions are purchased one at a time,
@@ -135,29 +125,14 @@ advance in simulation time, including town. Reload/restart preserves the saved
 remaining cooldown (no offline expiry), preventing reload-based healing loops.
 The existing save model restores full HP in town; encounter HP is not saved.
 
-Schema 8 adds default-zero item enhancement and per-character consumable stack /
-cooldown JSON. Migrations 1–7 are unchanged. Schema 5/6/7 gear becomes +0 with
-unchanged identity, rolls and powers. No material schema changes are necessary.
-API remains 1.0 with additive factual views. Merchant and enhancement mutations
-remain manual service actions; Python cannot upgrade remotely. Python crafting
-retains its existing Blacksmith eligibility checks.
+Enhancement and purchases are manual town-service actions; Python cannot upgrade
+remotely. Python crafting retains the same Blacksmith eligibility checks. Named
+controls use Q for Potions, E for interaction, I for Inventory and B for Skills.
+See the [controls reference](../controls/CONTROLS.md).
 
-Equipment Sets apply without changing these economy rules. Named controls use Q potion, E interaction, I Inventory and B Build. Local service
-keys remain in the Blacksmith modal; Merchant Left/Right chooses Buy/Sell.
-See the [authoritative controls reference](../controls/CONTROLS.md).
-
-## Bounded-density reward measurements
-
-Tiers 8–10 and Trials 11–15 add at most three melee placements per dungeon.
-Per-source drop rates and rarity/material rules are unchanged. In twelve paired,
-fixed-gear level-40 runs, collected Gold rose from 36,780 to 40,204 (+9.3%),
-items from 281 to 298 (+6.0%), and total simulated time from 1,389.4 to 1,410.3
-seconds (+1.5%). Nominal kill XP rose 6.1%; capped characters retain zero XP.
-These initialized public-script fixtures collect currencies between fights and
-use no potions; they do not establish natural funding or human balance. See the
-[current release report](../releases/v0.4.0/RELEASE_REPORT.md) for measurement scope and remaining risks.
-No economy tuning or new transaction loop was introduced. Item levels now reach
-67, but affix strength still saturates at the existing item-level-40 thresholds.
+Higher-tier density adds at most three melee placements; per-source reward rules
+stay the same. More defeated enemies can produce more rewards, but an item level
+above an affix threshold does not improve that affix's eligible range.
 
 The dungeon HUD shows the current Potion binding, quantity and Ready, cooling
 countdown or unavailable reason. Cooldown completion alone does not mean usable:
@@ -166,7 +141,7 @@ the command revalidates it. `player.consumables()` includes `ready` and
 `rejection_reason`; reading these facts never consumes or saves a Potion.
 
 
-## F6.2 protected items and explicit batches
+## Protected items and explicit batches
 
 Protection blocks single/bulk sale and salvage only; dropping, equip/unequip,
 stash transfers, enhancement and reroll remain allowed. Owned items can be
@@ -182,18 +157,21 @@ IDs, names, rarity/Set/enhancement warnings, per-item output/rejection and aggre
 rewards. One invalid member blocks the complete batch. Explicit confirmation
 revalidates living town service proximity, owner/location/protection, item facts
 and transaction sequences. Stale intent requires repreview; new loot cannot join.
-One synchronous save commits aggregate rewards or restores the entire batch.
+Pending Merchant/Forge previews own input: tabs, [ / ] and service shortcuts
+cannot silently switch away or cancel them. Esc cancels first; confirmation
+requires another explicit action. One synchronous save commits aggregate rewards
+or restores the entire batch.
 Receipts acknowledge success only after persistence and failed replay grants
 nothing. See [the scripting contract](../../SCRIPTING.md#item-protection-and-bulk-salesalvage).
 
 
-F12's four dedicated Sets reuse the existing class-filtered Set drop category and
+All Sets use the class-filtered Set drop category and
 Rare service rules. Stable membership survives stash, enhancement and rerolls;
-protected pieces obey the same bulk-action exclusions. No Set crafting, new
-currency, retroactive assignment or collection reward is added. See [Sets](SETS.md).
+protected pieces obey the same bulk-action exclusions. There is no Set crafting, dedicated currency, automatic assignment or collection
+reward. See [Sets](SETS.md).
 
 
-### Ground Loot Filter and Auto-Loot (F13)
+## Ground Loot Filter and Auto-Loot
 
 The existing settings panel provides separate Show ground and Auto-Loot rules for
 Common, Magic, Rare, Legendary, Set, Gold and materials. Show ground defaults to
@@ -208,7 +186,7 @@ Auto-Loot defaults off. Its independent category policy initially allows Gold an
 materials only. It examines at most 64 live candidates every 250 ms and uses the
 normal 24-unit pickup radius, current sight and canonical pickup command. Full
 inventory leaves equipment in the world; independently eligible currency/materials
-continue. Status appears on the ground HUD without repeated pickup notifications.
+continue. Status appears in the scrollable sidebar information without repeated pickup notifications.
 Potions have no ground-drop representation and therefore no ground policy toggle.
 Auto-Loot never equips, protects, stashes, sells or salvages items.
 
@@ -220,10 +198,9 @@ configuration changes use the manual settings panel. Ordinary pickup and Auto-Lo
 share the existing deferred application-save lifecycle: failed saves retain live
 ownership for retry, rather than rolling back or acknowledging durable storage.
 
-Equipment base profiles, F20 tradeoffs and RNG selection are documented in the
+Equipment base profiles, tradeoffs and RNG selection are documented in the
 [equipment-base catalog](EQUIPMENT_BASES.md). Base choice does not change sale
-value or salvage yield at the same rarity and item level. The six new bases use
-their existing type eligibility boundaries for enhancement pricing.
+value or salvage yield at the same rarity and item level. Each base uses its type eligibility boundaries for enhancement pricing.
 
 Enhance and Forge reroll/power inspection retain the selected item ID across
 owned-list reorderings. Removal cancels a pending quote and asks for explicit
@@ -231,11 +208,13 @@ reselection; it does not silently choose another item. Character changes clear
 pending quotes. Existing preview/confirm costs and domain revalidation still apply.
 
 
-F24 equipment presets may reference exact items in the same character's stash.
+Equipment presets may reference exact items in the same character's stash.
 Full apply moves those items directly to equipped state in one build/equipment
 transaction. Displaced gear uses inventory first, then stash; capacity is checked
 against the complete final ownership map. Full bags do not block legal exchanges.
 No transfer changes protection or rolls, and missing items are never recreated.
-See [Build Presets](BUILDS.md#saved-build-presets-f11) for capture and apply modes.
+See [Build Presets](BUILDS.md) for capture and apply modes.
 
-F26 expands the Set identity catalog from nine to eighteen using the same Rare pieces, bases, enhancement/reroll/sale/salvage rules and Set-category weights. It changes eligible Set identity selection, without increasing Set frequency or changing ordinary, Legendary, Gold, material or Potion rules.
+There are eighteen Set identities, two per class. They use the same Rare-piece
+service rules and category probability; collecting a second Set identity does
+not require a separate vendor, currency or crafting system.

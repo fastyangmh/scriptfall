@@ -20,7 +20,7 @@ if __package__ in (None, ''):
 
 
 def prepare_documentation(destination):
-    """Preserve repository links and rebase the convenient release-root copies."""
+    """Stage maintained guides with their repository links and runtime aliases."""
     destination = Path(destination)
     if destination.exists():
         shutil.rmtree(destination)
@@ -32,15 +32,7 @@ def prepare_documentation(destination):
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, target)
     aliases = {
-        'examples/README.md': 'scripts/examples/README.md',
-        'RELEASE_NOTES.md': 'docs/releases/v0.4.0/RELEASE_NOTES.md',
         'CONTROLS.md': 'docs/controls/CONTROLS.md',
-        'PROGRESSION.md': 'docs/gameplay/PROGRESSION.md',
-        'MONSTERS.md': 'docs/gameplay/MONSTERS.md',
-        'gameplay/PROGRESSION.md': 'docs/gameplay/PROGRESSION.md',
-        'gameplay/MONSTERS.md': 'docs/gameplay/MONSTERS.md',
-        'releases/v0.2.0/RELEASE_NOTES.md': 'docs/releases/v0.2.0/RELEASE_NOTES.md',
-        'releases/v0.3.0/RELEASE_NOTES.md': 'docs/releases/v0.3.0/RELEASE_NOTES.md',
     }
     for alias, original in aliases.items():
         source = ROOT / original
@@ -55,8 +47,9 @@ def prepare_documentation(destination):
         target = destination / alias
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(text, encoding='utf-8')
-    from tools.check_docs import check_links
-    errors = check_links(destination.rglob('*.md'), root=destination)
+    from tools.check_docs import check_links, check_anchors
+    pages = list(destination.rglob('*.md'))
+    errors = check_links(pages, root=destination) + check_anchors(pages, root=destination)
     if errors:
         raise ValueError('Broken release documentation links:\n' + '\n'.join(errors))
     return destination

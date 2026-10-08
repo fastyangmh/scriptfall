@@ -26,22 +26,23 @@ def test_link_checker_reports_missing_relative_files_and_allows_external_links(t
         checker.ROOT = original
 
 
-def test_release_documentation_preserves_links_and_current_notes(tmp_path):
+def test_release_documentation_preserves_current_guides_without_historical_copies(tmp_path):
     documentation = prepare_documentation(tmp_path / 'documentation')
     _, command = configuration('macos')
     sources = [command[i + 1].rsplit(':', 1)[0]
                for i, argument in enumerate(command) if argument == '--add-data']
     assert str(Path('build/release-documentation').resolve()) in sources
     assert (documentation / 'CONTRIBUTING.md').read_bytes() == Path('CONTRIBUTING.md').read_bytes()
-    for version in ('v0.2.0', 'v0.3.0', 'v0.4.0'):
-        relative = Path(f'docs/releases/{version}/RELEASE_NOTES.md')
+    for relative in Path('docs').rglob('*.md'):
         assert (documentation / relative).read_bytes() == relative.read_bytes()
+    for name in ('releases', 'reviews', 'compliance', 'lgpl-provenance'):
+        assert not (documentation / 'docs' / name).exists()
+    for alias in ('RELEASE_NOTES.md', 'PROGRESSION.md', 'MONSTERS.md', 'releases', 'gameplay', 'examples/README.md'):
+        assert not (documentation / alias).exists()
+    assert (documentation / 'CONTROLS.md').is_file()
     assert check_links(documentation.rglob('*.md'), root=documentation) == []
-    current = (documentation / 'RELEASE_NOTES.md').read_text()
-    assert '# Scriptfall v0.4.0 release notes' in current
-    assert '(docs/gameplay/PROGRESSION.md)' in current
-    assert '(docs/gameplay/MONSTERS.md)' in current
-    assert '(docs/releases/v0.4.0/STABILIZATION_ACCEPTANCE.md)' in current
+    from tools.check_docs import check_anchors
+    assert check_anchors(documentation.rglob('*.md'), root=documentation) == []
 
 
 def test_release_documentation_rejects_missing_link_targets(tmp_path, monkeypatch):
@@ -82,7 +83,7 @@ def test_readme_tracks_authoritative_version_and_schema():
     assert f'save schema **{CURRENT_VERSION}**' in readme
 
 
-def test_current_claims_detect_stale_guides_and_preserve_historical_records(tmp_path):
+def test_current_claims_detect_stale_guides_including_documentation_index(tmp_path):
     from scriptfall.persistence.migrations import CURRENT_VERSION
 
     examples = tmp_path / 'scripts/examples'
@@ -91,13 +92,12 @@ def test_current_claims_detect_stale_guides_and_preserve_historical_records(tmp_
     gameplay = tmp_path / 'docs/gameplay'
     gameplay.mkdir(parents=True)
     (gameplay / 'MONSTERS.md').write_text('Current save schema is **1**.\n')
-    (tmp_path / 'SCRIPTING.md').write_text('Resources: 45 examples\n')
+    (tmp_path / 'SCRIPTING.md').write_text('Resources: 45 retained scripts\n')
     (examples / 'README.md').write_text('All 45 Python examples\n')
-    history = tmp_path / 'docs/releases/v0.1.0'
-    history.mkdir(parents=True)
-    (history / 'REPORT.md').write_text('Current save schema is **1**.\n')
+    (tmp_path / 'docs/README.md').write_text('Current save schema is **1**.\n')
     errors = check_current_claims(tmp_path)
-    assert len(errors) == 3
+    assert len(errors) == 4
+    assert any('docs/README.md: stale current schema 1' in error for error in errors)
     assert any('MONSTERS.md: stale current schema 1' in error for error in errors)
     assert any('SCRIPTING.md: stale example count 45' in error for error in errors)
     assert any('scripts/examples/README.md: stale example count 45' in error for error in errors)
@@ -105,6 +105,7 @@ def test_current_claims_detect_stale_guides_and_preserve_historical_records(tmp_
                                         'Schema 1 introduced the original layout.\n')
     (tmp_path / 'SCRIPTING.md').write_text('Resources: 0 examples\n')
     (examples / 'README.md').write_text('All 0 Python examples\n')
+    (tmp_path / 'docs/README.md').write_text(f'Current save schema is **{CURRENT_VERSION}**.\n')
     assert check_current_claims(tmp_path) == []
 
 
@@ -113,12 +114,11 @@ def test_validation_outputs_stay_out_of_docs(tmp_path):
     tools = tmp_path / 'tools'
     docs = tmp_path / 'docs'
     tools.mkdir()
-    (docs / 'compliance').mkdir(parents=True)
+    docs.mkdir()
     probe = tools / 'probe.py'
     probe.write_text("output = Path('build/validation/probe.json')\n"
-                     "source = Path('docs/compliance/probe.json')\n"
+                     "source = Path('src/scriptfall/resources/licenses/python-native/inventory.json')\n"
                      "controls = Path('docs/controls/CONTROLS.md')\n")
-    (docs / 'compliance/probe.json').write_text('{}')
     assert check_validation_destinations(tmp_path) == []
     probe.write_text("output = Path('docs/generated/rc1/probe.json')\n")
     (docs / 'v020-probe.png').write_bytes(b'old output')
@@ -126,6 +126,18 @@ def test_validation_outputs_stay_out_of_docs(tmp_path):
     assert len(errors) == 2
     assert any('obsolete validation path' in error for error in errors)
     assert any('loose historical output' in error for error in errors)
+
+
+@pytest.mark.parametrize('name', ['compliance', 'lgpl-provenance', 'releases', 'reviews'])
+def test_retired_documentation_directories_and_tool_references_are_rejected(tmp_path, name):
+    from tools.check_docs import check_validation_destinations
+    (tmp_path / 'tools').mkdir()
+    (tmp_path / 'docs' / name).mkdir(parents=True)
+    (tmp_path / 'tools/probe.py').write_text(f"source = 'docs/{name}/probe.json'\n")
+    errors = check_validation_destinations(tmp_path)
+    assert len(errors) == 2
+    assert any('obsolete validation path' in error for error in errors)
+    assert any('reports and validation output belong under build/validation' in error for error in errors)
 
 
 def test_local_heading_links_detect_missing_fragments_and_duplicate_slugs(tmp_path):

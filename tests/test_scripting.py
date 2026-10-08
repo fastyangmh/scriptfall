@@ -7,7 +7,7 @@ from time import monotonic
 from dataclasses import FrozenInstanceError
 import pytest
 import scriptfall
-from scriptfall.game.commands import Attack, ExitDungeon, Explore, Move, Stop
+from scriptfall.game.commands import Attack, ExitDungeon, Explore, Move, MoveTo, Stop
 from scriptfall.game.events import EventBuffer
 from scriptfall.game.simulation import Simulation
 from scriptfall.game.items.generation import generate_item
@@ -339,9 +339,11 @@ def test_manual_python_commands_share_parity_and_readonly_views(script):
     state = game.snapshot()
     enemy = scriptfall.world.nearest_enemy()
     scriptfall.player.move_to(100, 100)
-    assert game.commands.drain() == (click(state, 100, 100),)
+    assert game.commands.drain() == (MoveTo(100, 100),)
+    assert click(state, 100, 100) is None
     scriptfall.player.attack(enemy)
-    assert game.commands.drain() == (click(state, *enemy.position),)
+    assert game.commands.drain() == (Attack(enemy.id),)
+    assert click(state, *enemy.position) == Attack(enemy.id, pursue=False)
     scriptfall.player.cast(state.skills[0].id, enemy)
     assert game.commands.drain() == (skill_slot(state, 0),)
     scriptfall.player.move('east')

@@ -40,7 +40,7 @@ def test_build_smoke_learns_equips_upgrades_and_reloads_with_current_controls(tm
 
 
 @pytest.mark.parametrize('action,binding', [
-    ('move_up', 'w'), ('move_left', 'a'), ('move_down', 's'), ('move_right', 'd'),
+    ('move_up', 'up'), ('move_left', 'left'), ('move_down', 'down'), ('move_right', 'right'),
     ('skill_slot_1', '1'), ('skill_slot_2', '2'), ('skill_slot_3', '3'), ('skill_slot_4', '4'),
     ('use_health_potion', 'q'), ('interact', 'e'), ('pickup', 'f'), ('inventory', 'i'),
     ('build_panel', 'b'), ('programming_window', 'f4'), ('back', 'escape')])
@@ -61,9 +61,9 @@ def test_invalid_internal_bindings_rejected(overrides):
 def test_help_and_context_prompt_follow_internal_binding():
     game = Simulation(start='town')
     game.player.x, game.player.y = NPCS['town:merchant'].position
-    changed = Keymap({'interact': ('x',), 'use_health_potion': ('v',)})
+    changed = Keymap({'interact': ('x',), 'use_health_potion': ('y',)})
     assert interaction_prompt(game.snapshot(), changed).startswith('[X]')
-    assert any('V Potion' in line for line in controls_lines(changed))
+    assert any('Y Potion' in line for line in controls_lines(changed))
     assert Keymap().label('interact') == 'E'  # fresh defaults, no global mutation
     game.player.x += 100
     assert not interaction_prompt(game.snapshot(), changed)
@@ -80,12 +80,12 @@ def test_one_press_one_action_held_movement_and_navigation_repeat():
         state.release(pygame.event.Event(pygame.KEYUP, key=value))
         assert state.press(key(value), movement_enabled=False)
         state.clear()
-    assert state.press(key(pygame.K_w))
-    assert not state.press(key(pygame.K_w, repeat=True))
+    assert state.press(key(pygame.K_UP))
+    assert not state.press(key(pygame.K_UP, repeat=True))
     assert state.movement().dy == -1
     state.clear()  # focus/modal transition
     assert state.movement().dy == 0
-    assert not state.press(key(pygame.K_w, repeat=True))
+    assert not state.press(key(pygame.K_UP, repeat=True))
     assert state.movement().dy == 0
     assert state.press(key(pygame.K_DOWN), movement_enabled=False)
     assert state.press(key(pygame.K_DOWN, repeat=True), movement_enabled=False)
@@ -170,8 +170,9 @@ def test_host_render_reuses_post_command_state_without_retaining_it_between_fram
     game = Simulation('mage', start='town')
     item = generate_item('oak_staff', Rarity.RARE, 1, Random(7))
     game.items.inventory.add(item)
-    snapshots, rendered = [], []
+    snapshots, rendered, renderers = [], [], []
     original_snapshot, original_draw = game.snapshot, app.draw
+    original_game_draw, original_workspace_draw = app.GameScreen.draw, app.CharacterWorkspace.draw
     def snapshot():
         state = original_snapshot()
         snapshots.append(state)
@@ -182,13 +183,25 @@ def test_host_render_reuses_post_command_state_without_retaining_it_between_fram
         original_draw(*args, state=state, **kwargs)
         assert len(snapshots) == calls
         rendered.append(state)
+        renderers.append('legacy')
+    def native_draw(name, original, screen, state, *args, **kwargs):
+        assert state is snapshots[-1]
+        calls = len(snapshots)
+        result = original(screen, state, *args, **kwargs)
+        assert len(snapshots) == calls
+        rendered.append(state)
+        renderers.append(name)
+        return result
     monkeypatch.setattr(game, 'snapshot', snapshot)
     monkeypatch.setattr(app, 'draw', draw)
+    monkeypatch.setattr(app.GameScreen, 'draw', lambda *a, **kw: native_draw('game', original_game_draw, *a, **kw))
+    monkeypatch.setattr(app.CharacterWorkspace, 'draw', lambda *a, **kw: native_draw('workspace', original_workspace_draw, *a, **kw))
     def equip(shell):
         game.commands.submit(EquipItem(item.id))
         return []
     frames = host(monkeypatch, tmp_path, game, [[], tap(pygame.K_b), equip, [], tap(pygame.K_b)])
     assert len(rendered) == len(frames) == 5
+    assert renderers == ['game', 'workspace', 'workspace', 'workspace', 'game']
     assert all(a is not b for a, b in zip(rendered, rendered[1:]))
     assert not any(v.item for v in rendered[1].equipment)
     assert any(v.item and v.item.id == item.id for v in rendered[2].equipment)
@@ -238,7 +251,7 @@ def test_host_editor_consumes_combat_and_typing_with_no_stale_movement(monkeypat
     def focus_game(shell):
         assert shell.ui.editor.text.endswith('wasd1234qe')
         return [pygame.event.Event(pygame.WINDOWFOCUSGAINED, window=shell.main)]
-    frames = host(monkeypatch, tmp_path, game, [tap(pygame.K_F4), editor_events, focus_game, tap(pygame.K_w), []])
+    frames = host(monkeypatch, tmp_path, game, [tap(pygame.K_F4), editor_events, focus_game, tap(pygame.K_UP), []])
     assert all(f.player.position == initial for f in frames[:3])
     # A tap released within the same event batch has no held movement.
     assert game.consumables.quantities['health_potion'] == 2
@@ -278,9 +291,9 @@ def test_host_held_movement_clears_on_focus_loss(monkeypatch, tmp_path):
         return [pygame.event.Event(pygame.WINDOWFOCUSLOST, window=shell.main)]
     def regain(shell):
         return [pygame.event.Event(pygame.WINDOWFOCUSGAINED, window=shell.main)]
-    frames = host(monkeypatch, tmp_path, game, [[key(pygame.K_w)], [], lose, regain,
-        [key(pygame.K_w, repeat=True)], [pygame.event.Event(pygame.KEYUP, key=pygame.K_w)],
-        [key(pygame.K_d)], []])
+    frames = host(monkeypatch, tmp_path, game, [[key(pygame.K_UP)], [], lose, regain,
+        [key(pygame.K_UP, repeat=True)], [pygame.event.Event(pygame.KEYUP, key=pygame.K_UP)],
+        [key(pygame.K_RIGHT)], []])
     assert frames[0].player.position[1] < initial[1]
     assert frames[1].player.position[1] < frames[0].player.position[1]
     assert all(f.player.position == frames[1].player.position for f in frames[2:6])
@@ -359,11 +372,11 @@ def test_enhance_back_click_cannot_confirm_transaction():
 def test_fresh_movement_press_in_focus_gain_batch_is_not_lost(monkeypatch, tmp_path):
     game = Simulation(start='town'); initial = game.player.view().position
     class QueuedKeys:
-        def __getitem__(self, value): return value == pygame.K_w
+        def __getitem__(self, value): return value == pygame.K_UP
     # SDL state already includes later events returned in the same batch.
     monkeypatch.setattr(pygame.key, 'get_pressed', QueuedKeys)
     def focus_and_press(shell):
-        return [pygame.event.Event(pygame.WINDOWFOCUSGAINED, window=shell.main), key(pygame.K_w)]
+        return [pygame.event.Event(pygame.WINDOWFOCUSGAINED, window=shell.main), key(pygame.K_UP)]
     frames = host(monkeypatch, tmp_path, game, [[], focus_and_press, []])
     assert frames[-1].player.position[1] < initial[1]
 
@@ -409,9 +422,9 @@ def test_host_pointer_single_target_uses_screen_conversion(monkeypatch, tmp_path
     game = Simulation('ranger')
     game.enemies[0].x, game.enemies[0].y = 75, 105
     game.enemies[1].x, game.enemies[1].y = 100, 105
-    # Default 2x host window: B's world position appears at (200, 210).
-    monkeypatch.setattr(pygame.mouse, 'get_pos', lambda: (200, 210))
-    frames = host(monkeypatch, tmp_path, game, [tap(pygame.K_1), []])
+    # World (100,105) is inside the scene at (16,16) with a 2.6x sprite scale.
+    monkeypatch.setattr(pygame.mouse, 'get_pos', lambda: (276, 289))
+    frames = host(monkeypatch, tmp_path, game, [[key(pygame.K_1, pygame.KMOD_SHIFT), pygame.event.Event(pygame.KEYUP, key=pygame.K_1)], []])
     hits = [e for e in frames[-1].events if e.type == 'enemy_damaged']
     assert hits and hits[0].target_id == game.enemies[1].id
 
@@ -439,7 +452,7 @@ def test_host_preset_name_entry_owns_unicode_and_panel_shortcuts(monkeypatch, tm
     def verify(shell):
         assert game.presets.records[0].name == '防禦 build'
         return []
-    host(monkeypatch, tmp_path, game, [tap(pygame.K_b), tap(pygame.K_TAB), tap(pygame.K_TAB),
+    host(monkeypatch, tmp_path, game, [tap(pygame.K_b), tap(pygame.K_RIGHTBRACKET), tap(pygame.K_RIGHTBRACKET),
          tap(pygame.K_n), type_name, tap(pygame.K_RETURN), verify, tap(pygame.K_ESCAPE),
          tap(pygame.K_F4), []])
     assert game.player.view().position == before

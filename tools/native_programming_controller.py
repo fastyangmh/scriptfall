@@ -2,6 +2,7 @@
 clipboard. Separate from product code; only edits its explicit temporary script.
 Not a physical keyboard, IME composition, or multi-monitor human playtest.
 """
+import atexit
 import ctypes as C
 import gc
 import json
@@ -12,6 +13,8 @@ import sys
 from time import perf_counter
 import pygame
 from scriptfall.ui.programming_window import ProgrammingWindow
+from scriptfall.ui.character_workspace import CharacterWorkspace
+from scriptfall.ui.game_screen import GameScreen
 from scriptfall.scripting.runtime import ScriptRuntime
 
 exec(Path(os.environ['SCRIPTFALL_NATIVE_HELPER']).read_text().split('\nimport gc\n')[0])
@@ -23,13 +26,30 @@ render_times = []
 last_frame = None
 main_render_times = []
 from scriptfall.ui import app as _host
-_original_draw = _host.draw
-def measured_draw(*args, **kwargs):
-    start = perf_counter()
-    result = _original_draw(*args, **kwargs)
-    main_render_times.append((perf_counter() - start) * 1000)
-    return result
-_host.draw = measured_draw
+_main_draw_hooks = []
+
+
+def _hook_main_draw(owner, observe):
+    """Keep each active presentation route observable by extending controllers."""
+    original = owner.draw
+    def measured_draw(*args, **kwargs):
+        start = perf_counter()
+        result = original(*args, **kwargs)
+        observe((perf_counter() - start) * 1000, args, kwargs)
+        return result
+    _main_draw_hooks.append((owner, original))
+    owner.draw = measured_draw
+
+
+def _restore_main_draw_hooks():
+    while _main_draw_hooks:
+        owner, original = _main_draw_hooks.pop()
+        owner.draw = original
+
+
+atexit.register(_restore_main_draw_hooks)
+for _draw_owner in (_host, GameScreen, CharacterWorkspace):
+    _hook_main_draw(_draw_owner, lambda elapsed, args, kwargs: main_render_times.append(elapsed))
 SNIPPET = 'from scriptfall import player\ndef update():\n    print("detached")\n'
 UNICODE = '# 自動戰鬥\r\nwasd1234\r\n'
 
@@ -72,7 +92,7 @@ def events():
         native('',118)  # F4
     if frame==6:
         assert shell.visible and shell.window.id!=shell.main.id
-        assert pygame.display.get_surface().get_size()==(960,540)
+        assert pygame.display.get_surface().get_size()==(1280,720)
         facts['two_native_windows']=True
         native('a',0,1<<20); native('w',13)
     if frame==10:
@@ -109,9 +129,9 @@ def events():
         native('e',14)  # current town-dummy interaction
     if frame==46:
         assert shell.game_focused and not ui.focused
-        position=game.snapshot().player.position; hold('w',13,True)
+        position=game.snapshot().player.position; hold('',126,True)
     if frame==52:
-        hold('w',13,False)
+        hold('',126,False)
         assert game.snapshot().player.position[1]<position[1],(position,game.snapshot().player.position)
         facts['game_movement_focus_restored']=True
     if frame==54: native(' ',49)

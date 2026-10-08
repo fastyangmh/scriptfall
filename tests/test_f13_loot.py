@@ -291,5 +291,9 @@ def test_manual_settings_all_rules_reachable():
         panel.selected = index
         handled, changed = panel.handle(pygame.event.Event(pygame.KEYDOWN, key=KEYMAP.key('increase', 'settings')), preferences)
         assert handled
-        assert getattr(changed, name) is not getattr(preferences, name)
+        assert getattr(changed, name) is True  # Right / On has an explicit destination.
+        handled, changed = panel.handle(pygame.event.Event(pygame.KEYDOWN, key=KEYMAP.key('decrease', 'settings')), changed)
+        assert handled and getattr(changed, name) is False
+        handled, changed = panel.handle(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RETURN), changed)
+        assert handled and getattr(changed, name) is True  # Enter still toggles.
         assert all(getattr(changed, other) == getattr(preferences, other) for other, _ in OPTIONS if other != name)

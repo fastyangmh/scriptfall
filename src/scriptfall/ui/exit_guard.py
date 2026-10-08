@@ -26,9 +26,9 @@ class ExitGuard:
         if choice == 'Save':
             try:
                 self.editor.save()
-            except OSError as error:
+            except (OSError, ValueError) as error:
                 self.menu = Menu('Script save failed; buffer retained', ('Save', 'Discard', 'Cancel'),
-                                 (str(error)[:64],))
+                                 (str(error),))
                 return None
         action = self.action
         self.action = self.menu = None

@@ -1,14 +1,15 @@
-# Random dungeon events and risk/reward decisions (F5.1 / F5.2)
+# Dungeon events and risk/reward decisions
 
-Each normal dungeon or Trial keeps its one or two F5.1 optional events, selected and placed
+Each normal dungeon or Trial has one or two simple optional events, selected and placed
 by seed in ordinary rooms. Events avoid doors, existing objects, monsters,
 the entrance room, and the boss room. Event generation uses a separate random
 stream and preserves existing geometry, encounters, and ordinary loot rolls.
 
-Approach the diamond `!` marker to see the risk and reward. Click the named
-accept button or **Leave**. Interact inspects the event without spending anything.
-Choices do not pause combat; clear nearby threats before deciding. Leaving
-consumes that event for the current run without a cost or reward.
+Approach the diamond `!` marker and press **E** to open its choice panel. Read the
+risk/reward, select with arrows or Tab/Shift+Tab, then press Enter; the labeled
+buttons support the same choices by mouse. **Esc** closes without choosing.
+Inspecting an event spends nothing. Choices remain live, so nearby enemies can
+still act. Explicit **Leave** consumes the event without a cost or reward.
 
 | Event | Risk | Reward |
 | --- | --- | --- |
@@ -33,18 +34,18 @@ an in-progress dungeon. Event completion adds no permanent progression unlock.
 
 Python can inspect `world.dungeon_events()` and submit
 `player.choose_event(event, "accept")` or `player.choose_event(event, "leave")`.
-See [scripting](../../SCRIPTING.md#optional-dungeon-events-f51--f52) for observation
+See [scripting](../../SCRIPTING.md#optional-dungeon-events) for observation
 fields and event facts.
 
 
-## Optional dangerous rooms (F5.2)
+## Optional dangerous rooms
 
-After F5.1 placement, a separate `seed ^ 0xF502 ^ (tier << 16) ^
+After simple-event placement, a separate `seed ^ 0xF502 ^ (tier << 16) ^
 (challenge << 24)` stream makes one 40% spawn roll. A successful roll appends at
 most one Elite Hunt or Trial Chamber marker (equal type selection) to an existing
-ordinary room. Rooms containing a F5.1 event, the entrance and boss rooms are
+ordinary room. Rooms containing a simple optional event, the entrance and boss rooms are
 excluded. At least four free interior cells must exist; otherwise placement may
-be omitted. No walls, doors, ordinary monsters, F5.1 placements or loot streams
+be omitted. No walls, doors, ordinary monsters, simple-event placements or loot streams
 change. Discovery uses the existing fog rules: hidden markers, hidden enemies
 and unrolled rewards are unavailable through Python. Neither encounter is needed
 for the boss, exit, tiers or progression.
@@ -58,14 +59,14 @@ Hunts in Ashen Catacombs and Winding Ossuary pair an armored Crypt Mauler (front
 Skeleton Archer (ranged pressure). Infernal Crypt and Ember Halls pair an armored Bone Knight
 with a fire-enchanted Pyromancer. Chamber wave one pairs Zombie/Archer or
 Bone Knight/Pyromancer; wave two pairs fast Fallen/Cultist or fast Hellhound/Wraith.
-All use existing AI, stats, modifiers and tier/Trial scaling. There are no bosses,
-new monster types, timers, or infinite waves. Ordinary room enemies can remain
+All use existing AI, stats, modifiers and tier/Trial scaling. These optional rooms contain no boss or infinite wave; their rules have no
+completion timer. Ordinary room enemies can remain
 nearby, so clearing the room before acceptance reduces interference.
 
 The diamond `!` marks an available optional encounter. Inspecting it shows the
-requirements; click **Start hunt**, **Start chamber**, or **Leave**. Combat does
-not pause. The nearby panel shows active state and chamber wave, then terminal
-state. Logs show activation, wave changes, completion/reward and rejection/failure.
+requirements after **E** opens the choice panel. Choose **Start hunt**,
+**Start chamber**, or **Leave** explicitly. Combat does not pause. Nearby status
+and World details show active state, chamber wave and terminal state. Logs show activation, wave changes, completion/reward and rejection/failure.
 The Programming Window focus and command-routing rules are unchanged.
 
 Encounter IDs are the existing run-qualified object IDs. Undiscovered objects
@@ -77,7 +78,7 @@ tuple of enemy IDs, not serialized enemy objects. Two simultaneous final deaths
 resolve once. Missing encounter members fail rather than count as kills.
 
 For the chamber, the player must remain within the existing room's cell rectangle
-at each simulation update; no new arena geometry is added. Leaving, death, missing
+at each simulation update; the room's existing geometry defines its boundary. Leaving, death, missing
 members or unavailable second-wave space sets `failed` and removes surviving
 encounter members without unearned drops. Ordinary rewards from already defeated
 members remain earned. Hunt activation commits its enemies until defeat, player
@@ -98,10 +99,6 @@ Gold is placed through the existing currency/pickup system. Equipment and Gold
 completion rolls use separate SHA-256 streams keyed by seed/tier/Trial/cell/type,
 purpose, run and existing loot namespace. They do not advance ordinary combat or
 item RNG. Ordinary member deaths still consume their normal loot streams.
-`tools.f5_2_measurements` records 100 samples per encounter at tiers 1/3/7/10 and
-Trial 15 plus twelve six-class public-runtime combat fixtures. These are initialized
-automated measurements, not human-validated economy balance. See the
-[F5.2 report](../releases/v0.4.0/F5_2_REPORT.md) for measured outputs and acceptance status.
 
 Python uses the unchanged `world.dungeon_events()` and
 `player.choose_event(event, "accept" / "leave")` authority. Immutable views expose
@@ -109,6 +106,6 @@ Python uses the unchanged `world.dungeon_events()` and
 no strategy advice, hidden reward contents, private membership, or future rolls.
 Facts additionally include `dungeon_event_wave` and `dungeon_event_failed`.
 
-F5.3 [normal dungeon objectives](DUNGEON_OBJECTIVES.md) exclude all optional event
+[Normal dungeon objectives](DUNGEON_OBJECTIVES.md) exclude all optional event
 enemies from mandatory progress. Boss defeat alone unlocks Boss Hunt/Trials;
 Purge and Seal Breaker also require their declared mandatory content.

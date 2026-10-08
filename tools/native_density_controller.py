@@ -132,20 +132,21 @@ def events():
 
 
 pygame.event.get = events
-_density_draw = _host.draw
 
-def density_draw(*args, **kwargs):
-    start=perf_counter()
-    result=_density_draw(*args, **kwargs)
-    if len(args)>9 and args[9]==15:
+
+def density_draw(elapsed, args, kwargs):
+    challenge = kwargs.get('selected_challenge', args[9] if len(args) > 9 else 0)
+    if challenge == 15:
         facts['phase3_native_selected_trial']=15
     if _density_stage in (3,4):
-        elapsed=(perf_counter()-start)*1000
         _density_render_times.append(elapsed)
-        key=args[1].world.layout.theme+':'+_density_mode
+        state = args[1].snapshot() if hasattr(args[1], 'snapshot') else args[1]
+        key=state.dungeon_theme+':'+_density_mode
         _density_by_mode.setdefault(key,dict(frame=[],render=[],simulation=[]))['render'].append(elapsed)
-    return result
-_host.draw=density_draw
+
+
+for _draw_owner in (_host, GameScreen, CharacterWorkspace):
+    _hook_main_draw(_draw_owner, density_draw)
 
 from scriptfall.game.simulation import Simulation
 _density_tick=Simulation.tick

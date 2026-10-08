@@ -37,6 +37,7 @@ class CodeEditor:
         self.cursor = self.anchor = 0
         self.scroll = self.column_scroll = 0
         self.visible_rows = 14
+        self.visible_columns = 49
         self._undo: list[TextEdit] = []
         self._redo: list[TextEdit] = []
 
@@ -118,8 +119,9 @@ class CodeEditor:
         before = self.text[:self.cursor]
         return before.count('\n'), len(before.rsplit('\n', 1)[-1])
 
-    def ensure_visible(self, rows: int | None = None, columns: int = 49) -> None:
+    def ensure_visible(self, rows: int | None = None, columns: int | None = None) -> None:
         rows = self.visible_rows if rows is None else rows
+        columns = self.visible_columns if columns is None else columns
         row, column = self.row_column()
         self.scroll = max(0, min(self.scroll, row))
         if row >= self.scroll + rows:
@@ -141,6 +143,13 @@ class CodeEditor:
                 self.insert(event.text)
             return
         if event.type == pygame.MOUSEWHEEL:
+            horizontal = getattr(event, 'x', 0)
+            if getattr(event, 'mod', pygame.key.get_mods()) & pygame.KMOD_SHIFT:
+                horizontal -= event.y
+            if horizontal:
+                longest = max(len(self.path.name), max(map(len, self.text.split('\n')), default=0))
+                self.column_scroll = max(0, min(max(0, longest - self.visible_columns + 1), self.column_scroll + horizontal * 3))
+                return
             self.scroll = max(0, min(max(0, len(self.text.split('\n')) - 1), self.scroll - event.y * 3))
             return
         if event.type != pygame.KEYDOWN:
@@ -214,14 +223,18 @@ class CodeEditor:
         pygame.draw.rect(surface, (20, 24, 35), rect)
         def text(value, x, y, color=(215, 225, 238)):
             surface.blit(font.render(value, False, color), (x, y))
-        text(f'{self.path.name}{" *" if self.dirty else ""} | Ctrl/Cmd+S Save | F5 Run', rect.x + 5, rect.y + 3)
-        text(KEYMAP.hint('{template} template | Ctrl/Cmd+A/C/X/V/Z | wheel scroll'), rect.x + 5, rect.y + 17, (145, 165, 185))
         rows = max(1, (rect.height - 34) // line_height)
-        if rows != self.visible_rows:
-            self.visible_rows = rows
-            self.ensure_visible()
-        lines = self.text.split('\n')
         char_width = font.size('M')[0]
+        columns = max(1, (rect.width - 36) // max(1, char_width))
+        if rows != self.visible_rows or columns != self.visible_columns:
+            self.visible_rows, self.visible_columns = rows, columns
+            self.ensure_visible()
+        filename = self.path.name + (' *' if self.dirty else '')
+        filename_offset = min(self.column_scroll, max(0, len(filename) - columns))
+        text(filename[filename_offset:], rect.x + 5, rect.y + 3)
+        row, column = self.row_column()
+        text(f'Ln {row + 1}:{column + 1} | Shift+wheel: horizontal', rect.x + 5, rect.y + 17, (145, 165, 185))
+        lines = self.text.split('\n')
         start, end = self.selection
         offset = sum(len(line) + 1 for line in lines[:self.scroll])
         for index, line in enumerate(lines[self.scroll:self.scroll + self.visible_rows]):

@@ -6,11 +6,22 @@ from scriptfall.game.commands import EnhanceItem
 from scriptfall.game.enhancement import enhancement_cost, enhanced_base_stats
 from scriptfall.game.inventory import ItemError
 from scriptfall.ui.items import modifier_label
+from scriptfall.ui.navigation import (buttons, cycle_focus, draw_text_view, focus_step, hit, paint_controls, pointer)
 
 @dataclass
 class EnhancementPanel:
     index: int = 0
     confirmation: object = None
+    focus: str = "items"
+    action_index: int = 0
+    detail_scroll: int = 0
+    error: str = ""
+
+    def controls(self):
+        return buttons((("confirm", "Enter CONFIRM" if self.confirmation else "Enter Preview"), ("back", "Esc Cancel" if self.confirmation else "Esc Close")))
+
+    def selectors(self):
+        return buttons((("previous", "Previous item"), ("next", "Next item")), y=40, height=18)
 
     selected_id: str | None = None
     character_id: str | None = None
@@ -52,23 +63,44 @@ class EnhancementPanel:
         return EnhanceItem(item.id, state.economy_sequence), lines
 
     def handle(self, event, state, submit, transform=None):
+        if event.type == pygame.KEYDOWN and getattr(event, 'repeat', False):
+            return True
+        if focus_step(event):
+            self.focus = cycle_focus(self.focus, ('items', 'details', 'actions'), focus_step(event))
+            return True
+        point = pointer(event, transform)
+        action = KEYMAP.action(event, 'enhance') if event.type == pygame.KEYDOWN else None
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-            point = transform.point(event.pos) if transform else event.pos
-            if point is None:
-                return
-            x, y = point
-            key = KEYMAP.key('previous', 'enhance') if y < 64 and x < 240 else KEYMAP.key('next', 'enhance') if y < 64 else KEYMAP.key('confirm', 'enhance') if y >= 240 else None
-            if key is None:
-                return
-            event = pygame.event.Event(pygame.KEYDOWN, key=key)
-        if event.type != pygame.KEYDOWN:
-            return
-        if event.key in (KEYMAP.key('previous', 'enhance'), KEYMAP.key('next', 'enhance')):
+            control = hit((*self.controls(), *self.selectors()), point)
+            if not control:
+                return True
+            action = control.action
+            self.focus = 'actions' if control in self.controls() else 'items'
+            if self.focus == 'actions': self.action_index = self.controls().index(control)
+        if event.type == pygame.MOUSEWHEEL:
+            if point is not None and pygame.Rect(10, 64, 460, 170).collidepoint(point):
+                self.detail_scroll = max(0, self.detail_scroll-event.y)
+            return True
+        if event.type == pygame.KEYDOWN:
+            if event.key in (pygame.K_PAGEUP, pygame.K_PAGEDOWN) or self.focus == 'details' and event.key in (pygame.K_UP, pygame.K_DOWN):
+                self.detail_scroll = max(0, self.detail_scroll+(-5 if event.key in (pygame.K_PAGEUP, pygame.K_UP) else 5))
+                return True
+            if self.focus == 'actions' and event.key in (pygame.K_LEFT, pygame.K_RIGHT, pygame.K_UP, pygame.K_DOWN):
+                self.action_index = (self.action_index+1) % 2
+                return True
+            if self.focus == 'actions' and event.key == pygame.K_RETURN:
+                action = self.controls()[self.action_index].action
+            if KEYMAP.matches(event, 'back'):
+                action = 'back'
+        if action in ('previous', 'next'):
             self.selected(state)
             self.selected_id = None
-            self.index += -1 if event.key == KEYMAP.key('previous', 'enhance') else 1
+            self.index += -1 if action == 'previous' else 1
             self.confirmation = None
-        elif event.key == KEYMAP.key('confirm', 'enhance'):
+            self.detail_scroll = 0
+        elif action == 'back':
+            self.confirmation = None
+        elif action == 'confirm':
             try:
                 command, _ = self.preview(state)
                 if self.confirmation == command:
@@ -76,27 +108,24 @@ class EnhancementPanel:
                     self.confirmation = None
                 else:
                     self.confirmation = command
-            except ItemError:
+                self.error = ''
+            except ItemError as error:
                 self.confirmation = None
+                self.error = str(error)
+        return True
 
     def draw(self, surface, state, font):
-        pygame.draw.rect(surface, (20, 22, 30), (0, 0, 480, 270))
-        lines = []
-        surface.blit(font.render(f'Blacksmith / Enhance (+5) / {state.gold} Gold', False, (231, 202, 145)), (12, 16))
-        for x, label in ((12, KEYMAP.hint('{previous} previous', 'enhance')), (252, KEYMAP.hint('{next} next', 'enhance'))):
-            surface.blit(font.render(label, False, (231, 202, 145)), (x, 42))
+        surface.fill((20, 22, 30))
+        surface.blit(font.render(f'Enhance (+5) / {state.gold} Gold / Tab focus: {self.focus}', False, (231, 202, 145)), (12, 25))
+        paint_controls(surface, font, self.selectors())
         try:
-            _, preview = self.preview(state)
-            lines += preview
+            _, lines = self.preview(state)
         except ItemError as error:
             item = self.selected(state)
-            lines += [item.name if item else '', str(error)]
-        for index, line in enumerate(lines):
-            surface.blit(font.render(line, False, (231, 202, 145)), (12, 64 + index * 19))
-        surface.blit(font.render(KEYMAP.hint('{forge} Forge', 'blacksmith'), False, (231, 202, 145)), (340, 16))
-        pygame.draw.rect(surface, (39, 45, 54), (10, 240, 280, 20))
-        pygame.draw.rect(surface, (39, 45, 54), (310, 240, 155, 20))
-        footer = KEYMAP.hint('{confirm} CONFIRM', 'enhance') if self.confirmation else KEYMAP.hint('{confirm} preview', 'enhance')
-        back = KEYMAP.hint('{back} cancel' if self.confirmation else '{back} close')
-        surface.blit(font.render(footer, False, (210, 210, 210)), (16, 246))
-        surface.blit(font.render(back, False, (210, 210, 210)), (316, 246))
+            lines = [item.name if item else '', str(error)]
+        if self.error:
+            lines.append(self.error)
+        if self.confirmation:
+            lines.insert(0, 'CONFIRM listed Gold/material cost for one enhancement step.')
+        self.detail_scroll = draw_text_view(surface, font, pygame.Rect(10, 64, 460, 170), lines, self.detail_scroll)
+        paint_controls(surface, font, self.controls(), selected=self.controls()[self.action_index].action if self.focus == 'actions' else None)

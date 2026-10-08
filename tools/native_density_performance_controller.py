@@ -11,7 +11,10 @@ from pathlib import Path
 import sys
 from time import perf_counter
 import pygame
+import scriptfall
 from scriptfall.ui import app as host
+from scriptfall.ui.character_workspace import CharacterWorkspace
+from scriptfall.ui.game_screen import GameScreen
 from scriptfall.scripting.runtime import ScriptRuntime
 
 _frame_times=[]
@@ -25,16 +28,16 @@ _placed=False
 _visible=[]
 _health=[]
 _counts=[]
-_original_draw=host.draw
+_original_draws=tuple((owner,owner.draw) for owner in (host,GameScreen,CharacterWorkspace))
 _original_flip=pygame.display.flip
 _original_update=ScriptRuntime.update
 from scriptfall.game.simulation import Simulation
 _original_tick=Simulation.tick
 
 
-def draw(*args,**kwargs):
+def prepare_scene(game):
     global _game,_placed
-    game=args[1];_game=game
+    _game=game
     if game.world.layout and not _placed:
         from collections import Counter
         counts=Counter(m.room_id for m in game.world.layout.monsters)
@@ -44,13 +47,22 @@ def draw(*args,**kwargs):
         game.player.x,game.player.y=game.world.terrain.center((room.x+1,room.y+2))
         game.world.discover((game.player.x,game.player.y));game.observe()
         _placed=True
-    before=perf_counter();result=_original_draw(*args,**kwargs)
-    if _placed:
-        _render_times.append(perf_counter()-before)
-        _visible.append(len(game.snapshot().enemies))
-        _health.append(game.player.hp)
-        _counts.append((len(game.enemies),len(game.snapshot().hazards),len(game.events.views()),len(game.logs)))
-    return result
+
+
+def measured_draw(original, legacy):
+    def draw(*args,**kwargs):
+        # Modern presentation receives a detached Snapshot. The trusted fixture
+        # still places the bound Simulation at the same pre-render boundary.
+        game=args[1] if legacy else scriptfall._bound_simulation()
+        prepare_scene(game)
+        before=perf_counter();result=original(*args,**kwargs)
+        if _placed:
+            _render_times.append(perf_counter()-before)
+            _visible.append(len(game.snapshot().enemies))
+            _health.append(game.player.hp)
+            _counts.append((len(game.enemies),len(game.snapshot().hazards),len(game.events.views()),len(game.logs)))
+        return result
+    return draw
 
 
 def flip():
@@ -76,10 +88,22 @@ def tick(game,*args,**kwargs):
     return result
 
 
-host.draw=draw
+for _draw_owner,_draw_original in _original_draws:
+    _draw_owner.draw=measured_draw(_draw_original,_draw_owner is host)
 pygame.display.flip=flip
 ScriptRuntime.update=update
 Simulation.tick=tick
+
+
+def restore_hooks():
+    for owner,original in _original_draws:
+        owner.draw=original
+    pygame.display.flip=_original_flip
+    ScriptRuntime.update=_original_update
+    Simulation.tick=_original_tick
+
+
+atexit.register(restore_hooks)
 
 
 def receipt():

@@ -25,6 +25,10 @@ class ExampleBrowser:
         self.rect = pygame.Rect(0, 0, 480, 320)
         self.row_height = 18
         self.visible_rows = 8
+        self.focus = 'search'
+        self.preview_focus = 0
+        self.command_keys = set()
+        self.command_buttons = set()
 
     def bind(self, editor, game):
         context = (editor, editor.path, game)
@@ -56,6 +60,18 @@ class ExampleBrowser:
         self.scroll = 0
         self.preview = True
         self.search.searching = False
+        self.focus = 'list'
+        self.preview_focus = 0
+
+    def filter_choices(self, field):
+        return (('', *sorted({e.category for e in self.catalog.entries})) if field == 'category'
+                else ('', *sorted({c for e in self.catalog.entries for c in e.classes})))
+
+    def cycle_filter(self, field, delta=1):
+        choices = self.filter_choices(field)
+        setattr(self, field, choices[(choices.index(getattr(self, field)) + delta) % len(choices)])
+        self.rows()
+        self.scroll = 0
 
     def request_load(self):
         self.rows()
@@ -105,13 +121,45 @@ class ExampleBrowser:
 
     def handle(self, event):
         # All browser input is consumed before runtime/global/game shortcuts.
+        if event.type == pygame.KEYUP:
+            self.command_keys.discard(event.key)
+        elif event.type == pygame.KEYDOWN and event.key in (pygame.K_RETURN, pygame.K_ESCAPE, pygame.K_TAB):
+            if event.key in self.command_keys or getattr(event, 'repeat', False):
+                return None
+            self.command_keys.add(event.key)
+        if event.type == pygame.MOUSEBUTTONUP:
+            self.command_buttons.discard(event.button)
+        elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            if event.button in self.command_buttons:
+                return None
+            self.command_buttons.add(event.button)
         if self.menu:
             local = event
             if hasattr(event, 'pos'):
                 local = pygame.event.Event(event.type, {**event.dict, 'pos': (event.pos[0]-self.rect.x, event.pos[1]-self.rect.y)})
             choice = self.menu.handle(local, DisplayTransform(self.rect.size, self.rect.size))
             return 'loaded' if self.choose(choice) else None
-        if self.search.searching and self.search.handle(event):
+        if event.type == pygame.KEYDOWN and event.key == pygame.K_TAB:
+            if self.preview:
+                self.preview_focus = 1 - self.preview_focus
+            else:
+                fields = ('search', 'category', 'class_id', 'list')
+                self.focus = fields[(fields.index(self.focus) + (-1 if getattr(event, 'mod', 0) & pygame.KMOD_SHIFT else 1)) % len(fields)]
+                self.search.searching = self.focus == 'search'
+            return None
+        if event.type == pygame.KEYDOWN and not self.preview:
+            if event.key == pygame.K_BACKSPACE and getattr(event, 'mod', 0) & (pygame.KMOD_CTRL | pygame.KMOD_GUI):
+                self.search.text = self.category = self.class_id = ''
+                self.rows()
+                self.scroll = 0
+                return None
+            if self.focus in ('category', 'class_id') and event.key in (pygame.K_LEFT, pygame.K_RIGHT, pygame.K_RETURN):
+                self.cycle_filter(self.focus, -1 if event.key == pygame.K_LEFT else 1)
+                return None
+        if (self.search.searching and event.type in (pygame.KEYDOWN, pygame.KEYUP, pygame.TEXTINPUT, pygame.TEXTEDITING)
+                and self.search.handle(event)):
+            if not self.search.searching:
+                self.focus = 'list'
             self.scroll = 0
             self.rows()
             return None
@@ -124,7 +172,11 @@ class ExampleBrowser:
                     return 'back'
             elif event.key == KEYMAP.key('confirm', 'menu'):
                 if self.preview:
-                    self.request_load()
+                    if self.preview_focus:
+                        self.preview = False
+                        self.scroll = 0
+                    else:
+                        self.request_load()
                 elif self.selected_id:
                     self.select(self.selected_id)
             elif self.preview and event.key in (pygame.K_UP, pygame.K_DOWN, pygame.K_PAGEUP, pygame.K_PAGEDOWN):
@@ -148,20 +200,16 @@ class ExampleBrowser:
                         self.request_load()
                     else:
                         self.search.searching = True
+                        self.focus = 'search'
                 elif self.preview:
                     self.preview = False
                     self.scroll = 0
                 else:
                     return 'back'
             elif not self.preview and y < 64:
-                if y < 44:
-                    choices = ('', *sorted({e.category for e in self.catalog.entries}))
-                    self.category = choices[(choices.index(self.category)+1)%len(choices)]
-                else:
-                    choices = ('', *sorted({c for e in self.catalog.entries for c in e.classes}))
-                    self.class_id = choices[(choices.index(self.class_id)+1)%len(choices)]
-                self.rows()
-                self.scroll = 0
+                self.focus = 'category' if y < 44 else 'class_id'
+                self.search.searching = False
+                self.cycle_filter(self.focus)
             elif not self.preview and y >= 96:
                 rows = self.rows()
                 index = self.scroll + int((y-96)//self.row_height)
@@ -183,7 +231,8 @@ class ExampleBrowser:
             canvas.blit(font.render(text, False, color),(6,y))
         if self.preview and self.selected_id:
             entry = self.catalog.by_id[self.selected_id]
-            line('Load (Enter)                 Back (Esc)', 3, (245,220,150))
+            line(('> Load' if not self.preview_focus else 'Load') + ' (Enter)    ' +
+                 ('> Back' if self.preview_focus else 'Back') + ' (Esc)', 3, (245,220,150))
             metadata = [entry.id+' | '+entry.kind, entry.title, entry.purpose, 'Classes: '+(', '.join(entry.classes) or 'Any'), entry.requirements,
                         f'Runtime: {runtime.state}; saved code may continue running.', 'Read-only preview. Load edits buffer; Save writes disk.', 'Running scripts follow saved-file edits. Run/Reload is explicit.']
             lines = [part for value in metadata for part in (textwrap.wrap(value,columns) or [''])]
@@ -194,10 +243,10 @@ class ExampleBrowser:
             for i,value in enumerate(lines[self.scroll:self.scroll+rows]):
                 line(value,28+i*self.row_height)
         else:
-            line('Search: '+self.search.text+('_' if self.search.searching else '')+'    Back (Esc)',3,(245,220,150))
-            line('Category: '+(self.category or 'All'),25)
-            label='Class: '+(self.class_id or 'Any')
+            line(('> ' if self.focus == 'search' else '')+'Search: '+self.search.text+('_' if self.search.searching else '')+'    Back (Esc)',3,(245,220,150))
+            line(('> ' if self.focus == 'category' else '')+'Category: '+(self.category or 'All'),25)
+            label=('> ' if self.focus == 'class_id' else '')+'Class: '+(self.class_id or 'Any')
             canvas.blit(font.render(label,False,(210,220,235)),(6,45))
-            line(f'{len(self.rows())} examples | click to preview | wheel scroll',71)
+            line(f'{len(self.rows())} examples | Tab focus | arrows / Enter',71)
             for i,entry in enumerate(self.rows()[self.scroll:self.scroll+self.visible_rows]):
                 line(('> ' if entry.id==self.selected_id else '')+entry.id+' ['+entry.kind+']',96+i*self.row_height)

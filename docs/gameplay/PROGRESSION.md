@@ -1,92 +1,101 @@
-# Progression in 0.4.0
+# Character progression
 
-These are prepared v0.4 rules; balance remains provisional. API remains 1.0;
-save schema is 16. Nine classes, four shared active/passive slots, rank 10,
-+5 enhancement, four [dungeon themes](DUNGEON_THEMES.md) and fifteen finite Abyss Trials.
+Character level caps at **40**, skill rank at **10**, enhancement at **+5** and
+Paragon at **20**. Nine classes share four equipped active/passive slots. Normal
+dungeons have ten tiers and four [themes](DUNGEON_THEMES.md); Abyss Trials form
+fifteen finite, sequential challenges.
 
 ## Character experience and growth
 
-Character levels run from 1 to 40. At level L below 40, the next level costs
-`100 + 40 × (L − 1)` XP. One reward may cross multiple thresholds. At level 40,
-character XP is zero; overflow and further rewards enter Paragon. Levels 1–19 retain their old thresholds;
-level 20 now requires 860 XP to advance instead of discarding rewards.
+At level L below 40, the next level costs `100 + 40 × (L − 1)` XP. One award can
+cross several thresholds. Reaching 40 sets normal XP to zero and passes only the
+unused part of that award to Paragon; later eligible XP advances Paragon.
 
 | Level | Cumulative XP from level 1 | Next-level XP |
 | --- | ---: | ---: |
-| 19 | 7,920 | 820 |
+| 1 | 0 | 100 |
+| 10 | 2,340 | 460 |
 | 20 | 8,740 | 860 |
-| 21 | 9,600 | 900 |
 | 30 | 19,140 | 1,260 |
-| 39 | 31,920 | 1,620 |
-| 40 | 33,540 | 0 (cap) |
+| 40 | 33,540 | 0 |
 
-Growth continues additively per gained level, without changing old growth:
-Warrior +12 HP/+3 Strength/+1 Armor; Ranger +8 HP/+3 Dexterity/+1 Attack Power;
-Mage +7 HP/+3 Intelligence/+4 Mana/+1 Attack Power; Rogue +9 HP/+3 Dexterity/+1
-Attack Power; Martial Artist +10 HP/+3 Dexterity/+0.5 Armor/+1 Spirit.
-Derived stats combine class, level, gear and effects. Level-up preserves current
-HP/resource amounts and clamps to maxima; it does not refill or preserve percentages.
+Automatic growth adds the following once per gained level, before ordinary
+percentage modifiers and caps. It is separate from allocated Attribute Points.
 
-| Class | HP at 20 / 30 / 40 | Attack Power at 20 / 30 / 40 |
-| --- | --- | --- |
-| Warrior | 328 / 448 / 568 | 43.5 / 58.5 / 73.5 |
-| Ranger | 237 / 317 / 397 | 62.5 / 87.5 / 112.5 |
-| Mage | 203 / 273 / 343 | 62.5 / 87.5 / 112.5 |
-| Rogue | 259 / 349 / 439 | 64 / 89 / 114 |
-| Martial Artist | 295 / 395 / 495 | 45.5 / 60.5 / 75.5 |
+| Class | Growth per level |
+| --- | --- |
+| Warrior | +12 maximum HP, +3 Strength, +1 armor |
+| Ranger | +8 maximum HP, +3 Dexterity, +1 attack power |
+| Mage | +7 maximum HP, +3 Intelligence, +4 maximum resource, +1 attack power |
+| Rogue | +9 maximum HP, +3 Dexterity, +1 attack power |
+| Martial Artist | +10 maximum HP, +3 Dexterity, +0.5 armor, +1 maximum resource |
+| Summoner | +8 maximum HP, +3 Intelligence, +3 maximum resource, +1 attack power |
+| Knight | +10 maximum HP, +3 Strength, +0.5 armor, +1 maximum resource |
+| Barbarian | +10 maximum HP, +3 Strength, +0.5 armor, +1 maximum resource |
+| Assassin | +9 maximum HP, +3 Dexterity, +1 attack power |
 
-These figures exclude equipment/passives/effects. Growth from 20 to 40 increases
-these base-derived HP/damage values by approximately 66–80%; the formula is additive,
-with no new compounding. Production campaign pacing and encounter balance remain provisional.
+Derived stats combine class, growth, allocations, gear, equipped passives and
+active effects. Level-up preserves current absolute HP/resource and clamps to
+maxima; it does not heal, refill or preserve a percentage.
 
 ## Skill-point budget
 
-Earned points remain `2 × level`. Original starter rank-one grants remain free:
-four for Warrior/Ranger/Mage, six for Rogue/Martial Artist, two for
-Summoner/Knight/Barbarian/Assassin. Learning costs one;
-ranks 2–5 cost one each, while ranks 6–10 cost 2/2/3/3/4. The accounting invariant includes every learned investment; four slots are unchanged.
+Earned Skill Points equal **2 × level**, including two points at level one and
+80 at level 40. Warrior/Ranger/Mage have four free rank-one starter grants;
+Rogue/Martial Artist have six; Summoner/Knight/Barbarian/Assassin have two.
+Other learning costs one point. Ranks 2–5 cost one each; ranks 6–10 cost
+2/2/3/3/4 and require character levels 21/25/30/35/40, plus the skill's own gate.
 
-| Level | Earned | Four free starters to rank 5: cost / remaining | Four nonstarter skills to rank 5: cost / remaining | Additional nonstarters learnable with remaining points* |
-| --- | ---: | --- | --- | --- |
-| 20 (old cap) | 40 | 16 / 24 | 20 / 20 | 14 or 10 |
-| 30 | 60 | 16 / 44 | 20 / 40 | 14 or 10 |
-| 40 | 80 | 16 / 64 | 20 / 60 | 14 or 10 |
+`unspent + all learned investments after free starter discounts = 2 × level`
 
-*After F19, the five established classes have 14 nonstarter catalog entries:
-14 after a starter loadout, 10 after a nonstarter loadout. The four later classes
-have seven nonstarter entries and only two free starter grants. Remaining points also
-rank alternate skills; learned skills do not increase equipped slots. Four arbitrary
-rank-5 slots cost 16–20 depending on free starter membership.
+Unequipped ranks consume points. Four paid rank-ten skills cost 76 points; four
+free starters at rank ten cost 72. These figures assume no other paid investments.
+Having more learned skills never adds equipped slots. Free town respec restores
+the starter configuration and refunds investments. See [skill ranks](SKILL_SYSTEM.md#rank-progression).
 
-After F19, full rank-ten catalog investment costs 338 points for
-Warrior/Ranger/Mage, 374 for Rogue/Martial Artist and 169 for the four later classes;
-the retained 80-point supply
-requires selection, including costs of unequipped ranks. No extra point supply
-or retroactive cost is introduced. The rank-five loadouts above retain their costs.
+## Attribute Points and Talents
 
-| Level | Earned (all nine classes) | Highest new rank gate | Four free starter slots cost / left (five established classes) | Four paid slots cost / left |
-| --- | --- | --- | --- | --- |
-| 1 | 2 | 1 | 0 / 2 | 4 / insufficient |
-| 10 | 20 | 5 | 16 / 4 | 20 / 0 |
-| 20 | 40 | 5 | 16 / 24 | 20 / 20 |
-| 21 | 42 | 6 | 24 / 18 | 28 / 14 |
-| 25 | 50 | 7 | 32 / 18 | 36 / 14 |
-| 30 | 60 | 8 | 44 / 16 | 48 / 12 |
-| 35 | 70 | 9 | 56 / 14 | 60 / 10 |
-| 40 | 80 | 10 | 72 / 8 | 76 / 4 |
+Each level after one earns one Attribute Point: `max(level − 1, 0)`, up to 39.
+Every allocation adds +1 Strength, Dexterity or Intelligence, plus its class's
+allocation-only effects. The primary attribute also contributes through the
+normal +0.5 attack-power conversion. Inspect the full
+[class benefit table](BUILDS.md#attribute-allocation) before confirming.
 
-These are representative investments, not grants or upgrade recommendations.
-Each skill must satisfy its own unlock level. All other free starters remain at
-rank one for zero cost. Learning one unequipped passive at rank two consumes two
-additional points at every level; additional unequipped investments reduce the
-listed remainder by their authoritative cumulative costs. See
-[rank progression](SKILL_SYSTEM.md#f2-high-ranks).
+Talent Points arrive at levels **20/24/28/32/36/40**. Each class has two paths of
+three nodes costing **1/1/2** points, with the prior node required. Six total
+points cannot complete both paths. Talents change documented conditions of
+existing skills; they add no skill slot or automatic attack. See
+[Talent rules](../../SCRIPTING.md#class-talents).
 
-The [F19 report](../releases/v0.4.0/FEATURE_F19_REPORT.md) records 81 actual legal
-old/new build budgets at levels 20/30/40. Four focused capped skills remain
-affordable at level 40, leaving 4–7 points in the tested recipes; catalog-wide
-maxing remains impossible. Extra learned ranks outside those four slots consume
-the same budget. No point supply or existing costs were changed.
+B opens Skills; select Attributes or Talents directly in the Character workspace.
+[ / ] cycles sections, Tab changes focus, Enter previews/confirms and R previews
+a free reset. Mutations require a living character in town and a successful save.
+Resets clear the chosen allocation system only, preserving earned points. Current
+vitals only clamp to the resulting maxima; allocation and reset never refill.
+
+## Paragon
+
+Paragon unlocks at normal level 40. Eligible XP crossing the cap contributes its
+unused remainder once; later eligible monster rewards and completion bonuses use
+the same XP pipeline. Dummies grant none. Requirements for Paragon transitions
+0→1 through 19→20 are `10,000 + 2,000 × current Paragon level`, totaling 580,000 XP.
+At Paragon 20, progress becomes zero and additional eligible XP is discarded.
+There is no hidden XP bank or reconstruction of previously discarded rewards.
+
+Each Paragon level earns one point, for **20 total**. Every node caps at ten:
+
+| Node | Flat bonus per point | Maximum investment |
+| --- | --- | ---: |
+| Maximum health | +10 HP | 10 |
+| Armor | +1 armor | 10 |
+| Maximum resource | +2 primary resource | 10 |
+| Resource regeneration | +0.2 primary resource/second | 10 |
+
+Select Paragon in Character to inspect and preview these final-stat changes.
+Allocation/reset require a living level-40 character in town. Reset keeps earned
+Paragon level/XP, and vitals never refill. Presets preserve current Paragon;
+Paragon grants no extra normal levels, skills, attributes, slots or dungeon access.
+See [Paragon observations and commands](../../SCRIPTING.md#paragon).
 
 ## Normal tiers and loot sources
 
@@ -107,8 +116,7 @@ Unlocks depend on character level; entry is not forced to the highest unlocked t
 | 9 | 30 | 44–46 | 46 | 43–47 | 45–47 | 80% |
 | 10 | 35 | 49–51 | 51 | 48–52 | 50–52 | 80% |
 
-Guaranteed elite rooms remain, with two existing elite modifiers at tiers 6+.
-Room count, themes, boss IDs and original RNG streams are unchanged. Tiers 8–10
+Guaranteed elite rooms remain, with two elite modifiers at tiers 6+. Tiers 8–10
 add at most three ordinary melee monsters across distinct nonspecial rooms;
 room limits rise from three to four. Extra elite chance stays at 80%. See the
 [density and composition limits](MONSTERS.md#bounded-density-profiles).
@@ -120,16 +128,6 @@ these multipliers; elites add their existing modifiers in the shared stat calcul
 XP is `round(base_XP × (1 + .1 × (M−1)) × (1 + .15 × (T−1)) × elite_factor)`;
 elite_factor is 3 for elites and 1 otherwise, including bosses with their own base XP.
 
-| New tier | Ordinary health multiplier | Ordinary damage multiplier | XP multiplier before rounding (elite ×3) |
-| --- | --- | --- | --- |
-| 8 | 4.50–4.64 | 2.89–2.96 | 9.84–10.25 |
-| 9 | 4.97–5.11 | 3.145–3.215 | 11.66–12.10 |
-| 10 | 5.44–5.58 | 3.40–3.47 | 13.63–14.10 |
-
-Current ordinary monster definitions have base XP 20, and both bosses have base
-XP 200. Tier 8/9/10 ordinary rewards are 197–205 / 233–242 / 273–282 XP;
-elites award 615 / 726 / 846, and bosses 2,050 / 2,420 / 2,820.
-
 Elite and boss levels use the upper endpoint; chest levels use the same upper
 endpoint. All four loot profiles share item-level variance ±1 (minimum 1).
 Normal tiers collectively reach monster levels 1–51 and item levels 1–52,
@@ -138,113 +136,52 @@ Tier 7 and unlock sequentially; completing tiers 8–10 does not replace Tier 7 
 Trial N adds `2 × N` to tier-7 source levels: ordinary monsters 36–66 collectively,
 elite/boss/chest sources 38–66, ordinary items 35–67, elite/boss/chest items 37–67.
 Thus the overall dungeon maximum is monster level 66 / item level 67.
-Merchant equipment remains item level 1; training's old loot profile remains 1–12,
+Merchant equipment remains item level 1; training's loot profile remains 1–12,
 and the permanent town dummy has no rewards. Legendary forging inherits the owned
 item's level; reroll/replacement/enhancement do not raise item level. No service
 adds a higher item source ceiling. Base required level is distinct from item level;
 existing equipped gear stays usable.
 
-## Affixes and existing saves
+## Affixes, rewards and services
 
-At item level 40, eight existing advanced affixes gain tier 4: mighty, nimble,
-learned, reinforced, of_endurance, of_discipline, of_celerity and of_guarding.
-Their first three tiers and IDs remain unchanged; tier 4 has four times the
-rank-one roll range, compared with tier 3's three times. Other affixes retain
-three tiers. Strongest eligible tier selection consumes no extra RNG draw.
-New high-level Trial drops and explicit rerolls of item-level-40+ gear also qualify; no new affix tiers unlock above 40. Higher Trials reward additional combat, existing
-elite-profile drop quality/volume and higher sale values, rather than a new gear ecosystem.
+At item level 40, eight advanced affixes can roll tier 4: mighty, nimble, learned,
+reinforced, of_endurance, of_discipline, of_celerity and of_guarding. Tier 4 uses
+four times the rank-one roll range; tier 3 uses three times. Other affixes retain
+three tiers. Item-level-40+ drops and explicit rerolls qualify; no further affix
+tier unlocks above 40. Owned items keep their exact rolls until an explicit service
+changes them. Required equip level is distinct from item level.
 
-Schema 10 is necessary because schema 9's SQLite constraints cap characters/run
-levels at 20 and normal tiers at 7. A transactional forward migration replaces
-only those constrained columns, copies exact values and retains foreign keys.
-It requires SQLite 3.35+ (the locked native runtime uses 3.47.1). Historical
-migrations remain unchanged, and the existing preflight backup/recovery applies.
-A level-20 v0.3 save loads at level 20 with its saved XP, ranks, points and gear;
-no discarded XP is reconstructed and no level is granted during migration.
-Owned items keep exact IDs, affix rolls, enhancement, Sets and Legendary powers.
-Characters resume in town with the existing full-health restore policy.
-History, settings, scripts, currencies and consumables retain existing semantics.
-Forward migration does not imply backward compatibility: a current schema-16 save cannot
-be opened by v0.3. Use copies of real save folders for development testing.
+At source level 51, ordinary Gold is 51–153 per kill, elites 102–306 and bosses
+153–459. At Trial 15's source maximum of 66, the ranges are 66–198, 132–396 and
+198–594. Higher-level item sale prices grow; enhancement pricing has a
+category-dependent ceiling. For item-level-40+ Rare/Legendary gear, +0→+5 costs
+3,600/4,800 Gold plus 30 Scrap and 3 Arcane Dust. See [economy rules](ECONOMY.md)
+for quotes, materials and transaction validation.
 
-## Economy at higher levels
+Health Potions cost 15 Gold, stack to five and heal 30% of maximum HP with a
+30-second cooldown. Gear changes the same maximum-based amount. Merchant equipment
+stays item level one; forging, rerolling and enhancement retain the owned item's
+level. These services do not increase the source ceiling.
 
-Source reward formulas remain unchanged. At source level 51, ordinary Gold is 51–153 per kill,
-elites 102–306 and bosses 153–459. At Trial 15 source maximum 66, ranges are
-66–198, 132–396 and 198–594. Scrap/Dust drop and salvage quantities are unchanged.
-Historical pre-C3 measurements: for item levels 42/47/52/57, Rare sale values are 336/376/416/456 Gold; total Rare
-+0→+5 enhancement costs are 4,050/4,500/4,950/5,400 Gold, always 30 Scrap + 3 Dust.
-Legendary sale values are 672/752/832/912, with enhancement totals
-5,400/6,000/6,600/7,200. Reroll costs retain their existing item/reroll-count formula;
-Legendary services retain their existing material costs and power identities.
-Current C3 enhancement pricing caps the definition-derived level factor at 1 for
-Common and 40 for the other categories, including Sets. Rare/Legendary +0→+5
-now costs 3,600/4,800 Gold at all these levels, with the same 30 Scrap + 3 Dust.
-Sale values remain as measured above. See [current economy rules](ECONOMY.md).
-All transactions still validate funds, materials, ownership, proximity and sequence,
-and roll back on persistence failure. Level-1 Merchant buy/sell remains 30/2 Gold.
+## Abyss Trials
 
-Health Potions still cost 15 Gold and heal 30% of maximum HP: at unmodified level
-40 this is 170.4/119.1/102.9/131.7/148.5 HP in class order above. Gear modifies the
-same maximum-based healing; stack five and cooldown 30 seconds remain. No zero-cost
-or automatic high-level purchase path was introduced. The [F27 natural progression report](../releases/v0.4.0/FEATURE_F27_REPORT.md)
-records automated 1→40 pacing, funding, failures and policy limits. Human pacing
-and long-term service value still need observation; those receipts are not a
-global retuning mandate.
+Trials require level 20 and a recorded normal Tier 7 completion. They unlock
+sequentially: Trial N requires completion of N−1. Normal tiers 8–10 do not replace
+Tier 7 history. Trial N uses tier-7 source levels plus `2 × N`; Trial 15 reaches
+monster level 66 and item level 67. Promoted ordinary elites keep placement levels;
+room elites, bosses and chests use the upper endpoint.
 
-## Trials 11–15 and historical schema-11 migration
+Trial health/damage bonuses add through the shared stat system. They do not add
+new affix tiers, increase character caps or create infinite scaling. Density,
+shrines, deterministic mutators and completion reward rules are described in
+[Monster encounters](MONSTERS.md) and [Dungeon Mutators](DUNGEON_MUTATORS.md).
 
-All Trials require character level 20 and successful normal Tier 7 history, then
-sequential completion of the preceding Trial. Recorded Trial 10 completions
-immediately unlock 11; migration grants no completions. Entry commands, theme
-choice, town return, failure and loot generation remain shared with old Trials.
-New Trials use tier-7 geometry, up to three extra ordinary melee enemies, capped
-70% promotion of ordinary placements, two elite modifiers and one fewer shrine.
-There is no infinite scaling or additional difficulty mode.
+## Existing characters and saves
 
-| Trial | Additional access requirement | Ordinary/source monster levels | Ordinary items | Boss/chest items | Added health / damage | Boss extra health / damage |
-| --- | --- | --- | --- | --- | --- | --- |
-| 11 | Completed 10 | 56–58 | 55–59 | 57–59 | 88% / 44% | 44% / 22% |
-| 12 | Completed 11 | 58–60 | 57–61 | 59–61 | 96% / 48% | 48% / 24% |
-| 13 | Completed 12 | 60–62 | 59–63 | 61–63 | 104% / 52% | 52% / 26% |
-| 14 | Completed 13 | 62–64 | 61–65 | 63–65 | 112% / 56% | 56% / 28% |
-| 15 | Completed 14 | 64–66 | 63–67 | 65–67 | 120% / 60% | 60% / 30% |
-
-Promoted ordinary elites retain their placement level; original room elites use
-the upper endpoint. Source level also controls XP, Gold and item level ±1. Trial
-health/damage percentages add in the existing shared stat system rather than
-multiply each other. At Trial 15 ordinary health is 7.33–7.47× base and damage
-4.285–4.355×; boss health/damage are 8.07×/4.655× before any unrelated effects.
-Existing elite modifiers remain additional shared modifiers. Drop probabilities,
-rarity weights, salvage and crafting rules are unchanged. Item-level 67 Rare
-sale is 536 Gold; Legendary sale is 1,072. Historical pre-C3 +0→+5 enhancement
-costs were 6,300/8,400 Gold plus 30 Scrap/3 Dust. Current C3 totals are
-3,600/4,800 Gold with those same materials. No stronger affix than the existing level-40
-tier is promised merely from the displayed item level.
-
-Schema 10 restricted `dungeon_runs.challenge` to 0–10. The forward schema-11
-migration replaces only that CHECK with 0–15, copying exact history values/IDs
-inside the existing transaction. Historical migrations are unchanged. All owned
-rolls, loadouts, balances, settings and script bytes retain their existing storage.
-No transient entities or active dungeon resume are saved. Older applications
-cannot open current schema 16. Balance remains provisional and human playtesting deferred.
-
-## Attribute Points (F1)
-
-Each level after level 1 adds one Attribute Point, separately from Skill Points.
-Total earned is `max(level - 1, 0)`; available is earned minus validated
-allocations. Existing characters start with zero allocations and their saved
-level's budget. No XP is reconstructed and points are never granted on reload
-or town return. Automatic class growth remains unchanged. See
-[Builds](BUILDS.md#attribute-allocation-f1) for the exact class benefits, pure
-preview, living-town restriction, free confirmed reset and provisional tuning.
-
-## Knight (F8)
-
-Knight began with four actives and three passives; F19 adds one of each, for
-five actives/four passives. Two free starter grants remain. It uses the
-existing rank 1–10 gates, four shared slots, allocation/Paragon rules and three
-character-owned presets. See [the complete Knight contracts](CLASS_MECHANICS.md#knight-core-f8)
-for exact rank values, directional eligibility, attribute benefits and lifecycle.
-
-F23 Abyss Trial rules and completion XP policy: [Dungeon Mutators](DUNGEON_MUTATORS.md).
+Forward migration preserves saved levels, history, item IDs/rolls, learned ranks,
+allocations, settings, script bytes and currencies. It grants no levels or Trial
+completions and reconstructs no discarded XP. Available points are derived from
+validated earned budgets, so loading or returning to town never grants them again.
+Characters resume in town using the normal restoration policy; transient enemies,
+active dungeons, timers and class effects are not resumed. Older applications
+cannot read current saves. Test migrations on copies of complete save folders.

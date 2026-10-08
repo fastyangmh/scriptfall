@@ -131,7 +131,7 @@ def test_summoner_hud_uses_current_remapped_keys(font, monkeypatch):
     scene = Presentation(audio=False)
     scene.update(game.snapshot())
     draw_world(surface, game.snapshot(), recorded, scene)
-    assert 'J: focus pointer / K: regroup' in [text for text, _ in surface.labels]
+    assert 'J: focus target / K: regroup' in [text for text, _ in surface.labels]
 
 
 def test_town_service_labels_do_not_overlap(font):

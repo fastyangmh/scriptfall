@@ -12,6 +12,8 @@ from scriptfall.game.items.definitions import BASE_ITEMS
 from scriptfall.ui.input import drop_selected, equip_selected, unequip_selected
 from textwrap import wrap
 from scriptfall.ui.bindings import KEYMAP
+from scriptfall.ui.navigation import (Control, buttons, cycle_focus, draw_text_view, elide, focus_step,
+                                     hit, paint_controls, pointer, tab_step)
 
 RARITY_COLORS = {
     Rarity.COMMON: (200, 200, 190), Rarity.MAGIC: (100, 160, 255),
@@ -50,8 +52,9 @@ def loot_labels(items, font, offset=(0, 0)):
 
 
 def draw_ground_loot(surface: pygame.Surface, state: Snapshot, font: pygame.font.Font,
-                     offset: tuple[int, int] = (0, 0), *, assets=None, visible=True) -> None:
-    if state.auto_loot_enabled:
+                     offset: tuple[int, int] = (0, 0), *, assets=None, visible=True,
+                     show_status: bool = True) -> None:
+    if show_status and state.auto_loot_enabled:
         surface.blit(font.render(state.auto_loot_status or 'Auto-Loot enabled', False, (242, 220, 147)), (4, 184))
     for item in state.ground_items:
         if not state.loot_filter.allows(item):
@@ -125,9 +128,17 @@ class Organization:
     rarity: Rarity | None = None
     slot: EquipmentSlot | None = None
     searching: bool = False
+    hover: str | None = field(default=None, compare=False)
     _cached_items: object = field(default=None, init=False, repr=False, compare=False)
     _cached_signature: object = field(default=None, init=False, repr=False, compare=False)
     _cached_rows: tuple = field(default=(), init=False, repr=False, compare=False)
+
+    def controls(self):
+        values = (self.sort or 'slots', 'desc' if self.descending else 'asc',
+                  self.rarity or 'all', self.slot or 'all', 'done' if self.searching else 'search', 'clear')
+        return tuple(Control(action, KEYMAP.label(action, 'organization')+':'+str(value),
+                             pygame.Rect(12+76*index, 22, 74, 12))
+                     for index, (action, value) in enumerate(zip(('sort', 'direction', 'rarity', 'slot', 'search', 'clear'), values)))
 
     def rows(self, items):
         from scriptfall.game.items.organization import organized_items
@@ -139,6 +150,9 @@ class Organization:
         return self._cached_rows
 
     def handle(self, event, transform=None):
+        if event.type == pygame.MOUSEMOTION:
+            control = hit(self.controls(), pointer(event, transform))
+            self.hover = control.action if control else None
         if self.searching and event.type in (pygame.KEYDOWN, pygame.KEYUP, pygame.TEXTINPUT, pygame.TEXTEDITING):
             if event.type == pygame.TEXTINPUT:
                 self.text = (self.text + event.text)[:80]
@@ -148,11 +162,16 @@ class Organization:
                 elif event.key == pygame.K_BACKSPACE:
                     self.text = self.text[:-1]
             return True
+        if self.searching and event.type in (pygame.MOUSEBUTTONDOWN, pygame.MOUSEBUTTONUP, pygame.MOUSEWHEEL):
+            point = pointer(event, transform)
+            if point is not None and pygame.Rect(0, 258, 480, 12).collidepoint(point):
+                # This row covers the underlying pane's lower actions while
+                # editing. Its visible text owns clicks, including wheel input.
+                return True
         action = None
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-            point = transform.point(event.pos) if transform else event.pos
-            if point and 12 <= point[0] < 468 and 22 <= point[1] < 34:
-                action = ('sort', 'direction', 'rarity', 'slot', 'search', 'clear')[int((point[0]-12)//76)]
+            control = hit(self.controls(), pointer(event, transform))
+            action = control.action if control else None
         elif event.type == pygame.KEYDOWN:
             action = KEYMAP.action(event, 'organization')
         if action == 'sort':
@@ -164,20 +183,19 @@ class Organization:
             choices = (None, *(Rarity if action == 'rarity' else EquipmentSlot))
             setattr(self, action, choices[(choices.index(getattr(self, action))+1) % len(choices)])
         elif action == 'search':
-            self.searching = True
+            self.searching = not self.searching
         elif action == 'clear':
             self.text, self.rarity, self.slot = '', None, None
         return action is not None
 
     def draw(self, surface, font):
-        values = (self.sort or 'slots', 'desc' if self.descending else 'asc',
-                  self.rarity or 'all', self.slot or 'all', 'search', 'clear')
-        labels = tuple(KEYMAP.label(action, 'organization') + ':' + str(value)
-                       for action, value in zip(('sort', 'direction', 'rarity', 'slot', 'search', 'clear'), values))
-        for index, label in enumerate(labels):
+        for control in self.controls():
             clip = surface.get_clip()
-            surface.set_clip((12+76*index, 22, 74, 12))
-            surface.blit(font.render(label[:12], False, (200, 205, 220)), (12+76*index, 22))
+            surface.set_clip(clip.clip(control.rect))
+            pygame.draw.rect(surface, (31, 33, 45), control.rect)
+            surface.blit(font.render(control.label, False, (200, 205, 220)), control.rect.topleft)
+            if control.action == self.hover:
+                pygame.draw.rect(surface, (180, 187, 205), control.rect, 1)
             surface.set_clip(clip)
         if self.text or self.searching:
             pygame.draw.rect(surface, (18, 18, 28), (0, 258, 480, 12))
@@ -195,6 +213,20 @@ class ItemPanel:
     comparison_slot: EquipmentSlot | None = None
     organization: Organization = field(default_factory=Organization)
     character_id: str | None = None
+    focus: str = 'inventory'
+    action_index: int = 0
+    detail_scroll: int = 0
+    _detail_identity: object = None
+    hover: str | None = None
+
+    def controls(self):
+        primary = buttons((('equip', 'Equip'), ('unequip', 'Unequip'), ('compare', 'Compare'), ('stats', 'Stats')), y=236, height=15)
+        if self.organization.searching:
+            return primary
+        return (*primary,
+                *buttons((('drop', 'Drop'), ('protect', 'Protect'),
+                          ('compare_ring_1', 'Compare R1') if self.comparison_page else ('ring_1', 'Ring 1'),
+                          ('compare_ring_2', 'Compare R2') if self.comparison_page else ('ring_2', 'Ring 2')), y=253, height=15))
 
     def rows(self, state):
         if self.character_id is None:
@@ -204,6 +236,7 @@ class ItemPanel:
             self.selected_id = self.selected_slot = None
             self.scroll = 0
             self.organization = Organization()
+            self.focus, self.detail_scroll = 'inventory', 0
         rows = self.organization.rows(state.inventory)
         self.scroll = max(0, min(self.scroll, max(0, len(rows)-VISIBLE_ROWS)))
         return rows
@@ -218,6 +251,12 @@ class ItemPanel:
         return item
 
     def navigate(self, state: Snapshot, change: int) -> None:
+        if self.focus == 'equipment':
+            slots = tuple(view.slot for view in state.equipment)
+            if slots:
+                index = slots.index(self.selected_slot) if self.selected_slot in slots else (-1 if change > 0 else 0)
+                self.selected_slot = slots[max(0, min(len(slots)-1, index+change))]
+            return
         if not self.rows(state):
             return
         current = self.selected(state)
@@ -234,9 +273,11 @@ class ItemPanel:
         if y < LIST_Y or not 0 <= index < VISIBLE_ROWS:
             return
         if 10 <= x < 242 and self.scroll + index < len(self.rows(state)):
+            self.focus = 'inventory'
             self.selected_id = self.rows(state)[self.scroll + index].id
             self.selected_slot = None
-        elif 250 <= x < 470:
+        elif 250 <= x < 470 and index < len(state.equipment):
+            self.focus = 'equipment'
             self.selected_slot = state.equipment[index].slot
 
     def action(self, state: Snapshot, name: str) -> ItemCommand | None:
@@ -256,12 +297,29 @@ class ItemPanel:
         if not self.open:
             return False
         self.rows(state)
+        if event.type == pygame.KEYDOWN and getattr(event, 'repeat', False):
+            return True
         if self.organization.handle(event, transform):
             if self.selected_id not in {item.id for item in self.rows(state)}:
                 self.selected_id = None
             return True
         if KEYMAP.matches(event, 'back'):
-            self.open = False
+            if self.stats_page or self.comparison_page:
+                self.stats_page = self.comparison_page = False
+            else:
+                self.open = False
+        elif tab_step(event):
+            self.stats_page = not self.stats_page
+            self.detail_scroll = 0
+            self.focus = 'details' if self.stats_page else 'inventory'
+        elif focus_step(event):
+            self.focus = cycle_focus(self.focus, ('inventory', 'equipment', 'details', 'actions'), focus_step(event))
+            if self.focus == 'equipment' and self.selected_slot is None and state.equipment:
+                self.selected_slot = state.equipment[0].slot
+            elif self.focus == 'inventory':
+                self.selected_slot = None
+                if self.selected_id is None and self.rows(state):
+                    self.selected_id = self.rows(state)[0].id
         elif event.type == pygame.KEYDOWN:
             if event.key == pygame.K_l:
                 item = self.selected(state)
@@ -270,120 +328,159 @@ class ItemPanel:
                     submit(SetItemProtected(item.id, not bool(getattr(event, "mod", 0) & pygame.KMOD_SHIFT), state.character_id))
                 return True
             action = KEYMAP.action(event, 'inventory')
+            if event.key in (pygame.K_PAGEUP, pygame.K_PAGEDOWN):
+                self.detail_scroll = max(0, self.detail_scroll + (-5 if event.key == pygame.K_PAGEUP else 5))
+                return True
+            if event.key in (pygame.K_LEFT, pygame.K_RIGHT):
+                if self.focus == 'actions':
+                    self.action_index = (self.action_index + (-1 if event.key == pygame.K_LEFT else 1)) % len(self.controls())
+                else:
+                    self.focus = 'inventory' if event.key == pygame.K_LEFT else 'equipment'
+                    if self.focus == 'equipment' and self.selected_slot is None:
+                        self.selected_slot = state.equipment[0].slot
+                    elif self.focus == 'inventory':
+                        self.selected_slot = None
+                return True
             if action in ('previous', 'next'):
-                self.navigate(state, -1 if action == 'previous' else 1)
-            elif action == 'compare':
-                self.comparison_page = not self.comparison_page
-            elif action == 'stats':
-                self.stats_page = not self.stats_page
-            elif action in ('compare_ring_1', 'compare_ring_2'):
-                self.comparison_slot = EquipmentSlot.RING_1 if action == 'compare_ring_1' else EquipmentSlot.RING_2
-            elif action in ('equip', 'unequip', 'drop', 'ring_1', 'ring_2'):
-                command = self.action(state, action)
-                if command:
-                    submit(command)
+                if self.focus == 'details':
+                    self.detail_scroll = max(0, self.detail_scroll + (-1 if action == 'previous' else 1))
+                elif self.focus == 'actions':
+                    self.action_index = (self.action_index + (-4 if action == 'previous' else 4)) % len(self.controls())
+                else:
+                    self.navigate(state, -1 if action == 'previous' else 1)
+            else:
+                if event.key == pygame.K_RETURN:
+                    controls = self.controls()
+                    action = controls[self.action_index % len(controls)].action if self.focus == 'actions' else 'unequip' if self.selected_slot is not None else 'equip'
+                self.activate(action, state, submit)
         elif event.type == pygame.MOUSEWHEEL:
-            self.scroll = max(0, min(self.scroll - event.y, max(0, len(self.rows(state))-VISIBLE_ROWS)))
+            point = pointer(event, transform)
+            if self.stats_page and point is not None and pygame.Rect(10, 30, 460, 202).collidepoint(point):
+                self.detail_scroll = max(0, self.detail_scroll-event.y)
+            elif point is None or pygame.Rect(10, 34, 232, 108).collidepoint(point):
+                self.scroll = max(0, min(self.scroll - event.y, max(0, len(self.rows(state))-VISIBLE_ROWS)))
+            elif pygame.Rect(10, 149, 460, 85).collidepoint(point):
+                self.detail_scroll = max(0, self.detail_scroll-event.y)
+        elif event.type == pygame.MOUSEMOTION:
+            control = hit(self.controls(), pointer(event, transform))
+            self.hover = control.action if control else None
         elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-            point = transform.point(event.pos) if transform else event.pos
+            point = pointer(event, transform)
             if point:
-                self.click(state, *point)
+                control = hit(self.controls(), point)
+                if control:
+                    self.focus = 'actions'
+                    self.action_index = self.controls().index(control)
+                    self.activate(control.action, state, submit)
+                elif pygame.Rect(10, 149, 460, 85).collidepoint(point):
+                    self.focus = 'details'
+                elif not self.stats_page:
+                    self.click(state, *point)
         return True
+
+    def activate(self, action, state, submit):
+        if action == 'compare':
+            self.comparison_page = not self.comparison_page
+            self.detail_scroll = 0
+        elif action == 'stats':
+            self.stats_page = not self.stats_page
+            self.detail_scroll = 0
+            self.focus = 'details' if self.stats_page else 'inventory'
+        elif action in ('compare_ring_1', 'compare_ring_2'):
+            self.comparison_slot = EquipmentSlot.RING_1 if action == 'compare_ring_1' else EquipmentSlot.RING_2
+        elif action == 'protect':
+            item = self.selected(state)
+            if item:
+                from scriptfall.game.commands import SetItemProtected
+                submit(SetItemProtected(item.id, not item.protected, state.character_id))
+        else:
+            command = self.action(state, action)
+            if command:
+                submit(command)
+
+    def detail_lines(self, state):
+        item = self.selected(state)
+        if item is None:
+            return [f'{self.selected_slot}: empty' if self.selected_slot else 'Select an item to inspect.',
+                    'Tab: inventory / equipment / details / actions; Enter: equip or unequip.']
+        lines = [f'{item.name} | {item.rarity} | Item level {item.item_level}',
+                 item.base_name, f'{item.slot} | Base +{item.enhancement_level}',
+                 'Protected from sale/salvage' if item.protected else 'Not protected from sale/salvage']
+        if self.comparison_page:
+            try:
+                slot, current, deltas = comparison_data(state, item, self.comparison_slot)
+                lines += [f'CURRENT {slot}: {current.name if current else "empty"}']
+                lines += [f'{name.replace("_", " ")}: {delta:+.3g}' for name, delta in deltas.items()]
+                lines += ['Factual stat differences; powers are not scored or forecast.']
+            except ItemError as error:
+                lines.append(str(error))
+        else:
+            lines += ['BASE STATS', *[modifier_label(m) for m in item.base_stats], 'AFFIXES']
+            for index, affix in enumerate(item.affixes):
+                modifier = StatModifier(affix.stat, percent=affix.value) if affix.percent else StatModifier(affix.stat, flat=affix.value)
+                lines.append(f'{affix.name} T{affix.tier}: {modifier_label(modifier)}' + (' [rerolled]' if item.reroll_slot == index else ''))
+            lines.append('TOTAL ITEM STATS')
+            for stat, value in item.stats.items():
+                modifier = StatModifier(stat.removesuffix('_percent'), percent=value) if stat.endswith('_percent') else StatModifier(stat, flat=value)
+                lines.append(modifier_label(modifier))
+            if item.legendary_power:
+                power = item.legendary_power
+                lines += [f'POWER: {power.name} / {power.class_id}' + (' [inactive]' if power.class_id != state.class_id else ''), power.description]
+            lines += list(set_tooltip_lines(state, item))
+        lines.append('Item ID: '+item.id)
+        return lines
 
     def draw(self, surface: pygame.Surface, state: Snapshot, font: pygame.font.Font) -> None:
         surface.fill((18, 18, 28))
-        from scriptfall.ui.fonts import ui_font
-        detail_font = ui_font(10)
-
-        def text(message: str, x: int, y: int, color: tuple[int, int, int] = (210, 207, 194)) -> None:
-            selected_font = detail_font if y >= 179 else font
-            surface.blit(selected_font.render(message, False, color), (x, y))
-
         if self.stats_page:
-            text('FINAL CHARACTER STATS / EQUIPPED POWERS', 12, 10)
-            text(f'{state.class_name} / {state.resource_name} | Lv {state.progression.level}', 12, 22)
-            for column, (group, names) in enumerate(STAT_GROUPS):
-                x = 12 + (column % 2) * 232
-                y = 38 if column < 2 else 150
-                text(group.upper(), x, y, (233, 203, 139))
-                for row, name in enumerate(names):
-                    formatted = stat_value(state.stats, name)
-                    text(f'{name.replace("_", " ")}: {formatted}', x, y + 12 + row * 11)
-            powers = [view for view in state.equipment if view.item and view.item.legendary_power]
+            surface.blit(font.render('STATS / [ ] items / Tab focus / Esc items', False, (237, 218, 176)), (12, 10))
+            messages = [f'{state.class_name} / {state.resource_name} / Level {state.progression.level}']
+            for group, names in STAT_GROUPS:
+                messages.append(group.upper())
+                messages.extend(f'{name.replace("_", " ")}: {stat_value(state.stats, name)}' for name in names)
             seen = set()
-            for index, view in enumerate(powers):
-                power = view.item.legendary_power
-                label = (' [class inactive]' if power.class_id != state.class_id else
-                         ' [duplicate]' if power.id in seen else '')
-                seen.add(power.id)
-                text(f'{view.slot}: {power.name}{label}',
-                     12 + (index // 5) * 232, 197 + (index % 5) * 10, RARITY_COLORS[Rarity.LEGENDARY])
-            text('Damage: bonuses; crit damage: multiplier. Resists: ratings.', 12, 246)
-            text(KEYMAP.hint('{stats} item inspection | {inventory} close | {back} back', 'inventory'), 12, 258)
-            return
-
-        item = self.selected(state)
-        self.scroll = max(0, min(self.scroll, max(0, len(self.rows(state)) - VISIBLE_ROWS)))
-        text(f'INVENTORY {len(state.inventory)}/{state.inventory_capacity} ({len(self.rows(state))} shown)', 12, 10)
-        text('EQUIPMENT (click slot)', 252, 10)
-        self.organization.draw(surface, font)
-        for row, entry in enumerate(self.rows(state)[self.scroll:self.scroll + VISIBLE_ROWS]):
-            y = LIST_Y + row * ROW_HEIGHT
-            if entry.id == self.selected_id and self.selected_slot is None:
-                pygame.draw.rect(surface, (48, 44, 58), (10, y, 230, ROW_HEIGHT))
-            old_clip = surface.get_clip()
-            surface.set_clip((12, y, 226, ROW_HEIGHT))
-            text(f'{"LOCK " if entry.protected else ""}{entry.rarity} L{entry.item_level} {entry.name}', 12, y, RARITY_COLORS[entry.rarity])
-            surface.set_clip(old_clip)
-        for row, view in enumerate(state.equipment):
-            y = LIST_Y + row * ROW_HEIGHT
-            if view.slot == self.selected_slot:
-                pygame.draw.rect(surface, (48, 44, 58), (250, y, 220, ROW_HEIGHT))
-            label = f'{view.slot}: {view.item.name if view.item else "empty"}'
-            text(label[:38], 252, y, RARITY_COLORS[view.item.rarity] if view.item else (125, 125, 130))
-        pygame.draw.line(surface, (75, 70, 80), (10, 147), (470, 147))
-        if item and self.comparison_page:
-            text(f'CANDIDATE: {item.name}'[:85], 12, 153, RARITY_COLORS[item.rarity])
-            try:
-                slot, current, deltas = comparison_data(state, item, self.comparison_slot)
-                text(f'CURRENT {slot}: {current.name if current else "empty"}'[:85], 12, 165)
-                for index, (name, delta) in enumerate(deltas.items()):
-                    color = (152, 213, 158) if delta > 0 else (239, 152, 137)
-                    text(f'{name.replace("_", " ")}: {delta:+.3g}',
-                         12 + (index // 6) * 155, 181 + (index % 6) * 11, color)
-                if not deltas: text('No ordinary stat changes.', 12, 181)
-            except ItemError as error:
-                text(str(error) + KEYMAP.hint(' | {compare_ring_1}/{compare_ring_2} choose ring slot', 'inventory'), 12, 180)
-            text('Factual final-stat deltas; powers are not scored or forecast.', 12, 247)
-            text(KEYMAP.hint('{compare} details | {compare_ring_1}/{compare_ring_2} rings | {equip} equip | {inventory} close', 'inventory'), 12, 258)
-            return
-        if item:
-            text(f'{item.name} | {item.rarity} | Item level {item.item_level}'[:90], 12, 152, RARITY_COLORS[item.rarity])
-            text(item.base_name[:25], 12, 166, (155, 160, 176))
-            for index, modifier in enumerate(item.base_stats):
-                text(modifier_label(modifier), 12, 179 + index * 10)
-            text(f'{item.slot} | Base +{item.enhancement_level}', 12, 211, (155, 160, 176))
-            text('AFFIXES', 158, 167)
-            for index, affix in enumerate(item.affixes):
-                ratio = affix.percent or affix.stat in ('critical_chance', 'critical_damage', 'physical_damage', 'fire_damage', 'cold_damage', 'lightning_damage', 'poison_damage', 'cooldown_reduction')
-                value = f'{affix.value * 100:+.1f}%' if ratio else f'{affix.value:+g}'
-                text((f'{affix.name} T{affix.tier} {value}'[:25] + (' [R]' if item.reroll_slot == index else '')), 158, 179 + index * 10)
-            text('TOTAL ITEM STATS', 316, 167)
-            for index, (stat, value) in enumerate(item.stats.items()):
-                modifier = (StatModifier(stat.removesuffix('_percent'), percent=value)
-                            if stat.endswith('_percent') else StatModifier(stat, flat=value))
-                text(modifier_label(modifier), 316, 179 + index * 9)
+            for view in state.equipment:
+                if view.item and view.item.legendary_power:
+                    power = view.item.legendary_power
+                    messages += [f'{view.slot}: {power.name}' + (' [class inactive]' if power.class_id != state.class_id else ' [duplicate]' if power.id in seen else ''), power.description]
+                    seen.add(power.id)
+            self.detail_scroll = draw_text_view(surface, font, pygame.Rect(10, 30, 460, 202), messages, self.detail_scroll)
         else:
-            text('Select an item to inspect base stats, affixes and modifiers.', 12, 155)
-        if item and item.legendary_power:
-            text('POWER: ' + item.legendary_power.name + ' / ' + item.legendary_power.class_id +
-                 (' [inactive]' if item.legendary_power.class_id != state.class_id else ''), 12, 224, RARITY_COLORS[Rarity.LEGENDARY])
-            for index, line in enumerate(wrap(item.legendary_power.description, 98)):
-                text(line, 12, 237 + index * 10)
-        if item and item.set_id:
-            for index, line in enumerate(set_tooltip_lines(state, item)):
-                text(line, 12, 224 + index * 10, (140, 215, 168))
-        else:
-            text('L protect / Shift+L unprotect sale/salvage | ' + KEYMAP.hint('{equip} equip | {back} back', 'inventory'), 12, 258)
-
-        self.organization.draw(surface, font)
+            rows = self.rows(state)
+            item = self.selected(state)
+            surface.blit(font.render(f'INVENTORY {len(state.inventory)}/{state.inventory_capacity} ({len(rows)} shown)', False, (237, 218, 176)), (12, 10))
+            surface.blit(font.render('EQUIPMENT / Tab focus', False, (237, 218, 176)), (252, 10))
+            for row, entry in enumerate(rows[self.scroll:self.scroll+VISIBLE_ROWS]):
+                rect = pygame.Rect(10, LIST_Y+row*ROW_HEIGHT, 232, ROW_HEIGHT)
+                selected = entry.id == self.selected_id and self.selected_slot is None
+                if selected:
+                    pygame.draw.rect(surface, (48, 44, 58), rect)
+                old = surface.get_clip()
+                surface.set_clip(old.clip(rect))
+                label = ('> ' if selected else '') + ('LOCK ' if entry.protected else '') + f'{entry.rarity} L{entry.item_level} {entry.name}'
+                surface.blit(font.render(elide(label, font, rect.width-10), False, RARITY_COLORS[entry.rarity]), (12, rect.y))
+                surface.set_clip(old)
+            if not rows:
+                surface.blit(font.render(KEYMAP.hint('No items match. {clear} clears filters.', 'organization'), False, (180, 178, 174)), (12, 48))
+            for row, view in enumerate(state.equipment):
+                rect = pygame.Rect(250, LIST_Y+row*ROW_HEIGHT, 220, ROW_HEIGHT)
+                selected = view.slot == self.selected_slot
+                if selected:
+                    pygame.draw.rect(surface, (48, 44, 58), rect)
+                old = surface.get_clip()
+                surface.set_clip(old.clip(rect))
+                label = ('> ' if selected else '') + f'{view.slot}: {view.item.name if view.item else "empty"}'
+                surface.blit(font.render(elide(label, font, rect.width-10), False, RARITY_COLORS[view.item.rarity] if view.item else (150, 150, 158)), (252, rect.y))
+                surface.set_clip(old)
+            identity = (item.id if item else self.selected_slot, self.comparison_page)
+            if identity != self._detail_identity:
+                self._detail_identity, self.detail_scroll = identity, 0
+            self.detail_scroll = draw_text_view(surface, font, pygame.Rect(10, 149, 460, 85), self.detail_lines(state), self.detail_scroll)
+            regions = {'inventory': pygame.Rect(9, 33, 234, 110), 'equipment': pygame.Rect(249, 33, 222, 110), 'details': pygame.Rect(9, 148, 462, 87)}
+            if self.focus in regions:
+                pygame.draw.rect(surface, (230, 207, 149), regions[self.focus], 1)
+            self.organization.draw(surface, font)
+        controls = self.controls()
+        paint_controls(surface, font, controls, selected=controls[self.action_index % len(controls)].action if self.focus == 'actions' else None, hover=self.hover)
+        if self.organization.searching:
+            self.organization.draw(surface, font)

@@ -363,9 +363,9 @@ def test_panel_render_tabs_and_unicode_input(class_id):
     game=game_for(class_id);two_recipes(game)
     panel=BuildPanel(open=True)
     key=lambda k:pygame.event.Event(pygame.KEYDOWN,key=k)
-    panel.handle(key(pygame.K_TAB),game.snapshot(),game.commands.submit)
+    panel.handle(key(pygame.K_RIGHTBRACKET),game.snapshot(),game.commands.submit)
     assert panel.attributes_tab
-    panel.handle(key(pygame.K_TAB),game.snapshot(),game.commands.submit)
+    panel.handle(key(pygame.K_RIGHTBRACKET),game.snapshot(),game.commands.submit)
     assert panel.presets_tab
     panel.handle(key(pygame.K_n),game.snapshot(),game.commands.submit)
     panel.handle(pygame.event.Event(pygame.TEXTINPUT,text='防禦'),game.snapshot(),game.commands.submit)

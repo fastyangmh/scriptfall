@@ -1,6 +1,6 @@
-# Normal dungeon objectives (F5.3)
+# Normal dungeon objectives
 
-Every normal dungeon selects one objective on entry. The HUD and immutable
+Every normal dungeon selects one objective on entry. The sidebar, paused World details and immutable
 `world.objective()` view show its name, requirement, progress/required, completion,
 boss-defeated fact and next action. Targets remain hidden by ordinary fog.
 Abyss Trials retain their existing boss objective without seals or Purge accounting.
@@ -18,7 +18,7 @@ through ordinary openable doors; Evade is never required for reachability.
 
 Selection uses `Random(seed ^ 0x0B1EC71 ^ (tier << 16))` and one `randrange(100)`:
 0–59 Boss Hunt, 60–84 Purge, 85–99 Seal Breaker. Seal placement continues only
-this dedicated stream. Geometry, ordinary population, F5.1/F5.2 placements,
+this dedicated stream. Geometry, ordinary population, optional-event placements,
 combat and loot streams do not consume objective RNG. Host fixtures can set
 `DungeonConfig(objective=...)`; gameplay entry commands provide no override.
 Boss Hunt keeps the original geometry, enemies, boss rewards and exit loop.
@@ -57,11 +57,11 @@ invalidates it; recovery/return to town clears it. Runtime close/restart clears 
 character restoration creates a fresh town simulation. Saves keep acquired
 resources/builds, with no mid-dungeon resume. Run numbers and initial IDs prevent
 late old deaths from progressing a new objective. Detached views remain immutable
-historical facts and cannot mutate authority.
+observation facts and cannot mutate authority.
 
 The maintained full bot (example 08) reacts to discovered seals through public
 queries and ordinary approach/interaction. Beginner examples remain small teaching
 policies; existing player-authored scripts are preserved and may need objective
 awareness to finish Seal Breaker. There is no hidden-route or strategy API.
 
-F23 Abyss Trial rules and completion XP policy: [Dungeon Mutators](DUNGEON_MUTATORS.md).
+Abyss Trial rules and completion XP policy: [Dungeon Mutators](DUNGEON_MUTATORS.md).

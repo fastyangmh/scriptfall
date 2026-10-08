@@ -218,14 +218,27 @@ def test_tooltip_draw_preserves_base_affix_and_enhancement_labels(base, monkeypa
     item = enhanced_item(gear(base))
     g.items.inventory.add(item)
     labels = []
+    pygame.font.init()
+    delegate = pygame.font.Font(None, 12)
     class RecordingFont:
         def render(self, label, *args):
             labels.append(label)
-            return pygame.Surface((max(1,len(label)*4),9))
+            return delegate.render(label, *args)
+        def size(self, label):
+            return delegate.size(label)
+        def get_linesize(self):
+            return delegate.get_linesize()
     font = RecordingFont()
     monkeypatch.setattr('scriptfall.ui.fonts.ui_font', lambda *args: font)
     panel = ItemPanel(open=True, selected_id=item.id)
-    panel.draw(pygame.Surface((480,270)),g.snapshot(),font)
+    surface = pygame.Surface((480,270))
+    state = g.snapshot()
+    panel.draw(surface,state,font)
+    # The complete facts now live in a scrollable detail region. Inspect every
+    # page and retain the exact base/affix/enhancement assertions below.
+    for _ in range(len(panel.detail_lines(state))):
+        panel.handle(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_PAGEDOWN), state, g.commands.submit)
+        panel.draw(surface,state,font)
     assert BASE_ITEMS[base].name in labels
     assert f'{BASE_ITEMS[base].equipment_slot} | Base +1' in labels
     assert 'AFFIXES' in labels and 'TOTAL ITEM STATS' in labels

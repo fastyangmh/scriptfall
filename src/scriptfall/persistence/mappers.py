@@ -1,6 +1,7 @@
 """Validated immutable save data and reconstruction without RNG or ORM entities."""
 from scriptfall.game.challenges import MAX_CHALLENGE
 from dataclasses import dataclass
+from typing import ClassVar
 from datetime import datetime, timezone
 from math import isfinite
 from uuid import UUID
@@ -64,6 +65,8 @@ class Preferences:
     loot_auto_materials: bool = True
 
     control_bindings: tuple = ()
+    # Read-time feedback is intentionally excluded from persisted dataclass fields.
+    control_notices: ClassVar[tuple[str, ...]] = ()
 
     def __post_init__(self):
         # Default/headless settings must not initialize the desktop input module.
@@ -71,7 +74,9 @@ class Preferences:
             object.__setattr__(self, 'control_bindings', ())
             return
         from scriptfall.ui.bindings import normalize_bindings
-        object.__setattr__(self, 'control_bindings', normalize_bindings(self.control_bindings))
+        notices = []
+        object.__setattr__(self, 'control_bindings', normalize_bindings(self.control_bindings, notices=notices))
+        object.__setattr__(self, 'control_notices', tuple(notices))
 
 
 

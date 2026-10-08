@@ -244,7 +244,7 @@ def test_reset_preview_and_four_tab_cycle():
     g._command(ResetParagon());assert g.player.stats.derived==after
     panel=BuildPanel(open=True)
     for expected in ('attributes_tab','presets_tab','paragon_tab',None):
-        panel.handle(pygame.event.Event(pygame.KEYDOWN,key=pygame.K_TAB),g.snapshot(),g.commands.submit)
+        panel.handle(pygame.event.Event(pygame.KEYDOWN,key=pygame.K_RIGHTBRACKET),g.snapshot(),g.commands.submit)
         assert sum((panel.attributes_tab,panel.presets_tab,panel.paragon_tab))==(1 if expected else 0)
         if expected:assert getattr(panel,expected)
     pygame.font.init();panel.paragon_tab=True

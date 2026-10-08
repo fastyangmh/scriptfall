@@ -110,7 +110,7 @@ def test_native_window_failure_falls_back_without_losing_editor(host,monkeypatch
     assert not shell.open(game)
     assert shell.fallback and not ui.detached and ui.editor_visible
     assert ui.editor.text==before and 'embedded' in game.logs[-1]
-    assert ui.size==(640,400)
+    assert ui.size==(640,520)
 
 
 def test_quit_routes_primary_close_but_secondary_close_only_hides(host):
@@ -167,7 +167,7 @@ def test_host_continues_ticks_suppresses_held_keys_and_closes_both(tmp_path,monk
     class Clock:
         def tick(self,fps): return 100
     class Held:
-        def __getitem__(self,key): return key==pygame.K_w
+        def __getitem__(self,key): return key==pygame.K_UP
     monkeypatch.setattr(pygame.time,'Clock',Clock)
     monkeypatch.setattr(pygame.key,'get_pressed',Held)
     frames=0; positions=[]; ticks=[]
@@ -177,7 +177,7 @@ def test_host_continues_ticks_suppresses_held_keys_and_closes_both(tmp_path,monk
         if frames==1:return [key(pygame.K_F4,shell.main)]
         if frames==2:return [key(pygame.K_1,shell.window)]
         if frames==3:return [pygame.event.Event(pygame.WINDOWCLOSE,window=shell.window),pygame.event.Event(pygame.WINDOWFOCUSGAINED,window=shell.main)]
-        if frames==4:return [pygame.event.Event(pygame.KEYUP,key=pygame.K_w,window=shell.main),key(pygame.K_w,shell.main)]
+        if frames==4:return [pygame.event.Event(pygame.KEYUP,key=pygame.K_UP,window=shell.main),key(pygame.K_UP,shell.main)]
         return [pygame.event.Event(pygame.WINDOWCLOSE,window=shell.main)]
     monkeypatch.setattr(pygame.event,'get',events)
     monkeypatch.setattr(pygame.display,'flip',lambda:(positions.append(game.snapshot().player.position),ticks.append(game.ticks)))

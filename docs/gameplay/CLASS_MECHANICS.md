@@ -1,10 +1,29 @@
 # Class combat mechanics
 
-The five expanded classes and bounded Summoner, Knight, Barbarian and Assassin cores share
-skill points (2 per level), ranks 1–10, four active/passive
-slots, equipment, Legendary extraction/application, dungeon rules and Python
-commands. Existing characters keep their definitions and saved builds. Version
-is `0.4.0`; database schema is 16; scripting API remains 1.0.
+All nine classes share two Skill Points per level, ranks 1–10, four active/passive
+slots, equipment and the same validated manual/Python commands. This guide explains
+resource and timing rules; [Builds](BUILDS.md) covers slot choices, attributes and
+presets, and [Skills](SKILL_SYSTEM.md) covers ranks and universal Evade.
+
+The gameplay sidebar shows class status and effects without covering the scene.
+Hover-wheel scrolls the complete live text; **M** opens paused World details.
+**B** opens Skills in the Character workspace. Keyboard combat uses held arrows,
+selected targets and last facing; **Shift+skill** explicitly uses pointer aim.
+See [Controls](../controls/CONTROLS.md) for targeting priorities and remapping.
+
+## Warrior, Ranger and Mage
+
+| Class | Primary attribute | Base resource / regeneration | Core choices |
+| --- | --- | --- | --- |
+| Warrior | Strength | 60 Rage / 5 per second | Melee generation, area spending, short approach and defensive/buff windows. |
+| Ranger | Dexterity | 80 Energy / 8 per second | Ranged single-target, cone and ground attacks with validated repositioning. |
+| Mage | Intelligence | 100 Mana / 10 per second | Elemental damage/control, short-range Mana generation and teleportation. |
+
+These classes have nine actives and nine passives each. Their four starter skills
+are free rank-one grants. Equipped passives and optional powers/Sets change the
+shown preparation values; ordinary Mage attack still spends Mana. See the
+[core skill tables and rank milestones](BUILDS.md#core-active-choices) and
+[sequencing choices](BUILDS.md#sequencing-and-positioning).
 
 ## Rogue
 
@@ -79,9 +98,9 @@ still consume the defense window but are not identified or retaliated against.
 The window expires on simulation time. Manual and Python play have identical
 rules; there is no frame-perfect input requirement.
 
-Rogue and Martial Artist each have nine actives and eleven passives after F19,
-including shared Endurance. The following foundational roster predates the F19 additions.
-Rogue adds Crippling Cut/Venom Burst; Martial Artist adds Palm Strike/Centering.
+Rogue and Martial Artist each have nine actives and eleven passives, including
+Endurance. Rogue also has Crippling Cut, Venom Burst and Venom Throw; Martial
+Artist also has Palm Strike, Centering and Turning Sweep.
 See the [complete current roster](BUILDS.md) for these skills, additional passives
 and rank milestones. The tables above describe the six foundational actives.
 
@@ -94,9 +113,9 @@ All passives cost a skill point to learn. Active damage, cost, cooldown and effe
 duration use the existing rank tables; Jab generation grows 5% per rank step.
 Conditional passive magnitudes scale with rank. No rank is an unranked exception.
 
-With game focus, the B panel scrolls seven rows, retains all four slots, shows category/rank,
-current/next-rank facts, skill points and class mechanic state. HUD slots display
-ranks; resource row displays Combo Points or Flow. Character creation and
+B opens the Skills section, whose scrollable list and full detail area expose
+category/rank, current/next-rank facts, points and class state. The bottom resource
+row displays Combo Points or Flow; skill cards expose current readiness/cost. Character creation and
 selection use factual class names and descriptions from the class catalog.
 
 Factual API members: `player.combo_points`, `max_combo_points`, `flow`,
@@ -128,10 +147,8 @@ Ambush (trap radius/lifetime), Flowing Fists (additional multihit), Counter Rhyt
 Duplicate power IDs retain the existing nonstacking equipment semantics.
 The full current affix/power roster also includes expanded build synergies. New powers are eligible on
 existing swords, axes, shields, armor and accessories; ordinary equipment has no
-class restrictions. No new item system or currencies are introduced.
+class restrictions.
 
-Schema 6 already stores arbitrary class IDs, ranked skills and four slots.
-There is no new migration; historical schema-5→6 migration is untouched.
 Combo Points, Flow, traps and reaction windows are transient combat state and
 reset on transition/death/training reset. Saves retain the durable build,
 equipment, materials, Legendary library, scripts and history through existing
@@ -146,19 +163,20 @@ measure net cast depletion; refund and generation can reduce that number.
 `passive_triggers` counts explicit resource-refund/mobility-buff triggers, while
 `passive_casts` counts casts made with continuous stat passives equipped.
 
-F1 adds class-specific **allocation-only** effects to Strength, Dexterity and
+Allocated points provide class-specific **allocation-only** effects to Strength, Dexterity and
 Intelligence. Existing class mechanics, automatic growth and equipment attribute
 conversions are unchanged. The per-point formulas and caps are listed in
-[Builds](BUILDS.md#attribute-allocation-f1).
+[Builds](BUILDS.md#attribute-allocation).
 
-## Summoner core (F4)
+## Summoner
 
 Summoner (`summoner`) uses Mana and Intelligence. Base stats: 80 HP, 100 Mana,
 12 Intelligence, 4 armor, 8 attack power before the common attribute conversion,
 85 movement speed, 5% critical chance and 9 Mana/second. Each normal level adds
 8 HP, 3 Intelligence, 3 maximum Mana and 1 attack power. Normal progression,
 Paragon, equipment, town services, Trials and build resets use the common systems.
-This is a four-active/three-passive core roster, without full older-class parity.
+Summoner has five actives and four passives. The core roster below is completed
+by Directed Ward and Paired Binding in the [sequencing table](BUILDS.md#sequencing-and-positioning).
 
 | Skill | Unlock/grant | Rank-one effect |
 | --- | --- | --- |
@@ -196,7 +214,7 @@ pipeline; eligible hostile deaths award owner rewards and Paragon XP once.
 Friendly deaths grant no rewards, never count as player deaths or unlock exits.
 Hostile summons retain their existing reward policy.
 
-G focuses the enemy under the pointer; H regroups through ordinary navigation.
+G focuses the selected visible enemy (Tab/Shift+Tab or Z selects); H regroups through ordinary navigation.
 Python uses `player.focus_minions(target)` and `player.regroup_minions()` through
 the same authoritative commands. Orders spend no resource, deal no instant damage,
 heal nothing and reset no cooldown. Regroup suppresses attacks until focus resumes.
@@ -215,14 +233,14 @@ does not change them. Owner death, map transitions, training reset, character/ru
 replacement and teardown clear minions and routes. Active minion HP, positions,
 orders and AI never enter character saves or presets. Loading spawns none.
 
-Summoner has two dedicated F11 Legendary powers, Bound Concord and Regrouping
-Stride. Current Sets are Concordant and its F26 alternative. Natural Legendary drops attach eligible
+Summoner has two dedicated Legendary powers, Bound Concord and Regrouping
+Stride. Current Sets are Concordant Host and Wardcaller. Natural Legendary drops attach eligible
 Summoner powers by equipment type and level; unsupported restricted tables use Rare.
 Town summons can attack the immortal training dummy, never service NPCs or award
 progression. Rendering uses original geometric minion markers and existing licensed
 Mage/icon placeholders, declared in the asset manifest.
 
-## Knight core (F8)
+## Knight
 
 Knight (`knight`) uses Strength and the ordinary primary resource **Resolve**.
 Base: 100 HP, 60 Resolve, 3 Resolve/second, 8 armor, 10 Strength, 10 base attack
@@ -241,7 +259,7 @@ resource deadlock. No second resource ledger or counter tokens exist.
 | Resolve Discipline (`resolve_discipline`) | Learn at level 1; passive slot | 4% cost reduction per rank for Judgment/Sanctuary |
 | Tempered Blade (`tempered_blade`) | Learn at level 1; passive slot | +1 attack power per rank |
 
-All seven share the existing four active/passive slots. Guard is an ordinary
+These core skills plus Resolve Wave and Sanctuary Momentum share four active/passive slots. Guard is an ordinary
 active and grants no free input outside its equipped slot. Ordinary Attack uses
 Knight Strike under the existing basic-attack fallback: if unequipped, rank one;
 if equipped, learned rank. Starter rank-one grants do not consume the two initial
@@ -319,8 +337,6 @@ ordinary vitals clamps, with no additional Skill or attribute points.
 Guard-oriented: Strike/Guard/Sanctuary/Steadfast with Strength allocation.
 Resolve-oriented: Strike/Judgment/Sanctuary/Resolve Discipline with Intelligence
 allocation. They have different slot tradeoffs; neither needs all passives.
-Controlled initialized measurements and progression limitations are recorded in
-the [F8 report](../releases/v0.4.0/FEATURE_F8_REPORT.md).
 
 The three character-owned presets retain the complete learned-rank configuration,
 allocations and four slots. Saving a recipe leaves combat state alone. Applying
@@ -331,8 +347,7 @@ Failed preset/build/reset saves retain old effects, stats, vitals and cooldowns;
 no reset/reapply grants duration, healing or Resolve. Passive changes affect only
 normal current stat resolution. A subsequent A→B→A does not recreate an effect.
 
-Class validators derive eligibility from the class catalog. Save schema remains
-16, scripting API 1.0 and application 0.4.0; static content requires no migration.
+Class validators derive eligibility from the current catalog.
 Progression and recipes persist; guard/zone instances never do. Town restoration,
 fresh process, death, map/run exit and runtime teardown clear transient defenses.
 Knight kills use the ordinary exactly-once XP/Paragon/loot/objective path;
@@ -341,12 +356,12 @@ defensive events are not kills and do not advance Purge.
 Existing ordinary gear is compatible under current rules. Shield Guard is a class
 ability, available without owning a shield; optional shield equipment supplies
 its normal armor only. A shield never grants the ability to another class.
-Knight has two dedicated F11 Legendary powers, Guarded Rebuke and Sanctified
-Advance. Current Sets are Vigilant and its F26 alternative. Natural Knight
+Knight has two dedicated Legendary powers, Guarded Rebuke and Sanctified
+Advance. Current Sets are Vigilant Bastion and Oathbreaker. Natural Knight
 Legendary drops use eligible class/type/level powers; unsupported restricted tables
 fall back to Rare. Old item identities remain unchanged.
 
-## Barbarian core (F9)
+## Barbarian
 
 Barbarian (`barbarian`) uses Strength and the existing primary resource **Fury**.
 Base: 110 HP, 60 Fury, 10 Strength, 6 armor, 10 base attack power (15 after
@@ -365,7 +380,8 @@ changes keep absolute HP/Fury and clamp to new maxima, never refill them.
 | Berserk / `berserk` | Learn at level 5 | Self effect, 30 Fury, nominal 14s cooldown; +25% attack-power modifier and +20% eligible incoming damage for 3s. |
 
 Fury Strike follows existing basic-attack semantics: equipped uses learned rank;
-unequipped ordinary Attack uses rank one. All seven skills share four slots.
+unequipped ordinary Attack uses rank one. The five actives and four passives,
+including Fury Surge and Calm Cycle, share four slots.
 Free grants spend none of the two initial Skill Points. The shared rank 1–10
 level gates, incremental costs and damage/cost/cooldown/duration tables apply.
 Strike gain grows 5% per rank step, capped at **15 per action**, irrespective of
@@ -423,16 +439,10 @@ Town/map return, death (including periodic), training reset, character replaceme
 and runtime teardown clear transient effects/action identity under existing
 lifecycle policy; no persistent post-death penalty is added.
 
-Current schema is **16**; existing unconstrained text class IDs and catalog-based
-validators require no migration. Durable builds persist; active Berserk, cooldowns
-and action identities do not. Old characters/items are unchanged. Ordinary item
-bases and generic stats work; Barbarian has two dedicated F11 Legendary powers,
-Berserk Economy and Measured Slam. Current Sets are Tempered Fury and its F26
-alternative. Natural Barbarian Legendary drops attach eligible class/type/level powers;
+Durable builds persist; active Berserk, cooldowns and action identities do not. Ordinary item
+bases and generic stats work; Barbarian has two dedicated Legendary powers,
+Berserk Economy and Measured Slam. Current Sets are Tempered Fury and Still Fury. Natural Barbarian Legendary drops attach eligible class/type/level powers;
 unsupported restricted tables fall back to Rare.
-Existing class-specific content is not reassigned. Rendering reuses licensed
-Warrior/icon aliases and existing small effect visuals; native/frozen acceptance
-remains pending.
 
 Legal directions: controlled spending equips Fury Strike, Heavy Swing, Measured
 Fury and Thick Hide; committed offense equips Fury Strike, Heavy Swing, Berserk
@@ -440,11 +450,9 @@ and Reckless Power (level five). Neither passive set is mandatory. The
 [level-one starter](../../scripts/examples/barbarian_starter.py) uses creation
 slots; the [burst policy](../../scripts/examples/barbarian_berserk.py) needs the
 stated level-five four-slot build. Examples never edit builds, automatically load
-or replace player scripts. See [F9 evidence](../releases/v0.4.0/FEATURE_F9_REPORT.md)
-for bounded starter and initialized build outcomes, distinct from human balance
-or full natural progression certification.
+or replace player scripts.
 
-## Assassin core (F10)
+## Assassin
 
 Assassin (`assassin`) uses Dexterity and **Energy**: base capacity 70,
 regeneration 7/sec, 88 HP, 5 armor, movement 103. Level growth adds 9 HP,
@@ -512,8 +520,7 @@ free. Equipment affects ordinary live damage under its existing eligibility rule
 
 Target death, owner death, expiry, source removal, run/map exit, character switch,
 restart/training reset and teardown clear transient ownership. Save/load never
-persists targets or timers; schema remains 16 (text class IDs validated by catalog,
-no database constraint/migration needed). Old items/characters are untouched.
+persists targets or timers.
 
 Marking grants no vision. `player.mark` is an immutable owned timer or `None`;
 its `target_id` becomes `None` outside current visibility. Its `ready` property is
@@ -523,18 +530,16 @@ ring only on a currently visible marked enemy; standard skill slots and Build
 previews show costs, cooldowns and rejection. No extra free marking key exists.
 
 Ordinary equipment/stash/protection/crafting/events/objectives use existing
-systems. Assassin has two dedicated F11 Legendary powers, Patient Followthrough
-and Measured Reserves. Current Sets are Wayfarer and its F26 alternative. Natural
+systems. Assassin has two dedicated Legendary powers, Patient Followthrough
+and Measured Reserves. Current Sets are Wayfarer's Measure and Patient Edge. Natural
 Assassin Legendary drops use eligible class/type/level powers; unsupported
 restricted tables fall back to Rare. Rogue content is not reassigned.
 Existing licensed Rogue art/icons are aliases. No stealth, invulnerability,
 dual wield, facing rules, new damage types or content/cap expansion is included.
 
-## F11 dedicated Legendary mechanics
+## Dedicated Legendary mechanics
 
-Natural acquisition uses the same eligible class/type/level power catalog for all
-nine classes. The obsolete four-class conversion to Rare was removed in the
-[maintenance follow-up](../reviews/2026-10-07/MAINTENANCE.md). Restricted tables with
+Natural acquisition uses eligible class/type/level powers for all nine classes. Restricted tables with
 no compatible weighted base fall back to ordinary Rare gear; extraction, ownership,
 replacement and off-class inactivity rules remain unchanged.
 
@@ -582,22 +587,20 @@ unlock, equipment type and item level; it permits explicit off-class power
 replacement. Such an item keeps the chosen class eligibility and stays inactive
 for its current owner. No item is retargeted on load.
 
-F11 effects, minion markers and gates are transient: ordinary time advances them;
+Dedicated power effects, minion markers and gates are transient: ordinary time advances them;
 unequip, death, run/training reset and teardown clear them. Successful skill or
-preset applications, attribute changes/resets and Paragon changes clear F11
+preset applications, attribute changes/resets and Paragon changes clear these
 transients after persistence succeeds. Failed saves preserve the prior legal
 state and emit no committed proc. Saving a preset alone does not change combat
 state. Build + Equipment capture records exact owned item IDs and empty equipment
-slots; Build only omits equipment. Capturing never moves or copies items. No
-schema/API/application version changes are needed for these static power definitions.
+slots; Build only omits equipment. Capturing never moves or copies items.
 
-
-F12's dedicated [Sets](SETS.md) add optional command and timing choices: mixed
+Dedicated [Sets](SETS.md) add optional command and timing choices: mixed
 Guard/Spirit Focus windows, Sanctuary after a guarded hit, calm Fury spending
 before Berserk, and Measured Step recovery from one ready-Mark consumption.
 The ordinary caps, frontal geometry, Berserk drawback and primary Mark boundary
 remain authoritative. Set transients share successful-build and reset cleanup
-with F11 powers. Equipment presets reference owned items; inventory, stash and
+with dedicated Legendary powers. Equipment presets reference owned items; inventory, stash and
 equipment retain authority over item ownership.
 
 ## Universal Evade interactions
@@ -611,14 +614,14 @@ keep their positions/orders until normal updates, without automatic Regroup/Focu
 Martial Artist Counter remains armed and produces no counter/resource benefit from
 a dodged hit. Ranger/Mage mobility and ranged positioning skills remain separate.
 
-## F19 optional sequencing
+## Optional sequencing
 
-The [F19 roster](BUILDS.md#f19-skill-expansion-and-synergy) documents every active
+The [sequencing roster](BUILDS.md#sequencing-and-positioning) documents every active
 and passive contract and additional build direction. Class resource bases/caps,
 Combo/Flow, Counter, frontal Guard, Sanctuary, Berserk drawback and single Mark
 remain unchanged. Prepared Dart is not a Mark consumer. Directed Ward only affects
 existing eligible summons; Focus/Regroup remain independent commands and caps
-remain three total/two per type. F14 Evade never activates any new passive.
+remain three total/two per type. Evade does not activate these passives.
 
 Primary cast outcomes drive refunds/extensions once per committed action or
 unique victim. Multi-hit/area damage shares the same action identity; burn/poison
@@ -627,11 +630,11 @@ Only a pre-existing owned poison may be extended, only toward six seconds
 remaining, leaving longer poison unchanged, with no tick-phase reset. Calm Cycle and Mobile Preparation retain only
 one two-second effect each, refreshed in place, with no combat history.
 
-F11/F12 explicit skill/order/ready-Mark triggers remain unchanged. Existing broad
+Legendary/Set explicit skill/order/ready-Mark triggers remain unchanged. Existing broad
 contracts apply normally: next-damaging-cast primes can benefit Pressing Advance,
 Spacing Shot, Thermal Exchange, Venom Throw, Turning Sweep and Resolve Wave;
 Combo-finisher bonuses apply to Venom Throw; Spirit/Flow bonuses apply to Turning
 Sweep; ranged efficiency applies to new ranged attacks. Paired minion attacks may
 occur faster during Directed Ward, while their original bounds remain. No new
 active counts as Guard, Sanctuary, Berserk, Measured Step, Focus, Regroup or
-ready-Mark consumption. These effects are optional; old receipts remain exact.
+ready-Mark consumption. These choices still compete for the same four active/passive slots.
