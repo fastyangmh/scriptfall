@@ -8,7 +8,6 @@ import resource
 import sqlite3
 import tempfile
 from time import perf_counter
-import pygame
 import scriptfall
 from scriptfall.application import Application
 from scriptfall.paths import UserPaths

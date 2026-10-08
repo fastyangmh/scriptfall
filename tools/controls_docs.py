@@ -1,7 +1,7 @@
 """Generate/check the authoritative keyboard reference from the active defaults."""
 import argparse
 from pathlib import Path
-from scriptfall.ui.bindings import KEYMAP, CONTEXT_BINDINGS, ACTION_REGISTRY, Keymap
+from scriptfall.ui.bindings import CONTEXT_BINDINGS, ACTION_REGISTRY, Keymap
 
 
 def markdown():
@@ -81,7 +81,9 @@ def markdown():
         'pages the exact preview. Sort/scroll preserve selections; filters clear hidden IDs.',
         'Left returns to Merchant Buy; Tab/R opens reroll and Shift+H opens Enhance from',
         'bulk Salvage (H filters slots). / search consumes typing before window shortcuts.', '']
-    lines += ['Build Tab cycles Skills → Attributes → Presets → Paragon → Talents. Presets use N to name/save,',
+    lines += ['Build Skills: PageUp/PageDown or wheel over details scrolls all current/next-rank',
+        'facts. Up/Down or wheel over the list selects a skill. Long details wrap to fit.',
+        'Build Tab cycles Skills → Attributes → Presets → Paragon → Talents. Presets use N to name/save,',
         'F2 rename, Enter preview/confirm, O overwrite confirmation and Delete deletion',
         'confirmation. Esc cancels name entry or a pending operation before closing.',
         'Up/Down scrolls full pending differences. All mutations require living town.',

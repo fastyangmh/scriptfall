@@ -19,12 +19,52 @@ def skill_row_label(skill, selected, font, width=220):
     return prefix + name + suffix
 
 
+def skill_detail_lines(skill, font, width=232):
+    """Wrap complete current and next-rank facts to the actual detail width."""
+    cost = (f'+{skill.next_rank_cost}pt @Lv{skill.next_rank_level}' if skill.next_rank else 'max rank') if skill.learned else f'learn {skill.next_rank_cost}pt'
+    messages = [f'Lv {skill.unlock_level} / max {skill.definition.max_rank} / {cost}',
+                *BuildPanel.facts(skill.effective_definition or skill.definition),
+                'Tags: ' + ', '.join(skill.tags)]
+    if skill.category == 'active':
+        effective = skill.effective_definition
+        messages += [f'Now cost {effective.resource_cost:g} / CD {skill.effective_cooldown:.2f}s' if effective else skill.preview_reason,
+                     f'Active {skill.active_remaining:.2f}s / recovery {skill.recovery_remaining:.2f}s' if skill.id == 'berserk' else f'Remaining {skill.remaining_cooldown:.2f}s / target effects extra']
+    elif skill.next_effective_stats:
+        messages += ['Next stats: ' + ', '.join(f'{m.stat} {getattr(skill.next_effective_stats, m.stat):g}' for m in skill.next_rank.passive_modifiers),
+                     'Capped: ' + ', '.join(skill.capped_stat_fields) if skill.capped_stat_fields else 'Current equipped build']
+    messages.append(skill.upgrade_reason or 'Next rank base:')
+    if skill.next_rank:
+        messages.extend(BuildPanel.facts(skill.next_rank))
+    if skill.next_effective_definition:
+        messages.append(f'Next effective cost {skill.next_effective_definition.resource_cost:g} / CD {skill.next_effective_cooldown:.2f}s')
+    lines = []
+    for message in messages:
+        line = ''
+        for word in message.split():
+            candidate = line + (' ' if line else '') + word
+            if line and font.size(candidate)[0] > width:
+                lines.append(line)
+                line = ''
+            if font.size(word)[0] <= width:
+                line += (' ' if line else '') + word
+                continue
+            for character in word:
+                if line and font.size(line + character)[0] > width:
+                    lines.append(line)
+                    line = ''
+                line += character
+        lines.append(line)
+    return lines
+
+
 @dataclass
 class BuildPanel:
     open: bool = False
     selected: int = 0
     slot: int = 0
     scroll: int = 0
+    detail_scroll: int = 0
+    _detail_skill_id: str | None = field(default=None, init=False, repr=False)
 
     talents_tab: bool = False
     talent_selected: int = 0
@@ -110,8 +150,17 @@ class BuildPanel:
                 submit(UnequipSkill(self.slot))
             elif key == KEYMAP.key('respec', 'build'):
                 submit(RespecSkills())
+            elif key in (KEYMAP.key('detail_up', 'build'), KEYMAP.key('detail_down', 'build')):
+                self.detail_scroll = max(0, self.detail_scroll + (-5 if key == KEYMAP.key('detail_up', 'build') else 5))
         elif event.type == pygame.MOUSEWHEEL:
-            self.selected = max(0, min(len(state.skill_catalog) - 1, self.selected - event.y))
+            position = getattr(event, 'pos', None)
+            if position is None and pygame.display.get_init():
+                position = pygame.mouse.get_pos()
+            position = transform.point(position) if transform and position is not None else position
+            if position is not None and 238 <= position[0] < 470 and 40 <= position[1] < 220:
+                self.detail_scroll = max(0, self.detail_scroll - event.y)
+            else:
+                self.selected = max(0, min(len(state.skill_catalog) - 1, self.selected - event.y))
         elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             pos = transform.point(event.pos) if transform else event.pos
             if pos is not None:
@@ -241,28 +290,19 @@ class BuildPanel:
         skill = state.skill_catalog[self.selected]
         for i, line in enumerate(wrap(skill.name, 32)):
             text(line, 10, 148 + i * 12, (153, 217, 198))
-        cost = (f'+{skill.next_rank_cost}pt @Lv{skill.next_rank_level}' if skill.next_rank else 'max rank') if skill.learned else f'learn {skill.next_rank_cost}pt'
-        text(f'Lv {skill.unlock_level} / max {skill.definition.max_rank} / {cost}', 238, 40)
-        for i, fact in enumerate(self.facts(skill.effective_definition or skill.definition)):
-            text(fact, 238, 54 + i * 12)
-        for i, line in enumerate(wrap('Tags: ' + ', '.join(skill.tags), 38)[:2]):
-            text(line, 238, 128 + i * 12)
-        if skill.category == 'active':
-            effective = skill.effective_definition
-            text(f'Now cost {effective.resource_cost:g} / CD {skill.effective_cooldown:.2f}s' if effective else
-                 skill.preview_reason, 238, 146, (153, 217, 198))
-            text(f'Active {skill.active_remaining:.2f}s / recovery {skill.recovery_remaining:.2f}s' if skill.id == 'berserk' else f'Remaining {skill.remaining_cooldown:.2f}s / target effects extra', 238, 158)
-        elif skill.next_effective_stats:
-            text('Next stats: ' + ', '.join(f'{m.stat} {getattr(skill.next_effective_stats,m.stat):g}'
-                for m in skill.next_rank.passive_modifiers)[:38], 238, 146)
-            text('Capped: ' + ', '.join(skill.capped_stat_fields) if skill.capped_stat_fields else 'Current equipped build', 238, 158)
-        text(skill.upgrade_reason or 'Next rank base:', 238, 170)
-        next_facts = self.facts(skill.next_rank) if skill.next_rank else []
-        if skill.next_effective_definition:
-            next_facts[1] = (f'Cost {skill.next_rank.resource_cost:g}->{skill.next_effective_definition.resource_cost:g}'
-                f' / CD {skill.next_rank.cooldown:g}->{skill.next_effective_cooldown:.2f}s')
-        for i, fact in enumerate(next_facts[:5]):
-            text(fact, 238, 182 + i * 9)
+        if self._detail_skill_id != skill.id:
+            self._detail_skill_id = skill.id
+            self.detail_scroll = 0
+        lines = skill_detail_lines(skill, font)
+        line_height = max(12, font.get_linesize())
+        rows = 162 // line_height
+        self.detail_scroll = min(self.detail_scroll, max(0, len(lines) - rows))
+        old_clip = surface.get_clip()
+        surface.set_clip(old_clip.clip(pygame.Rect(238, 40, 232, 180)))
+        for i, line in enumerate(lines[self.detail_scroll:self.detail_scroll + rows]):
+            text(line, 238, 40 + i * line_height)
+        text(KEYMAP.hint('{detail_up}/{detail_down}', 'build') + f' {self.detail_scroll + 1}-{min(len(lines), self.detail_scroll + rows)}/{len(lines)}', 238, 206)
+        surface.set_clip(old_clip)
         for i, s in enumerate(state.skill_slots):
             text(f'{">" if i == self.slot else " "} Slot {i+1}: {s or "empty"}', 10, 174 + i * 12)
         text(KEYMAP.hint('{previous}/{next}/wheel skill | {previous_slot}/{next_slot} slot', 'build'), 10, 226)

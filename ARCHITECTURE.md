@@ -118,6 +118,20 @@ Rebinding uses a new provider, nested callbacks use a separate scope and restore
 their parent, and no snapshot survives in the cache across callbacks. UI snapshot
 reads outside the public facade do not share this cache.
 
+`WorldAPI.path_to` reads current state on every call and retains only the latest
+tile-centered path result. Reuse requires the same immutable map view, player tile
+and destination tile. New map views clear the result, including failed searches,
+so changes to doors, discovery or terrain trigger a fresh search. Closed-door
+destinations keep the existing adjacent-tile selection and tie-breaking rules.
+Terrain and path cache entries publish their lookup keys and values together so
+interrupted script callbacks cannot leave a mismatched cache entry.
+
+The UI constructs one detached snapshot after the frame's commands and ticks,
+then shares it with presentation and drawing. Input handlers still request fresh
+state, and the rendered snapshot is never reused across frames. Each snapshot
+computes enemy visibility once for enemy, mark, minion and minion-focus views. Service
+event synchronization reads the event stream directly.
+
 Execution, source, output and queue budgets bound common mistakes. Python remains
 trusted local code with ordinary process permissions; this is not a security
 sandbox. Trace/POSIX timer guards do not isolate arbitrary native code or processes.
@@ -150,6 +164,11 @@ Secondary rendering runs at 15 Hz while idle and repaints on input/resize.
 Presentation consumes snapshots/events for camera, pixel assets, animation, VFX,
 audio and bounded feedback. Projectiles visualize already resolved damage; animation
 never controls combat timing. The game canvas stays 480×270 when programming opens.
+Each presentation retains one 95×65 transparent minimap tile layer for its latest
+immutable map view. A new view after discovery, door or map changes rebuilds the
+layer; player and object markers are drawn fresh each frame. Unmapped scenes clear
+the layer, and replacing it releases the previous view. Fractional tile projection
+rounds in canvas coordinates before translating into the cached layer.
 See [art direction](ART_DIRECTION.md) for scaling and asset conventions.
 
 ## Release resources
@@ -268,16 +287,21 @@ unverified; the current release report records actual measured display condition
 
 Application observation revisions are separate from the last successfully
 persisted revision. Normal failed autosaves keep a pending revision and retry the
-latest live state after 60 simulation ticks, with repeated identical errors
-suppressed. The HUD shows pending persistence. Idle ticks do not save. Economy
+latest live state after 60 simulation ticks or one second of monotonic host time,
+whichever comes first. Management passes retry even while panels freeze ticks,
+with repeated identical errors suppressed. The HUD shows pending persistence.
+Idle ticks do not save. Economy
 persistence explicitly uses the transaction path: its existing synchronous rollback
 owns provisional purchases/payments/upgrades; failed provisional ownership is
 never queued for replay. Pending normal history remains eligible for retry.
 
 Manual single-target slot/basic actions hit-test the current pointer in world
-coordinates after integer scaling/letterboxing and camera conversion. Live visible
-hits within 12 world units win, with distance then entity ID breaking ties. There
-is no persistent selected-target UI. Nearest-player fallback applies only when no
+coordinates after display scaling/letterboxing and camera conversion. Enlargement
+uses an integer scale; windows smaller than the logical canvas fit the whole canvas
+with a fractional downscale and inverse input based on its rounded pixel bounds.
+Live visible hits within 12 world units win, with distance then entity ID breaking ties. There
+is a persistent target ring showing the last visible target intent; it does not
+lock subsequent targeting. Nearest-player fallback applies only when no
 live visible pointer hit exists. Explicit hits retain their ID through authoritative
 validation: a slot cast logs invalid/out-of-range rejection; basic attacks retain
 the existing chase behavior. Position/direction/Shift alternate casts are unchanged.
@@ -486,4 +510,17 @@ transaction. Run-history comparison uses a one-character committed checkpoint,
 checked against the database character timestamp; unchanged history requires no
 run query, while changed IDs are read in batches of at most 900. Fresh repositories
 fall back to complete comparison. Successful load/commit acknowledges the checkpoint;
-rollback does not. Full history still resides in memory and is validated on save.
+rollback does not.
+
+A separate one-character validation checkpoint retains fully validated immutable
+run records after successful load or commit. Saves skip the history checks only
+when every record is the same object, the character and class match, and the
+entered-run bound has not decreased. Changed history still checks duplicate IDs
+and run numbers across the whole history, then validates each new or replaced
+record. Reused records must be identical objects from the acknowledged checkpoint,
+with the same character and class and an entered-run bound that has not decreased.
+Every load and standalone validation checks all records; all other save fields
+are validated on every save. Run comparison also skips field comparisons for
+identical records, retaining value comparison for replaced records. Rollback never
+acknowledges new history. Full history still resides in memory, and loading or
+changing it retains work proportional to its size.

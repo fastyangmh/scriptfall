@@ -12,7 +12,8 @@ Its local paths are references, not files shipped in this checkout. Its original
 candidate-preparation authorization does not constrain later explicit requests.
 
 The obsolete v0.1 primary PLAYTEST_CHECKLIST was removed in the October review.
-The replacement is the [current nine-class playtest guide](../reviews/2026-10-07/PLAYTEST.md).
+The replacement is the [baseline nine-class playtest guide](../reviews/2026-10-07/PLAYTEST.md),
+used with [current source expectations](../../CONTRIBUTING.md#current-source-manual-checks).
 Dated clipboard results, original failed runs, release reports and corresponding-
 source/rebuild evidence remain because their facts have continuing investigative
 value. Do not turn a historical PASS into a current PASS or rewrite an old failure.

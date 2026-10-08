@@ -8,7 +8,7 @@ from scriptfall.game.combat.actions import cast_skill
 from scriptfall.game.simulation import Simulation
 from scriptfall.game.stats import Stats, StatModifier
 from scriptfall.ui.app import potion_hud, draw, POTION_HUD_Y
-from scriptfall.ui.bindings import KEYMAP, Keymap
+from scriptfall.ui.bindings import Keymap
 from scriptfall.ui.items import STAT_GROUPS, stat_value, ItemPanel
 from scriptfall.ui.builds import BuildPanel
 from scriptfall.ui.presentation import Presentation

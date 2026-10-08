@@ -8,7 +8,6 @@ from scriptfall.ui.bindings import KEYMAP, Keymap, GameKeys, controls_lines
 from scriptfall.ui.input import interaction_prompt, skill_slot
 from scriptfall.ui.services import TownServicePanel
 from scriptfall.ui.items import ItemPanel
-from scriptfall.ui.builds import BuildPanel
 
 
 def key(value, mod=0, repeat=False):
@@ -17,6 +16,27 @@ def key(value, mod=0, repeat=False):
 
 def tap(value):
     return [key(value), pygame.event.Event(pygame.KEYUP, key=value)]
+
+
+def test_build_smoke_learns_equips_upgrades_and_reloads_with_current_controls(tmp_path, monkeypatch):
+    """Exercise the real host/tool flow with dummy SDL; no native acceptance claim."""
+    import json
+    import sys
+    from tools import native_build_smoke
+
+    monkeypatch.setenv('SDL_VIDEODRIVER', 'dummy')
+    monkeypatch.setenv('SDL_AUDIODRIVER', 'dummy')
+    # Bypass only the tool's native-driver requirement for this source regression.
+    monkeypatch.setattr(pygame.display, 'get_driver', lambda: 'cocoa')
+    data, output = tmp_path / 'data', tmp_path / 'result.json'
+    monkeypatch.setattr(sys, 'argv', ['native_build_smoke', '--data', str(data), '--output', str(output)])
+    original_open = native_build_smoke.Application.__dict__['open']
+    native_build_smoke.main()
+    assert native_build_smoke.Application.__dict__['open'] is original_open
+    receipt = json.loads(output.read_text())
+    assert receipt['frames'] == 30 and receipt['rank'] == 2
+    assert receipt['slots'][3] == 'burning_soul' and receipt['points'] == 0
+    assert all(receipt[check] for check in ('manual_learning', 'manual_equip', 'python_upgrade', 'persistence'))
 
 
 @pytest.mark.parametrize('action,binding', [
@@ -138,6 +158,42 @@ def host(monkeypatch, tmp_path, game, schedule):
     monkeypatch.setattr('sys.argv', ['scriptfall', '--training', '--no-audio', '--script', str(tmp_path/'test.py'), '--frames', str(len(schedule))])
     app.main()
     return frames
+
+
+def test_host_render_reuses_post_command_state_without_retaining_it_between_frames(monkeypatch, tmp_path):
+    from random import Random
+    from scriptfall.game.commands import EquipItem
+    from scriptfall.game.items.generation import generate_item
+    from scriptfall.game.items.models import Rarity
+    from scriptfall.ui import app
+
+    game = Simulation('mage', start='town')
+    item = generate_item('oak_staff', Rarity.RARE, 1, Random(7))
+    game.items.inventory.add(item)
+    snapshots, rendered = [], []
+    original_snapshot, original_draw = game.snapshot, app.draw
+    def snapshot():
+        state = original_snapshot()
+        snapshots.append(state)
+        return state
+    def draw(*args, state=None, **kwargs):
+        assert state is snapshots[-1]
+        calls = len(snapshots)
+        original_draw(*args, state=state, **kwargs)
+        assert len(snapshots) == calls
+        rendered.append(state)
+    monkeypatch.setattr(game, 'snapshot', snapshot)
+    monkeypatch.setattr(app, 'draw', draw)
+    def equip(shell):
+        game.commands.submit(EquipItem(item.id))
+        return []
+    frames = host(monkeypatch, tmp_path, game, [[], tap(pygame.K_b), equip, [], tap(pygame.K_b)])
+    assert len(rendered) == len(frames) == 5
+    assert all(a is not b for a, b in zip(rendered, rendered[1:]))
+    assert not any(v.item for v in rendered[1].equipment)
+    assert any(v.item and v.item.id == item.id for v in rendered[2].equipment)
+    assert rendered[1].tick == rendered[2].tick == rendered[3].tick
+    assert rendered[4].tick > rendered[3].tick
 
 
 def test_host_potion_and_interact_single_activation(monkeypatch, tmp_path):

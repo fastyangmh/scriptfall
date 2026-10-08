@@ -8,9 +8,8 @@ from statistics import median
 from time import perf_counter
 from tools.f16_measurements import fixture
 from scriptfall.game.classes import CLASSES
-from scriptfall.game.commands import CastSkill, LearnSkill, UpgradeSkill, EquipSkill, Attack, Stop
-from scriptfall.game.combat.targeting import CastRejected
-from scriptfall.game.skills import SKILLS, F19_SKILLS
+from scriptfall.game.commands import CastSkill, LearnSkill, UpgradeSkill, EquipSkill, Attack
+from scriptfall.game.skills import SKILLS
 from scriptfall.game.stats import StatModifier
 from scriptfall.game.progression import Progression
 from scriptfall.game.simulation import Simulation, STEP

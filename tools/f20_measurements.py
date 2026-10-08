@@ -13,7 +13,7 @@ from scriptfall.game.difficulty import DUNGEON_TIERS, progression_loot
 from scriptfall.game.dungeon.generation import DungeonGenerator
 from scriptfall.game.items.definitions import BASE_ITEMS
 from scriptfall.game.items.generation import generate_item, item_modifiers
-from scriptfall.game.items.loot import LOOT_PROFILES, roll_loot
+from scriptfall.game.items.loot import LOOT_PROFILES
 from scriptfall.game.items.models import ItemInstance, Rarity
 from scriptfall.game.items.organization import organized_items
 from scriptfall.game.equipment import compare_item

@@ -3,7 +3,6 @@ from dataclasses import FrozenInstanceError
 from random import Random
 from pathlib import Path
 import pytest
-import scriptfall
 from scriptfall.application import Application
 from scriptfall.game.classes import CLASSES
 from scriptfall.game.skills import SKILLS, CLASS_ACTIVES, F19_SKILLS, skill_resource_cost

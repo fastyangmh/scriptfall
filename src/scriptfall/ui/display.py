@@ -1,4 +1,4 @@
-"""One integer scale/letterbox transform for rendering and inverse pointer input."""
+"""Integer enlargement and fitted downscaling with matching pointer coordinates."""
 from dataclasses import dataclass
 import pygame
 
@@ -10,22 +10,22 @@ class DisplayTransform:
 
     @property
     def scale(self):
-        return max(1, min(self.window[0] // self.logical[0], self.window[1] // self.logical[1]))
+        fit = min(self.window[0] / self.logical[0], self.window[1] / self.logical[1])
+        return int(fit) if fit >= 1 else fit
 
     @property
     def rect(self):
-        w, h = (value * self.scale for value in self.logical)
+        w, h = (max(1, int(value * self.scale)) for value in self.logical)
         return pygame.Rect((self.window[0] - w) // 2, (self.window[1] - h) // 2, w, h)
 
     def point(self, position):
-        if not self.rect.collidepoint(position):
+        rect = self.rect
+        if not rect.collidepoint(position):
             return None
-        return ((position[0] - self.rect.x) / self.scale, (position[1] - self.rect.y) / self.scale)
+        # Integer rounding can give the two axes slightly different downscales.
+        return ((position[0] - rect.x) * self.logical[0] / rect.width,
+                (position[1] - rect.y) * self.logical[1] / rect.height)
 
     def draw(self, canvas, window):
         window.fill((8, 9, 15))
-        target = window.subsurface(self.rect.clip(window.get_rect()))
-        if target.get_size() == self.rect.size:
-            pygame.transform.scale(canvas, self.rect.size, target)
-        else:
-            window.blit(pygame.transform.scale(canvas, self.rect.size), self.rect)
+        pygame.transform.scale(canvas, self.rect.size, window.subsurface(self.rect))

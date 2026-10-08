@@ -2,7 +2,6 @@
 from dataclasses import FrozenInstanceError
 from random import Random
 import pytest
-import scriptfall
 from scriptfall.game.commands import Attack, CastSkill, EnterDungeon, ExitDungeon, Explore, Interact, Move, EquipItem
 from scriptfall.game.dungeon.generation import DungeonConfig, DungeonGenerator, MonsterPlacement
 from scriptfall.game.dungeon.maps import Tile, TileMap
@@ -104,6 +103,126 @@ def test_public_paths_and_visibility_follow_discovery_doors_and_map_replacement(
     game.world.terrain = terrain(('########', '#..D#..#', '########'))
     game.world.changed()
     assert not world.path_to(*goal) and not world.is_visible(*goal)
+
+
+def path_query_game():
+    game = Simulation(start='town')
+    game.enemies.clear()
+    game.world.kind = 'dungeon'
+    game.world.terrain = terrain(('########', '#..D...#', '########'))
+    game.world.objects = {'door': WorldObject('door', 'door', 'Door', (3, 1), 'open')}
+    game.world.discovered = {(x, y) for y in range(3) for x in range(8)}
+    game.player.x, game.player.y = game.world.terrain.center((1, 1))
+    game.world.changed()
+    return game
+
+
+def test_public_path_cache_reuses_tiles_but_reads_fresh_state(monkeypatch):
+    from unittest.mock import Mock
+
+    game = path_query_game()
+    read = Mock(wraps=game.snapshot)
+    world = WorldAPI(read)
+    search = Mock(wraps=find_path)
+    monkeypatch.setattr('scriptfall.scripting.api.find_path', search)
+    goal = game.world.terrain.center((6, 1))
+    path = world.path_to(*goal)
+    assert path[0] == game.world.terrain.center((1, 1)) and path[-1] == goal
+    for _ in range(100):
+        assert world.path_to(*goal) is path
+    assert read.call_count == 101 and search.call_count == 1
+    game.player.x += 1  # The returned path begins at a tile center.
+    assert world.path_to(goal[0] + 1, goal[1]) is path
+    game.player.x, game.player.y = game.world.terrain.center((2, 1))
+    moved = world.path_to(*goal)
+    assert moved[0] == game.player.view().position and search.call_count == 2
+    shorter_goal = game.world.terrain.center((5, 1))
+    assert world.path_to(*shorter_goal)[-1] == shorter_goal and search.call_count == 3
+    # Only the latest query is retained, including unsuccessful searches.
+    assert world.path_to(*goal) == moved and search.call_count == 4
+    assert world.path_to(*game.world.terrain.center((0, 0))) == ()
+    calls = search.call_count
+    assert world.path_to(*game.world.terrain.center((0, 0))) == () and search.call_count == calls
+    assert world.path_to(float('nan'), 24) == world.path_to(float('inf'), 24) == ()
+    assert search.call_count == calls
+
+
+@pytest.mark.parametrize('change', ['door', 'discovery', 'same_size_discovery', 'terrain', 'view_identity'])
+def test_public_path_cache_invalidates_changed_map_inputs(monkeypatch, change):
+    from unittest.mock import Mock
+
+    game = path_query_game()
+    world = WorldAPI(game.snapshot)
+    search = Mock(wraps=find_path)
+    monkeypatch.setattr('scriptfall.scripting.api.find_path', search)
+    goal = game.world.terrain.center((6, 1))
+    initial = world.path_to(*goal)
+    assert initial and search.call_count == 1
+    if change == 'door':
+        game.world.objects['door'].state = 'closed'
+    elif change in ('discovery', 'same_size_discovery'):
+        if change == 'same_size_discovery':
+            game.world.discovered.remove((0, 0))
+            game.world.discovered.remove((4, 1))
+            game.world.changed()
+            assert world.path_to(*goal) == ()
+            game.world.discovered.add((4, 1))
+            game.world.discovered.remove((0, 1))  # Same size, newly reachable corridor.
+        else:
+            game.world.discovered.remove((4, 1))
+    elif change == 'terrain':
+        game.world.terrain = terrain(('########', '#..D#..#', '########'))
+    # A new equal-valued immutable map view must replace the previous context too.
+    game.world.changed()
+    before = search.call_count
+    current = world.path_to(*goal)
+    assert search.call_count == before + 1
+    assert current == (initial if change in ('same_size_discovery', 'view_identity') else ())
+    assert world.path_to(*goal) is current and search.call_count == before + 1
+    if change == 'door':
+        # Negative results must invalidate immediately when the door opens.
+        game.world.objects['door'].state = 'open'
+        game.world.changed()
+        assert world.path_to(*goal) == initial and search.call_count == before + 2
+
+
+def test_public_paths_without_a_map_preserve_exact_positions():
+    game = Simulation()
+    world = WorldAPI(game.snapshot)
+    goal = (100.25, 88.75)
+    assert world.path_to(*goal) == (game.player.view().position, goal)
+    game.player.x += .5
+    assert world.path_to(*goal) == (game.player.view().position, goal)
+
+
+@pytest.mark.parametrize('cache', ['_path_cache', '_terrain_cache'])
+def test_interrupted_query_cache_publication_never_pairs_old_keys_with_new_values(cache):
+    from dataclasses import replace
+
+    class InterruptedWorldAPI(WorldAPI):
+        interrupt = None
+        def __setattr__(self, name, value):
+            super().__setattr__(name, value)
+            if name == self.interrupt:
+                self.interrupt = None
+                raise RuntimeError('interrupted cache publication')
+
+    game = path_query_game()
+    initial = game.snapshot()
+    current = [initial]
+    world = InterruptedWorldAPI(lambda: current[0])
+    goal = game.world.terrain.center((6, 1))
+    expected = world.path_to(*goal)
+    world.interrupt = cache
+    if cache == '_terrain_cache':
+        current[0] = replace(initial, map_view=replace(initial.map_view, closed_doors=frozenset({(3, 1)})))
+        query = goal
+    else:
+        query = game.world.terrain.center((5, 1))
+    with pytest.raises(RuntimeError, match='interrupted cache publication'):
+        world.path_to(*query)
+    current[0] = initial
+    assert world.path_to(*goal) == expected
 
 
 def test_object_views_follow_mutation_and_remain_detached():

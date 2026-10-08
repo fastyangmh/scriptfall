@@ -83,7 +83,7 @@ def pointer_target(state: Snapshot, aim: tuple[float, float]):
 
 
 def manual_target(state: Snapshot, aim=None):
-    # There is no persistent selected-target UI. A pointer hit is explicit;
+    # The target ring is feedback, not a targeting lock. A pointer hit is explicit;
     # nearest fallback is allowed only when the pointer hits no live enemy.
     indicated = pointer_target(state, aim) if aim is not None else None
     return indicated or min((e for e in state.enemies if e.hp > 0),
@@ -175,6 +175,6 @@ def interaction_prompt(state, keymap=KEYMAP):
     if obj is None:
         return ''
     if obj.kind == 'exit' and obj.state == 'locked':
-        return 'Boss defeat unlocks exit'
+        return state.objective.next_action if state.objective else 'Boss defeat unlocks exit'
     suffix = ': reset DPS' if obj.id == 'town:dummy' else ''
     return f'[{keymap.label("interact")}] {obj.name}{suffix}'

@@ -9,7 +9,7 @@ from scriptfall.game.items.models import RolledAffix
 from scriptfall.game.items.slots import EquipmentSlot
 from scriptfall.persistence import PersistenceError
 from scriptfall.persistence.database import Database
-from scriptfall.persistence.mappers import Preferences, RunRecord, SaveState, reconstruct_item, validate
+from scriptfall.persistence.mappers import Preferences, RunRecord, SaveState, _ValidatedRunHistory, reconstruct_item, validate
 from scriptfall.persistence.models import (Character, Item, Affix, InventorySlot,
     EquipmentSlotRow, StashSlot, Waypoint, DungeonRun, Setting, MaterialBalance, LegendaryUnlock)
 
@@ -25,6 +25,7 @@ class SaveRepository:
         self.database = database
         self._loaded_timestamps = {}
         self._committed_runs = None
+        self._validated_history = None
 
     def save_preferences(self, preferences):
         # Validate through a detached temporary state; no character is created.
@@ -160,12 +161,13 @@ class SaveRepository:
                 validate(state)
                 self._loaded_timestamps[state.character_id] = state.last_played_at
                 self._committed_runs = (state.character_id, state.last_played_at, state.runs)
+                self._validated_history = _ValidatedRunHistory.from_state(state)
                 return state
         except (SQLAlchemyError, ValueError, KeyError, TypeError, OverflowError) as error:
             raise PersistenceError(f'Cannot load save: {error}') from error
 
     def save(self, state: SaveState) -> None:
-        validate(state)
+        validate(state, _history=self._validated_history)
         try:
             with self.database.sessions.begin() as session:
                 existing = session.get(Character, state.character_id)
@@ -219,6 +221,8 @@ class SaveRepository:
                 session.flush()
             self._loaded_timestamps[state.character_id] = state.last_played_at
             self._committed_runs = (state.character_id, state.last_played_at, state.runs)
+            if self._validated_history is None or not self._validated_history.matches(state):
+                self._validated_history = _ValidatedRunHistory.from_state(state)
         except (SQLAlchemyError, PersistenceError, OverflowError) as error:
             raise PersistenceError(f'Cannot save character: {error}') from error
 
@@ -276,7 +280,8 @@ class SaveRepository:
         desired = {run.id: run for run in state.runs}
         if previous is not None:
             prior = {run.id: run for run in previous}
-            changed = sorted(id for id in prior.keys() | desired.keys() if prior.get(id) != desired.get(id))
+            changed = sorted(id for id in prior.keys() | desired.keys()
+                if (old := prior.get(id)) is not (new := desired.get(id)) and old != new)
             existing = {}
             for start in range(0, len(changed), 900):
                 existing.update((row.id, row) for row in session.scalars(select(DungeonRun).where(

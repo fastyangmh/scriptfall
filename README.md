@@ -200,8 +200,8 @@ temporary directory. Ordinary test receipts and screenshots do not belong in `do
 ## Documentation
 
 - [Documentation index](docs/README.md): current guides and historical evidence.
-- [Full repository review](docs/reviews/2026-10-07/REPORT.md): technical/gameplay assessment and individual findings.
-- [Current human playtest guide](docs/reviews/2026-10-07/PLAYTEST.md): native checks and subjective gameplay observations.
+- [Latest pinned-source review](docs/reviews/2026-10-07/current-source/REPORT.md): technical/gameplay assessment and individual findings at its recorded baseline.
+- [Baseline playtest guide](docs/reviews/2026-10-07/PLAYTEST.md) and [current source checklist](CONTRIBUTING.md#current-source-manual-checks): native checks and subjective gameplay observations.
 - [Architecture](ARCHITECTURE.md): simulation, persistence, scripting and UI boundaries.
 - [Contributing](CONTRIBUTING.md): source layout, coding conventions and checks.
 - [Scripting](SCRIPTING.md): controls, lifecycle, lessons and public strategies.
@@ -330,9 +330,14 @@ ownership for retry, rather than rolling back or acknowledging durable storage.
 
 The Skills list supports arrows, mouse wheel and row clicks. Long row names use
 ellipsis while the selected full skill name remains visible below the list;
-rank/type and the four shared slots stay explicit. Enhance and Forge reroll/power
-selection follow item identity when owned gear changes. If the selected item is
-removed, select again before previewing; pending quotes are cancelled.
+rank/type and the four shared slots stay explicit. Skills details include all
+current and next-rank facts, wrapped to the measured column
+width. PageUp/PageDown or the wheel over Skills details scrolls them; the wheel
+over the list selects skills. Small windows fit the complete canvas with matching
+pointer coordinates; larger windows retain integer scaling.
+Enhance and Forge reroll/power selection follow item identity when owned gear
+changes. If the selected item is removed, select again before previewing; pending
+quotes are cancelled.
 The current bounded owner desktop checklist is in the
 [combined acceptance handoff](docs/releases/v0.4.0/STABILIZATION_ACCEPTANCE.md).
 

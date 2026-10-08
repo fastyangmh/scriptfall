@@ -10,7 +10,7 @@ Native controllers are trusted host acceptance scripts, not public scripting API
 | --- | --- |
 | Complete tests | `python -m pytest -q`; `python -m tools.run_tests` provides isolated groups |
 | Public scripting and docs | `tools.check_docs`, `tools.controls_docs --check`, `tools.validate_examples` |
-| Deterministic builds and skills | `tools.build_audit` (includes the `rank_audit` helper), `tools.strategy_measurements`, `tools.build_measurements`, `tools.starter_measurements` |
+| Deterministic builds and skills | `tools.build_audit` (15 original-five-class build fixtures; its `rank_audit` helper covers all current classes), `tools.strategy_measurements`, `tools.build_measurements`, `tools.starter_measurements` |
 | 56 release headless flows | `tools.campaigns` (25), `tools.mobility_parity` (3), `tools.natural_economy_campaigns` (10), `tools.set_economy_scenarios` (18) |
 | Initialized high-level progression | `tools.progression_scenarios` (15 level-40 campaigns and five service/save flows; not natural 1→40) |
 | F19 skill/build synergy | `tools.f19_measurements --output build/validation/batch-f19/<fresh>.json` (135 initialized encounters and exact replays, 81 legal budgets, 27 three-repeat timing cases; sustained enemies use declared ×10 HP fixtures; refuses existing output) |
@@ -24,7 +24,7 @@ Native controllers are trusted host acceptance scripts, not public scripting API
 | C3 item distributions and prospective enhancement | `tools.item_value_measurements --output build/validation/batch-c3/<fresh-name>.json` (80 base/rarity categories, three selected seeds, all Set pieces, +0/+1/+3/+5 facts and every step cost; refuses existing receipts) |
 | F1.1 presets | `tools.preset_scenarios --baseline <isolated-F1-HEAD-gameplay.json> --output build/validation/batch-f1-1/scenarios.json` (20 zero/save-only fixtures, ten allocated save-only comparisons and ten five-class A→B→A training scenarios) |
 | F1 attributes | `tools.attribute_measurements --baseline <isolated-HEAD-gameplay.json> --output build/validation/batch-f1/measurements.json` (20 exact zero-allocation comparisons, ten same-build allocated training profiles); `tools.historical_save_fixture` is an isolated-test helper, not a player-save editor |
-| Saves and migrations | `tools.economy_migrations`, `tools.save_audit`, `tools.save_layouts`, `tools.build_migration_smoke`, `tools.catalog_audit` |
+| Saves and migrations | `tools.economy_migrations`, `tools.save_audit`, `tools.save_layouts` (23 original-five-class representative layouts), `tools.build_migration_smoke`, `tools.catalog_audit` |
 | Script stress | `tools.script_reload_stress`, `tools.script_runtime_transitions`, `tools.release_soak` |
 | Callback observation profiling | `tools.observation_profile --output build/validation/batch-b1/profile` (sequential timing, snapshot counts and separate instrumented probes; disables existing reuse only in a diagnostic process) |
 | Native controls | `tools.controls_acceptance` (source or `--executable`; optional `--fullscreen`) |
@@ -42,7 +42,8 @@ shared deterministic setup; reports measure facts without tuning gameplay.
 
 `python -m tools.run_tests --workers 14` runs every collected test in separate
 pytest processes, with independent temporary directories and pytest caches.
-The default is at most eight workers; CI uses one worker for bounded runtime checks.
+The default and CI use one worker to avoid worker contention in callback wall-clock
+checks. Parallel execution is opt-in; record the worker count when comparing results.
 Shard IDs travel through UTF-8 JSON files, avoiding OS command-line length limits.
 Use `--timings previous-full.xml` to balance
 groups using a previous JUnit receipt; this never filters the collection.
@@ -100,7 +101,9 @@ Initialized progression and encounters write `build/validation/progression/` and
 `build/validation/encounters/`; use explicit outputs to distinguish runs.
 `check_docs` checks maintained tool path literals against ordinary `docs/` output
 and verifies physical documentation hygiene. API and controls generators remain
-intentional documentation producers.
+intentional documentation producers. Current-guide schema claims and example
+counts are checked against the authoritative migration and example catalogs;
+dated release and review records retain their original numbers.
 
 Historical frozen-upgrade tools require the existing local version tags as read-only
 source inputs. `release_upgrade` produces schema 5 with the actual v0.1 writer;

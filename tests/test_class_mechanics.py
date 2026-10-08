@@ -5,7 +5,6 @@ from random import Random
 import sqlite3
 import pytest
 import pygame
-import scriptfall
 from scriptfall.application import Application
 from scriptfall.game.classes import CLASSES
 from scriptfall.game.dungeon.maps import Tile, TileMap

@@ -3,7 +3,7 @@ from pathlib import Path
 import json
 import pytest
 
-from tools.check_docs import check_links, main
+from tools.check_docs import check_current_claims, check_links, main
 from tools.build_release import configuration, prepare_documentation
 
 
@@ -80,6 +80,32 @@ def test_readme_tracks_authoritative_version_and_schema():
     readme = Path('README.md').read_text()
     assert f'**{__version__}**' in readme
     assert f'save schema **{CURRENT_VERSION}**' in readme
+
+
+def test_current_claims_detect_stale_guides_and_preserve_historical_records(tmp_path):
+    from scriptfall.persistence.migrations import CURRENT_VERSION
+
+    examples = tmp_path / 'scripts/examples'
+    examples.mkdir(parents=True)
+    (examples / 'catalog.json').write_text('[]')
+    gameplay = tmp_path / 'docs/gameplay'
+    gameplay.mkdir(parents=True)
+    (gameplay / 'MONSTERS.md').write_text('Current save schema is **1**.\n')
+    (tmp_path / 'SCRIPTING.md').write_text('Resources: 45 examples\n')
+    (examples / 'README.md').write_text('All 45 Python examples\n')
+    history = tmp_path / 'docs/releases/v0.1.0'
+    history.mkdir(parents=True)
+    (history / 'REPORT.md').write_text('Current save schema is **1**.\n')
+    errors = check_current_claims(tmp_path)
+    assert len(errors) == 3
+    assert any('MONSTERS.md: stale current schema 1' in error for error in errors)
+    assert any('SCRIPTING.md: stale example count 45' in error for error in errors)
+    assert any('scripts/examples/README.md: stale example count 45' in error for error in errors)
+    (gameplay / 'MONSTERS.md').write_text(f'Current save schema is **{CURRENT_VERSION}**.\n'
+                                        'Schema 1 introduced the original layout.\n')
+    (tmp_path / 'SCRIPTING.md').write_text('Resources: 0 examples\n')
+    (examples / 'README.md').write_text('All 0 Python examples\n')
+    assert check_current_claims(tmp_path) == []
 
 
 def test_validation_outputs_stay_out_of_docs(tmp_path):

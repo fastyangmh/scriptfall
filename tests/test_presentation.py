@@ -246,6 +246,101 @@ def test_minimap_and_tile_variation_are_fog_safe(display):
     assert (random.getstate(), game.rng.getstate(), game.items.rng.getstate()) == rng
 
 
+@pytest.mark.parametrize('width,height,digest', [
+    (8, 5, '1a20e0600a5f5970cc1638a84d0ef01761790f9aada07fb1a08edba2413b4169'),
+    (64, 48, 'a188bd64029d529a5ba84c35db283d725519ee9d6f27021854b8a7a3f5d0769d'),
+    (128, 96, 'a9a9e8466cc3175412f4f1478a3e53fd06038cd873ed6a62bcc49078fc7c0000'),
+    (97, 63, 'f08d209e09f285d9f0a456b3b6829833dbe60fa76cb6a6184d2c5d7d03443402'),
+    (251, 137, '5834571d17e3b16ff8b398905c188b7d5c89fb7c61f70881bb9aee6598a48018'),
+    (93, 63, '03cbc1e376b8469b38a55e6e5ba8758a27905fa7274076b8330e093c819c599c'),
+    (5, 4, 'b4ddc34f3292f1c3cdaca3dcb2dde43ecd3e4b57324489073666f61502661387'),
+    (255, 7, '011228e300be04ec702b8ef3f92f94f96731ca7e97152e9cd74b4a59e2a4f1bd'),
+])
+def test_minimap_layer_preserves_original_pixels_and_transparency(display, width, height, digest):
+    import hashlib
+    from scriptfall.game.dungeon.maps import MapView, Tile
+
+    # Digests were captured from the original uncached renderer. Include
+    # fractional projection, overlapping one-pixel cells and transparent fog.
+    known = frozenset((x, y) for y in range(height) for x in range(width) if (x+y) % 3)
+    closed = frozenset((x, y) for x, y in known if x % 5 == 0 and y % 3 == 1)
+    tiles = tuple(tuple((Tile.WALL if (x+y) % 4 == 0 else Tile.DOOR if (x, y) in closed else Tile.FLOOR)
+                       if (x, y) in known else None for x in range(width)) for y in range(height))
+    original = Simulation(start='town').snapshot()
+    state = replace(original, map_view=MapView('Fixture', 'dungeon', width, height, 16, tiles, closed, known),
+                    objects=(), player=replace(original.player, position=(24, 24)))
+    scene = Presentation(audio=False)
+    for presentation in (None, scene, scene):
+        canvas = pygame.Surface((480, 270), pygame.SRCALPHA, 32)
+        canvas.fill((19, 31, 47, 80))
+        draw_minimap(canvas, state, presentation)
+        assert hashlib.sha256(pygame.image.tobytes(canvas, 'RGBA')).hexdigest() == digest
+
+
+def test_minimap_reuses_only_tile_layer_and_refreshes_actual_map_inputs(display):
+    from scriptfall.game.dungeon.maps import Tile
+    from scriptfall.game.dungeon.world import ObjectView
+
+    state = Simulation(start='town').snapshot()
+    scene = Presentation(audio=False)
+    def check(state):
+        cached, direct = [pygame.Surface((480, 270), pygame.SRCALPHA, 32) for _ in range(2)]
+        for canvas in (cached, direct):
+            canvas.fill((19, 31, 47, 80))
+            canvas.set_clip((379, 51, 85, 59))
+        draw_minimap(cached, state, scene)
+        draw_minimap(direct, state)
+        pixels = pygame.image.tobytes(cached, 'RGBA')
+        assert pixels == pygame.image.tobytes(direct, 'RGBA')
+        return pixels
+    before = check(state)
+    layer = scene.minimap_layer
+    assert layer.get_size() == (95, 65)
+    state = replace(state, player=replace(state.player, position=(88, 40)),
+                    objects=(ObjectView('chest', 'chest', 'Chest', (72, 40), 'unused'),))
+    assert check(state) != before and scene.minimap_layer is layer
+    state = replace(state, objects=(replace(state.objects[0], state='used'),))
+    before = check(state)
+    assert scene.minimap_layer is layer
+    # Discovery can shrink as well as grow; removed cells must become transparent.
+    cell = (10, 10)
+    rows = list(state.map_view.tiles)
+    rows[10] = tuple(None if x == 10 else tile for x, tile in enumerate(rows[10]))
+    state = replace(state, map_view=replace(state.map_view, tiles=tuple(rows),
+                    discovered=state.map_view.discovered - {cell}))
+    assert check(state) != before and scene.minimap_layer is not layer
+    layer = scene.minimap_layer
+    rows[10] = tuple(Tile.FLOOR if x == 10 else tile for x, tile in enumerate(rows[10]))
+    state = replace(state, map_view=replace(state.map_view, tiles=tuple(rows),
+                    discovered=state.map_view.discovered | {cell}, closed_doors=frozenset({cell})))
+    before = check(state)
+    assert scene.minimap_layer is not layer
+    state = replace(state, map_view=replace(state.map_view, closed_doors=frozenset()))
+    assert check(state) != before
+    # A same-size map from another run cannot reuse the previous tile layer.
+    other = Simulation('mage', 456, start='town').snapshot()
+    layer = scene.minimap_layer
+    check(other)
+    assert scene.minimap_view is other.map_view and scene.minimap_layer is not layer
+    check(replace(other, map_view=None))
+    assert scene.minimap_view is scene.minimap_layer is None
+
+
+def test_minimap_cache_releases_previous_map_view(display):
+    import gc
+    from weakref import ref
+
+    state = Simulation(start='town').snapshot()
+    scene = Presentation(audio=False)
+    canvas = pygame.Surface((480, 270))
+    draw_minimap(canvas, state, scene)
+    previous = ref(state.map_view)
+    del state
+    draw_minimap(canvas, Simulation(start='town').snapshot(), scene)
+    gc.collect()
+    assert previous() is None
+
+
 def test_focus_click_restores_gameplay_then_captures_typing(display, tmp_path):
     game = Simulation()
     ui = ProgrammingUI(tmp_path / 'player.py', editor_visible=True, console_visible=True)

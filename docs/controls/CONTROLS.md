@@ -136,6 +136,8 @@ pages the exact preview. Sort/scroll preserve selections; filters clear hidden I
 Left returns to Merchant Buy; Tab/R opens reroll and Shift+H opens Enhance from
 bulk Salvage (H filters slots). / search consumes typing before window shortcuts.
 
+Build Skills: PageUp/PageDown or wheel over details scrolls all current/next-rank
+facts. Up/Down or wheel over the list selects a skill. Long details wrap to fit.
 Build Tab cycles Skills → Attributes → Presets → Paragon → Talents. Presets use N to name/save,
 F2 rename, Enter preview/confirm, O overwrite confirmation and Delete deletion
 confirmation. Esc cancels name entry or a pending operation before closing.
@@ -207,6 +209,8 @@ Talents; old presets without Talent data preserve the current allocation.
 | Equip | E |
 | Unequip | U |
 | Respec | R |
+| Detail Up | PAGE UP |
+| Detail Down | PAGE DOWN |
 
 ### Merchant
 

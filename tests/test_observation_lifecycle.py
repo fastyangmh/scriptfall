@@ -11,6 +11,38 @@ from scriptfall.scripting.observations import _observations, observation_batch, 
 from scriptfall.scripting.runtime import ScriptRuntime, ScriptState
 
 
+@pytest.mark.parametrize('class_id', ['assassin', 'summoner'])
+def test_snapshot_shares_visibility_pass_for_enemy_mark_and_minion_views(monkeypatch, class_id):
+    from scriptfall.game.combat.assassin import TargetMark
+    from scriptfall.game.commands import CastSkill
+
+    game = Simulation(class_id, 123, start='town')
+    game._command(EnterDungeon(seed=123))
+    hidden = next(enemy for enemy in game.enemies if enemy.is_boss)
+    if class_id == 'summoner':
+        game._command(CastSkill('summon_guard'))
+        game.minions.owned[0].target_id = hidden.id
+    game.skills.mechanics.mark = TargetMark(0, hidden.id, 0, 2, .75, 1)
+    game.minions.focus = hidden.id
+    calls = []
+    visible = game._visible_enemies
+    def read():
+        calls.append(1)
+        return visible()
+    monkeypatch.setattr(game, '_visible_enemies', read)
+    state = game.snapshot()
+    assert len(calls) == 1
+    assert hidden.id not in {enemy.id for enemy in state.enemies}
+    assert state.mark.target_id is None and state.minion_focus is None
+    assert all(minion.target_id is None for minion in state.minions)
+    game.player.x, game.player.y = hidden.x, hidden.y
+    game.world.discover((hidden.x, hidden.y))
+    state = game.snapshot()
+    assert len(calls) == 2
+    assert state.mark.target_id == state.minion_focus == hidden.id
+    assert all(minion.target_id == hidden.id for minion in state.minions)
+
+
 def test_independent_providers_and_same_tick_host_changes():
     first, second = Simulation('warrior'), Simulation('mage')
     a = PlayerAPI(observed_read(first.snapshot), first.commands.submit)

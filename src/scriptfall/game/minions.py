@@ -193,10 +193,11 @@ class Minions:
             game.logs.append('[Minions] rejected: ' + str(error))
             game.emit('minion_order_rejected', 0, message=str(error))
 
-    def views(self, game):
+    def views(self, game, *, visible_enemy_ids=None):
         if not self.owned:
             return ()
-        visible = {e.id for e in game._visible_enemies()}
+        visible = ({e.id for e in game._visible_enemies()}
+                   if visible_enemy_ids is None else visible_enemy_ids)
         return tuple(MinionView(m.actor.id, m.type, m.owner_id, m.source_skill, m.actor.hp,
                      m.actor.max_hp, (m.actor.x, m.actor.y) if game.world.visible(
                          (game.player.x, game.player.y), (m.actor.x, m.actor.y)) else None,

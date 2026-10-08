@@ -11,7 +11,6 @@ from scriptfall.game.enhancement import enhancement_cost, enhanced_base_stats
 from scriptfall.game.items.generation import generate_item, item_modifiers
 from scriptfall.game.items.models import Rarity, ItemView
 from scriptfall.game.items.materials import MaterialDrop, MaterialView, MAX_MATERIAL
-from scriptfall.game.items.currency import Gold
 from scriptfall.game.simulation import Simulation
 from scriptfall.game.town import NPCS
 from scriptfall.persistence.mappers import logical_snapshot, validate
@@ -287,10 +286,6 @@ def test_invalid_enhancement_persistence_rejected(tmp_path, bad):
 
 
 def test_schema7_forward_migration_preserves_gold_items_and_provenance(tmp_path):
-    from scriptfall.persistence.database import Database
-    from scriptfall.persistence.migrations import MIGRATIONS
-    from scriptfall.persistence.schema_v2 import SchemaVersion
-    from sqlalchemy import text
     path = tmp_path/'schema7.db'
     # Make a populated latest fixture, then remove only enhancement/consumable columns to form a genuine schema-7 layout.
     app = Application.open(path, new=True, log=lambda _: None)

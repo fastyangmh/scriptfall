@@ -1,4 +1,4 @@
-"""Trusted local combat and loot example for all three classes. Enable with F5 or --auto."""
+"""Trusted local combat and loot example for Warrior, Ranger and Mage. Enable with F5 or --auto."""
 from math import dist
 from scriptfall import EquipmentSlot, ObjectView, player, world
 

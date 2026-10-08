@@ -15,8 +15,10 @@ remains provisional; ad-hoc signing does not establish notarization.
 
 ## Review priorities
 
-The [full repository assessment](docs/reviews/2026-10-07/REPORT.md) and
-[individual findings](docs/reviews/2026-10-07/FINDINGS.md) record evidence and next steps.
+The [latest pinned-source assessment](docs/reviews/2026-10-07/current-source/REPORT.md)
+and [individual findings](docs/reviews/2026-10-07/current-source/FINDINGS.md) record
+evidence and next steps at their stated commit. Later repairs are described by
+the [current documentation index](docs/README.md).
 
 The [maintenance follow-up](docs/reviews/2026-10-07/MAINTENANCE.md) implements
 catalog-to-presentation coverage, later-class natural powers, sub-level XP saving,
@@ -33,7 +35,8 @@ source CI. Original finding records retain their review baseline.
 4. Maintain current catalog/schema/heading documentation and separate it from dated
    feature/review evidence. Balance changes require measurements of the affected loop.
 
-Use [the current playtest guide](docs/reviews/2026-10-07/PLAYTEST.md) to record
+Use [the baseline playtest guide](docs/reviews/2026-10-07/PLAYTEST.md) with
+[current source expectations](CONTRIBUTING.md#current-source-manual-checks) to record
 individual observations. Future gameplay changes, new content, Windows support,
 release versioning and publication need their own implementation scope.
 

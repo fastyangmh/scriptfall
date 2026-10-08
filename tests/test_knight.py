@@ -267,7 +267,6 @@ def test_successful_kill_rewards_once_and_guard_never_advances_purge():
 
 
 def test_persisted_preset_a_b_a_failed_transaction_pending_save(tmp_path):
-    from scriptfall.game.commands import AllocateAttribute
     a=Application.open(tmp_path/'x.db',class_id='knight',new=True)
     g=a.simulation
     g.progression=Progression(5);g.skills.level=5;g.skills.skill_points=10

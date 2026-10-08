@@ -8,7 +8,6 @@ from tools.rank_audit import rank_audit
 
 
 def main():
-    Path('build/validation').mkdir(parents=True, exist_ok=True)
     target = Path('build/validation')
     target.mkdir(parents=True, exist_ok=True)
     started = perf_counter()

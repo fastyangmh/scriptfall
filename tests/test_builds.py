@@ -37,7 +37,7 @@ from scriptfall.game.simulation import Simulation
 from scriptfall.game.stats import CharacterStats, StatModifier, Stats
 from scriptfall.persistence import PersistenceError, migrations, schema_v2
 from scriptfall.persistence.database import Database
-from scriptfall.persistence.mappers import RunRecord, SaveState, logical_snapshot, now, reconstruct_item, restore
+from scriptfall.persistence.mappers import RunRecord, SaveState, logical_snapshot, now, reconstruct_item
 from scriptfall.scripting.runner import run_dungeon
 from scriptfall.ui.input import click, interact_nearest
 

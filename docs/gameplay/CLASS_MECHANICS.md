@@ -587,7 +587,9 @@ unequip, death, run/training reset and teardown clear them. Successful skill or
 preset applications, attribute changes/resets and Paragon changes clear F11
 transients after persistence succeeds. Failed saves preserve the prior legal
 state and emit no committed proc. Saving a preset alone does not change combat
-state or capture equipment. No schema/API/application version changes are needed.
+state. Build + Equipment capture records exact owned item IDs and empty equipment
+slots; Build only omits equipment. Capturing never moves or copies items. No
+schema/API/application version changes are needed for these static power definitions.
 
 
 F12's dedicated [Sets](SETS.md) add optional command and timing choices: mixed
@@ -595,7 +597,8 @@ Guard/Spirit Focus windows, Sanctuary after a guarded hit, calm Fury spending
 before Berserk, and Measured Step recovery from one ready-Mark consumption.
 The ordinary caps, frontal geometry, Berserk drawback and primary Mark boundary
 remain authoritative. Set transients share successful-build and reset cleanup
-with F11 powers; gear ownership stays outside build presets.
+with F11 powers. Equipment presets reference owned items; inventory, stash and
+equipment retain authority over item ownership.
 
 ## Universal Evade interactions
 

@@ -13,7 +13,6 @@ from time import perf_counter
 import pygame
 from scriptfall.ui.programming_window import ProgrammingWindow
 from scriptfall.scripting.runtime import ScriptRuntime
-from scriptfall.application import Application
 
 exec(Path(os.environ['SCRIPTFALL_NATIVE_HELPER']).read_text().split('\nimport gc\n')[0])
 real_get = pygame.event.get

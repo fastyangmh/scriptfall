@@ -94,3 +94,22 @@ that resolved paths stay inside the asset directory. The release builder stages
 guides with their repository directory structure and validates their local links.
 Copies at the resource/distribution root use adjusted links; historical source
 documents retain their original text in versioned directories.
+
+## Current source manual checks
+
+Record the source commit or candidate hash, class, seed, font, display scale and
+input bindings for each observation. These are acceptance expectations, not
+completed native or human verification. Use disposable characters.
+
+| Check | Current expectation |
+| --- | --- |
+| Management panels | Inventory, Build, Forge, Settings and Pause freeze simulation and Python. Permitted management commands still validate, apply and save; closing resumes without catch-up. Programming retains explicit live/pause/step controls, and dungeon event choices remain live. |
+| Skill inspection | Inspect all nine classes, including Berserk and higher ranks. Current/next-rank facts fit the details column; PageUp/PageDown or the wheel over details reveals the full text without selecting another skill. |
+| World guidance | Town service labels remain separate; nearby prompts show full object names. Locked exits describe the unfinished Boss Hunt, Purge or Seal Breaker work. |
+| Remapped orders | Remap Summoner focus/regroup and confirm both input and HUD hints use the new bindings. |
+| Window sizing | At scales 1/2/3 and after shrinking below the logical canvas, all four canvas corners remain visible and pointer actions hit their displayed targets. |
+| Native and frozen host | Independently test real keyboard/focus, CJK/IME, clipboard, audio, multi-monitor placement, save recovery and packaged resources on the exact candidate. Dummy SDL and source tests do not establish these results. |
+
+The [baseline playtest guide](docs/reviews/2026-10-07/PLAYTEST.md) supplies broader
+gameplay observations. Apply the current pause expectations above in place of
+its historical live-settings expectation; retain the dated baseline record.

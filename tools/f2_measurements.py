@@ -1,11 +1,10 @@
 """Initialized level-40 controlled rank/power comparisons, not natural progression."""
-from dataclasses import replace, asdict
+from dataclasses import replace
 import json
 from pathlib import Path
 from scriptfall.game.commands import UpgradeSkill, LearnSkill
 from scriptfall.game.progression import XP_TABLE
 from tools.strategy_measurements import measure
-from tools.build_fixtures import BUILDS
 
 PROFILES=('warrior_burst','ranger_mobility','mage_lightning','rogue_poison','martial_flurry','warrior_defensive','martial_counter')
 POWERS={'ranger_mobility':'binding_cover','mage_lightning':'pulse_reserves'}

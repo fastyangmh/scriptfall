@@ -97,12 +97,37 @@ def check_validation_destinations(root=ROOT):
     return errors
 
 
+def check_current_claims(root=ROOT):
+    """Check current guide claims without rewriting dated review/release evidence."""
+    from scriptfall.persistence.migrations import CURRENT_VERSION
+    from scriptfall.scripting.examples import ExampleCatalog
+
+    root = Path(root)
+    errors = []
+    guides = sorted(root.glob('*.md')) + sorted((root / 'docs/gameplay').glob('*.md'))
+    pattern = r'\b(?:current\s+(?:(?:save|database)\s+)?schema|(?:save|database)\s+schema)\s+(?:(?:is|remains)\s+)?\*{0,2}(\d+)\b'
+    for path in guides:
+        text = re.sub(r'```.*?```', '', path.read_text(encoding='utf-8'), flags=re.S)
+        for match in re.finditer(pattern, text, re.I):
+            if int(match[1]) != CURRENT_VERSION:
+                errors.append(f'{path.relative_to(root)}: stale current schema {match[1]}; expected {CURRENT_VERSION}')
+    count = len(ExampleCatalog(root / 'scripts/examples').entries)
+    for name in ('SCRIPTING.md', 'scripts/examples/README.md'):
+        path = root / name
+        if not path.is_file():
+            continue
+        for match in re.finditer(r'\b(\d+)\s+(?:Python\s+)?examples\b', path.read_text(encoding='utf-8')):
+            if int(match[1]) != count:
+                errors.append(f'{name}: stale example count {match[1]}; expected {count}')
+    return errors
+
+
 def main():
     from scriptfall.scripting.reference import markdown
     from scriptfall.scripting.api import PlayerAPI, WorldAPI, EventsAPI
 
     files = documentation_files()
-    errors = check_links(files) + check_anchors(files) + check_validation_destinations()
+    errors = check_links(files) + check_anchors(files) + check_validation_destinations() + check_current_claims()
     for name in ('API_REFERENCE.md', 'src/scriptfall/resources/API_REFERENCE.md'):
         if (ROOT / name).read_text() != markdown():
             errors.append(f'{name}: differs from the canonical API catalog')
@@ -135,7 +160,7 @@ def main():
     if errors:
         raise SystemExit('\n'.join(errors))
     print(f'Passed: local links in {len(documentation_files())} Markdown files, both generated API references, '
-          f'{len(examples)} example syntax/API checks, {snippet_count} Python snippets, required license resources.')
+          f'{len(examples)} example syntax/API checks, {snippet_count} Python snippets, current schema/example claims, required license resources.')
 
 
 if __name__ == '__main__':

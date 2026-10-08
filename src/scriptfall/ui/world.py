@@ -56,12 +56,15 @@ def draw_world(surface: pygame.Surface, state: Snapshot, font: pygame.font.Font,
             surface.blit(font.render('SEAL', False, color), (x-10, y+7))
         elif obj.kind == 'npc' and obj.effect == 'stash':
             surface.blit(assets.sprite('chest_closed'), (x-8, y-18))
-            surface.blit(font.render(obj.name, False, (231, 202, 145)), (x-25, y+4))
         elif obj.kind == 'npc':
             pygame.draw.rect(surface, (208, 175, 99), (x - 5, y - 13, 10, 14))
-            surface.blit(font.render(obj.name, False, (231, 202, 145)), (x - 25, y + 4))
         else:
             surface.blit(assets.sprite(key), (x - 8, y - 18))
+        if obj.kind == 'npc':
+            name = {'forge': 'Blacksmith', 'merchant': 'Merchant',
+                    'stash': 'Stash', 'training': 'Training'}.get(obj.effect, obj.name)
+            label = font.render(name, False, (231, 202, 145))
+            surface.blit(label, (x - label.get_width() // 2, y + 4))
         if obj.kind in ('entrance', 'exit') and obj.state == 'active':
             radius = 4 + (state.tick // 8) % 3
             pygame.draw.ellipse(surface, (121, 225, 216), (x - radius, y - 14, radius * 2, 10), 1)
@@ -87,7 +90,7 @@ def draw_world(surface: pygame.Surface, state: Snapshot, font: pygame.font.Font,
     if state.class_id == 'summoner':
         guards = sum(m.type == 'guard' for m in state.minions)
         surface.blit(font.render(f'Minions {len(state.minions)}/3 G {guards}/2 S {len(state.minions)-guards}/2 {state.minion_order}', False, (153, 221, 196)), (8, 8))
-        surface.blit(font.render('G: focus pointer / H: regroup', False, (153, 221, 196)), (8, 20))
+        surface.blit(font.render(KEYMAP.hint('{focus_minions}: focus pointer / {regroup_minions}: regroup'), False, (153, 221, 196)), (8, 20))
         rejection = next((e for e in reversed(state.events) if e.type in ('skill_rejected', 'minion_order_rejected') and state.tick-e.tick<180), None)
         if rejection:
             surface.blit(font.render(str(rejection.data['message'])[:55], False, (255, 189, 130)), (8, 32))
@@ -221,20 +224,36 @@ def tile_variant(x, y):
     return ((x * 73856093) ^ (y * 19349663)) % 4
 
 
-def draw_minimap(surface: pygame.Surface, state: Snapshot) -> None:
+def _draw_minimap_tiles(surface, view, area, scale, offset=(0, 0)):
+    for x, y in sorted(view.discovered):
+        tile = view.tiles[y][x]
+        color = (75, 75, 85) if tile == Tile.WALL else (140, 125, 100) if (x, y) in view.closed_doors else (40, 46, 60)
+        # Round in the original canvas coordinates before translating to a layer.
+        rect = pygame.Rect(area.x + 1 + x * scale, area.y + 1 + y * scale, max(1, scale), max(1, scale))
+        rect.move_ip(-offset[0], -offset[1])
+        pygame.draw.rect(surface, color, rect)
+
+
+def draw_minimap(surface: pygame.Surface, state: Snapshot, presentation=None) -> None:
     view = state.map_view
     area = pygame.Rect(374, 47, 95, 65)
     pygame.draw.rect(surface, (65, 60, 70), area, 1)
     if view is None:
+        if presentation is not None:
+            presentation.minimap_view = presentation.minimap_layer = None
         for entity in (state.player, *state.enemies):
             pygame.draw.rect(surface, (93, 184, 218) if entity.id == 0 else (205, 85, 70),
                              (375 + entity.position[0] / 4, 48 + entity.position[1] / 4, 2, 2))
         return
     scale = min((area.width - 2) / view.width, (area.height - 2) / view.height)
-    for x, y in sorted(view.discovered):
-        tile = view.tiles[y][x]
-        color = (75, 75, 85) if tile == Tile.WALL else (140, 125, 100) if (x, y) in view.closed_doors else (40, 46, 60)
-        pygame.draw.rect(surface, color, (area.x + 1 + x * scale, area.y + 1 + y * scale, max(1, scale), max(1, scale)))
+    if presentation is None:
+        _draw_minimap_tiles(surface, view, area, scale)
+    else:
+        if presentation.minimap_view is not view:
+            layer = pygame.Surface(area.size, pygame.SRCALPHA, 32)
+            _draw_minimap_tiles(layer, view, area, scale, area.topleft)
+            presentation.minimap_view, presentation.minimap_layer = view, layer
+        surface.blit(presentation.minimap_layer, area.topleft)
     for obj in state.objects:
         if obj.kind in ('event', 'exit', 'entrance', 'chest', 'shrine', 'door', 'seal'):
             color = (80, 210, 150) if obj.kind in ('exit', 'entrance') and obj.state == 'active' else (

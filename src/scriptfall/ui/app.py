@@ -6,6 +6,7 @@ import pygame
 import scriptfall
 from scriptfall.game.commands import Attack, Stop
 from scriptfall.game.simulation import STEP, Simulation
+from scriptfall.game.models import Snapshot
 from scriptfall.scripting.runtime import ScriptRuntime
 from scriptfall.ui.input import click, movement, pickup_nearest, skill_slot, interact_nearest, gameplay_action, nearby_object, interaction_prompt, manual_target
 from scriptfall.ui.bindings import KEYMAP, GameKeys, controls_lines
@@ -57,8 +58,9 @@ def potion_hud(view):
 
 def draw(surface: pygame.Surface, simulation: Simulation, font: pygame.font.Font,
          automation: bool, show_log: bool, panel: ItemPanel | None = None, selected_tier: int = 1,
-         selected_theme: str = DEFAULT_THEME, presentation=None, selected_challenge: int = 0) -> None:
-    state = simulation.snapshot()
+         selected_theme: str = DEFAULT_THEME, presentation=None, selected_challenge: int = 0,
+         *, state: Snapshot | None = None) -> None:
+    state = simulation.snapshot() if state is None else state
     surface.fill((15, 14, 23))
     draw_world(surface, state, font, presentation)
 
@@ -92,7 +94,7 @@ def draw(surface: pygame.Surface, simulation: Simulation, font: pygame.font.Font
 
     text('SCRIPTFALL', 370, 8, (230, 207, 161))
     text(state.map_name[:19], 370, 25)
-    draw_minimap(surface, state)
+    draw_minimap(surface, state, presentation)
     text(f'{KEYMAP.label("programming_window")} code / {KEYMAP.label("run_script")} run', 370, 120)
     text(f'{KEYMAP.label("settings")} comfort/audio', 370, 136)
     text(f'{KEYMAP.label("pickup")} loot / {KEYMAP.label("inventory")} pack / {KEYMAP.label("build_panel")} build', 370, 152)
@@ -322,7 +324,7 @@ def _launch(paths, logger, force_title=False) -> bool:
         selected_theme = args.theme
         show_python_hint = args.new
         while running:
-            forge.sync(simulation.snapshot())
+            forge.sync_events(simulation.world.kind, simulation.events.views())
             if forge.open:
                 panel.open = builds.open = False
             accumulator += min(clock.tick(60) / 1000, 0.25)
@@ -649,8 +651,10 @@ def _launch(paths, logger, force_title=False) -> bool:
                     programming_window.refresh_main()
                     programming.sync_text_input(external_active=(builds.naming or (panel.open and panel.organization.searching) or forge.searching) and programming_window.game_focused and pause is None and not settings.open, suspended=pause is not None or settings.open or forge.open or builds.open, reset=True)
             automation = runtime.state.value == 'Running'
-            presentation.update(simulation.snapshot(), overlays_paused or programming.simulation_paused)
-            draw(surface, simulation, font, automation, show_log, panel, selected_tier, selected_theme, presentation, selected_challenge)
+            # Share detached state only after this frame's commands and ticks finish.
+            state = simulation.snapshot()
+            presentation.update(state, overlays_paused or programming.simulation_paused)
+            draw(surface, simulation, font, automation, show_log, panel, selected_tier, selected_theme, presentation, selected_challenge, state=state)
             if application and application.pending_save:
                 surface.blit(font.render('Save pending; retrying', False, (255, 220, 90)), (12, 28))
             if simulation.world.kind == 'town' and not panel.open and not forge.open and not builds.open:
@@ -660,15 +664,15 @@ def _launch(paths, logger, force_title=False) -> bool:
                 if result.duration:
                     surface.blit(font.render(f'Dummy {result.damage:.1f} dmg {result.hits} hits {result.criticals} crit {result.duration:.1f}s {result.dps:.1f} DPS', False, (231, 202, 145)), (8, 164))
             if forge.open:
-                forge.draw(surface, simulation.snapshot(), font)
+                forge.draw(surface, state, font)
             if builds.open:
-                builds.draw(surface, simulation.snapshot(), font)
+                builds.draw(surface, state, font)
             programming.draw(surface, simulation, runtime, code_font, hud_font=font, gameplay_hud=not panel.open and not forge.open and not builds.open and not settings.open)
             if settings.open:
                 settings.draw(surface, font, preferences)
             if pause is not None:
                 pause.draw(surface, font)
-            elif show_python_hint and not (nearby_object(simulation.snapshot()) and nearby_object(simulation.snapshot()).id == 'town:dummy') and simulation.world.kind == 'town' and not programming.expanded and not panel.open and not forge.open and not builds.open:
+            elif show_python_hint and simulation.world.kind == 'town' and not programming.expanded and not panel.open and not forge.open and not builds.open and not ((nearby := nearby_object(state)) and nearby.id == 'town:dummy'):
                 surface.blit(font.render(f'{KEYMAP.label("programming_window")}: Python | {KEYMAP.label("inventory")}: Pack | {KEYMAP.label("build_panel")}: Build | {KEYMAP.label("back")}: Controls', False, (245, 220, 160)), (8, 150))
             DisplayTransform(surface.get_size(), window.get_size()).draw(surface, window)
             pygame.display.flip()

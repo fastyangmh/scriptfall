@@ -107,7 +107,6 @@ def test_training_normal_combat_window_is_deterministic_and_immutable(class_id):
 
 
 def test_training_hit_damage_crit_count_and_fractional_simulation_duration():
-    from scriptfall.game.combat.damage import DamageEvent
     from types import SimpleNamespace
     measurement=TrainingMeasurement()
     assert measurement.view.dps == 0

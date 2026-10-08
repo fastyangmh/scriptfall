@@ -15,7 +15,6 @@ from scriptfall.ui.items import ItemPanel
 from scriptfall.ui.builds import BuildPanel
 from scriptfall.ui.services import TownServicePanel
 from scriptfall.application import Application
-from scriptfall.scripting.runtime import ScriptRuntime
 
 exec(Path(NATIVE_HELPER).read_text().split('\nimport gc\n')[0])
 real_get = pygame.event.get

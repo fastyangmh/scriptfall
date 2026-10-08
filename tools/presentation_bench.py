@@ -25,8 +25,9 @@ def main():
         samples = []
         for i in range(350):
             started = perf_counter()
-            scene.update(game.snapshot())
-            draw(canvas, game, font, False, False, presentation=scene)
+            state = game.snapshot()
+            scene.update(state)
+            draw(canvas, game, font, False, False, presentation=scene, state=state)
             if i >= 50:
                 samples.append((perf_counter() - started) * 1000)
         results[str(count)] = {'mean_ms': round(mean(samples), 3), 'p95_ms': round(sorted(samples)[284], 3),

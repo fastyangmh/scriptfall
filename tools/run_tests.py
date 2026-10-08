@@ -2,7 +2,6 @@
 import argparse
 from collections import Counter
 import json
-import os
 from pathlib import Path
 import subprocess
 import sys
@@ -59,7 +58,8 @@ def worker_command(shard_path, pytest_arguments):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--workers', type=int, default=min(8, os.cpu_count() or 1))
+    parser.add_argument('--workers', type=int, default=1,
+                        help='Worker processes (default: 1, preserves callback wall-clock budgets)')
     parser.add_argument('--timings', type=Path, help='Optional previous full-suite JUnit XML')
     parser.add_argument('--output', type=Path, default=ROOT / 'build/validation/parallel-tests')
     args = parser.parse_args()

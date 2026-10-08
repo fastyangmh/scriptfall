@@ -1,5 +1,4 @@
 """Batch A regressions use temporary saves and detached simulation fixtures."""
-from dataclasses import replace
 from random import Random
 import pytest
 from scriptfall.application import Application

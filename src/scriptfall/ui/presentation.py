@@ -158,6 +158,7 @@ class Presentation:
         self.last_id = 0
         self.last_tick = None
         self.map_key = None
+        self.minimap_view = self.minimap_layer = None
         self.offset = (0, 0)
         self.show_loot = True
         self.shake_until = 0

@@ -97,7 +97,7 @@ not change Python or simulation pause policy; preview shows runtime state. Pendi
 loads are canceled when leaving the browser, hiding the window or changing the
 character/session. Existing character-switch dirty-script protection still applies.
 
-Source and packaged apps read the same generated allowlisted resources: 45 examples
+Source and packaged apps read the same generated allowlisted resources: 51 examples
 and their single canonical catalog in `scripts/examples/catalog.json`. The bundled
 `build_strategy` and `loot_filter` helpers are generated from their maintained
 repository sources, so examples 09–12 and 14 need no checkout imports. There is no

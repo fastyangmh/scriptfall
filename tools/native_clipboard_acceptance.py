@@ -3,7 +3,6 @@ Runs via --script in source or frozen host. Never injects editor text or TEXTINP
 Set SCRIPTFALL_CLIPBOARD_REPRODUCE=1 to capture the unfixed behavior.
 Does not claim TextEdit/physical keyboard acceptance.
 """
-import ctypes as C
 import gc
 import json
 import os

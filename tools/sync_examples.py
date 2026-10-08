@@ -1,6 +1,5 @@
 """Generate packaged resources from the intentional canonical example catalog."""
 import argparse
-import json
 from pathlib import Path
 from scriptfall.scripting.examples import ExampleCatalog, supported_file
 

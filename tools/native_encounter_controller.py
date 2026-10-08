@@ -16,7 +16,6 @@ def room_fixture(game, theme, monster):
     from scriptfall.game.dungeon.generation import MonsterPlacement
     from scriptfall.game.monsters.spawning import spawn_monster
     from scriptfall.game.commands import LearnSkill, EquipSkill
-    from scriptfall.game.skills import Targeting
     game.commands.drain()
     game._target = None
     game._direction = (0, 0)

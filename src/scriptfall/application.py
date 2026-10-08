@@ -1,6 +1,7 @@
 """Application lifecycle: safe tick-boundary saves, preferences and run history."""
 from dataclasses import replace
 from pathlib import Path
+from time import monotonic
 from uuid import uuid4
 from scriptfall.persistence import PersistenceError
 from scriptfall.persistence.database import DEFAULT_DATABASE, Database
@@ -33,6 +34,7 @@ class Application:
         self._observed_ownership = self._ownership()
         self._revision = self._persisted_revision = 0
         self._retry_at = 0
+        self._retry_time = 0.0
         self._last_save_error = None
 
     @property
@@ -128,11 +130,13 @@ class Application:
             self._observed_progression = (self.simulation.progression.level, self.simulation.progression.xp)
             self._persisted_revision = self._revision
             self._retry_at = 0
+            self._retry_time = 0.0
             self._last_save_error = None
             self.simulation.logs.append('[Save] Character saved')
             return True
         except PersistenceError as error:
             self._retry_at = self.simulation.ticks + 60
+            self._retry_time = monotonic() + 1.0
             if str(error) != self._last_save_error:
                 self.simulation.logs.append(f'[Save] Failed: {error}')
                 self._last_save_error = str(error)
@@ -154,7 +158,9 @@ class Application:
             self._revision += 1
             self._observed_ownership = fingerprint
             self._observed_progression = (self.simulation.progression.level, self.simulation.progression.xp)
-        if self.pending_save and self.simulation.ticks >= self._retry_at:
+        # Management panels freeze ticks, but pending durable state still retries.
+        if self.pending_save and (self.simulation.ticks >= self._retry_at or
+                                  monotonic() >= self._retry_time):
             self.save()
 
     def set_preferences(self, *, automation: bool | None = None, show_log: bool | None = None,
