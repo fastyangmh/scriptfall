@@ -9,6 +9,14 @@ simulation rules. `scriptfall.api_version` is `"1.0"`. Existing API names are re
 facts, `player.equipment_sets()` and `player.active_set_bonuses()`. Ordinary equip
 commands activate thresholds; `skill_ready()` includes set resource discounts.
 
+Use [Start coding](#start-coding) and [Examples](#browse-maintained-examples) for
+the editor workflow, [Lifecycle](#lifecycle-errors-and-reload) for failures/reload,
+and [immutable views](#api-discovery-and-immutable-views) for observation rules.
+The [generated reference](API_REFERENCE.md) lists exact signatures. Later sections
+cover [builds](#ranked-skills-and-builds), [presets](#saved-build-presets),
+[Paragon](#paragon), [Talents](#class-talents), [events](#optional-dungeon-events)
+and [item transactions](#item-protection-and-bulk-salesalvage).
+
 ## Start coding
 
 In a packaged app, create or Continue a character from the title. Open Programming
@@ -61,9 +69,14 @@ target and repeats the class's basic skill. Explicit casts do not pursue targets
 
 ## Browse maintained examples
 
-Open Programming with F4 and click **Examples**. In the embedded fallback, click
+Open Programming with F4 and choose **Examples** or press Cmd/Ctrl+O.
+Cmd/Ctrl+Tab (Shift reverses) cycles all five Programming tabs. The toolbar
+exposes Save, Run, Pause/Resume Python, Stop, Pause/Resume game, Step, Template and Examples.
+The embedded fallback uses the same controls on a 640×520 logical canvas fitted
+inside the current game window, without resizing that window. Click
 **Examples** in the editor header. Type in Search, press Enter to finish typing,
-and click the category/class filters to cycle them. Class filtering also includes
+and click the category/class filters to cycle them. Tab/Shift+Tab moves through
+Search, Category, Class and List; Left/Right changes the focused filter. Class filtering also includes
 class-independent lessons. Select a row by clicking it, or use Up/Down and Enter.
 Preview shows the stable example ID, purpose, class, prerequisites and read-only
 code. Use the wheel or Up/Down/PgUp/PgDn to scroll; Back returns to the list.
@@ -112,11 +125,11 @@ Python, with execution limits rather than a security sandbox.
 | Cmd/Ctrl+S inside editor | Save script atomically; does not run it |
 | Cmd/Ctrl+Shift+S inside editor | Explicitly overwrite an external edit after a conflict warning |
 | F5 | Run/reload saved script; resets module globals on successful load |
-| F6 | Programming focus: pause/resume automation; Error can resume the retained healthy module. Game focus: pause/resume automation (B opens Build) |
+| F6 | Pause/resume automation; Error can resume the retained healthy module |
 | F7 | Pause/resume simulation independently of Python state |
 | F8 | Pause simulation and advance exactly one tick, including one Python update if Running |
 | F9 | Stop automation and cancel pending commands/movement |
-| F10 | Open/select the API tab; Tab/Left/Right changes category, arrows/PageUp/PageDown scroll |
+| F10 | Open/select the API tab; [ / ] changes category; arrows/PageUp/PageDown scroll |
 | F11 inside editor | Cycle Empty, Basic Combat, Loot Hunter, Dungeon Explorer into buffer; Ctrl+Z undoes |
 | Backtick | Open/select the Console tab |
 | F12 | Open/select the Events tab |
@@ -124,9 +137,9 @@ Python, with execution limits rather than a security sandbox.
 | Ctrl+A/C/X/V/Z inside editor | Select all, copy/cut/paste selection, undo; uses the system clipboard |
 | Arrows/Home/End/PageUp/PageDown | Move cursor; Shift extends selection |
 | Enter/Tab | Newline with simple indentation / four spaces |
-| Mouse click / wheel | Position cursor / scroll text; Shift+click extends selection |
+| Mouse click / wheel | Position cursor / scroll text; Shift+click extends selection; Shift+wheel or horizontal wheel scrolls long lines and filename |
 | Ctrl+S outside coding panels | Save character |
-| L | Toggle compact gameplay log |
+| L | Toggle gameplay log messages in the scrollable sidebar information |
 | Escape | Game focus: pause menu; programming focus: hide programming window |
 | Ctrl/Cmd+Shift+Z (or Ctrl/Cmd+Y) | Redo an undone editor change |
 
@@ -135,7 +148,9 @@ Controls in title/pause menus or Settings lets you remap gameplay keys and suppo
 Mouse 2/3 combat/world actions. Enter captures then confirms; Esc cancels; Delete
 previews reset-one and R previews reset-all. Conflicts reject the proposal without
 changing other actions. Bindings persist globally by stable action ID. Fixed
-menu arrows/Enter/Esc and Programming shortcuts preserve recovery and text editing.
+arrow movement, menu arrows/Enter/Esc and Programming shortcuts preserve recovery and text editing.
+Old movement overrides migrate to fixed arrows. Only invalid/conflicting entries
+are repaired; legal custom controls and other preferences survive.
 Main-window modals consume Programming shortcuts before window routing. Search
 and rename fields own text entry, including gameplay keys.
 
@@ -145,9 +160,15 @@ Console, API and Events tabs share the same editor state, bounded logs and runti
 F11 still offers templates in the Editor tab. Examples are available through the Examples tab.
 
 Opening or focusing programming does **not** pause simulation or Python. Use F6
-for script pause/resume and F7/F8 for simulation pause/step. The game always keeps
-its 480×270 canvas (960×540 at 2×); opening programming does not resize its HUD,
-camera, world coordinates or viewport.
+for script pause/resume and F7/F8 for simulation pause/step. Main gameplay uses
+a 1280×720 presentation with native 16/18-pixel antialiased HUD text outside the
+enlarged 360×210 pixel-art scene. The physical window
+defaults to 1280×720; Settings sizes 1/2/3 select 640×360, 1280×720 and 1920×1080.
+The complete active canvas fits that window with nearest-neighbor scaling and
+aspect-ratio letterboxing. Embedded programming retains its legacy combined
+640×520 gameplay/editor canvas inside the same physical window; it does not use
+the main gameplay layout. Switching back to gameplay does not resize it either.
+Camera/world coordinates remain unchanged.
 
 The programming close button and Escape hide the window. Reopening retains unsaved
 text, cursor/selection, undo/redo, scrolling and runtime state within the session.
@@ -160,7 +181,7 @@ guarantee preservation. F5 reads the saved file; external edits retain conflict-
 atomic write protection and a clean buffer refreshes on reopening.
 
 Open state, size, selected tab and safely validated position persist in existing
-SQLite settings (schema 6). Off-screen saved positions fall back to visible desktop
+SQLite settings. Off-screen saved positions fall back to visible desktop
 placement. Let the OS move programming to a second monitor. Fullscreen gameplay
 remains fullscreen; programming stays windowed and may take focus. On a small
 single display, move/resize windows as needed. If native second-window creation
@@ -270,7 +291,15 @@ for warning in world.hazards():
 ```
 
 Manual T selects an unlocked theme in town; [ ] chooses tier, E/click enters.
-I opens equipment; V in Inventory shows final stats/equipped powers. Selection is transient.
+I opens Inventory and B opens Skills in the single Character workspace. Its
+visible sections are Overview, Inventory, Skills, Attributes, Presets, Paragon and
+Talents; [ / ] cycles those sections and Tab/Shift+Tab changes their focus regions.
+Overview shows nine equipment slots, all grouped final stats and four skill slots
+side by side, with complete descriptions in the same scrolling details area.
+Inventory/Skills retain a persistent gear or stats/skills summary. Search, names
+and pending confirmations block section changes until completed or cancelled.
+V in Inventory still shows final stats/equipped powers. Selection is transient;
+inspection does not advance simulation or Python.
 Ground warnings are frozen, currently visible facts. The build examples dodge
 them through known paths and ordinary movement; hidden boss state is never read.
 
@@ -327,19 +356,18 @@ def update():
 
 ## Manual and Python parity
 
-The pre-change audit found core gameplay actions already shared commands. The
-intentional differences below remain; no supported manual gameplay action needs a
-privileged Python substitute. Runtime/editor operations are host controls rather
-than gameplay API actions.
+Manual controls and Python share gameplay commands and validation. Their control
+policies differ where shown below. Runtime/editor operations are host controls
+rather than gameplay API actions.
 
 | Meaningful action | Classification | Manual | Public Python / reason |
 | --- | --- | --- | --- |
-| Directional movement | Both | WASD/arrows | player.move(direction) |
-| Navigate to position | Both | Click floor | player.move_to(x, y) |
+| Directional movement | Both | Arrow keys only | player.move(direction) |
+| Navigate to position | Python only | Use held arrows; floor clicks do not walk | player.move_to(x, y) |
 | Stop/pursuit cancel | Both | Release movement / F9 | player.stop() |
-| Basic attack/pursuit | Both | Click enemy / Space | player.attack(target) |
+| Basic attack | Both | Click enemy / Space, once in range without pursuit | player.attack(target) retains pursuit and repeat |
 | Cast unlocked skills | Both | 1–4 | player.cast(skill_id, target, ...) |
-| Position/direction/self targeting | Both | Cursor / Shift+skill | cast position/direction/target_self keywords |
+| Position/direction/self targeting | Both | Selected target / held arrows / last facing; -/= ground distance; Shift+skill pointer | cast position/direction/target_self keywords |
 | Interact / open door/chest / use shrine | Both | E / click object | player.interact(object) |
 | Enter dungeon | Both | E / click entrance | world.enter_dungeon() or interact entrance |
 | Choose unlocked entry tier | Both | [ ] then E/click portal | world.enter_dungeon(tier=...) |
@@ -348,13 +376,13 @@ than gameplay API actions.
 | Pick up item | Both | F / click nearby loot | player.pickup(item) |
 | Drop carried item | Both | Inventory D | player.drop(item) |
 | Equip item / select either ring | Both | Enter / F1/F2 | player.equip(item, slot) |
-| Unequip item | Both | Equipment selection U | player.unequip(slot) |
+| Unequip item | Both | Equipment selection Enter or U | player.unequip(slot) |
 | Observe vitals/resources/XP/skills/cooldowns | Both | HUD/panels | player properties / skills() / cooldown() |
 | Observe items/affixes/equipment/final stats | Both | Inventory/equipment panels | inventory() / equipment() / stats / compare() |
 | Observe discovered map/monsters/objects | Both | World/minimap | world read methods |
 | Observe ground warnings | Both | Visible circle | world.hazards(); position/radius/timer/damage type |
 | Observe history/errors/output | Both | Console/event/debug panels | events methods / print (errors are host reports) |
-| Autonomous frontier exploration | Python only | No dedicated manual auto-explore key | player.explore(); manual navigation uses floor clicks |
+| Autonomous frontier exploration | Python only | No dedicated manual auto-explore key | player.explore(); manual navigation uses arrow keys |
 | Exact distance/radius/path queries | Python only | Manual player estimates visible geometry | world.distance/enemies_in_range/path_to; read-only factual helpers |
 | Class/new character, save/load/restart | Manual only | Launch flags / Ctrl+S / R | Intentional application lifecycle boundary, no gameplay SQL API |
 | Panels, templates, run/pause/stop, simulation step | Manual only | Programming controls above | Host UI/runtime operations, not gameplay commands |
@@ -363,8 +391,8 @@ than gameplay API actions.
 | Town salvage/reroll/power replacement | Both | Approach Blacksmith; E, confirm action | player.salvage/reroll/apply_legendary_power |
 | Finite challenge selection | Both | N, [ ], T, E/click | world.enter_challenge |
 | Dummy measurement | Both | Approach dummy; E resets, ordinary attack/cast | world.start_training/training_dummy/training_results |
-| Learn/upgrade/equip/respec skills | Both | B Skills/Build with game focus | player.learn_skill/upgrade_skill/equip_skill/unequip_skill/respec_skills |
-| Merchant buy/sell | Buy manual; batch sell both | E near Merchant; Left/Right Buy/Sell; select explicit IDs, Enter preview/confirm | preview_sell() / sell_batch(); read-only merchant_offers() |
+| Learn/upgrade/equip/respec skills | Both | B Skills in the Character workspace | player.learn_skill/upgrade_skill/equip_skill/unequip_skill/respec_skills |
+| Merchant buy/sell | Buy manual; batch sell both | E near Merchant; [ / ] pages; select explicit IDs, Enter preview/confirm | preview_sell() / sell_batch(); read-only merchant_offers() |
 | Change tier in an active dungeon | Not currently supported | None | Tier is fixed on validated entry |
 
 ## Six short lessons
@@ -388,19 +416,19 @@ than gameplay API actions.
    and conservative upgrades; class examples choose different priorities.
 6. **Automate the loop.** Approach town entrance, enter an unlocked tier, combine
    combat, explicit doors/chests/shrines, loot and `player.explore()`. Defeat the
-   visible boss, approach the active exit and return. Example 06 covers navigation;
+   required objective and boss, approach the active exit and return. Example 06 covers navigation;
    example 08 combines the public API into a three-run bot. Example 07 consumes
    events without duplicate prints. Modify a single policy, reload and compare.
 
 ## Examples and a realistic session
 
-The [example progression](scripts/examples/README.md) explains all 42 retained scripts.
+The [example progression](scripts/examples/README.md) describes all 51 maintained examples.
 `scripts/examples/` contains 01_basic_combat, 02_health_and_survival,
 03_class_skills, 04_loot_pickup, 05_auto_equip, 06_dungeon_explorer, 07_events,
 08_full_bot, plus warrior_build, ranger_build and mage_build. The latter teach
 equipment policies; named class archetypes (for example mage_fire, ranger_crit
 and rogue_poison) add full build/dungeon loops. Files ending in `_starter` retain
-simpler skill policies for comparison with expanded archetypes. Small examples teach
+simpler skill policies for comparison with more involved archetypes. Small examples teach
 one concern and are intentionally incomplete strategies. The full bot combines
 those concerns without defining engine-side subjective scoring. Launch examples
 with `--script scripts/examples/<name>.py --auto`, or copy into your editor buffer.
@@ -465,7 +493,7 @@ survival trade-offs from the small examples, or start with example 08. This exam
 does not use the optional Health Potion, and assumes no perfect-build, hidden-map
 or best-target API.
 
-## Affix reachability audit
+## Affix levels
 
 Normal tiers 1–10 produce item levels 1–52; finite Trials reach 67.
 Eight advanced affixes (`mighty`, `nimble`, `learned`, `reinforced`,
@@ -502,31 +530,25 @@ is units/second. Powers use normal costs, cooldowns, visible targets and effects
 Frozen Heart makes Nova's slow stronger/longer; Twin Flame adds a second immediate
 explosion. Extra Rain/Whirlwind hits are immediate rather than persistent pulses.
 
-## Validation and remaining limits
-
-Tests cover contracts, command parity, compile/runtime failures, reload recovery,
-stdout restoration, infinite loops/top-level loops/sleeps, command/output limits,
-immutable bounded fog-safe events, editor conflict safety, actual pygame input
-routing, simulation step, fresh/schema-3 preferences and starter-to-edited-bot
-combat → event → loot → compare → equip → exploration → boss → completion.
-Existing deterministic campaigns and persistence/progression regressions remain.
+## Editor limits and validation
 
 The editor supports system clipboard copy/paste, undo/redo and conflict-safe saving.
 Undo/redo retains edit deltas, with at most 100 combined edits and 1 MiB of retained
 Python string storage; oldest history is discarded when either limit is reached.
 An oversized externally edited file can be opened for repair but cannot be saved
-or run until reduced below the source limit.
-It has no autocomplete, breakpoint debugger or isolated worker process. Sustained
-human usability and balance playtesting remain pending. Current source results
-are recorded in the [C3 validation report](docs/releases/v0.4.0/STABILIZATION_C3_REPORT.md);
-native/frozen stabilization acceptance remains environment-blocked in the
-[combined acceptance report](docs/releases/v0.4.0/STABILIZATION_ACCEPTANCE.md).
-The [v0.2 validation record](docs/releases/v0.2.0/RELEASE_REPORT.md) remains historical evidence.
+or run until reduced below the source limit. Autocomplete, breakpoint debugging
+and isolated worker execution are not available.
+
+Use isolated user-data folders when testing scripts or native/frozen builds.
+Exercise typing, multiline paste, undo/redo, saved-file Run/Reload, external-edit
+conflicts and Example Browser Save/Discard/Cancel. Automated event injection does
+not verify physical keyboard, IME or clipboard behavior. See
+[Contributing](CONTRIBUTING.md#manual-checks) and [the tool guide](tools/README.md).
 
 ## Presentation workflow
 
-Gameplay APIs and command semantics remain unchanged. Instant ranged damage now
-has visual projectiles, trails, bursts and floating text; scripts should still
+Resolved instant ranged damage has visual projectiles, trails, bursts and
+floating text; scripts should still
 observe simulation facts/cooldowns, never infer an impact from an animation.
 F7/F8 freeze/step simulation and tick-based presentation together. Runtime
 pause/resume/stop (F6/F9) remains separate from simulation pause.
@@ -540,12 +562,15 @@ The programming window resizes independently; rows scroll automatically with the
 cursor and can be scrolled manually. Full tracebacks remain in the console, with
 an always-readable filename/line/exception/message summary in the debug sidebar.
 
-F3 changes persisted audio/comfort/window scale. C in inventory shows the same
+F3 changes persisted audio/comfort/window size and fullscreen. Window size changes
+are explicit; character sections and the embedded editor preserve current geometry. C in inventory shows the same
 objective final-stat deltas as `player.compare()`. J/K selects a ring slot for
 comparison; F1/F2 still equips into ring_1/ring_2. No item score or power forecast
-is introduced. Tab outside coding focus toggles ground-item labels.
+is introduced. V toggles ground-item labels; Tab / Shift+Tab or Z changes the visible keyboard target.
+Backspace clears it; -/= adjusts facing ground aim and also clears the target.
+The labelled ground cross reflects the selected equipped ground skill and its range.
 
-The existing structured event stream now additionally includes `skill_cast`
+The structured event stream includes `skill_cast`
 (successful skill ID, origin, resulting position, known aim/direction, known hit
 positions and triggered power IDs) and `boss_ability` (visible boss's
 summon or ground-warning start). They are observation facts, emitted after normal
@@ -667,15 +692,16 @@ own-trap position/radius/lifetime/arming views; `player.effects()` exposes activ
 status views including Counter's reaction window. No direct mutations are allowed.
 `skill_ready()` includes Combo Point/Flow requirements. Existing cast/build commands
 remain shared with manual controls. See [class mechanics](docs/gameplay/CLASS_MECHANICS.md) for the
-foundational public strategies, timing rules and stacking policies.
+public strategies, timing rules and stacking policies.
 
 ## Ranked skills and builds
 
-The five expanded classes each have nine active skills; the four later classes
-each have five. Additional actives are unlearned until purchased for one skill
-point in town; original starter grants and four shared active/passive slots remain.
+Warrior, Ranger, Mage, Rogue and Martial Artist each have nine active skills;
+Summoner, Knight, Barbarian and Assassin each have five. Nonstarter skills are
+unlearned until purchased for one skill point in town. Exactly four slots share
+active and passive skills.
 Ranks 2–5 cost one point each; ranks 6–10 cost 2/2/3/3/4 points,
-and free town respec restores the original starter build. New skills are never
+and free town respec restores the class starter build. New skills are never
 auto-equipped into an existing save. See [roster and rank milestones](docs/gameplay/BUILDS.md).
 
 `skill.definition` and `skill.next_rank` are immutable, rank-resolved content.
@@ -729,9 +755,9 @@ the documentation check reject divergence.
 
 ## Town economy facts
 
-`player.gold` is a read-only integer per-character balance. New characters start at zero. Migrations introducing Gold default older
-characters to zero; subsequent migrations preserve existing balances. Nearby monster currency drops can be picked up with the
-same command as equipment, including when inventory is full:
+`player.gold` is a read-only integer per-character balance. New characters start
+at zero. Nearby monster currency drops use the same pickup command as equipment,
+including when inventory is full:
 
 ```python
 for drop in world.gold_drops():
@@ -755,10 +781,9 @@ as facts. Both manual and Python interaction/pickup/crafting use the
 same domain commands, including all location and ownership checks.
 
 Approach the Blacksmith before `player.salvage`, `player.reroll` or
-`player.apply_legendary_power`. Updated examples 14–16 navigate using NPC facts.
-Existing signatures and API version 1.0 remain intact. Character Gold and merchant
-transaction sequence persist in current schema 16; schema 5–15 saves migrate forward
-without changing existing equipment or inventory. Gold gain/spend and buy/sell facts use bounded
+`player.apply_legendary_power`. Examples 14–16 navigate using NPC facts.
+Character Gold and merchant transaction sequences persist with exact equipment
+ownership in current schema 16. Supported save migrations preserve those values. Gold gain/spend and buy/sell facts use bounded
 structured events (`gold_gained`, `gold_spent`, `item_bought`, `item_sold`);
 `gold_dropped` records newly observed currency. No economy events run per frame.
 
@@ -780,7 +805,7 @@ Keyboard defaults and modal navigation are generated in the
 [controls reference](docs/controls/CONTROLS.md). Scripts continue to use domain
 commands; the control redesign adds no keypress simulation API.
 
-### Attribute allocation (F1)
+## Attribute allocation
 
 `player.attribute_points` is the unspent level-derived budget, independent of
 Skill Points. `player.attributes()` returns immutable per-attribute records:
@@ -814,13 +839,11 @@ def update():
 
 Queued commands do not change the current callback's observation. The next
 execution boundary observes confirmed allocations; held old views stay detached.
-Schema 12 adds per-character allocations; old saves receive zero allocations and
-`max(level - 1, 0)` available points, without changing existing growth/equipment
-formulas. API version 1.0 and existing signatures remain unchanged. See
-[build rules and exact class formulas](docs/gameplay/BUILDS.md). Coefficients are
-provisional; native/frozen manual and Programming Window acceptance is pending.
+The budget is `max(level - 1, 0)` points before investments. Allocations are
+character-local and combine with class growth/equipment through the same resolver.
+See [build rules and class formulas](docs/gameplay/BUILDS.md).
 
-### Saved build presets (F1.1)
+## Saved build presets
 
 `player.build_presets()` returns immutable `BuildPresetView` records with `id`,
 `name`, `recipe`, `valid`, `reason` and `matches_current`. The immutable recipe
@@ -889,7 +912,7 @@ Execution revalidates the whole recipe against current ownership, unlocks,
 rank limits, free starter grants and full earned budgets, including unequipped
 skills. Application is atomic and free under town respec policy; it needs no
 spare points. HP/resource clamp without healing; cooldowns remain. Dependent
-Legendary/Set/F19/class transient effects reconcile only after successful save.
+Legendary, Set and class transient effects reconcile only after successful save.
 Full apply also validates exact current ownership, slot compatibility and final
 inventory/stash capacity. Failure restores all three item locations and their
 positions, alongside build and vitals. Paragon and protection stay current. Required saves succeed before `preset_changed` is emitted, with
@@ -899,14 +922,12 @@ is preserved. Existing callback observation reuse means queued operations do
 not change that callback's view; subsequent boundaries see confirmed changes.
 Held views remain detached and immutable. There are no recommendation helpers.
 
-Schema 13 stores owned recipes separately; schema-12 and earlier supported saves
-start with no recipes and unchanged active builds. Well-formed unknown/invalid
-content remains inspectable and cannot be partially applied. Structural save
-corruption follows existing rejection rules. API version remains 1.0. See
-[Builds](docs/gameplay/BUILDS.md#saved-build-presets-f11) for manual controls,
-accounting, default locked starter semantics and pending native/frozen checks.
+Recipes are stored separately from the active build. Well-formed unknown or
+invalid content remains inspectable and cannot be partially applied. Structural
+corruption follows save rejection rules. See [Builds](docs/gameplay/BUILDS.md)
+for manual controls and accounting.
 
-## Bounded Paragon progression (F3)
+## Paragon
 
 Paragon belongs to each character and unlocks at normal level 40. Normal level,
 Skill Point supply, skill costs, attribute budget, dungeon/Trial access and four
@@ -926,9 +947,7 @@ For transitions 0→1 through 19→20, provisional requirements are
 10,000 / 12,000 / 14,000 / 16,000 / 18,000 / 20,000 / 22,000 / 24,000 /
 26,000 / 28,000 / 30,000 / 32,000 / 34,000 / 36,000 / 38,000 / 40,000 /
 42,000 / 44,000 / 46,000 / 48,000 XP, totaling 580,000. These are finite,
-centralized thresholds, not the normal level curve. The F3 report records legal
-high-tier XP samples and estimated run counts; initialized fixtures do not prove
-natural campaign progression or human-approved pacing.
+centralized thresholds, separate from the normal level curve.
 
 | Node ID | Flat effect per point | Investment cap |
 | --- | --- | --- |
@@ -942,8 +961,8 @@ through the derived-stat tick resolver. Modifiers add once to existing sources;
 ordinary percentage modifiers and stat caps apply. Preview final values can differ
 from nominal flat gains or appear rounded. Zero investments preserve combat stats.
 
-Open the existing Build panel and cycle Tab through Skills, Attributes, Presets,
-and Paragon. Up/Down selects a node; Enter previews then confirms one point;
+Press B and select the visible **Paragon** section of the character workspace.
+[ / ] cycles Overview, Inventory, Skills, Attributes, Presets, Paragon and Talents. Up/Down selects a node; Enter previews then confirms one point;
 Esc cancels; R previews free reset and Enter confirms. Allocation/reset require a
 living level-40 character in town and revalidate current budget/node cap. Current
 HP/resource only clamp downward; these actions do not heal, refill or reset
@@ -957,19 +976,15 @@ and authoritative before/after final Stats without RNG, events, spending or savi
 Commands share manual authority; observations reuse the existing callback snapshot.
 
 Presets contain attributes, learned ranks, ordered four slots, and optionally
-exact equipment identities (F24). Existing presets remain Build only.
+exact equipment identities. Recipes without equipment data apply builds only.
 Saving a preset excludes Paragon; applying preserves current Paragon progression
 and investments. Preset/attribute/skill previews include active Paragon modifiers.
 
-Schema 14 adds one forward migration from schema 13 with character-local level 0,
-XP 0 and zero investments. Normal level/XP and existing budgets, presets, items,
-rolls, currencies, history and scripts retain their existing contracts. No retroactive
-points or conversion of capped normal XP. Invalid structures/budgets use normal
-corruption handling. Failed ordinary XP saves remain pending; failed allocation/
-reset rolls back and retry captures live state. Stale readers cannot overwrite a
-newer committed character. Native/frozen interaction acceptance remains pending.
+Failed ordinary XP saves remain pending; failed allocation/reset rolls back and
+retry captures live state. Stale readers cannot overwrite a newer committed
+character. Paragon does not reconstruct discarded XP from an earlier capped save.
 
-## Summoner commands and observations (F4)
+## Summoner commands and observations
 
 `player.minions()` returns immutable factual records with `id`, `type`, `owner_id`,
 `source_skill`, `hp`, `max_hp`, `position`, `state`, `target_id` and `order`.
@@ -1002,21 +1017,21 @@ Minion damage retains its entity source; rewards belong to the owning character.
 
 Stats update live from permanent owner HP/attack/armor, summon rank and explicitly
 supported passives; temporary owner buffs and Legendary/Set procs are excluded.
-See [exact formulas and lifecycle](docs/gameplay/CLASS_MECHANICS.md#summoner-core-f4).
+See [exact formulas and lifecycle](docs/gameplay/CLASS_MECHANICS.md).
 Build changes reconcile source skills only after saving succeeds. Minion runtime
 is absent from saves and presets; load/map transitions require normal resummoning.
 
-The maintained [Summoner examples](scripts/examples/README.md#summoner-core-examples)
+The maintained [Summoner examples](scripts/examples/README.md#summoner-examples)
 show level-one guard focus/regroup and level-three mixed target/retreat decisions.
 They inspect equipped slots, readiness and immutable minion counts, back off on
 failed placement, and replace deaths with ordinary paid casts. They never learn
 skills or reallocate the player's build.
 
-## Optional dungeon events (F5.1 / F5.2)
+## Optional dungeon events
 
 `world.dungeon_events()` returns only discovered events. Each immutable
 `ObjectView` includes `effect` (event ID), `description`, and `choices`, a tuple
-of `(choice_id, label)` pairs. Choices are `accept` and `leave` while a F5.1 event
+of `(choice_id, label)` pairs. Choices are `accept` and `leave` while a simple optional event
 is `unused` or a dangerous encounter is `available`; resolved events have no
 choices. `player.interact(event)` only
 inspects an event. It never accepts its risk.
@@ -1033,10 +1048,11 @@ def update():
 ```
 
 `player.choose_event(event_or_id, choice)` queues the same decision as clicking
-the in-game choice panel. The simulation checks discovery, distance, geometry,
+the in-game choice panel. E explicitly opens nearby choices; arrows/Enter or the
+labeled mouse controls choose, while Esc closes. The choice panel remains live. The simulation checks discovery, distance, geometry,
 alive state, event state, and costs. Invalid or repeated decisions do not consume
 resources. Accepted cursed caches become `active` until their guardians die;
-other F5.1 accepted or declined events become `used` immediately.
+other simple accepted or declined events become `used` immediately.
 Elite Hunt and Trial Chamber become `active` on acceptance, `expired` on refusal,
 `completed` on success, or `failed` on death/abandonment. Their `wave` field is
 zero before activation and one/two during the chamber. Only discovered objects
@@ -1044,8 +1060,8 @@ appear in this API; encounter enemy IDs and hidden reward rolls are not view fie
 Elite Hunt requires both elites defeated. Trial Chamber requires two waves of
 two enemies while staying in its room; leaving the room fails, even on a final-kill
 tick. Success releases 10 Gold per tier and two/three existing elite loot rolls
-on the ground. Equipment drops retain their usual chances. Boss defeat alone
-controls the exit, so ignoring every optional encounter is valid.
+on the ground. Equipment drops retain their usual chances. Optional encounters do not gate the exit. Normal dungeons use their mandatory
+objective; Trials require their boss. Ignoring optional encounters remains valid.
 
 Historical facts are `dungeon_event_started`, `dungeon_event_declined`, and
 `dungeon_event_completed`. Their `target_id` is the object ID and their data
@@ -1054,11 +1070,11 @@ includes `event_id`. Started facts include `outcome` and the applicable
 are `rewarded`, `won`, `lost`, or `guardians_defeated`. Rejected commands appear
 in the world log and emit no success fact.
 
-F5.2 also emits `dungeon_event_wave` (public `wave`) and
+Dangerous encounters also emit `dungeon_event_wave` (public `wave`) and
 `dungeon_event_failed` (public `reason`). Run-local encounter state is discarded
 on return/death/load; saves restore in town and retain acquired resources/items.
 
-## Normal dungeon objectives (F5.3)
+## Normal dungeon objectives
 
 `world.objective()` returns immutable public objective facts, or `None` in town,
 training and Abyss Trials. Boss Hunt requires the boss; Purge counts the initial
@@ -1096,7 +1112,7 @@ arrangements reject the entire operation. Protection remains independent.
 
 Approach Character Stash in town and use ordinary E/pointer interaction.
 Click a visible row or use Up/Down to inspect; Enter or the labeled button moves
-one selected item. Tab switches the carried/stored list; Escape closes (while
+one selected item. Tab/Shift+Tab cycles carried list, stash list, details and actions; Escape closes (while
 searching, Enter/Escape first ends search). No destructive double-click action.
 Capacity shows used/total for both locations and visible count for the active list.
 Filters never free capacity. The same controls also organize the I inventory panel:
@@ -1120,6 +1136,9 @@ clear selection, which stays empty after clearing filters until explicitly selec
 Character switching resets selection, scroll and presentation controls. Search owns
 text/keyboard input, including movement, skills and Programming Window shortcuts,
 only while the game window has focus; dirty-script policies remain unchanged.
+While inventory search is active, its bottom row owns input and the Search button
+becomes **Done** to finish by mouse. Drop, Protect and ring-action buttons are
+hidden until search ends, so those actions cannot fire through the field.
 
 ```python
 from scriptfall import player
@@ -1140,14 +1159,9 @@ partial transfer. `item_deposited`/`item_withdrawn` mean required persistence ha
 succeeded. Failed persistence restores original slots and exact item objects;
 unrelated pending saves remain eligible for retry, without replaying the transfer.
 
-Schema 15 adds character-owned `stash_slots` referencing canonical `item_instances`.
-Old saves receive empty stash without rewriting existing inventory/equipment,
-progression, presets, Paragon, currencies/history/settings or player script bytes.
-Missing/foreign/duplicate locations, invalid slots and over-capacity data follow
-the existing explicit corruption refusal policy: no truncation or silent discarding.
-Native/frozen F6.1 interaction remains pending; the previous integration candidate
-is pre-F6.1 evidence. See the [feature report](docs/releases/v0.4.0/FEATURE_F6_1_REPORT.md).
-
+Stash slots reference the character's canonical item instances. Missing, foreign,
+duplicate, invalid or over-capacity locations trigger explicit corruption refusal;
+no items are silently truncated or discarded during load.
 
 ## Item protection and bulk sale/salvage
 
@@ -1168,8 +1182,9 @@ clears IDs absent from the complete filtered result; clearing filters never
 selects items. Character/service changes clear selections and confirmation;
 removals/transfers/item changes refresh selection and invalidate pending previews.
 Counts show selected, eligible filtered and eligible carried items. No automatic
-selection, ranking, unequip or withdrawal occurs. Left returns to Merchant Buy;
-Tab/R opens reroll, and Shift+H opens enhancement from bulk Salvage.
+selection, ranking, unequip or withdrawal occurs. [ / ] changes service pages;
+Tab/Shift+Tab changes focus within the current page. Visible buttons expose the
+same operations and preview/confirm/cancel actions.
 
 `player.preview_sell(item_ids)` and `player.preview_salvage(item_ids)` require
 1–30 unique explicit string IDs in a list/tuple. They return immutable quotes:
@@ -1182,7 +1197,8 @@ not mutate, save, emit committed events or consume RNG. Existing authoritative
 pricing, salvage yields and Legendary power extraction remain unchanged.
 
 Manual Enter previews; a second Enter explicitly confirms the exact batch.
-Escape cancels; Up/Down or wheel pages through every previewed ID and result.
+Service tabs, brackets and service shortcuts cannot discard a pending quote or
+switch away from it. Escape cancels the preview first; Up/Down or wheel pages through every previewed ID and result.
 Invalid previews show their reasons and cannot confirm; cancel and correct the
 selection. Python confirms by passing that exact quote to `player.sell_batch`
 or `player.salvage_batch`, without an OS dialog. Both paths share live authority:
@@ -1200,13 +1216,13 @@ replay rejects rather than awarding again. `item_batch_completed` or
 committed rewards. Protection success/failure emits `item_protection_changed` /
 `item_protection_rejected`. Default inventory iteration remains slot order.
 
-## Knight controls and factual views (F8)
+## Knight controls and factual views
 
-Use the existing four directional skill-slot controls for Shield Guard. Point in
-the intended facing direction when casting; movement never rotates its coverage.
-There is no new key binding or unequipped guard input. Resolve is displayed through
-the normal resource quantity/cap HUD, and the world overlay shows readiness,
-remaining guard time, committed 120-degree coverage and fixed Sanctuary boundary.
+Shield Guard uses its equipped skill-slot key. Manual direction comes from held
+movement, a selected target or last facing; Shift+skill explicitly uses the world
+pointer. Once committed, movement never rotates guard coverage. Resolve appears
+in the resource HUD; the sidebar and World details expose readiness, remaining
+guard time and committed 120-degree coverage. Sanctuary has a fixed world boundary.
 
 Python submits the same command: `player.cast('shield_guard', direction=(1, 0))`
 or an explicitly visible target. Use `player.attack(enemy)` for ordinary melee,
@@ -1223,30 +1239,30 @@ reveals hidden intentions. The existing per-callback observation snapshot reuse
 continues unchanged. `knight_guarded` events contain prevented damage and bounded
 gain without an enemy identity. No direction recommendation or rotation API exists.
 
-The two [Knight examples](scripts/examples/README.md#knight-core-examples) provide
+The two [Knight examples](scripts/examples/README.md#knight-examples) provide
 a level-one starter and a level-five Resolve strategy. The example browser loads
 a buffer only; execution still requires explicit Run/Reload. See
-[exact formulas and lifecycle](docs/gameplay/CLASS_MECHANICS.md#knight-core-f8).
+[exact formulas and lifecycle](docs/gameplay/CLASS_MECHANICS.md).
 
-Assassin F10: `player.mark` returns an immutable owned timer or None, with
+Assassin: `player.mark` returns an immutable owned timer or None, with
 `preparation_remaining`, `ready_remaining`, `ready`, `bonus`, and fog-filtered
 `target_id`. Use ordinary `player.cast('patient_mark', target=enemy)` in a normal
 slot; choose the later eligible hit yourself. See
-[Assassin rules](docs/gameplay/CLASS_MECHANICS.md#assassin-core-f10).
+[Assassin rules](docs/gameplay/CLASS_MECHANICS.md).
 
-### Dedicated Legendary observations (F11)
+## Legendary observations
 
 `player.equipment()` and carried/stashed item views expose immutable
 `item.legendary_power` with stable `id`, `name`, exact `description` and `class_id`.
 Class eligibility is explicit: off-class equipment retains identity and ordinary
 stats but does not activate its power. Identical equipped power IDs activate once.
 The [generated catalog](API_REFERENCE.md#legendary-power-catalog) includes the
-eight new Summoner/Knight/Barbarian/Assassin powers. Effective skill cost/damage
+Summoner/Knight/Barbarian/Assassin powers. Effective skill cost/damage
 previews use the same preparation as casts. Temporary effects never enter presets
 or saves; accepted commands use the shared manual/Python combat pipeline.
 
 
-### Ground Loot Filter and Auto-Loot (F13)
+## Ground Loot Filter and Auto-Loot
 
 The existing settings panel provides separate Show ground and Auto-Loot rules for
 Common, Magic, Rare, Legendary, Set, Gold and materials. Show ground defaults to
@@ -1261,7 +1277,7 @@ Auto-Loot defaults off. Its independent category policy initially allows Gold an
 materials only. It examines at most 64 live candidates every 250 ms and uses the
 normal 24-unit pickup radius, current sight and canonical pickup command. Full
 inventory leaves equipment in the world; independently eligible currency/materials
-continue. Status appears on the ground HUD without repeated pickup notifications.
+continue. Status appears in the sidebar information without repeated pickup notifications.
 Potions have no ground-drop representation and therefore no ground policy toggle.
 Auto-Loot never equips, protects, stashes, sells or salvages items.
 
@@ -1279,35 +1295,29 @@ normal geometry/known-terrain authority and grants a 0.20-second direct-enemy-hi
 window. Two transient charges recharge sequentially every four simulation seconds.
 Inspect frozen `player.evade_state` for charges, next-charge seconds, active window
 and effective constants. This exposes no future attacks or hidden enemies. DoT,
-hazards and HP costs still apply. See [the combat contract](docs/gameplay/SKILL_SYSTEM.md#universal-evade).
+hazards and HP costs still apply. See [the combat contract](docs/gameplay/SKILL_SYSTEM.md).
 
 
-F16 adds factual visible `EntityView.effects` IDs `warden_warning`, `warden_active`,
+Elite/boss mechanics expose factual visible `EntityView.effects` IDs `warden_warning`, `warden_active`,
 `pursuer_warning`, `pursuer_active`, `boss_transition` and `boss_phase_2`.
 `world.hazards()` includes `VOLATILE`, `ARCANE WARNING`, `ARCANE ACTIVE` and
 `WARDEN CLEAVE`; only current visible position/radius/remaining/category facts are
 exposed. `ARCANE ACTIVE` counts down active lifetime, not time until one future hit.
 No hidden cooldowns, future RNG or dodge directions are supplied. See
-[the encounter contracts](docs/gameplay/MONSTERS.md#f16-elite-combat-affixes).
+[the encounter contracts](docs/gameplay/MONSTERS.md).
 
 Equipment observations expose factual `base_id`, `base_name`, `base_stats` and
 combined `modifiers`; enhancement affects the base stats shown. See the
 [equipment-base catalog](docs/gameplay/EQUIPMENT_BASES.md) for current profiles
 and loot selection. Use the existing inventory/stash/service APIs for every base.
 
-For the current source and extracted-frozen desktop acceptance pass, use separate
-explicit `--user-data` copies from the
-[combined checklist](docs/releases/v0.4.0/STABILIZATION_ACCEPTANCE.md). Test typing,
-multiline paste, copy/paste, undo, saved-file Run/Reload, external-edit conflict and
-Example Browser Save/Discard/Cancel in each mode; automated focus tests do not
-establish native clipboard or window ergonomics.
+Abyss Trial rules and completion XP policy are described in
+[Dungeon Mutators](docs/gameplay/DUNGEON_MUTATORS.md).
 
-F23 Abyss Trial rules and completion XP policy: [Dungeon Mutators](docs/gameplay/DUNGEON_MUTATORS.md).
-
-## Class Talents (F25)
+## Class Talents
 
 `player.talent_points` is the available Talent currency, separate from
-`player.skill_points`, `player.attribute_points` and `player.paragon()`.
+`player.skill_points`, `player.attribute_points` and `player.paragon`.
 `player.talents()` returns six immutable factual node views for the character's
 class. Each exposes `id`, `node`, `allocated`, `state` and `reason`; `node` contains
 the path ID/name, tier, cost, prerequisite, affected skill IDs, condition, exact
@@ -1337,7 +1347,7 @@ simulation seconds; any intervening cast replaces it. Class Counter alone opens
 its three-second follow-up; Evade does not. Accepted Focus/Regroup opens a
 three-second command opportunity at most once per six seconds. Applicable paid
 Talent discounts share the existing passive 50% ceiling before equipment Set
-reductions. With Talents allocated, all ordinary/F19/Set **refunds** share a 75%
+reductions. With Talents allocated, all ordinary, sequencing and Set **refunds** share a 75%
 ceiling of the actual paid action cost. Explicit class generators/restores remain
 separate; hit generators require the existing positive primary outcome.
 
@@ -1352,11 +1362,10 @@ the normal ranked-skill contract; no temporary Talent token is persisted.
 
 Schema 16 is retained. Character `skill_build_json` accepts an optional `talents`
 object mapping stable node IDs to the single allocated value `1`; costs come from
-the catalog. Zero allocation retains the historical character JSON shape. Preset
+the catalog. Zero allocation needs no Talent entries. Preset
 `payload_json` accepts an optional tuple/list recipe under `talents`; newly saved
 recipes always include it, including `[]`. Duplicates, wrong classes, non-integer
 or repeated allocations, unmet dependencies and over-budget maps reject load.
 Missing data defaults to zero character allocation without changing other fields.
-The [F25 catalog and evidence](docs/releases/v0.4.0/FEATURE_F25_REPORT.md) covers the
-nine class directions and exact node contracts. Native/frozen and human balance
-acceptance remain pending.
+The [class/build guides](docs/gameplay/BUILDS.md) describe the available paths;
+use live node descriptions and the generated API catalog for exact contracts.

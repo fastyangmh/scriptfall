@@ -23,6 +23,7 @@ checks = {}
 position = None
 script_text = None
 editor_before_game = None
+mouse_events_seen = last_click_count = 0
 
 
 def hold(text, code, down):
@@ -47,8 +48,37 @@ def screenshot(name):
     pygame.image.save(pygame.display.get_surface(), str(Path(SCREENSHOT_DIR)/(name+'.png')))
 
 
+def click_world(shell, position):
+    """Dispatch a real Cocoa mouse down/up to this isolated game window."""
+    global last_click_count
+    last_click_count = mouse_events_seen
+    from scriptfall.ui.presentation import Presentation
+    from scriptfall.ui.display import DisplayTransform
+    from scriptfall.ui.game_screen import SIZE, WORLD_RECT
+    presentation = next(o for o in gc.get_objects() if isinstance(o, Presentation))
+    ox, oy = presentation.offset
+    embedded = shell.ui.expanded and not shell.ui.detached
+    logical = shell.ui.size if embedded else SIZE
+    transform = DisplayTransform(logical, pygame.display.get_surface().get_size())
+    x, y = position[0]-ox, position[1]-oy
+    if not embedded:
+        x, y = WORLD_RECT.x+x*WORLD_RECT.width/360, WORLD_RECT.y+y*WORLD_RECT.height/210
+    x = x*transform.rect.width/logical[0]+transform.rect.x
+    y = y*transform.rect.height/logical[1]+transform.rect.y
+    class Point(C.Structure):
+        _fields_ = [('x', C.c_double), ('y', C.c_double)]
+    number = send(shell.main.handle, 'windowNumber', result=C.c_long)
+    app = send(objc.objc_getClass(b'NSApplication'), 'sharedApplication')
+    for kind in (1, 2):
+        event = send(objc.objc_getClass(b'NSEvent'),
+            'mouseEventWithType:location:modifierFlags:timestamp:windowNumber:context:eventNumber:clickCount:pressure:',
+            (kind, Point(x, shell.main.size[1]-y), 0, 0.0, number, None, 0, 1, 1.0),
+            (C.c_ulong, Point, C.c_ulong, C.c_double, C.c_long, C.c_void_p, C.c_long, C.c_long, C.c_float))
+        send(app, 'sendEvent:', (event,), (C.c_void_p,), None)
+
+
 def events():
-    global frame, position, script_text, editor_before_game
+    global frame, position, script_text, editor_before_game, mouse_events_seen
     shell = next(o for o in gc.get_objects() if isinstance(o, ProgrammingWindow))
     application = next(o for o in gc.get_objects() if isinstance(o, Application))
     game = application.simulation
@@ -65,16 +95,28 @@ def events():
     Path(OUTPUT_PATH + '.progress').write_text(json.dumps(dict(frame=frame, ticks=game.ticks, checks=checks)))
     if frame == 1:
         focus(shell)
-    # Four physical held movement keys, returning to initial town position.
-    movement = [(3, 11, 'w', 13, 1, -1), (15, 23, 's', 1, 1, 1),
-                (27, 35, 'a', 0, 0, -1), (39, 47, 'd', 2, 0, 1)]
+    # Four native arrow presses; Cocoa injection is not physical keyboard acceptance.
+    movement = [(3, 11, 'up', 126, 1, -1), (15, 23, 'down', 125, 1, 1),
+                (27, 35, 'left', 123, 0, -1), (39, 47, 'right', 124, 0, 1)]
     for start, end, text, code, axis, sign in movement:
         if frame == start:
             assert shell.game_focused
-            position = game.player.view().position; hold(text, code, True)
+            position = game.player.view().position; hold('', code, True)
         if frame == end:
             assert (game.player.view().position[axis] - position[axis]) * sign > 0
-            checks['movement_' + text] = True; hold(text, code, False)
+            checks['movement_' + text] = True; hold('', code, False)
+    if frame == 48:
+        position = game.player.view().position
+        for text, code in (('w', 13), ('a', 0), ('s', 1), ('d', 2)):
+            hold(text, code, True)
+    if frame == 50:
+        from scriptfall.ui.bindings import GameKeys
+        keys = next(o for o in gc.get_objects() if isinstance(o, GameKeys))
+        assert keys.movement().dx == keys.movement().dy == 0
+        assert game.player.view().position == position
+        for text, code in (('w', 13), ('a', 0), ('s', 1), ('d', 2)):
+            hold(text, code, False)
+        checks['wasd_no_manual_intent_or_movement'] = True
     if frame == 51:
         # Declared acceptance placement uses normal NPC interaction, never opens UI directly.
         from scriptfall.game.town import NPCS
@@ -130,7 +172,7 @@ def events():
         game.world.discover(game.player.view().position); native('e', 14)
     if frame == 116:
         assert service.service == 'forge'
-        screenshot('blacksmith'); native('h', 4)
+        screenshot('blacksmith'); native('h', 4, 1 << 17)  # Shift+H: Enhance; H filters Salvage
     if frame == 120:
         assert service.enhancing
         screenshot('enhance'); native('\r', 36)
@@ -141,7 +183,7 @@ def events():
         assert service.open and service.enhancement.confirmation is None
         checks['blacksmith_services_preview_back'] = True
         native('', 53)
-        hold('w', 13, True)
+        hold('', 126, True)
         native('', 118)  # F4 while a movement key is still held
     if frame == 133:
         assert shell.visible and shell.ui.focused
@@ -170,25 +212,25 @@ def events():
         native('a', 0, 1 << 20); native('v', 9, 1 << 20)
     if frame == 158:
         assert shell.ui.editor.text == script_text
-        hold('d', 2, True)  # editor-owned held key must not resume in game
+        hold('', 124, True)  # editor-owned held key must not resume in game
         focus(shell)
     if frame == 163:
         assert shell.game_focused
         assert game.player.view().position == position
         editor_before_game = shell.ui.editor.text
-        hold('d', 2, False)
-        hold('d', 2, True)
+        hold('', 124, False)
+        hold('', 124, True)
     if frame == 171:
         assert game.player.x > position[0]
         assert shell.ui.editor.text == editor_before_game
-        hold('d', 2, False)
+        hold('', 124, False)
         checks['refocus_no_stuck_keys_and_new_movement'] = True
         from scriptfall.game.town import NPCS
         game.player.x, game.player.y = NPCS['town:merchant'].position
         native('e', 14)
     if frame == 176:
         assert service.service == 'merchant'
-        native('', 118)
+        focus(shell, True)  # Existing native programming window; service retains its owner.
     if frame == 181:
         assert shell.ui.focused
         native('q', 12); native('e', 14)
@@ -208,12 +250,57 @@ def events():
     if frame == 210:
         assert game.ticks > checks.pop('pause_tick')
         checks['pause_back_resume'] = True
+        position = game.player.view().position
+        click_world(shell, (position[0]+30, position[1]+25))
+    if frame == 215:
+        assert mouse_events_seen > last_click_count
+        assert game.player.view().position == position
+        checks['native_floor_click_no_movement'] = True
+        from scriptfall.game.town import NPCS
+        target = NPCS['town:merchant'].position
+        game.player.x, game.player.y = target[0]+64, target[1]
+        game.world.discover(game.player.view().position)
+        position = game.player.view().position
+    if frame == 220:
+        from scriptfall.game.town import NPCS
+        click_world(shell, NPCS['town:merchant'].position)
+    if frame == 225:
+        assert mouse_events_seen > last_click_count
+        assert game.player.view().position == position and not service.open
+        checks['native_far_npc_no_approach'] = True
+        from scriptfall.game.town import NPCS
+        target = NPCS['town:dummy'].position
+        game.player.x, game.player.y = target[0]-64, target[1]
+        game.world.discover(game.player.view().position)
+        position = game.player.view().position
+    if frame == 230:
+        from scriptfall.game.town import NPCS
+        click_world(shell, NPCS['town:dummy'].position)
+        native(' ', 49)
+    if frame == 235:
+        assert mouse_events_seen > last_click_count
+        assert game.player.view().position == position and game._destination is None and game._target is None
+        checks['native_far_attack_no_pursuit'] = True
+        from scriptfall.game.items.generation import generate_item
+        from scriptfall.game.items.models import Rarity
+        from random import Random
+        item = generate_item('copper_ring', Rarity.COMMON, 1, Random(55))
+        game.items.place(item, (position[0], position[1]+48))
+    if frame == 240:
+        click_world(shell, (position[0], position[1]+48))
+    if frame == 245:
+        assert mouse_events_seen > last_click_count
+        assert game.player.view().position == position and game._destination is None
+        checks['native_far_loot_no_approach'] = True
+        screenshot('final-controls')
+    if frame == 260:
         evidence = dict(driver='cocoa', frozen=bool(__import__('sys').frozen) if hasattr(__import__('sys'), 'frozen') else False,
                         frames=frame, schema=CURRENT_VERSION, checks=checks, native_nsevents=True,
                         physical_keyboard_test=False)
         Path(OUTPUT_PATH).write_text(json.dumps(evidence, indent=2)+'\n')
         pygame.event.post(pygame.event.Event(pygame.QUIT))
     batch = real_get()
+    mouse_events_seen += sum(event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 for event in batch)
     from scriptfall.ui.bindings import GameKeys
     keys = next(o for o in gc.get_objects() if isinstance(o, GameKeys))
     with Path(OUTPUT_PATH + '.events').open('a') as output:

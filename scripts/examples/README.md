@@ -9,7 +9,7 @@ player-authored policies, not engine scores or recommended optimal builds.
 | Combat and observations | 01_basic_combat, 02_health_and_survival, 03_class_skills | Attacks, health/resource checks and class skill readiness |
 | Loot and navigation | 04_loot_pickup, 05_auto_equip, 06_dungeon_explorer | Ownership, conservative stat comparisons and public exploration |
 | Scripting loop | 07_events, 08_full_bot | Event cursors and a complete combat/loot/dungeon loop |
-| Original builds | 09_whirlwind_build, 10_crit_ranger, 11_fire_mage, 12_frost_mage | Small configured strategies using the shared scripts/build_strategy helper |
+| Build policies | 09_whirlwind_build, 10_crit_ranger, 11_fire_mage, 12_frost_mage | Small configured strategies using the shared scripts/build_strategy helper |
 | Loot and crafting | 13_fire_loot_filter, 14_salvage, 15_reroll, 16_legendary_library | Class loot preference, salvage, reroll and power library commands |
 | Endgame and measurement | 17_challenge_runner, 18_training | Finite challenge entry and training measurements |
 | Character stash | 19_stash | Inspect character storage or transfer one explicitly chosen ID through town authority |
@@ -19,8 +19,8 @@ player-authored policies, not engine scores or recommended optimal builds.
 
 Each has a four-slot build, public navigation and loot loop, and a specific
 combat policy. Higher-level skills are learned only when available in town.
-The [build roster](../../docs/gameplay/BUILDS.md) declares the fifteen measurement
-fixtures separately; the example does not inject equipment or grant ranks.
+The [build guide](../../docs/gameplay/BUILDS.md) describes their policies and
+requirements. Examples do not inject equipment or grant ranks.
 
 | Class | Examples | Combat policy |
 | --- | --- | --- |
@@ -34,16 +34,16 @@ fixtures separately; the example does not inject equipment or grant ranks.
 
 `rogue_crit_starter`, `rogue_poison_starter`, `rogue_trap_starter`,
 `martial_flurry_starter`, `martial_counter_starter` and `martial_spirit_starter`
-use the original skill rosters and simpler combat decisions. Compare them with
+use smaller skill selections and simpler combat decisions. Compare them with
 the matching complete strategies to study target selection, generator choice,
-expanded passives and setup timing. Both sets use the same public API and ordinary
+passive choices and setup timing. Both sets use the same public API and ordinary
 command rules; starter here describes the policy, not a guaranteed level-1 loadout.
 
 All 51 Python examples are checked by `tools.check_docs` and executed on matching
 classes by `tools.validate_examples`. Full strategies retain their own boilerplate. Examples 09–12 and 14 use bundled
 helpers; those helpers are included in source and packaged installs.
 
-## Helpers and legacy strategy
+## Shared helpers and compatibility
 
 `scripts/build_strategy.py` is the supported shared policy builder for examples
 09–12. `scripts/loot_filter.py` is an editable keep/salvage policy used by example
@@ -52,7 +52,7 @@ combat/loot strategy for compatibility; fresh characters use the minimal starter
 from `scriptfall.scripting.templates`. The maintained complete tutorial bot is
 `08_full_bot.py`. None of these repository files is a developer's local save script.
 
-## Summoner core examples
+## Summoner examples
 
 - `summoner_guard_starter`: level-one Spirit Bolt and Summon Guard equipped;
   two guards, nearest-target focus and one regroup after combat. No purchases,
@@ -69,10 +69,8 @@ movement. Neither script reallocates points, equips gear or changes your build.
 Cooldown/Mana/cap checks defer casting; placement rejection spends nothing and
 attempts back off ten callbacks. Dead minions free capacity for paid resummoning.
 Orders use observed state and target changes, rather than repeating every callback.
-Copy your chosen example into an isolated character script yourself; validation
-uses temporary/runtime fixtures and never overwrites `scripts/player.py`. The
-validator uses a bare level-one starter and initialized bare level-three tactical
-loadout, through the same public runtime and unchanged scripting deadline.
+Load the chosen example explicitly, then Save and Run. Validation uses temporary
+characters and the public runtime; it never overwrites `scripts/player.py`.
 
 ## Catalog and loading
 
@@ -95,7 +93,7 @@ and the canonical `scripts/build_strategy.py` / `scripts/loot_filter.py` helpers
 `python -m tools.sync_examples --check` verifies byte correspondence; do not edit
 `src/scriptfall/resources/examples` or generated helper copies by hand.
 
-## Knight core examples
+## Knight examples
 
 - [Knight starter](knight_starter.py): level one, Knight Strike / Shield Guard;
   deliberate guards toward a visible nearby threat and free melee attacks.
@@ -106,7 +104,7 @@ and the canonical `scripts/build_strategy.py` / `scripts/loot_filter.py` helpers
 Both use only public APIs, preserve the build, and require explicit runtime
 activation. Loading from the catalog changes the editor buffer only.
 
-## Barbarian core examples
+## Barbarian examples
 
 - [Barbarian starter](barbarian_starter.py): level-one defaults, Fury Strike /
   Heavy Swing; generate with ordinary attacks and spend within range.
@@ -118,7 +116,7 @@ Both require explicit loading/enabling, make no build edits and require no gear.
 They work with dungeon navigation and ordinary training. Neither promises a clear
 on every seed or modifies the user's player.py automatically.
 
-## Assassin core examples
+## Assassin examples
 
 - [Assassin starter](assassin_starter.py): actual level-one Cut/Mark defaults.
 - [Assassin mobile](assassin_mobile.py): level-five Mark/Precision/Step/Energy Reserve;

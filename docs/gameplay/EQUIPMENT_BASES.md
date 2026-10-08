@@ -36,12 +36,10 @@ rings. Ring bases fit either ring slot. Shields are optional offhands.
 | guard_ring | Guard Ring | ring / either ring | health 2, armor 2 |
 | flow_amulet | Flow Amulet | amulet | resource capacity 2, resource regeneration 0.2/s |
 
-## F20 tradeoff budget
+## Base-stat tradeoffs
 
-Six additions span six existing slots: one weapon, one offhand, one chest, one
-pair of gloves and two accessories. This reaches damage, durability and resource
-choices without adding types, slots or class locks. Existing bases are unchanged.
-These conservative exchanges use current catalog magnitudes, not an item score:
+Several same-slot alternatives trade damage, durability and resource stats.
+Compare their actual effects on your character rather than using an item score:
 
 - Balanced Sword trades 2 Iron Sword attack power for the existing glove-sized
   3% cadence bonus. Lower per-hit strength remains visible as attack power rises.
@@ -66,39 +64,34 @@ Affixes are separately listed and unaffected by enhancement.
 
 ## Selection and RNG ownership
 
-`BASIC_LOOT` gives each original base interval weight 1. Each of the six
-reference bases now shares that interval equally with its same-type new variant
-(weight 0.5 each, adjacent in the table). The total weight remains 20; type and
-slot frequencies retain their old probabilities. Each new base has 2.5% ordinary
-base-selection probability before Legendary fallback or Set replacement.
-Normal/elite/boss/chest profiles inherit this table. No selection draw is added. There is no independent slot roll: choosing a base chooses its type/slot.
+`BASIC_LOOT` has total base weight 20. Iron Sword/Balanced Sword,
+Arcane Focus/Warding Focus, Plate Chest/Padded Chest, Leather Gloves/Duelist
+Gloves, Copper Ring/Guard Ring and Silver Amulet/Flow Amulet each share a
+same-type interval at weight 0.5 per base. Each other base has weight 1.
+A half-weight base has 2.5% ordinary base-selection probability before Legendary
+fallback or Set replacement. Normal/elite/boss/chest profiles inherit this table.
+There is no separate slot roll: selecting a base selects its type and slot.
 The shared pipeline rolls drop chance, weighted base, weighted rarity, then item
 level, affix count, each affix family/value, UUID and eligible Legendary power.
 An ineligible Legendary base can require the existing eligible-base replacement
 draw. Affix families cannot duplicate; pools/tiers remain type-based. All nine
-classes now use their eligible power catalogs for natural Legendary drops. A
+classes use their eligible power catalogs for natural Legendary drops. A
 restricted table without any compatible positive-weight base falls back to Rare;
-ordinary profiles provide compatible alternatives. See the
-[maintenance correction](../reviews/2026-10-07/MAINTENANCE.md).
+ordinary profiles provide compatible alternatives.
 
 Equipment RNG is separate from combat, map geometry/population and encounter AI.
 Base, affixes, UUID and powers share one equipment stream. Different item types
-can consume different affix-value draws. F20 preserves every original type
-interval, including in Legendary eligible-base fallback, so paired old/new
-rolls consume identical draws. Drop decisions, rarities, levels, affixes, UUIDs,
-powers and Set classifications remain exact for a fixed generation schedule;
-only an ordinary base identity and its base modifiers may differ. Combat can
-later differ if a player equips different gear. An initial equal-weight expansion
-demonstrated downstream divergence and was replaced by this interval split. Gold and materials use independent monster-keyed streams.
+can consume different affix-value draws. The paired same-type intervals also
+apply to eligible-base fallback. Gold and materials use independent monster-keyed
+streams. Fixed seeds are reproducible for a fixed content version and generation
+schedule; equipping different gear can change later combat and loot outcomes.
 Health Potions have fixed merchant supply, rather than a random drop table.
 Dangerous-event equipment rewards have their existing detached reward stream.
 
 Sets retain fixed piece/base mappings to existing ordinary base IDs. Classification
 uses a UUID-derived detached stream and existing category weight, without consuming
-the equipment stream. No new base becomes an existing Set piece. Preserved UUIDs
-keep Set outcomes exact in paired fixed-schedule samples; owned Set items keep
-their identity.
-Legendary rules remain type/class/level based; no power or trigger was broadened.
+the equipment stream. Set pieces use their catalogued fixed bases; owned pieces retain their identity.
+Legendary power eligibility is type/class/level based.
 
 ## Services, ownership and observations
 
@@ -111,13 +104,13 @@ it does not block enhancement or affix reroll. Reroll never changes base identit
 
 Inventory, equipment and character stash retain one stable instance ID and one
 location. Text search matches the presented item/base name; existing name, rarity,
-level and slot sorting/filtering apply, including both ring slots. F13 filtering
-and Auto-Loot use rarity/Set/category policy. Auto-Loot only picks up equipment.
+level and slot sorting/filtering apply, including both ring slots. Ground filtering and Auto-Loot use separate
+rarity/Set/category policies. Auto-Loot can collect eligible equipment, Gold and
+materials; it never equips, stashes, sells or salvages them.
 Tooltips separate effective base stats, affixes and total item stats, show slot
 and enhancement, and retain Legendary/Set details. Comparisons use final-stat
 deltas, including both sides of a tradeoff, without an equipment score.
 
-Immutable public `ItemView` already exposes `base_id`, `base_name`, slot, rarity,
-level, base stats, affixes, enhancement and power/Set identity. No API was added.
-Schema 16 stores base IDs generically with exact rolls and identity; no migration
-or reroll on load is needed. Old saves and owned base definitions remain valid.
+Immutable public `ItemView` exposes `base_id`, `base_name`, slot, rarity,
+level, base stats, affixes, enhancement and power/Set identity. Saves retain
+canonical base IDs and exact rolls; loading does not reroll gear.

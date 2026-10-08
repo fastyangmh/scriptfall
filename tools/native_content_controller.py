@@ -110,10 +110,11 @@ def events():
 pygame.event.get = events
 
 # Observe the renderer's factual selection after native events are routed.
-_content_draw = _host.draw
-def content_draw(*args, **kwargs):
-    result = _content_draw(*args, **kwargs)
-    if args[1].progression.level == 40 and args[6] == 10:
+def content_draw(elapsed, args, kwargs):
+    tier = kwargs.get('selected_tier', args[6] if len(args) > 6 else 1)
+    if args[1].progression.level == 40 and tier == 10:
         facts['content_native_selected_tier'] = 10
-    return result
-_host.draw = content_draw
+
+
+_hook_main_draw(_host, content_draw)
+_hook_main_draw(GameScreen, content_draw)

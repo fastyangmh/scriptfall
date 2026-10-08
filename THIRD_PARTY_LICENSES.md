@@ -1,9 +1,10 @@
 # Third-party notices — macOS Apple Silicon
 
 Scriptfall project code is MIT licensed (see LICENSE). Dependencies retain the
-licenses below. This inventory describes the unchanged macOS runtime dependencies used by v0.4.0.
-Original v0.1 probes retain their historical scope under docs/compliance/. Exact LGPL source is
-provided separately; see LGPL_DISTRIBUTION.md and RELINKING.md.
+licenses below. This inventory describes the locked macOS build environment;
+each build also records the actual installed packages in `licenses/inventory.json`.
+Dependency source delivery and rebuilding are described in
+[LGPL_DISTRIBUTION.md](LGPL_DISTRIBUTION.md) and [RELINKING.md](RELINKING.md).
 
 ## Redistributed runtime
 
@@ -23,8 +24,8 @@ prefers Menlo, with discovered installed sans/fixed-width fallbacks.
 
 ## Native libraries actually bundled
 
-28 distinct dylib filenames are mapped to complete notice texts by
-`src/scriptfall/resources/licenses/README.md`. Names are ABI identifiers,
+`tools.review_notice_artifact` maps the candidate's dylib filenames to complete
+notice texts and rejects unmapped libraries or missing texts. Names are ABI identifiers,
 not necessarily upstream versions. Notice paths below are relative to
 `Contents/Resources/scriptfall/resources/licenses/`.
 
@@ -48,7 +49,7 @@ not necessarily upstream versions. Notice paths below are relative to
 | libxmp | MIT, `LICENSE.xmp.txt` |
 | zlib-ng | zlib, `LICENSE.zlib-ng.txt` |
 
-libpython is counted among the 28 dylibs and covered by CPython notices.
+libpython is covered by CPython notices.
 System frameworks and system-only bzip2 are not redistributed by pygame.
 
 ## Embedded CPython components
@@ -65,7 +66,7 @@ This software is based in part on the work of the Independent JPEG Group.
 Portions of this software are copyright © The FreeType Project
 (www.freetype.org). All rights reserved.
 
-The builder embeds LICENSE, these notices, CREDITS, API docs, release notes and
+The builder embeds LICENSE, these notices, CREDITS, API docs, current guides and
 LGPL_DISTRIBUTION.md in `Contents/Resources/scriptfall/resources/`, and copies
 player-facing license/notices beside the app. Complete dependency texts are
 inside the app. Exact source archives, tagged build recipes and hashes are supplied in the

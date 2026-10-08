@@ -1,29 +1,41 @@
-# macOS LGPL source and rebuild delivery
+# Dependency source delivery
 
-Scriptfall 0.4.0 uses the MIT application source plus corresponding LGPL source
-and rebuild route. Distribute these three artifacts together:
+Scriptfall application code is MIT licensed. The macOS runtime also includes
+pygame-ce and native libraries with their own licenses. Keep the complete notices
+under `src/scriptfall/resources/licenses/` and the current
+[third-party inventory](THIRD_PARTY_LICENSES.md) with the application.
 
-- `Scriptfall-macOS-0.4.0.zip`
-- `Scriptfall-0.4.0-source.zip`
-- `Scriptfall-LGPL-Source-0.4.0.tar.gz`
+## Build and archive
 
-The separate kit contains actual pygame-ce 2.5.8, FluidSynth 2.5.7,
-mpg123 1.33.7 and libsndfile 1.2.2 source, required pinned GCEM source,
-complete tagged pygame build material, exact hashes and verbatim licenses.
-The kit SOURCE_MANIFEST.json records current archive hashes. The full pygame
-tag archive was freshly assembled from the same upstream commit; its container
-hash differs from the historical v0.1 archive.
-Dependency versions are unchanged from the v0.3 release and v0.4 Phase 4. No Scriptfall modifications to these libraries are shipped. PyInstaller adjusts
-load paths/signatures. See `docs/compliance/v0.1.0/v010-lgpl-source-manifest.md` and RELINKING.md.
+Build the native candidate with `tools.build_release` and validate that exact
+candidate before preparing distribution archives. The builder collects installed
+package notices and records the dependency inventory; it does not download or
+create a corresponding-source kit.
 
-The isolated replacement smoke rebuilt Scriptfall through its existing macOS
-builder with a marked libsndfile built from included source. Native frozen launch
-verified the marker and decoded PCM through that library. Optional codecs were
-disabled only in that test; the stable bundle retains its original libraries.
-Evidence is `docs/compliance/v0.1.0/v010-lgpl-rebuild-smoke.json`. No exhaustive replacement matrix
-or graphical replacement subsystem is required by this release strategy.
+`tools.prepare_release_assets --lgpl-kit PATH` consumes a separately prepared kit
+containing `sources/` and `SOURCE_MANIFEST.json`. Each manifest entry names a
+source archive and its SHA-256. The tool verifies those bytes and creates:
 
-MIT application source, locked dependencies, hooks, build scripts and assets are
-provided in the source archive. Public hosting/tagging remains the owner's next
-publication action; local assets alone are not evidence of public availability.
-This record describes engineering evidence and makes no legal clearance claim.
+- `Scriptfall-macOS-<version>.zip`: the prepared application and current guides.
+- `Scriptfall-<version>-source.zip`: the current project source, including
+  uncommitted tracked changes and nonignored new files.
+- `Scriptfall-LGPL-Source-<version>.tar.gz`: the supplied dependency source kit
+  with the current delivery and rebuilding instructions.
+- `SHA256SUMS.txt` and a project source-file hash list.
+
+The version comes from `src/scriptfall/version.py`. The tool does not commit,
+tag, upload or publish anything. Archive preparation requires an existing native
+build and a source kit matching its dependencies.
+
+## Source-kit inputs
+
+For the locked macOS pygame-ce 2.5.8 environment, retain the complete pygame tag
+and its build material together with the matching FluidSynth, mpg123, libsndfile
+and required build-dependency sources, including FluidSynth's GCEM dependency.
+The kit must record its actual archive hashes and pinned upstream revisions.
+Use its matching upstream build recipes when rebuilding dependencies; do not
+substitute evidence or hashes from an older application build.
+
+[RELINKING.md](RELINKING.md) describes the available replacement and rebuild
+workflow. Build receipts, source probes and replacement-test results belong under
+ignored `build/validation/`; old release reports are not current validation.

@@ -5,6 +5,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tarfile
@@ -12,6 +13,32 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / 'dist'
+
+
+def validate_source_kit(kit):
+    """Require nonempty, self-contained source archives with matching hashes."""
+    kit = Path(kit).resolve()
+    manifest = json.loads((kit / 'SOURCE_MANIFEST.json').read_text())
+    if not isinstance(manifest, list) or not manifest:
+        raise ValueError('Source manifest must be a nonempty list')
+    names = set()
+    for entry in manifest:
+        if not isinstance(entry, dict):
+            raise ValueError('Source manifest entries must be objects')
+        name, digest = entry.get('name'), entry.get('sha256')
+        if (not isinstance(name, str) or not name or name in ('.', '..')
+                or '/' in name or '\\' in name or name in names):
+            raise ValueError(f'Invalid or duplicate source archive name: {name!r}')
+        if not isinstance(digest, str) or not re.fullmatch(r'[0-9a-fA-F]{64}', digest):
+            raise ValueError(f'Invalid SHA-256 for source archive: {name}')
+        path = kit / 'sources' / name
+        if not path.resolve().is_relative_to(kit) or not path.is_file():
+            raise ValueError(f'Missing or external source archive: {name}')
+        if hashlib.sha256(path.read_bytes()).hexdigest() != digest.lower():
+            raise ValueError(f'Source archive hash mismatch: {name}')
+        names.add(name)
+    return manifest
+
 
 def main():
     from scriptfall.version import __version__
@@ -21,7 +48,8 @@ def main():
     args = parser.parse_args()
     version = __version__
     input_kit = args.lgpl_kit.resolve()
-    assert (input_kit/'SOURCE_MANIFEST.json').is_file(), input_kit
+    # Complete validation before archiving the app or replacing a staged kit.
+    validate_source_kit(input_kit)
     # ditto preserves macOS bundle symlinks and metadata.
     binary = DIST / f'Scriptfall-macOS-{version}.zip'
     subprocess.run(['/usr/bin/ditto', '-c', '-k', '--sequesterRsrc', '--keepParent',
@@ -31,10 +59,6 @@ def main():
         if kit.exists():
             shutil.rmtree(kit)
         shutil.copytree(input_kit, kit)
-    manifest = json.loads((kit/'SOURCE_MANIFEST.json').read_text())
-    for entry in manifest:
-        path = kit/'sources'/entry['name']
-        assert hashlib.sha256(path.read_bytes()).hexdigest() == entry['sha256'], path
     (kit/'README.md').write_text(
         f'Corresponding unmodified LGPL sources for Scriptfall v{version}. '
         'SOURCE_MANIFEST.json records exact '

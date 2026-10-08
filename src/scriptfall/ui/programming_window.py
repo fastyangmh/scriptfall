@@ -12,7 +12,7 @@ import pygame
 from scriptfall.ui.bindings import KEYMAP
 from scriptfall.persistence.mappers import Preferences
 
-PANELS = ('Editor', 'Console', 'API', 'Events', 'Examples')
+from scriptfall.ui.programming import PANELS
 INPUT_EVENTS = (pygame.KEYDOWN, pygame.KEYUP, pygame.TEXTINPUT, pygame.TEXTEDITING,
                 pygame.MOUSEBUTTONDOWN, pygame.MOUSEBUTTONUP, pygame.MOUSEMOTION,
                 pygame.MOUSEWHEEL)
@@ -100,6 +100,8 @@ class ProgrammingWindow:
 
     def select(self, panel):
         self.panel = panel
+        if panel not in PANELS:
+            raise ValueError('Unknown programming panel')
         self.ui.examples_visible = panel == 'Examples'
         if panel != 'Examples' and self.ui.browser:
             self.ui.browser.cancel()
@@ -144,6 +146,7 @@ class ProgrammingWindow:
             self.window.focus()
             self.visible = True
             self.focused_id = self.window.id
+            self.ui.layout_size = self.window.size
             self.select(panel or self.panel)
             if self.panel == 'Examples':
                 self.ui.open_examples(game)
@@ -180,9 +183,10 @@ class ProgrammingWindow:
         """Return game/programming/consumed/quit; no domain tick occurs here."""
         target = getattr(event, 'window', None)
         identity = getattr(target, 'id', target)
-        if event.type in (pygame.WINDOWFOCUSGAINED, pygame.WINDOWFOCUSLOST):
-            self.command_keys.clear()
-        token = (identity, getattr(event, 'key', None))
+        # One physical press can cross windows when F4 transfers focus. Its
+        # release must unlock the command regardless of the receiving window.
+        token = getattr(event, 'key', None)
+        self.ui.release_input(event)
         if event.type == pygame.KEYUP:
             self.command_keys.discard(token)
         elif event.type == pygame.KEYDOWN and event.key in tuple(KEYMAP.key(a) for a in (
@@ -200,6 +204,18 @@ class ProgrammingWindow:
             if self.main and identity == self.main.id:
                 return 'quit'
             return 'consumed'
+        if event.type == pygame.WINDOWMINIMIZED:
+            if self.main and identity in (None, self.main.id):
+                self.focused_id = None
+                self.ui.focused = False
+                self.ui.sync_text_input(suspended=True, reset=True)
+                return 'consumed'
+            if self.window and identity == self.window.id:
+                self.minimized = True
+                self.focused_id = None
+                self.ui.focused = False
+                self.ui.sync_text_input(suspended=True, reset=True)
+                return 'consumed'
         if self.fallback:
             if event.type == pygame.WINDOWFOCUSGAINED:
                 self.focused_id = identity
@@ -230,34 +246,20 @@ class ProgrammingWindow:
             if event.type in INPUT_EVENTS:
                 if not self.visible or self.focused_id != self.window.id:
                     return 'consumed'
-                if self.ui.examples_visible and not (event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 and event.pos[1] < 28):
-                    self.ui.handle(event, runtime, game)
-                    if not self.ui.examples_visible:
-                        self.select('Editor')
-                elif event.type == pygame.KEYDOWN and event.key == KEYMAP.key('programming_window'):
+                self.ui.layout_size = self.window.size
+                previous_panel = self.panel
+                if (event.type == pygame.KEYDOWN and event.key == KEYMAP.key('programming_window')
+                        and not self.ui.examples_visible and self.ui.guard.action is None):
                     self.open(game, application)
-                elif event.type == pygame.KEYDOWN and event.key == KEYMAP.key('back'):
-                    self.close(application)
-                elif event.type == pygame.KEYDOWN and event.key in (KEYMAP.key('api_reference'), KEYMAP.key('events'), KEYMAP.key('console')):
-                    self.select({KEYMAP.key('api_reference'): 'API', KEYMAP.key('events'): 'Events', KEYMAP.key('console'): 'Console'}[event.key])
-                    self.remember(application)
-                elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-                    x, y = event.pos
-                    if y < 28 and x < self.window.size[0]:
-                        self.select(PANELS[min(len(PANELS)-1, int(x // (self.window.size[0]/len(PANELS))))])
-                        if self.panel == 'Examples':
-                            self.ui.open_examples(game)
-                        self.remember(application)
-                    elif self.ui.examples_visible:
-                        self.ui.handle(event, runtime, game)
-                    elif self.panel == 'Editor' and self.ui.programming_rect(self.window.size).collidepoint(x, y):
-                        from scriptfall.ui.fonts import programming_font
-                        self.ui.editor.click(x, y, self.ui.programming_rect(self.window.size), programming_font(14),
-                                             bool(pygame.key.get_mods() & pygame.KMOD_SHIFT))
                 else:
-                    self.ui.handle(event, runtime, game)
-                    if application and event.type == pygame.KEYDOWN and event.key in (KEYMAP.key('run_script'), KEYMAP.key('pause_script'), KEYMAP.key('stop_script')):
-                        application.set_preferences(automation=runtime.state.value == 'Running')
+                    self.ui.handle(event, runtime, game, application)
+                if self.ui.hide_requested:
+                    self.ui.hide_requested = False
+                    self.close(application)
+                else:
+                    self.panel = self.ui.active_panel
+                    if self.panel != previous_panel:
+                        self.remember(application)
                 self.redraw = True
                 self.ui.sync_text_input()
                 return 'programming'
@@ -275,7 +277,7 @@ class ProgrammingWindow:
         return 'game'
 
     def draw(self, game, runtime, font):
-        if not self.visible or self.window is None:
+        if not self.visible or self.window is None or self.minimized:
             return
         now = perf_counter()
         # 15 Hz for live tick/log data; immediate repaint for editing and resize.
@@ -285,14 +287,6 @@ class ProgrammingWindow:
         surface = self.window.get_surface()
         surface.fill((15, 18, 27))
         self.ui.draw(surface, game, runtime, font, gameplay_hud=False, detached_layout=True)
-        for index, panel in enumerate(PANELS):
-            rect = pygame.Rect(index * surface.get_width() // len(PANELS), 0, surface.get_width() // len(PANELS)-2, 28)
-            pygame.draw.rect(surface, (48, 64, 89) if panel == self.panel else (26, 32, 46), rect)
-            surface.blit(font.render(panel, False, (220, 228, 240)), (rect.x + 8, 6))
-        for index, line in enumerate((KEYMAP.hint('Cmd/Ctrl+S Save | {run_script} Run | {pause_script} Pause', None),
-                                      KEYMAP.hint('{pause_simulation} Game pause | {step_simulation} Step | {stop_script} Stop', None),
-                                      KEYMAP.hint('{template} Templates | {back} Hide | Game runs', None))):
-            surface.blit(font.render(line, False, (195, 205, 220)), (5, 34 + index * 18))
         self.window.flip()
         self.last_draw = now
         self.redraw = False

@@ -15,7 +15,14 @@ def camera(state: Snapshot) -> tuple[int, int]:
             int(max(0, min(state.height - VIEWPORT[1], state.player.position[1] - VIEWPORT[1] / 2))))
 
 
-def draw_world(surface: pygame.Surface, state: Snapshot, font: pygame.font.Font, presentation=None) -> None:
+def draw_world(surface: pygame.Surface, state: Snapshot, font: pygame.font.Font, presentation=None,
+               *, overlays: bool = True, labels: bool = True) -> None:
+    """Draw the pixel scene, optionally retaining the legacy HUD and labels.
+
+    Native-resolution hosts disable both text layers before enlarging this scene
+    and call ``draw_world_labels`` on the final canvas. Spatial combat markers
+    remain part of the scene regardless of either option.
+    """
     from scriptfall.ui.presentation import Presentation, ELITE_COLORS
     if presentation is None:
         presentation = Presentation(audio=False)
@@ -49,18 +56,20 @@ def draw_world(surface: pygame.Surface, state: Snapshot, font: pygame.font.Font,
         if obj.kind == 'event':
             color = (110, 100, 110) if obj.state in ('used', 'completed', 'failed', 'expired') else (220, 140, 210)
             pygame.draw.polygon(surface, color, ((x, y-18), (x+7, y-8), (x, y), (x-7, y-8)), 2)
-            surface.blit(font.render('!' if obj.state in ('unused', 'available') else '*', False, color), (x-2, y-12))
+            if labels:
+                surface.blit(font.render('!' if obj.state in ('unused', 'available') else '*', False, color), (x-2, y-12))
         elif obj.kind == 'seal':
             color = (100, 100, 120) if obj.state == 'used' else (110, 210, 240)
             pygame.draw.circle(surface, color, (x, y-8), 7, 2)
-            surface.blit(font.render('SEAL', False, color), (x-10, y+7))
+            if labels:
+                surface.blit(font.render('SEAL', False, color), (x-10, y+7))
         elif obj.kind == 'npc' and obj.effect == 'stash':
             surface.blit(assets.sprite('chest_closed'), (x-8, y-18))
         elif obj.kind == 'npc':
             pygame.draw.rect(surface, (208, 175, 99), (x - 5, y - 13, 10, 14))
         else:
             surface.blit(assets.sprite(key), (x - 8, y - 18))
-        if obj.kind == 'npc':
+        if labels and obj.kind == 'npc':
             name = {'forge': 'Blacksmith', 'merchant': 'Merchant',
                     'stash': 'Stash', 'training': 'Training'}.get(obj.effect, obj.name)
             label = font.render(name, False, (231, 202, 145))
@@ -68,7 +77,7 @@ def draw_world(surface: pygame.Surface, state: Snapshot, font: pygame.font.Font,
         if obj.kind in ('entrance', 'exit') and obj.state == 'active':
             radius = 4 + (state.tick // 8) % 3
             pygame.draw.ellipse(surface, (121, 225, 216), (x - radius, y - 14, radius * 2, 10), 1)
-        if obj.kind in ('entrance', 'exit'):
+        if labels and obj.kind in ('entrance', 'exit'):
             surface.blit(font.render('EXIT' if obj.kind == 'exit' else 'ENTER', False,
                 (142, 216, 200) if obj.state == 'active' else (131, 115, 143)), (x - 10, y + 7))
     for hazard in state.hazards:
@@ -78,7 +87,8 @@ def draw_world(surface: pygame.Surface, state: Snapshot, font: pygame.font.Font,
         pygame.draw.circle(surface, (150, 67, 46), pos, max(1, round(radius * (1 - hazard.remaining / hazard.duration))), 1)
         pygame.draw.line(surface, (247, 159, 77), (pos[0] - 4, pos[1]), (pos[0] + 4, pos[1]))
         pygame.draw.line(surface, (247, 159, 77), (pos[0], pos[1] - 4), (pos[0], pos[1] + 4))
-        surface.blit(font.render(hazard.label, False, (255, 211, 147)), (pos[0] - 12, pos[1] - 5))
+        if labels:
+            surface.blit(font.render(hazard.label, False, (255, 211, 147)), (pos[0] - 12, pos[1] - 5))
     for minion in state.minions:
         if minion.position is None:
             continue
@@ -87,26 +97,27 @@ def draw_world(surface: pygame.Surface, state: Snapshot, font: pygame.font.Font,
         pygame.draw.polygon(surface, color, ((x, y-15), (x-5, y-5), (x, y), (x+5, y-5)))
         pygame.draw.rect(surface, (28, 48, 44), (x-7, y-20, 14, 2))
         pygame.draw.rect(surface, color, (x-7, y-20, round(14*minion.hp/minion.max_hp), 2))
-    if state.class_id == 'summoner':
+    if overlays and state.class_id == 'summoner':
         guards = sum(m.type == 'guard' for m in state.minions)
         surface.blit(font.render(f'Minions {len(state.minions)}/3 G {guards}/2 S {len(state.minions)-guards}/2 {state.minion_order}', False, (153, 221, 196)), (8, 8))
-        surface.blit(font.render(KEYMAP.hint('{focus_minions}: focus pointer / {regroup_minions}: regroup'), False, (153, 221, 196)), (8, 20))
+        surface.blit(font.render(KEYMAP.hint('{focus_minions}: focus target / {regroup_minions}: regroup'), False, (153, 221, 196)), (8, 20))
         rejection = next((e for e in reversed(state.events) if e.type in ('skill_rejected', 'minion_order_rejected') and state.tick-e.tick<180), None)
         if rejection:
             surface.blit(font.render(str(rejection.data['message'])[:55], False, (255, 189, 130)), (8, 32))
     if state.class_id == 'assassin':
         mark = state.mark
-        label = ('Mark preparing %.1fs' % mark.preparation_remaining if mark and not mark.ready else
-                 'Mark ready %.1fs (+%.0f%%)' % (mark.ready_remaining, mark.bonus*100) if mark else 'Mark: none')
-        surface.blit(font.render(label, False, (220, 180, 240)), (8, 8))
+        if overlays:
+            label = ('Mark preparing %.1fs' % mark.preparation_remaining if mark and not mark.ready else
+                     'Mark ready %.1fs (+%.0f%%)' % (mark.ready_remaining, mark.bonus*100) if mark else 'Mark: none')
+            surface.blit(font.render(label, False, (220, 180, 240)), (8, 8))
         if mark and mark.target_id is not None:
             target = next((e for e in state.enemies if e.id == mark.target_id), None)
             if target:
                 pygame.draw.circle(surface, (220, 180, 240), (round(target.position[0]-ox), round(target.position[1]-oy)), 13, 1)
         feedback = next((e for e in reversed(state.events) if e.type in ('skill_rejected', 'mark_expired', 'mark_consumed') and state.tick-e.tick<180), None)
-        if feedback:
+        if overlays and feedback:
             surface.blit(font.render(str(feedback.data.get('message', feedback.type))[:55], False, (255, 189, 130)), (8, 20))
-    if state.class_id == 'barbarian':
+    if overlays and state.class_id == 'barbarian':
         burst = next(s for s in state.skill_catalog if s.id == 'berserk')
         text = (f'Berserk {burst.active_remaining:.1f}s AP +25% / incoming +20%' if burst.active_remaining else
                 f'Berserk recovery {burst.recovery_remaining:.1f}s' if burst.recovery_remaining else 'Berserk ready' if burst.learned and burst.equipped and burst.unlocked and burst.effective_resource_cost is not None and state.resource >= burst.effective_resource_cost else 'Berserk: inspect Build requirements')
@@ -118,8 +129,9 @@ def draw_world(surface: pygame.Surface, state: Snapshot, font: pygame.font.Font,
         from math import atan2, acos
         guard = next((e for e in state.player.effects if e.id == 'shield_guard'), None)
         zone = next((e for e in state.player.effects if e.id == 'sanctuary'), None)
-        readiness = next((s.remaining_cooldown for s in state.skill_catalog if s.id == 'shield_guard'), 0)
-        surface.blit(font.render(f'Guard {guard.remaining:.1f}s' if guard else f'Guard PHYS 120deg CD {readiness:.1f}s', False, (119, 211, 224)), (8, 8))
+        if overlays:
+            readiness = next((s.remaining_cooldown for s in state.skill_catalog if s.id == 'shield_guard'), 0)
+            surface.blit(font.render(f'Guard {guard.remaining:.1f}s' if guard else f'Guard PHYS 120deg CD {readiness:.1f}s', False, (119, 211, 224)), (8, 8))
         if guard:
             angle = atan2(guard.direction[1], guard.direction[0])
             half = acos(guard.cone_cosine)
@@ -129,15 +141,17 @@ def draw_world(surface: pygame.Surface, state: Snapshot, font: pygame.font.Font,
             pygame.draw.lines(surface, (119, 211, 224), False, points+[center], 1)
         if zone:
             pygame.draw.circle(surface, (119, 211, 224), (round(zone.position[0]-ox), round(zone.position[1]-oy)), round(zone.radius), 1)
-            surface.blit(font.render(f'Sanctuary {zone.remaining:.1f}s', False, (119, 211, 224)), (8, 20))
+            if overlays:
+                surface.blit(font.render(f'Sanctuary {zone.remaining:.1f}s', False, (119, 211, 224)), (8, 20))
     evade = state.evade
-    label = f'Evade [{KEYMAP.label("evade")}] {evade.charges}/{evade.max_charges}'
-    if evade.next_charge_seconds:
-        label += f' +1 in {evade.next_charge_seconds:.1f}s'
-    surface.blit(font.render(label, False, (119, 211, 224)), (8, 44))
-    feedback = next((e for e in reversed(state.events) if e.type in ('evade_dodged', 'evade_rejected') and state.tick-e.tick < 60), None)
-    if feedback:
-        surface.blit(font.render('Dodged' if feedback.type == 'evade_dodged' else str(feedback.data['message']), False, (255, 189, 130)), (8, 56))
+    if overlays:
+        label = f'Evade [{KEYMAP.label("evade")}] {evade.charges}/{evade.max_charges}'
+        if evade.next_charge_seconds:
+            label += f' +1 in {evade.next_charge_seconds:.1f}s'
+        surface.blit(font.render(label, False, (119, 211, 224)), (8, 44))
+        feedback = next((e for e in reversed(state.events) if e.type in ('evade_dodged', 'evade_rejected') and state.tick-e.tick < 60), None)
+        if feedback:
+            surface.blit(font.render('Dodged' if feedback.type == 'evade_dodged' else str(feedback.data['message']), False, (255, 189, 130)), (8, 56))
     if evade.active:
         pygame.draw.circle(surface, (119, 211, 224), (round(state.player.position[0]-ox), round(state.player.position[1]-oy)), 12, 1)
     live_ids = {e.id for e in state.enemies}
@@ -167,7 +181,7 @@ def draw_world(surface: pygame.Surface, state: Snapshot, font: pygame.font.Font,
                 else: pygame.draw.rect(surface, color, (px, py, 2, 2))
         sprite = presentation.actor_sprite(entity, state)
         surface.blit(sprite, (x - sprite.get_width() // 2, y - sprite.get_height() + 3))
-        if entity.monster_id in ('bone_skirmisher', 'ossuary_brute', 'cinder_hexer', 'crypt_keeper'):
+        if labels and entity.monster_id in ('bone_skirmisher', 'ossuary_brute', 'cinder_hexer', 'crypt_keeper'):
             colors = {'bone_skirmisher': (130, 220, 190), 'ossuary_brute': (220, 160, 120), 'cinder_hexer': (225, 130, 230), 'crypt_keeper': (130, 180, 255)}
             surface.blit(font.render(entity.monster_id.split('_')[-1].upper(), False, colors[entity.monster_id]), (x - 20, y - 44))
         if entity.monster_id == 'crypt_mauler':
@@ -175,48 +189,116 @@ def draw_world(surface: pygame.Surface, state: Snapshot, font: pygame.font.Font,
         if entity.monster_id == 'ember_cantor':
             pygame.draw.circle(surface, (255, 189, 87), (x, y - 19), 6, 2)
         for effect in entity.effects:
-            if effect.id.startswith(('warden_', 'pursuer_', 'boss_phase', 'boss_transition')):
+            if labels and effect.id.startswith(('warden_', 'pursuer_', 'boss_phase', 'boss_transition')):
                 surface.blit(font.render(effect.id.replace('_', ' ').upper(), False, (255, 211, 147)), (x - 20, y - 44))
             if effect.id == 'keeper_cover':
                 pygame.draw.circle(surface, (130, 180, 255), (x, y - 12), 10, 1)
-            if effect.id in ('ember_chant', 'ember_haste'):
+            if labels and effect.id in ('ember_chant', 'ember_haste'):
                 text = 'CHANT' if effect.id == 'ember_chant' else 'HASTE'
                 surface.blit(font.render(text, False, (255, 189, 87)), (x - 12, y - 32))
         if entity.alive and entity.id != 0:
             pygame.draw.rect(surface, (75, 38, 44), (x - 9, y - 24, 18, 2))
             pygame.draw.rect(surface, (144, 191, 135), (x - 9, y - 24, round(18 * entity.hp / entity.max_hp), 2))
-        if modifiers and entity.alive:
+        if labels and modifiers and entity.alive:
             label = font.render(entity.name[:32], False, (235, 205, 133))
             surface.blit(label, (max(1, min(359 - label.get_width(), x - label.get_width() // 2)), y - 35))
-    draw_ground_loot(surface, state, font, (ox, oy), assets=assets, visible=presentation.show_loot)
+    draw_ground_loot(surface, state, font, (ox, oy), assets=assets,
+                     visible=presentation.show_loot, show_status=overlays)
     presentation.draw_effects(surface, state, font)
     target = next((e for e in state.enemies if e.id == presentation.target_id and e.alive), None)
     if target:
         x, y = round(target.position[0] - ox), round(target.position[1] - oy)
         pygame.draw.circle(surface, (255, 245, 210), (x, y - 8), 16, 1)
-        label = font.render('TARGET', False, (255, 245, 210))
-        surface.blit(label, (max(1, min(359 - label.get_width(), x - label.get_width() // 2)), y + 9))
+        if labels:
+            label = font.render('TARGET', False, (255, 245, 210))
+            surface.blit(label, (max(1, min(359 - label.get_width(), x - label.get_width() // 2)), y + 9))
+    from scriptfall.ui.hud import summary
     boss = next((enemy for enemy in state.enemies if enemy.is_boss and enemy.alive), None)
-    if boss:
-        pygame.draw.rect(surface, (22, 22, 31), (67, 3, 226, 24))
+    if overlays and boss:
+        pygame.draw.rect(surface, (22, 22, 31), (4, 67, 348, 18))
         phase2 = any(e.id == 'boss_phase_2' for e in boss.effects)
-        label = boss.name + (' / PHASE 2' if phase2 else ' / BLAST' if state.hazards else ' / ENGAGED')
-        surface.blit(font.render(label, False, (237, 205, 155)), (80, 5))
-        pygame.draw.rect(surface, (74, 35, 44), (72, 18, 216, 5))
-        pygame.draw.rect(surface, (187, 82, 93), (72, 18, round(216 * boss.hp / boss.max_hp), 5))
-    for index, (_, message) in enumerate(presentation.notices):
-        label = font.render(message, False, (238, 214, 148))
-        surface.blit(label, ((360 - label.get_width()) // 2, 32 + index * 12))
-    if state.player.hp / state.player.max_hp < .25:
+        label = ('TARGET / ' if target and target.id == boss.id else '') + boss.name + (' / PHASE 2' if phase2 else ' / BLAST' if state.hazards else ' / ENGAGED')
+        surface.blit(font.render(summary(label, font, 338), False, (237, 205, 155)), (8, 68))
+        pygame.draw.rect(surface, (74, 35, 44), (8, 81, 340, 3))
+        pygame.draw.rect(surface, (187, 82, 93), (8, 81, round(340 * boss.hp / boss.max_hp), 3))
+    if overlays and target and (boss is None or target.id != boss.id):
+        y = 85 if boss else 70
+        pygame.draw.rect(surface, (22, 22, 31), (4, y, 348, 13))
+        surface.blit(font.render(summary(f'TARGET: {target.name} / {target.hp:.0f}/{target.max_hp:.0f} HP', font, 338), False, (255, 245, 210)), (8, y+1))
+    for index, (_, message) in enumerate(tuple(presentation.notices)[-2:] if overlays else ()):
+        surface.blit(font.render(summary(message, font, 338), False, (238, 214, 148)), (8, 102 + index * 12))
+    if overlays and state.player.hp / state.player.max_hp < .25:
         pygame.draw.rect(surface, (119, 48, 52), (0, 0, *VIEWPORT), 2)
-    if state.objective:
+    if overlays and state.objective:
         objective = state.objective
-        pygame.draw.rect(surface, (22, 22, 31), (4, 162, 300, 42))
+        pygame.draw.rect(surface, (22, 22, 31), (4, 162, 348, 42))
         surface.blit(font.render(f'{objective.name} {objective.progress}/{objective.required}' +
                      (' Complete' if objective.completed else ''), False, (180, 230, 240)), (8, 166))
-        surface.blit(font.render(objective.requirement, False, (180, 230, 240)), (8, 178))
-        surface.blit(font.render(objective.next_action, False, (180, 230, 240)), (8, 190))
+        surface.blit(font.render(summary(objective.requirement, font, 338), False, (180, 230, 240)), (8, 178))
+        from scriptfall.ui.input import interaction_prompt
+        surface.blit(font.render(summary(interaction_prompt(state) or objective.next_action, font, 338), False, (180, 230, 240)), (8, 190))
     surface.set_clip(old_clip)
+
+
+def draw_world_labels(surface: pygame.Surface, state: Snapshot, font: pygame.font.Font,
+                      presentation, rect) -> tuple[pygame.Rect, ...]:
+    """Draw a few spatial labels at the final canvas's native text resolution.
+
+    The selected target, active hazards and one nearby usable object get short
+    labels. Full names and interaction details belong in the host's HUD. Labels
+    never introduce objects absent from the detached observation, cross the
+    world boundary or overlap one another. Returned bounds describe painted
+    labels and can be used for presentation checks without changing game state.
+    """
+    from scriptfall.ui.input import nearby_object
+
+    rect = pygame.Rect(rect)
+    area = rect.inflate(-8, -8)
+    if area.width <= 0 or area.height <= 0:
+        return ()
+    ox, oy = presentation.offset
+    candidates = []
+    target = next((enemy for enemy in state.enemies
+                   if enemy.id == presentation.target_id and enemy.alive), None)
+    if target:
+        candidates.append(('TARGET', target.position, 10, (255, 245, 210)))
+    for hazard in state.hazards:
+        candidates.append((hazard.label, hazard.position, -hazard.radius - 10, (255, 211, 147)))
+    obj = nearby_object(state)
+    if obj:
+        name = ({'forge': 'Blacksmith', 'merchant': 'Merchant', 'stash': 'Stash',
+                 'training': 'Training'}.get(obj.effect, 'Talk') if obj.kind == 'npc' else
+                {'entrance': 'Enter', 'exit': 'Exit', 'seal': 'Seal', 'chest': 'Chest',
+                 'door': 'Door', 'shrine': 'Shrine', 'event': 'Event'}.get(obj.kind, 'Use'))
+        message = name + ' locked' if obj.state == 'locked' else KEYMAP.label('interact') + ' ' + name
+        candidates.append((message, obj.position, 9, (231, 202, 145)))
+
+    painted = []
+    old_clip = surface.get_clip()
+    surface.set_clip(old_clip.clip(rect))
+    try:
+        for message, position, dy, color in candidates:
+            local_x, local_y = position[0] - ox, position[1] - oy
+            if not (0 <= local_x < VIEWPORT[0] and 0 <= local_y < VIEWPORT[1]):
+                continue
+            text = font.render(message, False, color)
+            if text.get_width() + 8 > area.width or text.get_height() + 4 > area.height:
+                continue
+            x = rect.x + local_x * rect.width / VIEWPORT[0]
+            y = rect.y + (local_y + dy) * rect.height / VIEWPORT[1]
+            bounds = pygame.Rect(round(x - text.get_width() / 2) - 4, round(y) - 2,
+                                 text.get_width() + 8, text.get_height() + 4)
+            bounds.clamp_ip(area)
+            for displacement in (0, -bounds.height - 4, bounds.height + 4):
+                placed = bounds.move(0, displacement)
+                if area.contains(placed) and not any(placed.colliderect(other.inflate(4, 4)) for other in painted):
+                    pygame.draw.rect(surface, (18, 21, 29), placed)
+                    surface.blit(text, (placed.x + 4, placed.y + 2))
+                    painted.append(placed)
+                    break
+    finally:
+        surface.set_clip(old_clip)
+    return tuple(painted)
 
 
 def tile_variant(x, y):
@@ -234,35 +316,60 @@ def _draw_minimap_tiles(surface, view, area, scale, offset=(0, 0)):
         pygame.draw.rect(surface, color, rect)
 
 
-def draw_minimap(surface: pygame.Surface, state: Snapshot, presentation=None) -> None:
-    view = state.map_view
-    area = pygame.Rect(374, 47, 95, 65)
-    pygame.draw.rect(surface, (65, 60, 70), area, 1)
-    if view is None:
-        if presentation is not None:
-            presentation.minimap_view = presentation.minimap_layer = None
-        for entity in (state.player, *state.enemies):
-            pygame.draw.rect(surface, (93, 184, 218) if entity.id == 0 else (205, 85, 70),
-                             (375 + entity.position[0] / 4, 48 + entity.position[1] / 4, 2, 2))
+def draw_minimap(surface: pygame.Surface, state: Snapshot, presentation=None, area=None) -> None:
+    """Fog-safe map in a caller-owned rectangle; cache only static tile pixels.
+
+    The default geometry retains the legacy canvas. Equal-size rectangles can
+    share a local layer at different origins; a size change rebuilds that layer.
+    Player/object markers always reflect the supplied detached snapshot.
+    """
+    legacy = area is None
+    area = pygame.Rect(374, 47, 95, 65) if legacy else pygame.Rect(area)
+    if area.width < 3 or area.height < 3:
         return
-    scale = min((area.width - 2) / view.width, (area.height - 2) / view.height)
-    if presentation is None:
-        _draw_minimap_tiles(surface, view, area, scale)
-    else:
-        if presentation.minimap_view is not view:
-            layer = pygame.Surface(area.size, pygame.SRCALPHA, 32)
-            _draw_minimap_tiles(layer, view, area, scale, area.topleft)
-            presentation.minimap_view, presentation.minimap_layer = view, layer
-        surface.blit(presentation.minimap_layer, area.topleft)
-    for obj in state.objects:
-        if obj.kind in ('event', 'exit', 'entrance', 'chest', 'shrine', 'door', 'seal'):
-            color = (80, 210, 150) if obj.kind in ('exit', 'entrance') and obj.state == 'active' else (
-                (155, 75, 135) if obj.kind in ('exit', 'entrance') else
-                (190, 150, 80) if obj.kind == 'chest' else (110, 193, 199) if obj.kind in ('shrine', 'seal') else (155, 120, 85))
-            if obj.state in ('used', 'open'):
-                color = (70, 79, 90)
-            pygame.draw.rect(surface, color,
-                             (area.x + 1 + obj.position[0] / view.tile_size * scale,
-                              area.y + 1 + obj.position[1] / view.tile_size * scale, 2, 2))
-    pygame.draw.rect(surface, (93, 210, 245), (area.x + 1 + state.player.position[0] / view.tile_size * scale,
-                                           area.y + 1 + state.player.position[1] / view.tile_size * scale, 2, 2))
+    old_clip = surface.get_clip()
+    surface.set_clip(old_clip.clip(area))
+    try:
+        view = state.map_view
+        pygame.draw.rect(surface, (65, 60, 70), area, 1)
+        if view is None:
+            if presentation is not None:
+                presentation.minimap_view = presentation.minimap_layer = None
+            scale = .25 if legacy else min((area.width-2)/max(1, state.width),
+                                           (area.height-2)/max(1, state.height))
+            content = area if legacy else area.move(
+                round((area.width-2-state.width*scale)/2),
+                round((area.height-2-state.height*scale)/2))
+            for entity in (state.player, *state.enemies):
+                pygame.draw.rect(surface, (93, 184, 218) if entity.id == 0 else (205, 85, 70),
+                                 (content.x+1+entity.position[0]*scale, content.y+1+entity.position[1]*scale, 2, 2))
+            return
+        scale = min((area.width - 2) / view.width, (area.height - 2) / view.height)
+        content = area if legacy else area.move(
+            round((area.width-2-view.width*scale)/2),
+            round((area.height-2-view.height*scale)/2))
+        if presentation is None:
+            _draw_minimap_tiles(surface, view, content, scale)
+        else:
+            layer = presentation.minimap_layer
+            if (presentation.minimap_view is not view or layer is None or layer.get_size() != area.size
+                    or getattr(presentation, 'minimap_centered', False) != (not legacy)):
+                layer = pygame.Surface(area.size, pygame.SRCALPHA, 32)
+                _draw_minimap_tiles(layer, view, content, scale, area.topleft)
+                presentation.minimap_view, presentation.minimap_layer = view, layer
+                presentation.minimap_centered = not legacy
+            surface.blit(layer, area.topleft)
+        for obj in state.objects:
+            if obj.kind in ('event', 'exit', 'entrance', 'chest', 'shrine', 'door', 'seal'):
+                color = (80, 210, 150) if obj.kind in ('exit', 'entrance') and obj.state == 'active' else (
+                    (155, 75, 135) if obj.kind in ('exit', 'entrance') else
+                    (190, 150, 80) if obj.kind == 'chest' else (110, 193, 199) if obj.kind in ('shrine', 'seal') else (155, 120, 85))
+                if obj.state in ('used', 'open'):
+                    color = (70, 79, 90)
+                pygame.draw.rect(surface, color,
+                                 (content.x + 1 + obj.position[0] / view.tile_size * scale,
+                                  content.y + 1 + obj.position[1] / view.tile_size * scale, 2, 2))
+        pygame.draw.rect(surface, (93, 210, 245), (content.x + 1 + state.player.position[0] / view.tile_size * scale,
+                                               content.y + 1 + state.player.position[1] / view.tile_size * scale, 2, 2))
+    finally:
+        surface.set_clip(old_clip)

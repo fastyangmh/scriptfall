@@ -170,8 +170,8 @@ def test_window_browser_routing_and_close_invalidate_pending(tmp_path,monkeypatc
     shell=ProgrammingWindow(ui)
     try:
         assert shell.open(game)
-        width=shell.window.size[0]
-        click=pygame.event.Event(pygame.MOUSEBUTTONDOWN,button=1,pos=(width-10,10),window=shell.window)
+        tabs, _ = ui.chrome_rects(shell.window.size, detached=True)
+        click=pygame.event.Event(pygame.MOUSEBUTTONDOWN,button=1,pos=tabs['Examples'].center,window=shell.window)
         assert shell.route(click,runtime,game)=='programming'
         assert shell.panel=='Examples' and ui.examples_visible
         for k in (pygame.K_F4,pygame.K_F5,pygame.K_F6,pygame.K_F9,pygame.K_q,pygame.K_i):

@@ -9,14 +9,16 @@ from scriptfall.ui.input import click, movement
 from scriptfall.game.stats import StatModifier
 
 
-def test_api_and_manual_commands_match_and_are_deferred():
+def test_api_preserves_navigation_and_manual_attack_disables_pursuit():
     game = Simulation()
     player = PlayerAPI(game.snapshot, game.commands.submit)
     enemy = WorldAPI(game.snapshot).nearest_enemy()
     player.move_to(100, 100)
     player.attack(enemy)
     assert game.player.x == 65
-    assert game.commands.drain() == (click(game.snapshot(), 100, 100), click(game.snapshot(), *enemy.position))
+    assert game.commands.drain() == (MoveTo(100, 100), Attack(enemy.id))
+    assert click(game.snapshot(), 100, 100) is None
+    assert click(game.snapshot(), *enemy.position) == Attack(enemy.id, pursue=False)
     player.move('north')
     assert game.commands.drain() == (movement(False, False, True, False),)
 

@@ -75,8 +75,8 @@ def check_anchors(files, *, root=None):
 def check_validation_destinations(root=ROOT):
     """Reject obsolete receipt destinations and loose generated docs output.
 
-    Inspect Python literals rather than comments or historical Markdown records.
-    Canonical documentation generators and compliance inputs are permitted.
+    Inspect Python literals rather than comments. Canonical documentation
+    generators remain permitted; reports and probes belong in build/validation.
     """
     errors = []
     for path in (root / 'tools').rglob('*.py'):
@@ -84,11 +84,12 @@ def check_validation_destinations(root=ROOT):
         for node in ast.walk(tree):
             if isinstance(node, ast.Constant) and isinstance(node.value, str):
                 value = node.value.replace('\\', '/')
-                if re.search(r'docs/(?:generated(?:/|$)|v0(?:10|20)-|[^/]*(?:native|packaged)[^/]*\.(?:png|json|txt))', value):
+                if re.search(r'docs/(?:(?:generated|compliance|lgpl-provenance|releases|reviews)(?:/|$)|v0(?:10|20)-|[^/]*(?:native|packaged)[^/]*\.(?:png|json|txt))', value):
                     errors.append(f'{path.relative_to(root)}:{node.lineno}: obsolete validation path')
     docs = root / 'docs'
-    if (docs / 'generated').exists():
-        errors.append('docs/generated: ordinary validation output belongs under build/validation')
+    for name in ('generated', 'compliance', 'lgpl-provenance', 'releases', 'reviews'):
+        if (docs / name).exists():
+            errors.append(f'docs/{name}: reports and validation output belong under build/validation')
     for path in docs.iterdir():
         if path.is_file() and (path.name.startswith(('v010-', 'v020-')) or
                 re.search(r'(?:native|packaged|pytest|collection|results).*\.(?:png|json|txt)$', path.name) or
@@ -98,13 +99,14 @@ def check_validation_destinations(root=ROOT):
 
 
 def check_current_claims(root=ROOT):
-    """Check current guide claims without rewriting dated review/release evidence."""
+    """Check current schema and example counts in every maintained guide."""
     from scriptfall.persistence.migrations import CURRENT_VERSION
     from scriptfall.scripting.examples import ExampleCatalog
 
     root = Path(root)
     errors = []
-    guides = sorted(root.glob('*.md')) + sorted((root / 'docs/gameplay').glob('*.md'))
+    guides = sorted(root.glob('*.md')) + sorted((root / 'docs').rglob('*.md'))
+    guides += [path for path in (root / 'tools/README.md', root / 'scripts/examples/README.md') if path.is_file()]
     pattern = r'\b(?:current\s+(?:(?:save|database)\s+)?schema|(?:save|database)\s+schema)\s+(?:(?:is|remains)\s+)?\*{0,2}(\d+)\b'
     for path in guides:
         text = re.sub(r'```.*?```', '', path.read_text(encoding='utf-8'), flags=re.S)
@@ -116,7 +118,7 @@ def check_current_claims(root=ROOT):
         path = root / name
         if not path.is_file():
             continue
-        for match in re.finditer(r'\b(\d+)\s+(?:Python\s+)?examples\b', path.read_text(encoding='utf-8')):
+        for match in re.finditer(r'\b(\d+)\s+(?:(?:Python|retained)\s+)?(?:examples|scripts)\b', path.read_text(encoding='utf-8')):
             if int(match[1]) != count:
                 errors.append(f'{name}: stale example count {match[1]}; expected {count}')
     return errors

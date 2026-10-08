@@ -4,6 +4,7 @@ import pygame
 from scriptfall.ui.items import ItemPanel, RARITY_COLORS
 from scriptfall.game.commands import ExecuteItemBatch, SetItemProtected
 from scriptfall.game.item_safety import preview_batch
+from scriptfall.ui.navigation import buttons, cycle_focus, draw_text_view, elide, focus_step, hit, paint_controls, pointer
 
 
 @dataclass
@@ -16,6 +17,15 @@ class SafeBatchPanel:
     observed_items: tuple = ()
     preview_page: int = 0
     error: str = ''
+    focus: str = 'list'
+    action_index: int = 0
+    detail_scroll: int = 0
+
+    def controls(self):
+        return buttons((('confirm', 'Enter CONFIRM' if self.confirmation else 'Enter Preview'), ('back', 'Esc Cancel' if self.confirmation else 'Esc Close')))
+
+    def selection_controls(self):
+        return buttons((('select', 'Space Select ID'), ('protect', 'Protect / unprotect')), y=184, width=460, height=17)
 
     @property
     def searching(self):
@@ -27,6 +37,7 @@ class SafeBatchPanel:
         self.confirmation = None
         self.observed_items = ()
         self.error = ''
+        self.focus, self.action_index, self.detail_scroll = 'list', 0, 0
 
     def rows(self, state):
         if self.character_id != state.character_id:
@@ -50,51 +61,66 @@ class SafeBatchPanel:
 
     def handle(self, event, state, submit, transform=None):
         rows = self.rows(state)
-        if self.panel.organization.handle(event, transform):
-            self.confirmation = None
+        if event.type == pygame.KEYDOWN and getattr(event, 'repeat', False):
+            return True
+        if not self.confirmation and self.panel.organization.handle(event, transform):
             self.rows(state)
             return True
-        point = transform.point(event.pos) if transform and hasattr(event, 'pos') else getattr(event, 'pos', None)
+        point = pointer(event, transform)
+        if focus_step(event):
+            self.focus = cycle_focus(self.focus, ('details', 'actions') if self.confirmation else ('list', 'details', 'actions'), focus_step(event))
+            return True
         if event.type == pygame.MOUSEWHEEL:
             if self.confirmation:
-                self.preview_page = max(0, min((len(self.confirmation.rows)-1)//4, self.preview_page-event.y))
-            else:
+                if point is None or pygame.Rect(10, 40, 460, 194).collidepoint(point):
+                    self.detail_scroll = max(0, self.detail_scroll-event.y)
+            elif point is None or pygame.Rect(10, 34, 232, 108).collidepoint(point):
                 self.panel.scroll = max(0, min(self.panel.scroll-event.y, max(0, len(rows)-9)))
+            elif pygame.Rect(248, 34, 222, 144).collidepoint(point):
+                self.detail_scroll = max(0, self.detail_scroll-event.y)
             return True
-        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 and point:
-            x, y = point
-            if self.confirmation:
-                if y >= 240:
-                    event = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RETURN if x < 300 else pygame.K_ESCAPE)
-                else:
-                    return True
-            elif 34 <= y < 142 and x < 242:
-                self.panel.click(state, x, y)
-                event = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_SPACE)
-            elif y >= 240:
-                event = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RETURN if x < 300 else pygame.K_ESCAPE)
+        action = None
+        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            controls = (*self.controls(), *(self.selection_controls() if not self.confirmation else ()))
+            control = hit(controls, point)
+            if control:
+                action = control.action
+                self.focus = 'actions'
+                if control in self.controls():
+                    self.action_index = self.controls().index(control)
+            elif not self.confirmation and point and pygame.Rect(10, 34, 232, 108).collidepoint(point):
+                index = self.panel.scroll+int((point[1]-34)//12)
+                if index < len(rows):
+                    self.panel.click(state, *point)
+                    self.focus = 'list'
+                    action = 'select'
             else:
                 return True
-        if event.type != pygame.KEYDOWN:
-            return True
-        if event.key == pygame.K_ESCAPE:
+        if event.type == pygame.KEYDOWN:
+            if self.focus == 'actions' and event.key in (pygame.K_LEFT, pygame.K_RIGHT):
+                self.action_index = (self.action_index+1) % len(self.controls())
+                return True
+            action = {pygame.K_ESCAPE: 'back', pygame.K_UP: 'previous', pygame.K_DOWN: 'next', pygame.K_SPACE: 'select', pygame.K_l: 'protect', pygame.K_RETURN: 'confirm', pygame.K_PAGEUP: 'page_up', pygame.K_PAGEDOWN: 'page_down'}.get(event.key)
+            if event.key == pygame.K_RETURN and self.focus == 'actions':
+                action = self.controls()[self.action_index].action
+        if action == 'back':
             self.confirmation = None
-        elif self.confirmation and event.key in (pygame.K_UP, pygame.K_DOWN):
-            self.preview_page = max(0, min((len(self.confirmation.rows)-1)//4, self.preview_page + (-1 if event.key == pygame.K_UP else 1)))
-        elif event.key in (pygame.K_UP, pygame.K_DOWN):
-            self.panel.navigate(state, -1 if event.key == pygame.K_UP else 1)
-        elif event.key == pygame.K_SPACE:
+        elif action in ('page_up', 'page_down') or action in ('previous', 'next') and (self.confirmation or self.focus == 'details'):
+            self.detail_scroll = max(0, self.detail_scroll+(-5 if action in ('page_up', 'previous') else 5))
+        elif action in ('previous', 'next'):
+            self.panel.navigate(state, -1 if action == 'previous' else 1)
+            self.detail_scroll = 0
+        elif action == 'select' and not self.confirmation:
             id = self.panel.selected_id
             if id:
                 if id in self.selected_ids: self.selected_ids.remove(id)
                 else: self.selected_ids.add(id)
-                self.confirmation = None
-        elif event.key == pygame.K_l:
-            id = self.panel.selected_id
-            if id:
-                submit(SetItemProtected(id, not bool(getattr(event, "mod", 0) & pygame.KMOD_SHIFT), state.character_id))
-                self.confirmation = None
-        elif event.key == pygame.K_RETURN:
+        elif action == 'protect' and not self.confirmation:
+            item = self.panel.selected(state)
+            if item:
+                protected = not item.protected if event.type == pygame.MOUSEBUTTONDOWN else not bool(getattr(event, 'mod', 0) & pygame.KMOD_SHIFT)
+                submit(SetItemProtected(item.id, protected, state.character_id))
+        elif action == 'confirm':
             if self.confirmation:
                 if self.confirmation.executable:
                     submit(ExecuteItemBatch(self.confirmation))
@@ -105,7 +131,7 @@ class SafeBatchPanel:
             else:
                 try:
                     self.confirmation = preview_batch(state, self.action, tuple(i.id for i in rows if i.id in self.selected_ids))
-                    self.preview_page = 0
+                    self.preview_page = self.detail_scroll = 0
                     self.error = ''
                 except ValueError as error:
                     self.error = str(error)
@@ -119,16 +145,15 @@ class SafeBatchPanel:
         text(f'{self.action.upper()} / {len(self.selected_ids)} selected / {sum(not i.protected for i in rows)} eligible shown / {sum(not i.protected for i in state.inventory)} carried', 12, 10)
         if self.confirmation:
             q = self.confirmation
-            text(f'EXACT {q.action.upper()} preview / {len(q.ids)} IDs / page {self.preview_page+1}/{(len(q.rows)+3)//4}', 12, 26)
-            for index, row in enumerate(q.rows[self.preview_page*4:self.preview_page*4+4]):
-                y = 44+index*40
-                text((row.item.name if row.item else 'Missing item')[:70], 12, y, (244, 219, 140))
-                text(row.id, 12, y+10)
-                text((row.rejection or f'{row.item.rarity} / {row.gold} Gold / '+str(dict(row.materials)))[:85], 12, y+20)
-                if row.warning: text('WARNING: '+row.warning, 12, y+30, (255, 150, 130))
-            text(f'Total: {q.gold} Gold / '+', '.join(f'{v} {m}' for m,v in q.materials if v), 12, 210)
-            text(q.rejection or ('Ready: confirm exact batch' if q.executable else 'Invalid batch: correct selection'), 12, 224, (255, 170, 130))
-            text('Enter CONFIRM / Esc cancel / Up/Down or wheel pages', 12, 246)
+            text(f'EXACT {q.action.upper()} preview / {len(q.ids)} IDs', 12, 26)
+            lines = []
+            for row in q.rows:
+                lines += [row.item.name if row.item else 'Missing item', row.id,
+                          row.rejection or f'{row.item.rarity} / {row.gold} Gold / '+str(dict(row.materials))]
+                if row.warning: lines += ['WARNING: '+row.warning]
+            lines += [f'Total: {q.gold} Gold / '+', '.join(f'{v} {m}' for m,v in q.materials if v),
+                      q.rejection or ('Ready: confirm exact batch' if q.executable else 'Invalid batch: correct selection')]
+            self.detail_scroll = draw_text_view(surface, font, pygame.Rect(10, 42, 460, 192), lines, self.detail_scroll)
         else:
             self.panel.organization.draw(surface, font)
             for index, item in enumerate(rows[self.panel.scroll:self.panel.scroll+9]):
@@ -136,17 +161,15 @@ class SafeBatchPanel:
                 if item.id == self.panel.selected_id:
                     pygame.draw.rect(surface, (48, 44, 58), (10, y, 232, 12))
                 clip = surface.get_clip(); surface.set_clip((12, y, 228, 12))
-                text(('[*] ' if item.id in self.selected_ids else '[ ] ')+('LOCK ' if item.protected else '')+item.name, 12, y, RARITY_COLORS[item.rarity])
+                label = ('[*] ' if item.id in self.selected_ids else '[ ] ')+('LOCK ' if item.protected else '')+item.name
+                text(elide(label, font, 222), 12, y, RARITY_COLORS[item.rarity])
                 surface.set_clip(clip)
             item = self.panel.selected(state)
             if item:
-                text(item.name[:35], 250, 36)
-                text(f'{item.rarity} / Lv {item.item_level} / +{item.enhancement_level}', 250, 50)
-                text('Set: '+(item.set_name or 'none'), 250, 64)
-                text('Protected from sale/salvage' if item.protected else 'Sale/salvage unprotected', 250, 78)
-                text(item.id, 12, 156)
-                text('Space/click: select ID / Up/Down: inspect / wheel: scroll', 12, 178)
+                self.detail_scroll = draw_text_view(surface, font, pygame.Rect(248, 34, 222, 140), self.panel.detail_lines(state), self.detail_scroll)
+                text('ID '+item.id[:8]+'...'+item.id[-4:], 12, 156)
             text('L protect / Shift+L unprotect (sale/salvage only)', 12, 198)
-            text('Left: buy' if self.action == 'sell' else 'Tab/R: reroll / Shift+H: enhance', 12, 212)
+            text(f'{len(self.selected_ids)} selected / {sum(not i.protected for i in rows)} eligible / Tab focus: '+self.focus, 12, 212)
             text(self.error[:75], 12, 226, (255, 150, 130))
-            text('Enter preview selected IDs / Esc back', 12, 246)
+            paint_controls(surface, font, self.selection_controls())
+        paint_controls(surface, font, self.controls(), selected=self.controls()[self.action_index].action if self.focus == 'actions' else None)

@@ -1,4 +1,4 @@
-# Dungeon Mutators (F23)
+# Dungeon Mutators
 
 Mutators apply only to Abyss Trials 1–15: level 20 and a completed normal Tier 7
 unlock Trial 1; completing each Trial unlocks the next. Normal tiers 1–10 retain
@@ -47,11 +47,11 @@ are unchanged. No bonus is applied per kill, and repeat exit commands cannot pay
 
 The town Trial preview shows names, descriptions, challenge values and reward
 multiplier for the default next dungeon seed. Entry logs expose the actual roll
-for explicit script seeds; the in-run HUD shows compact names/challenge/reward.
+for explicit script seeds. In-run sidebar scrolling and paused World details
+show complete rule names, descriptions, challenge and reward.
 `world.mutators()`, `world.mutator_challenge()` and
 `world.mutator_reward_percent()` expose immutable current facts, never future rolls.
 
 Active dungeons are not restored across process restart in the existing save
-policy. F23 adds no mid-run persistence. IDs, combat XP accumulator and penalties
-are transient and cleared on town return/death recovery. Schema 16, application
-0.4.0 and API 1.0 remain unchanged. No permanent progression or class rebalance.
+policy. Rule IDs, combat XP accumulator and penalties
+are transient and cleared on town return/death recovery. They do not become permanent character modifiers.

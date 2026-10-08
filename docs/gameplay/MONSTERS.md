@@ -1,27 +1,114 @@
 # Monsters and encounters
 
-Scriptfall 0.4.0 has four [dungeon themes](DUNGEON_THEMES.md), the existing density and reward rules,
-and scripting API 1.0. Tuning below is provisional; human playtesting is deferred.
+Four [dungeon themes](DUNGEON_THEMES.md) combine ordinary roles, warned attacks,
+finite support effects and bosses. All cues below describe simulation facts;
+visibility, range and terrain still determine whether an attack can resolve.
 
-## Existing role audit
+## Ordinary roles and bosses
 
-| Monster ID | Theme | Role | Behavior and counterplay | Reusable components / overlap |
+| Monster ID | Theme | Role | Behavior and counterplay | Combat cues |
 | --- | --- | --- | --- | --- |
 | skeleton | Catacombs | melee | Ordinary pursuit; kite or defend | navigation, basic damage; frontline |
 | fallen | Catacombs | melee | Faster fragile pursuit; focus or kite | same AI; frontline |
 | zombie | Catacombs | melee | Slow durable pursuit; keep distance | same AI; durability, no telegraph |
 | skeleton_archer | Catacombs | ranged | Physical shot, retreats nearby; close or break sight | range, LOS, visual arrow |
 | cultist | Catacombs | ranged | Fire shot, retreats; close or use resistance | ranged elemental pipeline |
-| grave_warden | Catacombs | boss/melee | Up to six Skeleton summons; at half HP, warned Phase-2 cleave; defeat source or adds | bounded summons; no new summoner needed |
+| grave_warden | Catacombs | boss/melee | Up to six Skeleton summons; at half HP, warned Phase-2 cleave; defeat source or adds | bounded summons and cleave warning |
 | imp | Infernal | melee | Fast fragile pursuit; focus or kite | ordinary frontline |
 | hellhound | Infernal | melee | Fast repeated melee; defend or kite | attack cooldown; no actual charge |
 | pyromancer | Infernal | ranged | Fire shot at longer distance; close or break sight | elemental ranged damage |
 | bone_knight | Infernal | melee | Armored slow frontline; elemental attacks or kite | durability; no warned heavy attack |
-| wraith | Infernal | ranged | Cold shots, periodic legal reposition; close or break sight | collision, reposition; reuse rather than add teleporter |
-| ash_tyrant | Infernal | boss/ranged | Reposition and fixed delayed ground blast; leave warning circle | existing ground warning already fills delayed-area role |
-| elite modifiers | both | modifiers | fast, armored, vampiric, fire_enchanted, frozen, teleporting; volatile, warden, pursuer, arcane_zone | stats, healing, elemental damage, slow, reposition; no normal support role |
+| wraith | Infernal | ranged | Cold shots, periodic legal reposition; close or break sight | collision and reposition |
+| ash_tyrant | Infernal | boss/ranged | Reposition and fixed delayed ground blast; leave warning circle | fixed ground warning |
+| elite modifiers | both | modifiers | fast, armored, vampiric, fire_enchanted, frozen, teleporting; volatile, warden, pursuer, arcane_zone | stats, healing, elemental damage, slow, reposition; finite effects |
 
-## Existing Boss mechanics and counterplay
+## Warned melee and support
+
+**Crypt Mauler** (`crypt_mauler`, Catacombs, tier 2+) uses a warned heavy-melee attack. Base durability equals Zombie. Within 26 units with clear sight and detection, it stops and fixes a
+26-unit circle at its own position. The SLAM warning lasts **1.2 simulation seconds**.
+It resolves once for 2× ordinary physical damage if the player remains in that
+circle and both source-to-center and center-to-player sight are clear. Walls and
+closed doors block damage. It then waits **4 seconds** before preparing again;
+it can pursue during recovery but has no instant basic attack. Leave the circle,
+use mobility, defend/counter, or kill it during preparation. Slows affect pursuit,
+not the preparation timer. Death cancels the slam. Losing perception does not
+move the fixed warning; it prevents new acquisition and hidden-player pursuit.
+There is no general stun/interrupt mechanic.
+
+**Ember Cantor** (`ember_cantor`, Infernal, tier 3+) supports nearby allies.
+Within existing 112-unit detection and clear sight, it stops for a **1-second**
+CHANT preparation at a fixed origin. At resolution it selects at most **two**
+living ordinary allies within **64 units**, with clear sight from that origin,
+ordered by distance then entity ID. Bosses, elites and other Cantors are excluded.
+Recipients are selected at resolution; there is no hidden promised target list.
+HASTE increases movement by **25% for 3 seconds**; one shared `ember_haste` effect
+refreshes rather than stacking. Existing slows take precedence through the
+existing movement-effect rule. No attack speed, permanent stats, healing or
+rewards are multiplied. The chant has **6 seconds** of cooldown after resolution.
+Ordinary short-range fire attacks and retreat resume between chants. Focus the
+Cantor to cancel preparation, separate allies, or wait out haste. Applied haste
+expires normally even if its source dies; it retains no source entity reference.
+Preparation ends on source death; transitions discard all enemy state.
+
+Both roles reuse existing animations with original hammer/halo indicators. CHANT
+and HASTE labels derive from observable statuses. SLAM circles derive from the
+same immutable warning data used by Python. This is placeholder presentation,
+not final art or human-validated readability.
+
+## Tactical ordinary archetypes
+
+The following four roles use ordinary level/tier/Trial scaling, XP/loot, minion
+owner credit and initial hostile/objective membership.
+
+| ID / name | Role and ordinary attack | Additional contract |
+| --- | --- | --- |
+| `bone_skirmisher` / Bone Skirmisher | Physical ranged shot, reach 72; speed 30 | After a shot, at most once per 4 seconds, selects a legal adjacent tile still within attack range. Moves with ordinary navigation for at most .75 seconds, then resumes ordinary combat. No teleport or endless retreat. |
+| `ossuary_brute` / Ossuary Brute | Physical melee, reach 24; speed 16 | Fixed source-centered 24-unit circle, visible SLAM warning for 1.2 seconds, one direct physical ×2 attack resolution, .6-second movement/attack recovery and 5-second special cooldown from resolution. Ordinary attacks continue between specials. |
+| `cinder_hexer` / Cinder Hexer | Fire ranged shot, reach 80; speed 22 | Visible perceived target position, legal 20-unit ground circle, 1.2-second HEX WARNING, then fire hazard ticks every .5 seconds for 3 seconds. Eight-second cast cadence. |
+| `crypt_keeper` / Crypt Keeper | Physical ranged shot, reach 56; speed 22 | 15% incoming damage reduction for at most four nearby living non-boss enemies within 64 units and clear sight. A .25-second query refreshes .5-second source-owned `keeper_cover` effects. |
+
+Keeper cover excludes other Keepers and all player minions. One shared effect ID
+never stacks: the existing living source keeps ownership; another source can take
+over after cleanup or expiry. Warden's finite 50% protection multiplies cover
+(57.5% total reduction while both apply). Death, removal, leaving radius or losing
+sight removes cover on the next authoritative AI update; authoritative death
+removes it immediately. Base stats are never mutated. Each source stores at most
+four recipient IDs, with no retained actor history. No healing or resurrection.
+
+Hexer and Arcane Zone share the existing **one ground-zone slot per source**;
+the first scheduled cast owns it until expiry. Volatile replaces that zone with
+its existing single delayed death burst. All four support all four timed/ground affixes without special definitions. Existing
+passive/on-hit affixes remain generic. The legacy `teleporting` affix is illegal
+for Skirmisher because it conflicts with ordinary movement; generation selects
+another original slot for that ticket, and manual spawning rejects that pair. Trial reassignment replaces that one
+incompatible legacy modifier with the first absent timed/ground modifier in
+Pursuer/Warden/Arcane Zone/Volatile order, consuming no extra RNG draw.
+The other three retain its old reposition primitive outside Brute preparation
+and recovery. Pursuer changes Skirmisher
+movement speed during its finite existing window, never the one-tile destination
+or .75-second reposition bound.
+
+Ranged roles approach their preferred 40/48/32-unit spacing using ordinary
+ordinary pursuit, while firing within reach; they do not hold distant doorway angles
+indefinitely. All acquisitions require sight and detection; hidden targets are not chased by
+these roles. An unreachable Skirmisher destination stays fixed during its bounded
+attempt: unchanged failures retry every .25 seconds, changed inputs retry
+immediately, and the destination is discarded after .75 seconds. Ordinary pursuit
+retains cached four-neighbor A*. All transient state is cleared on death,
+removal and existing run/runtime/objective teardown boundaries.
+
+Brute heavy attacks use normal direct-hit Evade semantics and Knight's
+frontal physical Guard rules. Hexer zones use existing hazard semantics: Evade
+can reposition out of a zone but confers no hazard immunity; Guard generates no
+Resolve from hazards or avoided hits. Barbarian drawback, Assassin Mark/Measured
+Step, Guard/Spirit targeting and owner XP/Paragon/loot attribution remain normal.
+
+The four sheets alias Skeleton Archer, Zombie, Cultist and Bone Knight,
+respectively, with complete existing idle/walk/attack/cast/hit/death metadata.
+Runtime role labels, cover rings and existing warning circles add factual cues.
+These are placeholder art variants; role labels and warning shapes remain
+necessary cues beside their sprites.
+## Boss mechanics and counterplay
 
 Both Bosses have base health **180**, attack power **3**, attack speed **1**
 and detection **112 units**. Grave Warden has armor 8, movement 26 and melee
@@ -60,7 +147,7 @@ seconds, choosing a legal unoccupied destination from existing nearby offsets
 that maximizes distance from the player. They have no advance warning and do
 not move an existing blast center. At under 48 units it also retreats normally.
 
-These clocks can pause on the legacy idle/perception and distant-return paths;
+These clocks can pause on idle/perception and distant-return paths;
 they are not unconditional wall-clock timers. Boss death cancels its pending
 warning and future summons. No general stun/interrupt mechanic exists; slows
 affect movement rather than these preparation clocks. Run transitions discard
@@ -77,155 +164,20 @@ Native warnings and public Python `world.hazards()` use the same immutable,
 fog-filtered circle facts. `world.enemies()` exposes visible positions, health,
 reach, cooldown and statuses; visible Boss ability events describe actions
 already begun. Scripts cannot query the future summon/reposition decision or
-hidden Boss clocks. Automated avoidance is engineering evidence, not human
-readability acceptance.
+hidden Boss clocks.
 
 For monster level M, tier T and Trial C (zero outside Trials), Boss health is
 `180 × (1 + .07×(M−1) + .12×(T−1) + .12×C)` and attack power is
 `3 × (1 + .035×(M−1) + .08×(T−1) + .06×C)`. Normal tiers use their upper monster
 level for Bosses; Trials use tier 7's upper level plus `2×C`. Timing, reach and
-radius do not scale. Counterplay measurements for Batch C2 retain these rules
-unchanged; isolated full-health level-40 starter duels are not complete Trial
-clears or natural progression. See the current stabilization report for scope
-and measured policy tradeoffs.
+radius do not scale.
 
-## Added roles and counterplay
+### Grave Warden phases
 
-**Crypt Mauler** (`crypt_mauler`, Catacombs, tier 2+) fills the normal warned
-heavy-melee gap. Base durability equals Zombie rather than increasing global
-scaling. Within 26 units with clear sight and detection, it stops and fixes a
-26-unit circle at its own position. The SLAM warning lasts **1.2 simulation seconds**.
-It resolves once for 2× ordinary physical damage if the player remains in that
-circle and both source-to-center and center-to-player sight are clear. Walls and
-closed doors block damage. It then waits **4 seconds** before preparing again;
-it can pursue during recovery but has no instant basic attack. Leave the circle,
-use mobility, defend/counter, or kill it during preparation. Slows affect pursuit,
-not the preparation timer. Death cancels the slam. Losing perception does not
-move the fixed warning; it prevents new acquisition and hidden-player pursuit.
-There is no stun/interrupt framework added here.
+Grave Warden is the Catacombs melee/summoning boss. Its phases share the base
+stats, ordinary attacks and six-summon lifetime cap described above.
 
-**Ember Cantor** (`ember_cantor`, Infernal, tier 3+) fills the nearby-support gap.
-Within existing 112-unit detection and clear sight, it stops for a **1-second**
-CHANT preparation at a fixed origin. At resolution it selects at most **two**
-living ordinary allies within **64 units**, with clear sight from that origin,
-ordered by distance then entity ID. Bosses, elites and other Cantors are excluded.
-Recipients are selected at resolution; there is no hidden promised target list.
-HASTE increases movement by **25% for 3 seconds**; one shared `ember_haste` effect
-refreshes rather than stacking. Existing slows take precedence through the
-existing movement-effect rule. No attack speed, permanent stats, healing or
-rewards are multiplied. The chant has **6 seconds** of cooldown after resolution.
-Ordinary short-range fire attacks and retreat resume between chants. Focus the
-Cantor to cancel preparation, separate allies, or wait out haste. Applied haste
-expires normally even if its source dies; it retains no source entity reference.
-Preparation ends on source death; transitions discard all enemy state.
-
-Both roles reuse existing animations with original hammer/halo indicators. CHANT
-and HASTE labels derive from observable statuses. SLAM circles derive from the
-same immutable warning data used by Python. This is placeholder presentation,
-not final art or human-validated readability.
-
-## Composition and eligibility
-
-Tier 1 keeps the original cycling roster and population RNG behavior exactly.
-Tier 2+ uses immutable two-member encounter definitions in
-`game/dungeon/themes.py`, cycling from a seeded offset: frontline, protected
-ranged, and one special paired with one ordinary frontline. Catacombs combines
-Skeleton/Zombie, Fallen/Archer, Zombie/Cultist, or Mauler/Skeleton. Infernal combines
-Imp/Hellhound, Bone Knight/Pyromancer, Hellhound/Wraith; Cantor/Imp joins at tier 3.
-The first ordinary room never uses the new roles. At most one new special occurs
-per room; there are no support/heavy combinations. Theme unlocks are unchanged.
-
-At normal tiers 1–7, each ordinary room has **two normal placements plus at most
-one existing elite placement**. Higher-tier density is bounded as described below. The elite uses the original theme pool and probability, never
-a new role. Boss rooms and the empty entrance room are unchanged. Layout,
-placement coordinates, level draws and elite draws retain their owned RNG streams;
-a separate seeded composition stream selects roles. No extra waves or respawns.
-Trials inherit tier-7 theme content; the appended Trials use the bounded density profile below.
-Their existing promotion rule can turn either new normal type into an elite;
-normal dungeon elite slots continue to select only the original pool.
-
-Normal profile, base XP 20, source-level scaling, Gold/material and item-generation
-paths apply unchanged to the additions. No guaranteed special loot is added.
-Changing roles can change combat outcomes and subsequent reward RNG consumption;
-same-layout equality does not imply same whole-campaign loot.
-
-## Python and persistence
-
-`world.hazards()` returns only visible warning circles. Existing frozen
-`HazardView` fields remain compatible; `duration` (default 1 second) and `label`
-(default BLAST) now describe the visible timer and cue. A SLAM has duration 1.2
-and label SLAM. Positions stay fixed. Reading views does not advance time.
-`world.enemies()` exposes CHANT/HASTE through existing immutable `effects`.
-Haste's source is the generic `ember_chant` string, never a hidden Cantor ID.
-No new queries, future decisions, helper destinations, or event spam are added.
-
-Current save schema is **16**; application version remains **0.4.0**. Definitions
-and encounter tables are static; enemies, warnings and temporary effects are not
-serialized into town. Character caps, skills, equipment and economy are unchanged.
-
-## Bounded density profiles
-
-Normal tiers 1–7 and Trials 1–10 keep two ordinary slots plus at most one room
-elite. Tiers 8–10 and Trials 11–15 add one melee monster to up to three ordinary
-rooms per dungeon. Introductory, special, entrance and boss rooms are excluded.
-The additional slot never introduces ranged pressure or a second Mauler/Cantor.
-Normal additions are not elite; new Trials use the existing promotion rules,
-capped at Trial 10's 70% ordinary promotion and two modifiers per elite.
-
-Room population is at most four (three ordinary slots plus the normal elite
-slot); default 8–10 rooms give a starting bound of 28, versus 25 previously.
-Grave Warden retains a lifetime maximum of six summons, including dead summons;
-there are no waves/respawns. Total spawned entities are bounded by 34 (28 in
-Infernal). The total bounds scale with an explicitly supplied room configuration:
-`3 × (rooms − 2) + 1 + at most 3`, plus six Catacombs summons.
-A single brain holds at most one role preparation, one legacy boss blast and
-one Grave Warden cleave, plus a fixed number of F16 timers. The AI holds at most
-one F16 ground effect per current source or temporarily pending Volatile death. Existing
-nonstacking haste targets two ordinary allies; no buff multiplication is added.
-These are population bounds, not a new active-threat director. Existing sight,
-doors and acquisition determine how many enemies engage at once.
-
-
-## F16 elite combat affixes
-
-Four additions share the existing elite registry, spawn classification and rewards.
-Ordinary enemies gain no affixes. Existing Tier 1–2 fast/armored slots and optional
-encounter compositions remain unchanged. Tier 3–5 selects one modifier, Tier 6+
-and Trial 7+ select at most two, without duplicates; lower Trials retain one.
-Selection snapshots the existing encounter RNG state, consumes the historical
-one/two selection from the six legacy IDs, then uses that snapshot to sample distinct
-F16 replacement IDs with a 50% replacement chance per selected slot. This preserves
-subsequent RNG draws and each legacy slot that is not replaced. No combat RNG is used.
-
-| Stable ID | Simulation-time contract | Response / category |
-| --- | --- | --- |
-| `volatile` | Exactly one death-position circle, radius 20; 1.2s warning, one fire hit at expiry, then removed | Leave the circle; ground hazard, 1× source attack power; no secondary enemy kills or rewards |
-| `warden` | First warning after 3 engaged seconds; 1s warning, 2s protection at 50% incoming damage, 5s recovery | Wait, change target or attack through reduced damage; one damage calculation, no immunity or permanent stats |
-| `pursuer` | First warning after 3 engaged seconds; 1s warning, 3s at 1.6× current movement, 5s recovery | Reposition/use terrain; ordinary collision and F15 navigation; base speed unchanged |
-| `arcane_zone` | First placement after 3 engaged seconds; fixed current visible player position, legal floor; radius 20, 1.2s warning, 3s active, fire ticks every .5s including activation/expiry; earliest next placement 8s after prior placement | Leave the circle; persistent ground hazard, 1× attack power each tick; one zone per source |
-
-Warden/Pursuer status observations are `warden_warning`, `warden_active`,
-`pursuer_warning`, `pursuer_active`; absence means inactive/recovering, and hidden
-scheduling is not exposed. Hazard labels distinguish `VOLATILE`, `ARCANE WARNING`
-and `ARCANE ACTIVE`. Only currently visible geometry enters observations.
-Warnings mechanically provide the listed intervals before resolution; these are
-not native readability or human fairness claims. Zones affect the player and owned
-minions, with ordinary resistance/LOS checks. They do not damage other enemies.
-
-All state is transient. Death removes protection, pursuit and Arcane Zone; Volatile
-alone survives corpse removal until its single delayed resolution. Run teardown
-clears every pending mechanic. Existing death accounting owns XP, Paragon, loot,
-Purge membership and optional completion exactly once. Supported pairs include
-Volatile/Pursuer, Warden/Arcane Zone and Pursuer/Arcane Zone; counts stay at two.
-
-## F16 Grave Warden phases
-
-Grave Warden is the existing Catacombs melee/summoning boss used by maintained
-boss and campaign fixtures. Its existing base stats, reach, ordinary attacks,
-add identity and six-summon cap remain unchanged. This provides a melee reference
-with adds, rather than introducing another ranged blast boss.
-
-Phase 1 retains the prior behavior. The first engaged update at **HP ≤ 50%**
+Phase 1 uses ordinary melee and summons. The first engaged update at **HP ≤ 50%**
 enters Phase 2 once, emits visible phase-change feedback, and pauses attacks,
 movement and the summon clock for **1.2s**. There is no immunity, healing, mark
 removal or kill event. `boss_transition` and `boss_phase_2` are transient visible
@@ -248,56 +200,96 @@ its 1.2× drawback; hazards retain existing exclusions. Mark, Measured Step and
 Counter retain existing contracts. No class-specific response is required: normal
 movement can leave each committed circle, and ranged attacks remain legal.
 
-## F18 ordinary archetypes
+## Elite combat affixes
 
-Exactly four additions use the same level/tier/Trial scaling, ordinary XP/loot,
-minion owner credit and hostile/objective membership as the retained roster.
+Volatile, Warden, Pursuer and Arcane Zone share the elite registry and reward
+classification with Fast, Armored, Vampiric, Fire Enchanted, Frozen and Teleporting.
+Ordinary enemies gain no affixes. Existing Tier 1–2 fast/armored slots and optional
+encounter compositions remain unchanged. Tier 3–5 selects one modifier, Tier 6+
+and Trial 7+ select at most two, without duplicates; lower Trials retain one.
+Selection snapshots encounter RNG state, selects one/two modifiers from the six
+stat/on-hit/reposition IDs, then uses that snapshot for a 50% per-slot chance to
+substitute a distinct timed/ground modifier. The detached substitution stream does
+not advance subsequent encounter draws. No combat RNG is used.
 
-| ID / name | Role and ordinary attack | Additional contract |
+| Stable ID | Simulation-time contract | Response / category |
 | --- | --- | --- |
-| `bone_skirmisher` / Bone Skirmisher | Physical ranged shot, reach 72; speed 30 | After a shot, at most once per 4 seconds, selects a legal adjacent tile still within attack range. Moves with F15 navigation for at most .75 seconds, then resumes ordinary combat. No teleport or endless retreat. |
-| `ossuary_brute` / Ossuary Brute | Physical melee, reach 24; speed 16 | Fixed source-centered 24-unit circle, visible SLAM warning for 1.2 seconds, one direct physical ×2 attack resolution, .6-second movement/attack recovery and 5-second special cooldown from resolution. Ordinary attacks continue between specials. |
-| `cinder_hexer` / Cinder Hexer | Fire ranged shot, reach 80; speed 22 | Visible perceived target position, legal 20-unit ground circle, 1.2-second HEX WARNING, then fire hazard ticks every .5 seconds for 3 seconds. Eight-second cast cadence. |
-| `crypt_keeper` / Crypt Keeper | Physical ranged shot, reach 56; speed 22 | 15% incoming damage reduction for at most four nearby living non-boss enemies within 64 units and clear sight. A .25-second query refreshes .5-second source-owned `keeper_cover` effects. |
+| `volatile` | Exactly one death-position circle, radius 20; 1.2s warning, one fire hit at expiry, then removed | Leave the circle; ground hazard, 1× source attack power; no secondary enemy kills or rewards |
+| `warden` | First warning after 3 engaged seconds; 1s warning, 2s protection at 50% incoming damage, 5s recovery | Wait, change target or attack through reduced damage; one damage calculation, no immunity or permanent stats |
+| `pursuer` | First warning after 3 engaged seconds; 1s warning, 3s at 1.6× current movement, 5s recovery | Reposition/use terrain; ordinary collision and ordinary navigation; base speed unchanged |
+| `arcane_zone` | First placement after 3 engaged seconds; fixed current visible player position, legal floor; radius 20, 1.2s warning, 3s active, fire ticks every .5s including activation/expiry; earliest next placement 8s after prior placement | Leave the circle; persistent ground hazard, 1× attack power each tick; one zone per source |
 
-Keeper cover excludes other Keepers and all player minions. One shared effect ID
-never stacks: the existing living source keeps ownership; another source can take
-over after cleanup or expiry. Warden's finite 50% protection multiplies cover
-(57.5% total reduction while both apply). Death, removal, leaving radius or losing
-sight removes cover on the next authoritative AI update; authoritative death
-removes it immediately. Base stats are never mutated. Each source stores at most
-four recipient IDs, with no retained actor history. No healing or resurrection.
+Warden/Pursuer status observations are `warden_warning`, `warden_active`,
+`pursuer_warning`, `pursuer_active`; absence means inactive/recovering, and hidden
+scheduling is not exposed. Hazard labels distinguish `VOLATILE`, `ARCANE WARNING`
+and `ARCANE ACTIVE`. Only currently visible geometry enters observations.
+Warnings mechanically provide the listed intervals before resolution; these are
+not native readability or human fairness claims. Zones affect the player and owned
+minions, with ordinary resistance/LOS checks. They do not damage other enemies.
 
-Hexer and Arcane Zone share the existing **one ground-zone slot per source**;
-the first scheduled cast owns it until expiry. Volatile replaces that zone with
-its existing single delayed death burst. All four support all four F16 affixes without special definitions. Existing
-passive/on-hit affixes remain generic. The legacy `teleporting` affix is illegal
-for Skirmisher because it conflicts with ordinary movement; generation selects
-another original slot for that ticket, and manual spawning rejects that pair. Trial reassignment replaces that one
-incompatible legacy modifier with the first absent existing F16 modifier in
-Pursuer/Warden/Arcane Zone/Volatile order, consuming no extra RNG draw.
-The other three retain its old reposition primitive outside Brute preparation
-and recovery. Pursuer changes Skirmisher
-movement speed during its finite existing window, never the one-tile destination
-or .75-second reposition bound.
+All state is transient. Death removes protection, pursuit and Arcane Zone; Volatile
+alone survives corpse removal until its single delayed resolution. Run teardown
+clears every pending mechanic. Existing death accounting owns XP, Paragon, loot,
+Purge membership and optional completion exactly once. Supported pairs include
+Volatile/Pursuer, Warden/Arcane Zone and Pursuer/Arcane Zone; counts stay at two.
 
-Ranged roles approach their preferred 40/48/32-unit spacing using ordinary
-F15 pursuit, while firing within reach; they do not hold distant doorway angles
-indefinitely. All acquisitions require sight and detection; hidden targets are not chased by
-these roles. An unreachable Skirmisher destination stays fixed during its bounded
-attempt: unchanged failures retry every .25 seconds, changed inputs retry
-immediately, and the destination is discarded after .75 seconds. Ordinary pursuit
-retains F15 cached four-neighbor A*. All new transient state is cleared on death,
-removal and existing run/runtime/objective teardown boundaries.
+## Composition and eligibility
 
-Brute heavy attacks use normal F14 direct-hit Evade semantics and Knight's
-frontal physical Guard rules. Hexer zones use existing hazard semantics: Evade
-can reposition out of a zone but confers no hazard immunity; Guard generates no
-Resolve from hazards or avoided hits. Barbarian drawback, Assassin Mark/Measured
-Step, Guard/Spirit targeting and owner XP/Paragon/loot attribution remain normal.
+Ashen Catacombs and Infernal Crypt use a cycling ordinary roster at tier 1.
+Tier 2+ uses immutable two-member encounter definitions in
+`game/dungeon/themes.py`, cycling from a seeded offset: frontline, protected
+ranged, and one special paired with one ordinary frontline. Catacombs combines
+Skeleton/Zombie, Fallen/Archer, Zombie/Cultist, or Mauler/Skeleton. Infernal combines
+Imp/Hellhound, Bone Knight/Pyromancer, Hellhound/Wraith; Cantor/Imp joins at tier 3.
+The first ordinary room excludes Maulers and Cantors. At most one of these roles occurs
+per room; there are no support/heavy combinations. Theme unlocks are unchanged.
 
-The four sheets alias Skeleton Archer, Zombie, Cultist and Bone Knight,
-respectively, with complete existing idle/walk/attack/cast/hit/death metadata.
-Runtime role labels, cover rings and existing warning circles add factual cues.
-These are small reused-art variants, not certified visual identities. Native
-telegraph readability and natural-progression balance remain pending.
+At normal tiers 1–7, each ordinary room has **two normal placements plus at most
+one elite placement**. Higher-tier density is bounded as described below. The
+initial elite uses the five-member theme pool; tactical substitutions are separate. Boss rooms and the empty entrance room are unchanged. Layout,
+placement coordinates, level draws and elite draws retain their owned RNG streams;
+a separate seeded composition stream selects roles. No extra waves or respawns.
+Trials inherit tier-7 theme content and use the density profile below.
+Their promotion rule can turn Maulers or Cantors into elites. See
+[theme composition](DUNGEON_THEMES.md) for tactical substitutions.
+
+Normal profile, base XP 20, source-level scaling, Gold/material and item-generation
+paths apply to every ordinary role. There is no guaranteed role-specific loot.
+Changing roles can change combat outcomes and subsequent reward RNG consumption;
+same-layout equality does not imply same whole-campaign loot.
+
+## Bounded density profiles
+
+Normal tiers 1–7 and Trials 1–10 keep two ordinary slots plus at most one room
+elite. Tiers 8–10 and Trials 11–15 add one melee monster to up to three ordinary
+rooms per dungeon. Introductory, special, entrance and boss rooms are excluded.
+The additional slot never introduces ranged pressure or a second Mauler/Cantor.
+Normal density additions are not elite; Trials use their promotion rules,
+capped at Trial 10's 70% ordinary promotion and two modifiers per elite.
+
+Ordinary generated room population is at most four: three ordinary placements
+and one room elite. Initial placement has an upper bound of
+`3 × (rooms − 2) + 1 + at most 3`, counting the boss and excluding the entrance.
+Room counts vary by theme. Grave Warden can separately summon at most six
+Skeletons over its lifetime. Optional events add their own bounded guardians or
+waves, described in [Dungeon events](DUNGEON_EVENTS.md); they are not included in
+the initial-placement bound.
+
+A brain retains bounded preparation/phase timers. Each current source owns at
+most one ground zone; a pending Volatile death retains its one delayed burst.
+Nonstacking haste affects at most two ordinary allies. Sight, doors and acquisition
+determine how many enemies engage simultaneously; population bounds do not imply
+a separate active-threat director.
+
+## Python and persistence
+
+`world.hazards()` returns only visible warning circles. Existing frozen
+`HazardView` fields remain compatible; `duration` (default 1 second) and `label`
+(default BLAST) describe the visible timer and cue. A SLAM has duration 1.2
+and label SLAM. Positions stay fixed. Reading views does not advance time.
+`world.enemies()` exposes CHANT/HASTE through existing immutable `effects`.
+Haste's source is the generic `ember_chant` string, never a hidden Cantor ID.
+Views expose no future decisions or recommended destinations.
+
+Definitions and encounter tables are static. Enemies, warnings and temporary
+effects are run-local and do not resume when a character loads in town.

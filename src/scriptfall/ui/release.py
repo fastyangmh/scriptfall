@@ -6,10 +6,10 @@ from scriptfall.game.classes import CLASSES
 from scriptfall.persistence.database import Database
 from scriptfall.persistence.repositories import SaveRepository
 from scriptfall.ui.settings import SettingsPanel
-from scriptfall.ui.display import DisplayTransform
+from scriptfall.ui.display import DisplayTransform, game_window_size
 from scriptfall.diagnostics import diagnostics
 
-from scriptfall.ui.bindings import KEYMAP, controls_lines
+from scriptfall.ui.bindings import KEYMAP, GameKeys, controls_lines
 
 CONTROLS = controls_lines()
 LEARN = (
@@ -31,26 +31,67 @@ CLASS_INFO = {'knight': 'Melee / committed frontal guard / Resolve / Strength',
 
 
 class Menu:
+    """A bounded option viewport and an independently scrollable information area."""
     def __init__(self, title, options, lines=()):
         self.title, self.options, self.lines = title, tuple(options), tuple(lines)
         self.selected = 0
         self.scroll = 0
+        self.text_scroll = 0
+        self.pointer = None
+        self._wrapped_lines = self.lines
+        self._row_height = 20
+        self._line_height = 13
+        self._size = (480, 270)
+
+    @property
+    def padding(self):
+        return min(40, max(12, self._size[0] // 12))
+
+    @property
+    def text_capacity(self):
+        count = max(1, (self.option_y - 43) // self._line_height)
+        return max(1, count-1) if len(self._wrapped_lines) > count else count
+
+    def _scroll_text(self, delta):
+        capacity = self.text_capacity
+        self.text_scroll = max(0, min(max(0, len(self._wrapped_lines)-capacity), self.text_scroll+delta))
 
     def handle(self, event, transform=None):
+        if transform:
+            self._size = transform.logical
+        if event.type == pygame.MOUSEMOTION:
+            self.pointer = transform.point(event.pos) if transform else event.pos
         if event.type == pygame.KEYDOWN:
-            if event.key in (KEYMAP.key('previous', "menu"), KEYMAP.key('next', "menu")):
-                self.selected = (self.selected + (-1 if event.key == KEYMAP.key('previous', "menu") else 1)) % max(1, len(self.options))
-            elif event.key == KEYMAP.key('confirm', "menu") and self.options:
+            if event.key in (pygame.K_UP, pygame.K_DOWN, pygame.K_TAB):
+                delta = -1 if event.key == pygame.K_UP or event.key == pygame.K_TAB and getattr(event, 'mod', 0) & pygame.KMOD_SHIFT else 1
+                self.selected = (self.selected + delta) % max(1, len(self.options))
+            elif event.key in (pygame.K_PAGEUP, pygame.K_PAGEDOWN):
+                delta = -10 if event.key == pygame.K_PAGEUP else 10
+                if self.lines:
+                    self._scroll_text(delta)
+                else:
+                    self.selected = max(0, min(len(self.options)-1, self.selected+delta))
+            elif event.key in (pygame.K_HOME, pygame.K_END):
+                if self.lines:
+                    self._scroll_text(-100000 if event.key == pygame.K_HOME else 100000)
+                else:
+                    self.selected = 0 if event.key == pygame.K_HOME else max(0, len(self.options)-1)
+            elif event.key == KEYMAP.key('confirm', 'menu') and self.options:
                 return self.options[self.selected]
             elif event.key == KEYMAP.key('back'):
                 return 'Back'
-        elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 and transform:
-            point = transform.point(event.pos)
+        elif event.type == pygame.MOUSEWHEEL:
+            if self.lines and (self.pointer is None or self.pointer[1] < self.option_y):
+                self._scroll_text(-event.y*3)
+            else:
+                self.selected = max(0, min(len(self.options)-1, self.selected-event.y))
+        elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            point = transform.point(event.pos) if transform else event.pos
             if point:
                 x, y = point
-                row = int((y - self.option_y) // 20)
+                row = int((y - self.option_y) // self._row_height)
                 index = self.scroll + row
-                if (40 <= x <= 440 and 0 <= row < self.visible_rows(transform.logical[1])
+                if (self.padding <= x < self._size[0]-self.padding and 0 <= row < self.visible_rows(self._size[1])
                         and 0 <= index < len(self.options)):
                     self.selected = index
                     return self.options[index]
@@ -58,28 +99,61 @@ class Menu:
 
     @property
     def option_y(self):
-        return 48 + len(self.lines) * 13
+        return min(max(60, self._size[1]-62), 48 + max(len(self.lines), len(self._wrapped_lines)) * self._line_height)
 
     def visible_rows(self, height):
-        return max(1, (height - self.option_y - 10) // 20)
+        return max(1, (height - self.option_y - 10) // self._row_height)
+
+    @staticmethod
+    def _wrap(line, font, width=395):
+        if not line:
+            return ['']
+        result = []; part = ''
+        # Character wrapping also handles unspaced paths, errors and CJK names.
+        for character in line:
+            if part and font.size(part+character)[0] > width:
+                before, separator, after = part.rpartition(' ')
+                if separator and before.strip():
+                    result.append(before); part = after
+                else:
+                    result.append(part); part = ''
+            part += character
+        result.append(part)
+        return result
 
     def draw(self, surface, font):
+        self._size = surface.get_size()
+        self._line_height = max(13, font.get_linesize()+1)
+        width = self._size[0]-self.padding*2
         surface.fill((15, 18, 27))
-        surface.blit(font.render(self.title, False, (240, 213, 153)), (40, 18))
-        for i, line in enumerate(self.lines):
-            surface.blit(font.render(line, False, (196, 207, 223)), (40, 43 + i * 13))
+        surface.blit(font.render(self.title, False, (240, 213, 153)), (self.padding, 18))
+        self._wrapped_lines = tuple(part for line in self.lines for part in self._wrap(line, font, width-5))
+        self._scroll_text(0)
+        capacity = self.text_capacity
+        for index, line in enumerate(self._wrapped_lines[self.text_scroll:self.text_scroll+capacity]):
+            surface.blit(font.render(line, False, (196, 207, 223)), (self.padding, 43+index*self._line_height))
+        if len(self._wrapped_lines) > capacity:
+            label = f'PgUp/PgDn / wheel  {self.text_scroll+1}-{min(len(self._wrapped_lines), self.text_scroll+capacity)}/{len(self._wrapped_lines)}'
+            surface.blit(font.render(label, False, (240, 213, 153)), (self.padding, self.option_y-self._line_height))
+        option_lines = tuple(self._wrap(option, font, width-20) for option in self.options)
+        self._row_height = max(20, max((len(lines)*self._line_height+4 for lines in option_lines), default=20))
         visible = self.visible_rows(surface.get_height())
         self.scroll = max(0, min(self.scroll, self.selected))
         if self.selected >= self.scroll + visible:
-            self.scroll = self.selected - visible + 1
-        for i, option in enumerate(self.options[self.scroll:self.scroll + visible], self.scroll):
-            color = (244, 219, 140) if i == self.selected else (182, 194, 213)
-            surface.blit(font.render(('> ' if i == self.selected else '  ') + option[:65], False, color), (40, self.option_y + (i-self.scroll) * 20))
+            self.scroll = self.selected-visible+1
+        for index in range(self.scroll, min(len(self.options), self.scroll+visible)):
+            rect = pygame.Rect(self.padding, self.option_y+(index-self.scroll)*self._row_height, width, self._row_height)
+            if index == self.selected:
+                pygame.draw.rect(surface, (45, 43, 44), rect)
+            color = (244, 219, 140) if index == self.selected else (182, 194, 213)
+            for offset, line in enumerate(option_lines[index]):
+                surface.blit(font.render(('> ' if index == self.selected and offset == 0 else '  ')+line, False, color),
+                             (rect.x, rect.y+offset*self._line_height))
 
 
 def recovery(paths, message='Scriptfall could not load your save.', *, frames=None):
     pygame.display.init(); pygame.font.init()
-    window = pygame.display.set_mode((960, 540))
+    window = pygame.display.set_mode(game_window_size())
     from scriptfall.ui.fonts import ui_font
     canvas = pygame.Surface((480, 270)); font = ui_font(14)
     menu = Menu('Save recovery', ('Open Logs', 'Return to Title', 'Quit'),
@@ -88,11 +162,16 @@ def recovery(paths, message='Scriptfall could not load your save.', *, frames=No
     unavailable_title = Menu(f'SCRIPTFALL {__version__}',
         ('Learn to Play', 'Controls', 'Diagnostics', 'Retry Save', 'Quit'),
         ('Save unavailable. Your existing data is retained.',))
-    clock = pygame.time.Clock(); count = 0
+    clock = pygame.time.Clock(); count = 0; keys = GameKeys()
     while True:
         transform = DisplayTransform(canvas.get_size(), window.get_size())
         for event in pygame.event.get():
             if event.type == pygame.QUIT: return False
+            keys.observe(event); keys.release(event)
+            if event.type in (pygame.WINDOWFOCUSLOST, pygame.WINDOWMINIMIZED):
+                keys.clear()
+            if not keys.press(event, movement_enabled=False):
+                continue
             action = menu.handle(event, transform)
             if action == 'Open Logs':
                 import webbrowser
@@ -111,7 +190,7 @@ def recovery(paths, message='Scriptfall could not load your save.', *, frames=No
 
 def title(paths, database_path, logger, *, frames=None):
     pygame.display.init(); pygame.font.init()
-    window = pygame.display.set_mode((960, 540), pygame.RESIZABLE)
+    window = pygame.display.set_mode(game_window_size(), pygame.RESIZABLE)
     pygame.display.set_caption(f'Scriptfall {__version__}')
     from scriptfall.ui.fonts import ui_font
     canvas = pygame.Surface((480, 270)); font = ui_font(14)
@@ -124,27 +203,42 @@ def title(paths, database_path, logger, *, frames=None):
         state = repository.load()
         preferences = repository.preferences()
         KEYMAP.configure(preferences.control_bindings)
+        window = pygame.display.set_mode(game_window_size(preferences.ui_scale),
+            pygame.FULLSCREEN if preferences.fullscreen else pygame.RESIZABLE)
         home = Menu(f'SCRIPTFALL {__version__}',
             (('Continue', 'Characters') if characters else ()) +
             ('New Character', 'Learn to Play', 'Controls', 'Settings', 'Diagnostics', 'Credits', 'Quit'))
+        if preferences.control_notices:
+            home.lines = ('Old controls repaired; arrows always move.', 'Open Controls to inspect retained custom bindings.')
         menu = home; page = 'home'; name = ''; class_id = 'warrior'
-        settings = SettingsPanel(); clock = pygame.time.Clock(); count = 0
+        settings = SettingsPanel(); clock = pygame.time.Clock(); count = 0; keys = GameKeys()
         while True:
             transform = DisplayTransform(canvas.get_size(), window.get_size())
             for event in pygame.event.get():
                 if event.type == pygame.QUIT: return None
+                keys.observe(event); keys.release(event)
+                if event.type in (pygame.WINDOWFOCUSLOST, pygame.WINDOWMINIMIZED):
+                    keys.clear()
+                if not (page == 'new' and event.type == pygame.KEYDOWN and event.key == pygame.K_BACKSPACE):
+                    if not keys.press(event, movement_enabled=False):
+                        continue
                 if settings.open:
-                    _, updated = settings.handle(event, preferences)
+                    _, updated = settings.handle(event, preferences, transform)
                     if updated != preferences:
+                        resize = (updated.ui_scale, updated.fullscreen) != (preferences.ui_scale, preferences.fullscreen)
+                        repository.save_preferences(updated)
                         preferences = updated
-                        repository.save_preferences(preferences)
+                        if resize:
+                            window = pygame.display.set_mode(game_window_size(preferences.ui_scale),
+                                pygame.FULLSCREEN if preferences.fullscreen else pygame.RESIZABLE)
+                            transform = DisplayTransform(canvas.get_size(), window.get_size())
                     continue
                 if page == 'new' and event.type == pygame.TEXTINPUT:
                     name = (name + ''.join(c for c in event.text if c.isprintable()))[:24]
                 if page == 'new' and event.type == pygame.KEYDOWN and event.key == KEYMAP.key('backspace', 'editor'):
                     name = name[:-1]
                 if page == 'new':
-                    menu.lines = (f'Name: {name or "(type your name)"}', f'Class: {CLASSES[class_id].name}', *wrap(CLASS_INFO[class_id], 58))
+                    menu.lines = (f'Name: {name or "(required: type your name before Create)"}', f'Class: {CLASSES[class_id].name}', *wrap(CLASS_INFO[class_id], 58))
                 action = menu.handle(event, transform)
                 if action in ('Quit',): return None
                 if action == 'Continue': return dict(new=False, character_id=state.character_id, name='Player')
@@ -153,6 +247,7 @@ def title(paths, database_path, logger, *, frames=None):
                     return dict(new=False, character_id=characters[index][0], name='Player')
                 if action == 'New Character':
                     page = 'new'; menu = Menu('New Character', ('Change Class', 'Create Character', 'Back'))
+                    name = ''
                     pygame.key.start_text_input()
                 elif page == 'new' and action == 'Change Class':
                     classes = tuple(CLASS_INFO); class_id = classes[(classes.index(class_id) + 1) % len(classes)]
@@ -170,9 +265,12 @@ def title(paths, database_path, logger, *, frames=None):
                 elif action == 'Settings': settings.open = True
                 elif action == 'Controls':
                     settings.open = settings.controls_open = True
-                elif action in ('Back', 'Skip Tutorial'): menu = home; page = 'home'
+                    if preferences.control_notices:
+                        settings.controls.message = 'Old controls repaired. ' + preferences.control_notices[0]
+                elif action in ('Back', 'Skip Tutorial'):
+                    menu = home; page = 'home'; pygame.key.stop_text_input()
             if page == 'new':
-                menu.lines = (f'Name: {name or "(type your name)"}', f'Class: {CLASSES[class_id].name}', *wrap(CLASS_INFO[class_id], 58))
+                menu.lines = (f'Name: {name or "(required: type your name before Create)"}', f'Class: {CLASSES[class_id].name}', *wrap(CLASS_INFO[class_id], 58))
             menu.draw(canvas, font)
             if settings.open: settings.draw(canvas, font, preferences)
             transform.draw(canvas, window); pygame.display.flip()

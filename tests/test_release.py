@@ -173,6 +173,8 @@ def display(monkeypatch):
 
 def key(k): return pygame.event.Event(pygame.KEYDOWN,key=k,mod=0)
 
+def tap(k): return [key(k), pygame.event.Event(pygame.KEYUP, key=k)]
+
 
 def test_clean_title_does_not_create_character(display,tmp_path):
     paths = UserPaths(tmp_path); logger = configure_logging(paths)
@@ -182,8 +184,8 @@ def test_clean_title_does_not_create_character(display,tmp_path):
 
 def test_title_new_mage_flow(display,tmp_path,monkeypatch):
     paths=UserPaths(tmp_path); logger=configure_logging(paths)
-    schedule=iter([[key(pygame.K_RETURN)], [pygame.event.Event(pygame.TEXTINPUT,text='Nova'),key(pygame.K_RETURN),key(pygame.K_RETURN)],
-                   [key(pygame.K_DOWN),key(pygame.K_RETURN)]])
+    schedule=iter([tap(pygame.K_RETURN), [pygame.event.Event(pygame.TEXTINPUT,text='Nova'), *tap(pygame.K_RETURN), *tap(pygame.K_RETURN)],
+                   [*tap(pygame.K_DOWN), *tap(pygame.K_RETURN)]])
     monkeypatch.setattr(pygame.event,'get',lambda:next(schedule,[]))
     result=title(paths,paths.database,logger,frames=5)
     assert result == dict(new=True,character_id=None,name='Nova',class_id='mage')
@@ -191,9 +193,9 @@ def test_title_new_mage_flow(display,tmp_path,monkeypatch):
 
 def test_recovery_screen_preserves_corrupt_file(display,tmp_path,monkeypatch):
     paths=UserPaths(tmp_path); paths.database.write_bytes(b'broken')
-    schedule=iter([[key(pygame.K_DOWN),key(pygame.K_RETURN)],[key(pygame.K_UP),key(pygame.K_RETURN)]])
+    schedule=iter([[*tap(pygame.K_DOWN), *tap(pygame.K_RETURN)], [*tap(pygame.K_UP), *tap(pygame.K_RETURN)]])
     monkeypatch.setattr(pygame.event,'get',lambda:next(schedule,[]))
-    assert not recovery(paths)
+    assert not recovery(paths, frames=5)
     assert paths.database.read_bytes() == b'broken'
 
 
@@ -312,7 +314,7 @@ def test_duplicate_character_labels_select_correct_record(display,tmp_path,monke
     second=Application.open(paths.database,new=True,name='Same'); second.close()
     db=Database(paths.database); rows=SaveRepository(db).characters(); db.close()
     assert rows[0][1:] == rows[1][1:]
-    schedule=iter([[key(pygame.K_DOWN),key(pygame.K_RETURN)], [key(pygame.K_DOWN),key(pygame.K_RETURN)]])
+    schedule=iter([[*tap(pygame.K_DOWN), *tap(pygame.K_RETURN)], [*tap(pygame.K_DOWN), *tap(pygame.K_RETURN)]])
     monkeypatch.setattr(pygame.event,'get',lambda:next(schedule,[]))
     assert title(paths,paths.database,logger,frames=4)['character_id']==rows[1][0]
 

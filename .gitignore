@@ -227,23 +227,6 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-# Reproducible validation output; unique compliance provenance is tracked explicitly
+# Validation receipts and screenshots belong under ignored build/validation/.
+# Reject legacy generated output if an older tool is invoked.
 docs/generated/
-docs/mvp*.json
-docs/mvp*.png
-docs/rc*.json
-docs/rc*.png
-docs/rc*.txt
-docs/stable-gate-*.json
-docs/stable-gate-*.png
-docs/stable-gate-*.txt
-docs/v010-*.json
-docs/v010-*.txt
-docs/v020-*.json
-docs/v020-*.png
-docs/v020-*.txt
-docs/macos-release-preparation-*.txt
-# Unique compliance provenance remains eligible for tracking.
-!docs/rc2-python-native-notices.json
-!docs/*lgpl*.json
-!docs/v010-source-rebuild.json

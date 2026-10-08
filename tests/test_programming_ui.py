@@ -109,6 +109,7 @@ def test_programming_controls_reference_and_panel_render(display, tmp_path):
     assert runtime.state == ScriptState.RUNNING
     ui.handle(key(pygame.K_F6), runtime, game)
     assert runtime.state == ScriptState.PAUSED
+    ui.handle(pygame.event.Event(pygame.KEYUP, key=pygame.K_F6), runtime, game)
     ui.handle(key(pygame.K_F6), runtime, game)
     assert runtime.state == ScriptState.RUNNING
     ui.handle(key(pygame.K_F7), runtime, game)
@@ -119,14 +120,14 @@ def test_programming_controls_reference_and_panel_render(display, tmp_path):
     assert runtime.state == ScriptState.STOPPED
     ui.handle(key(pygame.K_F10), runtime, game)
     assert ui.reference_visible and not ui.editor_visible
-    ui.handle(key(pygame.K_TAB), runtime, game)
+    ui.handle(key(pygame.K_RIGHTBRACKET), runtime, game)
     assert ui.category == 1
     ui.handle(key(pygame.K_F12), runtime, game)
     assert ui.event_mode
     surface = pygame.Surface(ui.size)
     font = pygame.font.SysFont('monospace', 11)
     ui.draw(surface, game, runtime, font)
-    assert surface.get_at((422, 280))[:3] == (12, 16, 24)
+    assert surface.get_at((422, ui.editor_rect(ui.size).y + 25))[:3] == (12, 16, 24)
 
 
 def test_editor_does_not_route_text_to_gameplay(display, tmp_path):
@@ -220,7 +221,7 @@ def test_real_host_routes_editor_save_run_and_resizes(monkeypatch, tmp_path):
     app.main()
     assert '[Python] in-game' in game.logs
     assert 'in-game' in path.read_text()
-    assert sizes == [(960, 540)] * 3
+    assert sizes == [(1280, 720)] * 3
     assert shells[0].window is None
     assert game.player.x > 65
 
@@ -314,7 +315,7 @@ def test_text_input_lifecycle_and_shortcut_routing(tmp_path, display, monkeypatc
     assert not panel.handle(key(pygame.K_w), runtime, game)
     runtime.stop()
 
-    # The real host suppresses held WASD until the game regains OS focus.
+    # The real host suppresses held arrows until a fresh press after game focus.
     from scriptfall.ui import app
     monkeypatch.setattr(app, 'Simulation', lambda *a, **k: game)
     shells = []
@@ -332,17 +333,17 @@ def test_text_input_lifecycle_and_shortcut_routing(tmp_path, display, monkeypatc
         if frame == 1:
             return [key(pygame.K_F4)]
         if frame == 2:
-            event = key(pygame.K_w)
+            event = key(pygame.K_UP)
             event.window = shells[0].window
             return [event]
         if frame == 3:
             return [pygame.event.Event(pygame.WINDOWFOCUSGAINED, window=shells[0].main)]
-        event = key(pygame.K_w); event.window = shells[0].main
-        return [pygame.event.Event(pygame.KEYUP, key=pygame.K_w), event]
+        event = key(pygame.K_UP); event.window = shells[0].main
+        return [pygame.event.Event(pygame.KEYUP, key=pygame.K_UP), event]
     monkeypatch.setattr(pygame.event, 'get', events)
     class HeldKeys:
         def __getitem__(self, value):
-            return value == pygame.K_w
+            return value == pygame.K_UP
     monkeypatch.setattr(pygame.key, 'get_pressed', HeldKeys)
     class Clock:
         def tick(self, fps):
@@ -354,7 +355,7 @@ def test_text_input_lifecycle_and_shortcut_routing(tmp_path, display, monkeypatc
     monkeypatch.setattr('sys.argv', ['scriptfall', '--training', '--script', str(path), '--frames', '4', '--no-audio'])
     app.main()
     assert positions[:2] == [initial, initial]
-    assert positions[2] == initial  # stale global W never resumes movement
+    assert positions[2] == initial  # stale global arrow never resumes movement
     assert positions[3][1] < initial[1]
 
 

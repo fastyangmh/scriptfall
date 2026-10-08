@@ -1,6 +1,21 @@
-"""Integer enlargement and fitted downscaling with matching pointer coordinates."""
+"""Fitted nearest-neighbor presentation and matching pointer coordinates."""
 from dataclasses import dataclass
 import pygame
+
+
+GAME_WINDOW_BASE = (640, 360)
+DEFAULT_UI_SCALE = 2
+
+
+def game_window_size(ui_scale=DEFAULT_UI_SCALE):
+    """Keep persisted scales 1–3; scale 2 opens the default 1280×720 window.
+
+    This is a window-size preference, independent of the logical canvas pixel
+    ratio. Fitted nearest-neighbor rendering preserves hard pixel edges.
+    """
+    if type(ui_scale) is not int or ui_scale not in (1, 2, 3):
+        raise ValueError('window scale must be 1, 2 or 3')
+    return tuple(value * ui_scale for value in GAME_WINDOW_BASE)
 
 
 @dataclass(frozen=True)
@@ -10,8 +25,7 @@ class DisplayTransform:
 
     @property
     def scale(self):
-        fit = min(self.window[0] / self.logical[0], self.window[1] / self.logical[1])
-        return int(fit) if fit >= 1 else fit
+        return min(self.window[0] / self.logical[0], self.window[1] / self.logical[1])
 
     @property
     def rect(self):
@@ -22,7 +36,7 @@ class DisplayTransform:
         rect = self.rect
         if not rect.collidepoint(position):
             return None
-        # Integer rounding can give the two axes slightly different downscales.
+        # Pixel rounding can give the two axes slightly different fitted scales.
         return ((position[0] - rect.x) * self.logical[0] / rect.width,
                 (position[1] - rect.y) * self.logical[1] / rect.height)
 

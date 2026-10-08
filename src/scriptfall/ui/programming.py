@@ -10,6 +10,11 @@ from scriptfall.scripting.templates import TEMPLATES, ensure_starter
 from scriptfall.ui.editor import CodeEditor
 from scriptfall.game.commands import Stop
 
+PANELS = ('Editor', 'Console', 'API', 'Events', 'Examples')
+TOOLBAR = (('save_script', 'Save'), ('run_script', 'Run'), ('pause_script', 'Pause Py'),
+           ('stop_script', 'Stop Py'), ('pause_simulation', 'Pause game'),
+           ('step_simulation', 'Step'), ('template', 'Template'), ('examples', 'Examples'))
+
 
 def error_summary(traceback):
     """Keep filename/line/type/message visible even when full paths are long."""
@@ -35,6 +40,13 @@ class ProgrammingUI:
         self.simulation_paused = self.step_requested = False
         self.template_index = 0
         self.catalog = entries()
+        self.command_keys = set()
+        self.command_buttons = set()
+        self.layout_size = (640, 520)
+        self.hide_requested = False
+        self.pointer = None
+        from scriptfall.ui.exit_guard import ExitGuard
+        self.guard = ExitGuard(self.editor)
 
     @property
     def expanded(self) -> bool:
@@ -42,15 +54,55 @@ class ProgrammingUI:
 
     @property
     def captures_keyboard(self) -> bool:
-        return (self.detached or self.examples_visible or self.editor_visible or self.reference_visible) and self.focused
+        return self.expanded and self.focused
 
     @property
     def size(self) -> tuple[int, int]:
-        return (640, 400) if self.expanded and not self.detached else (480, 270)
+        return (640, 520) if self.expanded and not self.detached else (480, 270)
+
+    @property
+    def active_panel(self):
+        return ('Examples' if self.examples_visible else 'Editor' if self.editor_visible else
+                'API' if self.reference_visible else 'Events' if self.event_mode else 'Console')
+
+    def select_panel(self, panel, game):
+        if panel not in PANELS:
+            raise ValueError('Unknown programming panel')
+        if self.browser and panel != 'Examples':
+            self.browser.cancel()
+        self.examples_visible = panel == 'Examples'
+        self.editor_visible = panel == 'Editor'
+        self.reference_visible = panel == 'API'
+        self.console_visible = panel in ('Console', 'Events')
+        self.event_mode = panel == 'Events'
+        self.focused = True
+        if panel == 'Examples':
+            self.open_examples(game)
+
+    def cycle_panel(self, game, reverse=False):
+        self.select_panel(PANELS[(PANELS.index(self.active_panel) + (-1 if reverse else 1)) % len(PANELS)], game)
+
+    @staticmethod
+    def chrome_rects(size, *, detached=False):
+        """The only geometry used to render and hit-test tabs and commands."""
+        width = size[0] - 160 if detached else size[0]
+        top = 0 if detached else 270
+        tabs = {panel: pygame.Rect(index * width // len(PANELS), top,
+                    (index + 1) * width // len(PANELS) - index * width // len(PANELS) - 2, 24)
+                for index, panel in enumerate(PANELS)}
+        buttons = {action: pygame.Rect((index % 4) * width // 4 + 2, top + 28 + (index // 4) * 24,
+                       width // 4 - 4, 22) for index, (action, _) in enumerate(TOOLBAR)}
+        return tabs, buttons
+
+    def editor_rect(self, size):
+        return self.programming_rect(size) if self.detached else pygame.Rect(
+            0, 362, 420 if self.console_visible and self.editor_visible else size[0], max(1, size[1] - 362))
 
     def sync_text_input(self, *, suspended=False, reset=False, external_active=False):
         """Own SDL text entry explicitly across title/game and focus transitions."""
-        active = external_active or ((self.editor_visible or self.examples_visible) and self.focused and not suspended)
+        editing = self.editor_visible or (self.examples_visible and self.browser is not None
+            and self.browser.search.searching and not self.browser.menu)
+        active = external_active or (editing and self.focused and not suspended and self.guard.action is None)
         if reset or active != self._text_input_active:
             (pygame.key.start_text_input if active else pygame.key.stop_text_input)()
             self._text_input_active = active
@@ -59,16 +111,101 @@ class ProgrammingUI:
         if self.examples_visible:
             self.focused = True
             return
-        self.focused = bool(y >= 270 and (self.editor_visible or self.reference_visible)
-                            and x < (420 if self.console_visible else 640))
+        self.focused = bool(0 <= x < self.layout_size[0] and 270 <= y < self.layout_size[1] and self.expanded)
 
     def handle(self, event, runtime: ScriptRuntime, game, application=None) -> bool:
         """Return True when coding controls consume input before gameplay."""
         try:
+            self.release_input(event)
+            if event.type == pygame.MOUSEMOTION:
+                self.pointer = event.pos
+            if event.type == pygame.KEYDOWN:
+                control = bool(getattr(event, 'mod', 0) & (pygame.KMOD_CTRL | pygame.KMOD_GUI))
+                guarded = event.key in tuple(KEYMAP.key(action) for action in (
+                    'programming_window', 'run_script', 'pause_script', 'pause_simulation',
+                    'step_simulation', 'stop_script', 'api_reference', 'template', 'events'))
+                guarded |= self.captures_keyboard and ((control and event.key in (pygame.K_TAB, pygame.K_o, pygame.K_s))
+                    or event.key == pygame.K_ESCAPE or ((self.examples_visible or self.guard.action is not None) and event.key == pygame.K_RETURN))
+                if guarded:
+                    if event.key in self.command_keys or getattr(event, 'repeat', False):
+                        return True
+                    self.command_keys.add(event.key)
             return self._handle(event, runtime, game, application)
         except (OSError, ValueError, OverflowError) as error:
             game.logs.append('[Editor] ' + str(error))
             return True
+
+    def release_input(self, event):
+        """Observe releases even after changing panels or losing window focus."""
+        if event.type == pygame.KEYUP:
+            self.command_keys.discard(event.key)
+            if self.browser:
+                self.browser.command_keys.discard(event.key)
+        if event.type == pygame.MOUSEBUTTONUP:
+            self.command_buttons.discard(event.button)
+            if self.browser:
+                self.browser.command_buttons.discard(event.button)
+
+    def activate(self, action, runtime: ScriptRuntime, game, application=None):
+        """Semantic programming actions shared by native, embedded and keyboard UI."""
+        if action == 'programming_window':
+            self.editor_visible = not self.editor_visible
+            self.focused = self.editor_visible
+            if self.editor_visible:
+                self.editor.refresh()
+                self.reference_visible = self.examples_visible = False
+                self.console_visible = True
+        elif action == 'run_script':
+            if self.editor.dirty:
+                game.logs.append(KEYMAP.hint('[Editor] Unsaved buffer: Ctrl/Cmd+S before {run_script}. Running the saved file.'))
+            if runtime.run():
+                game.logs.append('[Python] Your script is running.')
+        elif action == 'pause_script':
+            if runtime.state == ScriptState.RUNNING:
+                runtime.pause()
+            else:
+                runtime.resume()
+            game.commands.drain()
+            game.commands.submit(Stop())
+        elif action == 'pause_simulation':
+            self.simulation_paused = not self.simulation_paused
+        elif action == 'step_simulation':
+            self.simulation_paused = self.step_requested = True
+        elif action == 'stop_script':
+            runtime.stop()
+            game.commands.drain()
+            game.commands.submit(Stop())
+        elif action == 'api_reference':
+            self.select_panel('API', game)
+        elif action == 'events':
+            self.select_panel('Events', game)
+            self.console_scroll = 0
+        elif action == 'console':
+            self.select_panel('Console', game)
+        elif action == 'examples':
+            self.open_examples(game)
+        elif action == 'template':
+            name = tuple(TEMPLATES)[self.template_index]
+            if self.guard.request(('template', name)):
+                self.apply_template(name, game)
+            else:
+                self.guard.menu.lines = (f'Replace the buffer with {name}.',
+                    'Save writes current changes first; Discard replaces only the buffer. Cancel keeps editing.')
+        elif action in ('save_script', 'overwrite_script'):
+            self.editor.save(overwrite_external=action == 'overwrite_script')
+            game.logs.append('[Editor] Saved ' + str(self.editor.path))
+        else:
+            return False
+        if application:
+            application.set_preferences(automation=runtime.state == ScriptState.RUNNING,
+                **({} if self.detached else dict(editor_visible=self.editor_visible, console_visible=self.console_visible)))
+        return True
+
+    def apply_template(self, name, game):
+        self.editor.template(name)
+        self.template_index = (tuple(TEMPLATES).index(name) + 1) % len(TEMPLATES)
+        self.select_panel('Editor', game)
+        game.logs.append(f'[Editor] {name} template in buffer; Ctrl+Z undo, Ctrl/Cmd+S saves.')
 
     def open_examples(self, game):
         from scriptfall.ui.example_browser import ExampleBrowser
@@ -79,103 +216,113 @@ class ProgrammingUI:
         self.editor_visible = self.console_visible = self.reference_visible = False
 
     def _handle(self, event, runtime: ScriptRuntime, game, application=None) -> bool:
+        from scriptfall.ui.display import DisplayTransform
+        rect = self.editor_rect(self.layout_size)
+        if self.guard.action is not None and self.focused:
+            local = event
+            if hasattr(event, 'pos'):
+                local = pygame.event.Event(event.type, {**event.dict,
+                    'pos': (event.pos[0] - rect.x, event.pos[1] - rect.y)})
+            choice = self.guard.menu.handle(local, DisplayTransform(rect.size, rect.size))
+            action = self.guard.choose(choice)
+            if action is not None:
+                self.apply_template(action[1], game)
+            return True
+        if self.examples_visible and self.focused and self.browser.menu:
+            self.browser.bind(self.editor, game)
+            result = self.browser.handle(event)
+            if result == 'loaded':
+                self.select_panel('Editor', game)
+            return True
+        if self.expanded and event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            tabs, buttons = self.chrome_rects(self.layout_size, detached=self.detached)
+            for panel, hit in tabs.items():
+                if hit.collidepoint(event.pos):
+                    if event.button in self.command_buttons:
+                        return True
+                    self.command_buttons.add(event.button)
+                    self.select_panel(panel, game)
+                    return True
+            for action, hit in buttons.items():
+                if hit.collidepoint(event.pos):
+                    if event.button in self.command_buttons:
+                        return True
+                    self.command_buttons.add(event.button)
+                    self.focused = True
+                    return self.activate(action, runtime, game, application)
+        if event.type == pygame.KEYDOWN and self.captures_keyboard:
+            control = bool(getattr(event, 'mod', 0) & (pygame.KMOD_CTRL | pygame.KMOD_GUI))
+            if control and event.key == pygame.K_TAB:
+                self.cycle_panel(game, bool(getattr(event, 'mod', 0) & pygame.KMOD_SHIFT))
+                return True
+            if control and event.key == pygame.K_o:
+                self.open_examples(game)
+                return True
         if self.examples_visible and self.focused:
             self.browser.bind(self.editor, game)
             result = self.browser.handle(event)
             if result in ('back', 'loaded'):
-                self.examples_visible = False
-                self.editor_visible = True
+                self.select_panel('Editor', game)
             return True
-        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 and self.editor_visible and self.focused and not self.detached:
-            if 0 <= event.pos[0] < 100 and 287 <= event.pos[1] < 303:
-                self.open_examples(game)
-                return True
         if event.type == pygame.KEYDOWN:
             key = event.key
             if key == KEYMAP.key('back') and self.captures_keyboard:
+                self.hide_requested = self.detached
                 self.editor_visible = self.reference_visible = self.console_visible = self.focused = False
-            elif key == KEYMAP.key('programming_window'):
-                self.editor_visible = not self.editor_visible
-                self.focused = self.editor_visible
-                if self.editor_visible:
-                    self.editor.refresh()
-                    self.reference_visible = False
-                    self.console_visible = True
-                    game.commands.drain()
-                    game.commands.submit(Stop())
-            elif key == KEYMAP.key('run_script'):
-                # Run reads disk. Unsaved buffers never override external files.
-                if self.editor.dirty:
-                    game.logs.append(KEYMAP.hint('[Editor] Unsaved buffer: Ctrl/Cmd+S before {run_script}. Running the saved file.'))
-                if runtime.run():
-                    game.logs.append('[Python] Your script is running.')
-            elif key == KEYMAP.key('pause_script'):
-                if runtime.state == ScriptState.RUNNING:
-                    runtime.pause()
-                else:
-                    runtime.resume()
-                game.commands.drain()
-                game.commands.submit(Stop())
-            elif key == KEYMAP.key('pause_simulation'):
-                self.simulation_paused = not self.simulation_paused
-            elif key == KEYMAP.key('step_simulation'):
-                self.simulation_paused = True
-                self.step_requested = True
-            elif key == KEYMAP.key('stop_script'):
-                runtime.stop()
-                game.commands.drain()
-                game.commands.submit(Stop())
-            elif key == KEYMAP.key('api_reference'):
-                self.reference_visible = not self.reference_visible
-                self.focused = self.reference_visible
-                if self.reference_visible:
-                    self.editor_visible = False
-                    self.console_visible = True
-            elif key == KEYMAP.key('template') and self.editor_visible:
-                name = tuple(TEMPLATES)[self.template_index]
-                self.template_index = (self.template_index + 1) % len(TEMPLATES)
-                self.editor.template(name)
-                game.logs.append(f'[Editor] {name} template in buffer; Ctrl+Z undo, Ctrl/Cmd+S explicitly replaces saved code.')
-            elif key == KEYMAP.key('events'):
-                self.event_mode = not self.event_mode
-                self.console_visible = True
-                self.console_scroll = 0
-            elif key == KEYMAP.key('console') and not self.captures_keyboard:
-                self.console_visible = not self.console_visible
-            elif self.editor_visible and self.focused and KEYMAP.save_shortcut(event):
-                try:
-                    self.editor.save(overwrite_external=bool(event.mod & pygame.KMOD_SHIFT))
-                    game.logs.append('[Editor] Saved ' + str(self.editor.path))
-                except (OSError, ValueError) as error:
-                    game.logs.append('[Editor] ' + str(error))
-            elif self.reference_visible and self.focused:
+                return True
+            if self.captures_keyboard and KEYMAP.save_shortcut(event):
+                return self.activate('overwrite_script' if event.mod & pygame.KMOD_SHIFT else 'save_script', runtime, game, application)
+            actions = ('programming_window', 'run_script', 'pause_script', 'pause_simulation',
+                       'step_simulation', 'stop_script', 'api_reference', 'template', 'events')
+            action = next((action for action in actions if key == KEYMAP.key(action)), None)
+            if action:
+                return self.activate(action, runtime, game, application)
+            if key == KEYMAP.key('console') and not self.captures_keyboard:
+                return self.activate('console', runtime, game, application)
+            if self.reference_visible and self.focused:
                 action = KEYMAP.action(event, 'reference')
                 if action in ('previous_category', 'next_category'):
                     self.category = (self.category + (-1 if action == 'previous_category' else 1)) % len(CATEGORIES)
                     self.reference_scroll = 0
                 elif action in ('scroll_up', 'scroll_down', 'page_up', 'page_down'):
-                    delta = {'scroll_up': -1, 'scroll_down': 1, 'page_up': -12, 'page_down': 12}[action]
-                    self.reference_scroll = max(0, self.reference_scroll + delta)
+                    self.reference_scroll = max(0, self.reference_scroll +
+                        {'scroll_up': -1, 'scroll_down': 1, 'page_up': -12, 'page_down': 12}[action])
                 return True
-            elif self.editor_visible and self.focused:
+            if self.editor_visible and self.focused:
                 self.editor.handle(event)
                 return True
-            elif self.console_visible and KEYMAP.action(event, 'reference') in ('page_up', 'page_down'):
-                self.console_scroll = max(0, self.console_scroll + (10 if KEYMAP.matches(event, 'page_up', 'reference') else -10))
+            if self.console_visible and self.focused:
+                if key in (pygame.K_UP, pygame.K_DOWN, pygame.K_PAGEUP, pygame.K_PAGEDOWN):
+                    self.console_scroll = max(0, self.console_scroll +
+                        {pygame.K_UP: 1, pygame.K_DOWN: -1, pygame.K_PAGEUP: 10, pygame.K_PAGEDOWN: -10}[key])
                 return True
-            else:
-                return False
-            if application and not self.detached:
-                application.set_preferences(automation=runtime.state == ScriptState.RUNNING,
-                                            editor_visible=self.editor_visible, console_visible=self.console_visible)
+        if self.focused and event.type == pygame.MOUSEWHEEL:
+            if self.reference_visible:
+                self.reference_scroll = max(0, self.reference_scroll - event.y * 3)
+            elif self.editor_visible:
+                self.editor.handle(event)
+            elif self.console_visible:
+                self.console_scroll = max(0, self.console_scroll + event.y * 3)
             return True
-        if self.editor_visible and self.focused and event.type in (pygame.TEXTINPUT, pygame.MOUSEWHEEL):
-            self.editor.handle(event)
+        if self.editor_visible and self.focused:
+            if event.type in (pygame.TEXTINPUT, pygame.TEXTEDITING):
+                self.editor.handle(event)
+                return True
+            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 and rect.collidepoint(event.pos):
+                from scriptfall.ui.fonts import programming_font
+                self.editor.click(*event.pos, rect, getattr(self, '_draw_font', None) or programming_font(14),
+                                  bool(pygame.key.get_mods() & pygame.KMOD_SHIFT))
+                return True
+        if (self.reference_visible and self.focused and event.type == pygame.MOUSEBUTTONDOWN
+                and event.button == 1 and rect.collidepoint(event.pos) and event.pos[1] < rect.y + 24):
+            self.category = (self.category + (-1 if event.pos[0] < rect.centerx else 1)) % len(CATEGORIES)
+            self.reference_scroll = 0
             return True
-        return False
+        return self.captures_keyboard and event.type in (pygame.KEYUP, pygame.TEXTINPUT, pygame.TEXTEDITING)
 
     def _reference_lines(self, columns=57) -> list[str]:
-        result = [f'API 1.0 | {CATEGORIES[self.category]}', 'Tab: category | arrows / PgUp/PgDn: scroll', '']
+        result = [f'< API 1.0 | {CATEGORIES[self.category]} >',
+                  '[ / ] category | arrows / PgUp/PgDn scroll', '']
         for entry in self.catalog:
             if entry.category == CATEGORIES[self.category]:
                 for line in (entry.signature, 'Returns: ' + entry.returns, entry.description, 'Example:', *entry.example.splitlines()):
@@ -189,6 +336,8 @@ class ProgrammingUI:
 
     def draw(self, surface, game, runtime: ScriptRuntime, font, hud_font=None, gameplay_hud=True,
              detached_layout=False) -> None:
+        self.layout_size = surface.get_size()
+        self._draw_font = font
         line_height = max(12, font.get_linesize())
         def text(value, x, y, color=(200, 215, 235)):
             if detached_layout and x >= 480 and y < 270:
@@ -206,7 +355,7 @@ class ProgrammingUI:
         text('SCRIPT DEBUG', 486, 8)
         debug = [f'State: {runtime.state}', f'Tick: {game.ticks}',
                  f'Last tick: {runtime.last_execution_tick}', f'Last: {runtime.last_execution_ms:.2f}ms',
-                 f'Executions: {runtime.executions}', 'Simulation: ' + ('Paused' if self.simulation_paused else 'Running'),
+                 f'Executions: {runtime.executions}', 'Game: ' + ('Paused' if self.simulation_paused else 'Running'),
                  'Queue: ' + (', '.join(type(c).__name__ for c in game.commands.pending()) or 'empty'),
                  KEYMAP.hint('{pause_simulation} sim pause / {step_simulation} step'), KEYMAP.hint('{stop_script} stop / {console} console'), KEYMAP.hint('{events} log / event view')]
         debug_spacing = line_height if detached_layout else 13
@@ -220,14 +369,12 @@ class ProgrammingUI:
             error_lines = textwrap.wrap(location, columns)[:2] + textwrap.wrap(exception, columns)[:5]
             for index, line in enumerate(error_lines):
                 text(line, 486, error_y + line_height + index * line_height, (255, 160, 150))
-        left = self.programming_rect(surface.get_size()) if detached_layout else pygame.Rect(0, 270, 420 if self.console_visible else 640, surface.get_height() - 270)
+        left = self.programming_rect(surface.get_size()) if detached_layout else self.editor_rect(surface.get_size())
         if self.examples_visible:
             self.browser.bind(self.editor, game)
-            self.browser.draw(surface, left if detached_layout else surface.get_rect(), font, runtime)
+            self.browser.draw(surface, left, font, runtime)
         elif self.editor_visible:
             self.editor.draw(surface, left, font)
-            if not self.detached:
-                text("Examples (click)", left.x + 5, left.y + 17, (245, 220, 150))
         elif self.reference_visible:
             pygame.draw.rect(surface, (20, 24, 35), left)
             lines = self._reference_lines(max(12, (left.width - 10) // max(1, font.size('M')[0])))
@@ -243,7 +390,8 @@ class ProgrammingUI:
             for index, line in enumerate(('Observe -> write Python -> run -> observe', KEYMAP.hint('{programming_window} editor | {api_reference} API reference', None), KEYMAP.hint('Ctrl/Cmd+S save script; {run_script} Run/Reload', None), KEYMAP.hint('{pause_script} pause/resume automation; {stop_script} stop', None), KEYMAP.hint('{pause_simulation} pause/resume simulation; {step_simulation} one tick', None), KEYMAP.hint('{template} cycles templates in editor buffer', None), KEYMAP.hint('{events} logs/events; PgUp/PgDn scroll console', None), 'Tutorial: SCRIPTING.md | scripts/examples/', 'Player scripts are trusted local Python.')):
                 text(line, 8, 280 + index * 17)
         if self.console_visible:
-            rect = left if detached_layout else pygame.Rect(420, 270, 220, surface.get_height() - 270)
+            rect = (pygame.Rect(420, left.y, 220, left.height)
+                    if not detached_layout and self.editor_visible else left)
             pygame.draw.rect(surface, (12, 16, 24), rect)
             text('EVENTS' if self.event_mode else 'CONSOLE', rect.x + 5, rect.y + 3)
             if self.event_mode:
@@ -261,3 +409,34 @@ class ProgrammingUI:
                 color = (250, 155, 150) if any(word in line for word in ('Error', 'Traceback', 'File ', 'exception')) else (150, 222, 169) if '[Python]' in line else (218, 184, 146) if '[Combat]' in line else (200, 215, 235)
                 text(line, rect.x + 5, rect.y + 21 + index * line_height, color)
             surface.set_clip(old_clip)
+        if self.guard.action is not None:
+            self.guard.menu.draw(surface.subsurface(left), font)
+        tabs, buttons = self.chrome_rects(surface.get_size(), detached=detached_layout)
+        from scriptfall.ui.fonts import programming_font
+        chrome_font = programming_font(11)
+        locked = self.guard.action is not None or bool(self.examples_visible and self.browser and self.browser.menu)
+        for panel, rect in tabs.items():
+            selected = panel == self.active_panel
+            hovered = self.pointer is not None and rect.collidepoint(self.pointer)
+            pygame.draw.rect(surface, (48, 64, 89) if selected else (39, 49, 67) if hovered and not locked else (26, 32, 46), rect)
+            if selected:
+                pygame.draw.line(surface, (220, 228, 240), rect.bottomleft, rect.bottomright, 2)
+            surface.blit(chrome_font.render(panel, False, (220, 228, 240)), (rect.x + 4, rect.y + 3))
+        for action, label in TOOLBAR:
+            rect = buttons[action]
+            if action == 'pause_script' and runtime.state == ScriptState.PAUSED:
+                label = 'Resume Py'
+            elif action == 'pause_simulation' and self.simulation_paused:
+                label = 'Resume game'
+            hovered = self.pointer is not None and rect.collidepoint(self.pointer)
+            pygame.draw.rect(surface, (48, 64, 89) if hovered and not locked else (38, 46, 62), rect)
+            surface.blit(chrome_font.render(label, False, (120, 130, 146) if locked else (220, 228, 240)), (rect.x + 4, rect.y + 2))
+        top = 0 if detached_layout else 270
+        old_clip = surface.get_clip()
+        width = surface.get_width() - (160 if detached_layout else 0)
+        surface.set_clip(pygame.Rect(0, top + 76, width, 16))
+        surface.blit(chrome_font.render('Ctrl+Tab tabs | Cmd/Ctrl+O examples | Esc back',
+                                       False, (155, 180, 205)), (4, top + 78))
+        surface.set_clip(old_clip)
+        if detached_layout:
+            pygame.draw.line(surface, (55, 69, 88), (width, 28), (width, surface.get_height()))

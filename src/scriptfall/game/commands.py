@@ -59,6 +59,8 @@ class Stop:
 @dataclass(frozen=True)
 class Attack:
     target_id: int
+    # Python retains pursuit/repeat; manual attacks are a single stationary cast.
+    pursue: bool = True
 
 
 @dataclass(frozen=True)
@@ -331,6 +333,8 @@ def checked_command(command: Command) -> Command:
         target = command.target_id
         if target is not None and (type(target) is not int):
             raise TypeError('Target ID must be an integer')
+        if isinstance(command, Attack) and type(command.pursue) is not bool:
+            raise TypeError('pursue must be a bool')
         if isinstance(command, CastSkill):
             text(command.skill_id, 'Skill ID')
             if type(command.target_self) is not bool:

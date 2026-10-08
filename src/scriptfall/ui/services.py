@@ -7,6 +7,8 @@ from scriptfall.ui.forge import ForgePanel
 from scriptfall.ui.bindings import KEYMAP
 from scriptfall.ui.stash import StashPanel
 from scriptfall.ui.item_safety import SafeBatchPanel
+from scriptfall.ui.navigation import (buttons, cycle_focus, draw_text_view, focus_step, hit,
+                                     paint_controls, pointer, tab_step)
 
 @dataclass
 class TownServicePanel:
@@ -22,6 +24,42 @@ class TownServicePanel:
     selling: bool = False
     confirmation: object = None
     error: str = ''
+    focus: str = 'offers'
+    action_index: int = 0
+    detail_scroll: int = 0
+    character_id: str | None = None
+    hover_point: tuple | None = None
+
+    def controls(self):
+        return buttons((('confirm', 'Enter CONFIRM' if self.confirmation else 'Enter Preview'), ('back', 'Esc Cancel' if self.confirmation else 'Esc Close')))
+
+    def tabs(self):
+        names = ('Buy gear', 'Buy potions', 'Sell gear') if self.service == 'merchant' else ('Salvage', 'Reroll', 'Legendary', 'Enhance')
+        return buttons(tuple((f'tab_{i}', name) for i, name in enumerate(names)), y=3, width=420, height=18)
+
+    def current_panel(self):
+        if self.service == 'stash': return self.stash
+        if self.service == 'forge':
+            if self.enhancing:
+                from scriptfall.ui.enhance import EnhancementPanel
+                if self.enhancement is None: self.enhancement = EnhancementPanel()
+                return self.enhancement
+            return self.forge.bulk if self.forge.tab == 0 else self.forge
+        return self.bulk if self.selling else self
+
+    def select_tab(self, index):
+        self.confirmation = self.forge.confirmation = None
+        if self.enhancement: self.enhancement.confirmation = None
+        self.bulk.reset()
+        self.forge.bulk.reset()
+        if self.service == 'merchant':
+            self.selling = index == 2
+            self.category = 'consumables' if index == 1 else 'equipment'
+            self.index = self.detail_scroll = 0
+        else:
+            self.enhancing = index == 3
+            if not self.enhancing: self.forge.select_tab(index)
+        self.focus = 'offers'
 
     @property
     def searching(self):
@@ -61,6 +99,11 @@ class TownServicePanel:
                 self.enhancing = False
                 self.category = 'equipment'
                 self.selling = False
+                self.focus, self.action_index, self.detail_scroll = 'offers', 0, 0
+                self.forge.focus, self.forge.action_index, self.forge.detail_scroll = 'items', 0, 0
+                self.stash.storing, self.stash.focus, self.stash.action_index = True, 'inventory', 0
+                if self.enhancement:
+                    self.enhancement.focus, self.enhancement.action_index, self.enhancement.detail_scroll = 'items', 0, 0
             elif event.id > self.seen_event and event.type == 'stash_rejected':
                 self.stash.error = event.data['message']
             elif event.id > self.seen_event and event.type in ('item_deposited', 'item_withdrawn'):
@@ -82,163 +125,180 @@ class TownServicePanel:
         self.sync(state)
         if not self.open:
             return False
-        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-            point = transform.point(event.pos) if transform else event.pos
-            if point and 300 <= point[0] < 480 and 240 <= point[1] < 270:
-                event = pygame.event.Event(pygame.KEYDOWN, key=KEYMAP.key('back'))
+        if self.character_id is None:
+            self.character_id = state.character_id
+        elif self.character_id != state.character_id:
+            self.close()
+            self.character_id = state.character_id
+            return True
+        if event.type == pygame.KEYDOWN and getattr(event, 'repeat', False):
+            return True
+        current = self.current_panel()
         if self.searching:
-            if self.service == 'merchant':
-                return self.bulk.handle(event, state, submit, transform)
-            if self.service == 'forge':
-                return self.forge.bulk.handle(event, state, submit, transform)
-        if self.service == 'stash' and self.stash.searching:
-            return self.stash.handle(event, state, submit, transform)
-        if KEYMAP.matches(event, 'back'):
-            current = self.enhancement if self.enhancing else self.forge.bulk if self.service == 'forge' and self.forge.tab == 0 else self.forge if self.service == 'forge' else self.bulk if self.service == 'merchant' and self.selling else self
-            if current and current.confirmation:
+            return current.handle(event, state, submit, transform)
+        point = pointer(event, transform)
+        if event.type == pygame.MOUSEMOTION:
+            self.hover_point = point
+        control = hit(current.controls(), point) if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 else None
+        back = KEYMAP.matches(event, 'back') or control and control.action == 'back'
+        if event.type == pygame.KEYDOWN and event.key == pygame.K_RETURN and getattr(current, 'focus', '') == 'actions':
+            controls = current.controls()
+            back = back or controls[getattr(current, 'action_index', 0) % len(controls)].action == 'back'
+        if back:
+            if getattr(current, 'confirmation', None):
                 current.confirmation = None
             else:
                 self.close()
             return True
         if self.service == 'stash':
             return self.stash.handle(event, state, submit, transform)
-        if self.service == 'forge':
-            from scriptfall.ui.enhance import EnhancementPanel
-            if self.enhancement is None:
-                self.enhancement = EnhancementPanel()
-            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-                point = transform.point(event.pos) if transform else event.pos
-                if point and point[1] < 22:
-                    if point[0] < 340:
-                        return True
-                    event = pygame.event.Event(pygame.KEYDOWN, key=KEYMAP.key('forge', 'blacksmith') if self.enhancing else KEYMAP.key('enhance', 'blacksmith'), mod=pygame.KMOD_SHIFT)
-            if event.type == pygame.KEYDOWN and event.key in (KEYMAP.key('enhance', 'blacksmith'), KEYMAP.key('forge', 'blacksmith')) and (self.enhancing or self.forge.tab != 0 or event.key == KEYMAP.key('forge', 'blacksmith') or getattr(event, 'mod', 0) & pygame.KMOD_SHIFT):
-                self.enhancing = event.key == KEYMAP.key('enhance', 'blacksmith')
-                self.enhancement.confirmation = None
-                self.forge.confirmation = None
-                self.forge.bulk.reset()
+        control = hit(self.tabs(), point) if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 else None
+        pending = getattr(current, 'confirmation', None) is not None
+        index = 2 if self.selling else 1 if self.category == 'consumables' else 0
+        if self.service == 'forge': index = 3 if self.enhancing else self.forge.tab
+        if control or tab_step(event):
+            if pending:
                 return True
-            if self.enhancing:
-                self.enhancement.handle(event, state, submit, transform)
-                return True
-            if self.forge.tab == 0 and event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-                point = transform.point(event.pos) if transform else event.pos
-                if point and 208 <= point[1] < 224 and self.forge.bulk.confirmation is None:
-                    if point[0] >= 240:
-                        self.enhancing = True
-                        self.forge.bulk.reset()
-                        return True
-                    event = pygame.event.Event(pygame.KEYDOWN, key=KEYMAP.key('reroll', 'forge'))
-            self.forge.handle(event, state, submit, transform)
-            if not self.forge.open:
-                self.service = None
+            self.select_tab(int(control.action[-1]) if control else (index+tab_step(event)) % len(self.tabs()))
             return True
-        if self.service == 'merchant' and self.selling:
-            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-                point = transform.point(event.pos) if transform else event.pos
-                if point and 208 <= point[1] < 224 and point[0] < 240:
-                    event = pygame.event.Event(pygame.KEYDOWN, key=KEYMAP.key('buy', 'merchant'))
-            switching = event.type == pygame.KEYDOWN and KEYMAP.action(event, 'merchant') in ('buy', 'equipment', 'consumables')
-            if switching:
-                self.bulk.reset()
-            else:
-                return self.bulk.handle(event, state, submit, transform)
+        if self.service == 'forge':
+            if event.type == pygame.KEYDOWN:
+                action = KEYMAP.action(event, 'blacksmith')
+                if action == 'enhance' and (self.enhancing or self.forge.tab != 0 or getattr(event, 'mod', 0) & pygame.KMOD_SHIFT):
+                    if pending:
+                        return True
+                    self.select_tab(3)
+                    return True
+                if action == 'forge':
+                    if pending:
+                        return True
+                    self.select_tab(0)
+                    return True
+            if self.enhancing:
+                return current.handle(event, state, submit, transform)
+            self.forge.handle(event, state, submit, transform)
+            if not self.forge.open: self.close()
+            return True
+        action = KEYMAP.action(event, 'merchant') if event.type == pygame.KEYDOWN else None
+        if action in ('buy', 'sell', 'equipment', 'consumables') and (getattr(current, 'focus', '') != 'actions' or action not in ('buy', 'sell')):
+            if pending:
+                return True
+            self.select_tab(2 if action == 'sell' else 1 if action == 'consumables' else 0)
+            return True
+        if self.selling:
+            return self.bulk.handle(event, state, submit, transform)
+        if focus_step(event):
+            self.focus = cycle_focus(self.focus, ('offers', 'details', 'actions'), focus_step(event))
+            return True
+        rows = self.rows(state)
+        if self.confirmation is not None and self.confirmation != BuyItem(rows[max(0, min(self.index, len(rows)-1))].id, state.economy_sequence):
+            self.confirmation = None
+            self.error = 'Offer changed; preview again'
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-            point = transform.point(event.pos) if transform else event.pos
-            if point is None:
+            control = hit(self.controls(), point)
+            if control:
+                action = control.action
+                self.focus = 'actions'
+                self.action_index = self.controls().index(control)
+            elif point and pygame.Rect(10, 64, 460, 132).collidepoint(point):
+                start = max(0, self.index-10)
+                index = start+int((point[1]-64)//12)
+                if index < len(rows):
+                    self.index = index
+                    self.confirmation = None
+                    self.focus = 'offers'
                 return True
-            x, y = point
-            if 40 <= y < 60:
-                key = KEYMAP.key('consumables', 'merchant') if x >= 360 else KEYMAP.key('equipment', 'merchant') if x >= 240 else KEYMAP.key('sell', 'merchant') if x >= 120 else KEYMAP.key('buy', 'merchant')
-            elif 64 <= y < 220:
-                self.index = max(0, self.index - 12) + max(0, int((y - 64) // 12))
-                self.confirmation = None
+            elif point and pygame.Rect(10, 198, 460, 36).collidepoint(point):
+                self.focus = 'details'
                 return True
-            elif y >= 240:
-                key = KEYMAP.key('confirm', 'merchant') if x < 300 else KEYMAP.key('back')
             else:
                 return True
-            return self.handle(pygame.event.Event(pygame.KEYDOWN, key=key), state, submit, transform)
+        if event.type == pygame.MOUSEWHEEL:
+            if point and pygame.Rect(10, 64, 460, 132).collidepoint(point):
+                self.index = max(0, min(len(rows)-1, self.index-event.y))
+                self.confirmation = None
+            elif point and pygame.Rect(10, 198, 460, 36).collidepoint(point):
+                self.detail_scroll = max(0, self.detail_scroll-event.y)
+            return True
         if event.type == pygame.KEYDOWN:
-            if event.key in (KEYMAP.key('consumables', 'merchant'), KEYMAP.key('equipment', 'merchant')):
-                self.category = 'consumables' if event.key == KEYMAP.key('consumables', 'merchant') else 'equipment'
-                self.selling = False
-                self.index = 0
-                self.bulk.reset()
-                self.forge.bulk.reset()
+            if event.key in (pygame.K_PAGEUP, pygame.K_PAGEDOWN) or self.focus == 'details' and event.key in (pygame.K_UP, pygame.K_DOWN):
+                self.detail_scroll = max(0, self.detail_scroll+(-2 if event.key in (pygame.K_PAGEUP, pygame.K_UP) else 2))
+                return True
+            if self.focus == 'actions' and event.key in (pygame.K_LEFT, pygame.K_RIGHT, pygame.K_UP, pygame.K_DOWN):
+                self.action_index = (self.action_index+1) % 2
+                return True
+            if self.focus == 'actions' and event.key == pygame.K_RETURN:
+                action = self.controls()[self.action_index].action
+        if action in ('previous', 'next'):
+            self.index = max(0, min(len(rows)-1, self.index+(-1 if action == 'previous' else 1)))
+            self.confirmation = None
+        elif action == 'confirm' and rows:
+            self.index = max(0, min(self.index, len(rows)-1))
+            command = BuyItem(rows[self.index].id, state.economy_sequence)
+            if self.confirmation == command:
+                submit(command)
                 self.confirmation = None
-            elif KEYMAP.action(event, 'merchant') in ('buy', 'sell'):
-                self.selling = KEYMAP.matches(event, 'sell', 'merchant')
-                self.index = 0
-                self.bulk.reset()
-                self.forge.bulk.reset()
-                self.confirmation = None
-            elif event.key in (KEYMAP.key('previous', 'merchant'), KEYMAP.key('next', 'merchant')):
-                self.index += -1 if event.key == KEYMAP.key('previous', 'merchant') else 1
-                self.confirmation = None
-            elif event.key == KEYMAP.key('confirm', 'merchant'):
-                rows = self.rows(state)
-                if rows:
-                    self.index = max(0, min(self.index, len(rows) - 1))
-                    row = rows[self.index]
-                    command = SellItem(row.id, state.economy_sequence) if self.selling else BuyItem(row.id, state.economy_sequence)
-                    if self.confirmation == command:
-                        submit(command)
-                        self.confirmation = None
-                    else:
-                        self.confirmation = command
+            else:
+                self.confirmation = command
         return True
 
     def draw(self, surface, state, font):
+        self._draw_current(surface, state, font)
+        if not self.open or self.hover_point is None:
+            return
+        current = self.current_panel()
+        controls = (*current.controls(), *(self.tabs() if self.service != 'stash' else ()))
+        for method in ('selection_controls', 'option_controls', 'selectors'):
+            if hasattr(current, method):
+                controls += tuple(getattr(current, method)())
+        control = hit(controls, self.hover_point)
+        if control:
+            pygame.draw.rect(surface, (180, 187, 205), control.rect, 1)
+
+    def _draw_current(self, surface, state, font):
         self.sync(state)
         if self.service == 'stash':
             self.stash.draw(surface, state, font)
-        elif self.service == 'forge':
-            if self.enhancing:
-                from scriptfall.ui.enhance import EnhancementPanel
-                if self.enhancement is None:
-                    self.enhancement = EnhancementPanel()
-                self.enhancement.draw(surface, state, font)
-            else:
-                self.forge.draw(surface, state, font)
-                surface.blit(font.render(KEYMAP.hint('{enhance} Enhance', 'blacksmith'), False, (231, 202, 145)), (340, 16))
+            return
+        if self.service == 'forge':
+            current = self.current_panel()
+            if self.enhancing: current.draw(surface, state, font)
+            else: self.forge.draw(surface, state, font)
+            paint_controls(surface, font, self.tabs(), selected=f'tab_{3 if self.enhancing else self.forge.tab}')
             if self.error:
-                surface.blit(font.render(self.error[:68], False, (255, 150, 130)), (12, 228))
-        elif self.service == 'merchant':
-            if self.selling:
-                self.bulk.draw(surface, state, font)
-                return
-            from scriptfall.game.items.definitions import BASE_ITEMS
-            from scriptfall.game.consumables import CONSUMABLES
-            pygame.draw.rect(surface, (20, 22, 30), (0, 0, 480, 270))
-            surface.blit(font.render(f'Merchant / {"SELL Gear" if self.selling else "BUY Potions" if self.category == "consumables" else "BUY Gear"} / {state.gold} Gold', False, (231, 202, 145)), (12, 16))
-            tabs = ((12, 'buy', 'Buy', not self.selling), (132, 'sell', 'Sell', self.selling),
-                    (252, 'equipment', 'Gear', not self.selling and self.category == 'equipment'),
-                    (372, 'consumables', 'Potions', not self.selling and self.category == 'consumables'))
-            for x, action, label, active in tabs:
-                color = (244, 219, 140) if active else (150, 155, 165)
-                surface.blit(font.render(KEYMAP.label(action, 'merchant') + ' ' + label, False, color), (x, 44))
-            rows = self.rows(state)
-            self.index = max(0, min(self.index, len(rows) - 1))
-            start = max(0, self.index - 12)
-            for index, row in enumerate(rows[start:start + 13], start):
-                name = row.name if self.selling else CONSUMABLES[row.base_id].name if row.category == "consumables" else BASE_ITEMS[row.base_id].name
-                price = sell_price(row) if self.selling else row.price
-                label = f'{"> " if index == self.index else "  "}{name} / {price} Gold'
-                surface.blit(font.render(label, False, (231, 202, 145)), (12, 64 + (index - start) * 12))
-            if self.category == 'consumables' and not self.selling:
+                surface.blit(font.render(self.error, False, (255, 150, 130)), (12, 234))
+            return
+        if self.service != 'merchant':
+            return
+        if self.selling:
+            self.bulk.draw(surface, state, font)
+            paint_controls(surface, font, self.tabs(), selected='tab_2')
+            return
+        from scriptfall.game.items.definitions import BASE_ITEMS
+        from scriptfall.game.consumables import CONSUMABLES
+        surface.fill((20, 22, 30))
+        paint_controls(surface, font, self.tabs(), selected=f'tab_{1 if self.category == "consumables" else 0}')
+        surface.blit(font.render(f'Merchant / {state.gold} Gold / [ ] pages / Tab focus: {self.focus}', False, (231, 202, 145)), (12, 28))
+        rows = self.rows(state)
+        self.index = max(0, min(self.index, len(rows)-1))
+        start = max(0, self.index-10)
+        for index, row in enumerate(rows[start:start+11], start):
+            name = CONSUMABLES[row.base_id].name if row.category == 'consumables' else BASE_ITEMS[row.base_id].name
+            rect = pygame.Rect(10, 64+(index-start)*12, 460, 12)
+            if index == self.index: pygame.draw.rect(surface, (65, 58, 51), rect)
+            surface.blit(font.render(f'{"> " if index == self.index else "  "}{name} / {row.price} Gold', False, (231, 202, 145)), (12, rect.y))
+        lines = []
+        if rows:
+            row = rows[self.index]
+            name = CONSUMABLES[row.base_id].name if row.category == 'consumables' else BASE_ITEMS[row.base_id].name
+            lines += [f'{"CONFIRM purchase" if self.confirmation else "Selected"}: {name} / cost {row.price} Gold']
+            if row.category == 'consumables':
                 view = state.consumables[0]
                 definition = view.definition
-                ready = state.gold >= definition.price and view.quantity < definition.max_stack
-                label = (f'Heal {definition.heal_fraction * 100:g}% HP / {definition.cooldown_seconds:g}s CD / '
-                         f'{view.quantity}/{definition.max_stack} / {"Ready" if ready else "Stack full" if view.quantity >= definition.max_stack else "Need Gold"}')
-                surface.blit(font.render(label, False, (210, 210, 210)), (12, 204))
-            if self.confirmation and rows:
-                row = rows[self.index]
-                price = sell_price(row) if self.selling else row.price
-                verb = 'Sell for' if self.selling else 'Buy for'
-                surface.blit(font.render(f'{verb} {price} Gold? ' + KEYMAP.hint('{confirm} confirms; {back} cancels', 'merchant'), False, (244, 219, 140)), (12, 216))
-            if self.error:
-                surface.blit(font.render(self.error[:68], False, (255, 150, 130)), (12, 228))
-            footer = KEYMAP.hint('{confirm} CONFIRM ' + ('SELL' if self.selling else 'BUY') + ' / {back} cancel', 'merchant') if self.confirmation else KEYMAP.hint('{previous}/{next} select / {confirm} preview / {back} close', 'merchant')
-            surface.blit(font.render(footer, False, (210, 210, 210)), (12, 246))
+                lines += [f'Heal {definition.heal_fraction*100:g}% HP / {definition.cooldown_seconds:g}s CD / {view.quantity}/{definition.max_stack}',
+                          'Stack full' if view.quantity >= definition.max_stack else 'Need Gold' if state.gold < row.price else 'Ready']
+            else:
+                lines += ['Inventory full' if len(state.inventory) >= state.inventory_capacity else 'Need Gold' if state.gold < row.price else 'Ready']
+        if self.error: lines.insert(0, self.error)
+        self.detail_scroll = draw_text_view(surface, font, pygame.Rect(10, 198, 460, 36), lines, self.detail_scroll)
+        paint_controls(surface, font, self.controls(), selected=self.controls()[self.action_index].action if self.focus == 'actions' else None)

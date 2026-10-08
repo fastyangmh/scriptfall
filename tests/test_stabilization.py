@@ -277,7 +277,8 @@ def test_scaled_camera_pointer_python_parity(scale):
     game.enemies[1].x, game.enemies[1].y = 150, 125
     transform = DisplayTransform((480, 270), (480 * scale + 20, 270 * scale + 30))
     camera = (50, 20)
-    point = transform.point((transform.rect.x + 100 * scale, transform.rect.y + 105 * scale))
+    point = transform.point((transform.rect.x + 100 * transform.rect.width/480,
+                             transform.rect.y + 105 * transform.rect.height/270))
     aim = (point[0] + camera[0], point[1] + camera[1])
     manual = skill_slot(game.snapshot(), 0, pointer=aim)
     PlayerAPI(game.snapshot, game.commands.submit).cast(manual.skill_id, target=game.enemies[1].id)

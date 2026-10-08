@@ -1,7 +1,9 @@
 """Explicit mouse decisions; inspecting a nearby event never spends resources."""
 import pygame
+from dataclasses import dataclass
 from scriptfall.game.commands import ChooseDungeonEvent
 from scriptfall.ui.input import nearby_object
+from scriptfall.ui.navigation import buttons, focus_step, hit, paint_controls, pointer
 
 PANEL = pygame.Rect(8, 30, 344, 90)
 ACCEPT = pygame.Rect(16, 94, 205, 20)
@@ -59,3 +61,78 @@ def event_click(state, x, y):
         return True, None
     choice = 'accept' if ACCEPT.collidepoint(x, y) else 'leave' if LEAVE.collidepoint(x, y) else None
     return True, ChooseDungeonEvent(obj.id, choice) if choice else None
+
+
+@dataclass
+class DungeonEventPanel:
+    """Live, explicit event decisions opened by the ordinary Interact action.
+
+    The host routes this owner before gameplay and clears held manual movement
+    on open/close. Simulation and Python retain their existing live contract.
+    """
+    open: bool = False
+    object_id: str | None = None
+    selected: int = 0
+
+    def open_nearby(self, state):
+        obj = nearby_event(state)
+        if obj is None:
+            return False
+        self.open, self.object_id, self.selected = True, obj.id, 0
+        return True
+
+    def current(self, state):
+        obj = nearby_event(state)
+        if obj is None or obj.id != self.object_id:
+            self.open = False
+            self.object_id = None
+            return None
+        return obj
+
+    def controls(self, obj):
+        return buttons(tuple((choice, label) for choice, label in obj.choices)+(('back', 'Esc Close'),),
+                       y=121, left=8, width=344, height=20)
+
+    def handle(self, event, state, submit, transform=None):
+        if not self.open:
+            return False
+        obj = self.current(state)
+        if obj is None:
+            return True
+        if event.type == pygame.KEYDOWN and getattr(event, 'repeat', False):
+            return True
+        controls = self.controls(obj)
+        action = None
+        if event.type == pygame.KEYDOWN:
+            if event.key == pygame.K_ESCAPE:
+                action = 'back'
+            elif event.key in (pygame.K_UP, pygame.K_LEFT, pygame.K_DOWN, pygame.K_RIGHT) or focus_step(event):
+                step = focus_step(event) or (-1 if event.key in (pygame.K_UP, pygame.K_LEFT) else 1)
+                self.selected = (self.selected+step) % len(controls)
+            elif event.key == pygame.K_RETURN:
+                action = controls[self.selected].action
+        elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            point = pointer(event, transform)
+            control = hit(controls, point)
+            if control:
+                self.selected = controls.index(control)
+                action = control.action
+        if action:
+            if action != 'back':
+                submit(ChooseDungeonEvent(obj.id, action))
+            self.open = False
+            self.object_id = None
+        return True
+
+    def draw(self, surface, state, font):
+        if not self.open:
+            return
+        obj = self.current(state)
+        if obj is None:
+            return
+        draw_event_choices(surface, state, font)
+        pygame.draw.rect(surface, (29, 20, 36), (8, 94, 344, 48))
+        surface.blit(font.render('LIVE / arrows or Tab select / Enter choose', False, (255, 221, 166)), (16, 98))
+        controls = self.controls(obj)
+        self.selected %= len(controls)
+        paint_controls(surface, font, controls, selected=controls[self.selected].action)

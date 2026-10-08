@@ -243,12 +243,12 @@ def test_ui_keyboard_mouse_api_parity_and_immutable():
     assert panel.open and panel.pending_talent is None
     panel.handle(pygame.event.Event(pygame.MOUSEBUTTONDOWN,button=1,pos=(20,96)),state,g.commands.submit)
     assert panel.talent_selected==3
-    panel.handle(pygame.event.Event(pygame.MOUSEBUTTONDOWN,button=1,pos=(20,232)),state,g.commands.submit)
+    panel.handle(pygame.event.Event(pygame.MOUSEBUTTONDOWN,button=1,pos=(20,242)),state,g.commands.submit)
     assert panel.pending_talent==nodes[3].id
-    panel.handle(pygame.event.Event(pygame.MOUSEBUTTONDOWN,button=1,pos=(20,232)),state,g.commands.submit)
+    panel.handle(pygame.event.Event(pygame.MOUSEBUTTONDOWN,button=1,pos=(20,242)),state,g.commands.submit)
     assert g.commands.drain()==(AllocateTalent(nodes[3].id),)
     pygame.font.init();surface=pygame.Surface((480,270));panel.draw(surface,state,pygame.font.Font(None,12))
-    for i in range(5):panel.handle(key(pygame.K_TAB),state,g.commands.submit)
+    for i in range(5):panel.handle(key(pygame.K_RIGHTBRACKET),state,g.commands.submit)
     assert panel.talents_tab # wraps through all five tabs
 
 
