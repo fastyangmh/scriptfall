@@ -6,12 +6,10 @@ from pathlib import Path
 from random import Random
 import sys
 import tempfile
-import pygame
 from scriptfall.application import Application
 from scriptfall.game.items.sets import generate_set_piece, EQUIPMENT_SETS
 from scriptfall.game.items.generation import generate_item
 from scriptfall.game.items.models import Rarity
-from scriptfall.ui import app
 
 
 def fixture(data):
@@ -26,69 +24,65 @@ def fixture(data):
 
 
 def controller_script(output, directory):
-    return ('OUTPUT_PATH = ' + repr(str(output)) + '\nSCREENSHOT_DIR = ' + repr(str(directory)) + '\n'
-            + Path('tools/native_set_economy_controller.py').read_text())
+    from tools.native_payload import controller_source
+    return controller_source(Path(__file__).with_name('native_set_economy_controller.py'),
+                             OUTPUT_PATH=str(output), SCREENSHOT_DIR=str(directory))
+
+
+def run_acceptance(output, executable=None):
+    """Run the scenario and Continue in separate source/frozen processes."""
+    import os
+    import subprocess
+    output = Path(output).resolve()
+    output.mkdir(parents=True, exist_ok=True)
+    result = output/'result.json'
+    if result.exists() or Path(str(result)+'.restart').exists():
+        raise ValueError('Refusing to reuse acceptance evidence')
+    with tempfile.TemporaryDirectory(prefix='scriptfall-set-economy-') as directory:
+        root = Path(directory)
+        data = root/'data'
+        data.mkdir()
+        fixture(data)
+        script = root/'controller.py'
+        script.write_text(controller_script(result, output))
+        env = dict(os.environ)
+        for name in ('SDL_VIDEODRIVER', 'SCRIPTFALL_USER_DATA', 'PYTHONPATH', 'VIRTUAL_ENV'):
+            env.pop(name, None)
+        command = [str(Path(executable).resolve())] if executable else [sys.executable, '-m', 'scriptfall']
+        command += ['--play', '--user-data', str(data), '--script', str(script),
+                    '--auto', '--no-audio', '--frames', '4500']
+        for phase in ('scenario', 'continue'):
+            process = subprocess.run(command, cwd=root, env=env, timeout=120, capture_output=True, text=True)
+            (output/f'{phase}-process.log').write_text(process.stdout+'\n'+process.stderr)
+            (output/f'{phase}-game.log').write_bytes((data/'logs/scriptfall.log').read_bytes())
+            assert process.returncode == 0, (phase, process.stdout, process.stderr)
+            error = Path(str(result)+'.error')
+            assert not error.exists(), error.read_text() if error.exists() else ''
+            if phase == 'scenario':
+                assert Path(str(result)+'.restart').exists() and not result.exists(), 'Scenario never completed before quit'
+        assert result.exists(), 'Fresh-process Continue did not complete'
+        loaded = Application.open(data/'scriptfall.db', log=lambda _: None)
+        try:
+            assert len(loaded.state.equipment) == 2
+            assert next(i for _, i in loaded.state.equipment if i.set_piece_id == 'stormforged:helmet').enhancement_level == 1
+        finally:
+            loaded.close()
+        evidence = json.loads(result.read_text())
+        assert evidence['process_end_frame'] == evidence['completed_frame']
+        assert evidence['controller_error'] is None and 'fresh_process_continue' in evidence['checks']
+        evidence.update(detached_programming=True, schema=CURRENT_VERSION, fresh_process_continue=True,
+                        foreign_cwd=True, executable=command[0], frozen=executable is not None)
+        result.write_text(json.dumps(evidence, indent=2)+'\n')
+        print(json.dumps(evidence))
+        return evidence
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, default=Path('build/validation/economy/cocoa-set-economy'))
-    args = parser.parse_args(); args.output = args.output.resolve(); args.output.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix='scriptfall-economy-cocoa-') as directory:
-        data = Path(directory); fixture(data)
-        result = args.output/'result.json'; script = data/'controller.py'
-        for stale in (result, Path(str(result)+'.restart'), Path(str(result)+'.progress')):
-            stale.unlink(missing_ok=True)
-        script.write_text(controller_script(result, args.output))
-        windows = []
-        real_programming, real_flip, real_clock = app.ProgrammingWindow, pygame.display.flip, pygame.time.Clock
-        real_open = app.Application.open
-        opened = []
-        def open_app(*a, **kw):
-            instance = real_open(*a, **kw); opened.append(instance); return instance
-        frames = 0; detached = False
-        def programming(*a, **kw):
-            instance = real_programming(*a, **kw); windows.append(instance); return instance
-        def flip():
-            nonlocal frames, detached
-            real_flip(); frames += 1
-            assert pygame.display.get_driver() == 'cocoa'
-            if opened and frames % 120 == 0:
-                game = opened[-1].simulation
-                (args.output/'game-state.json').write_text(json.dumps(dict(tick=game.ticks,
-                    hp=game.player.hp, resource=game.player.stats.resource,
-                    map=game.world.kind, skills=game.skills.slots,
-                    equipment=[(str(s), i.set_id) for s, i in game.items.equipment.items()],
-                    focused=pygame.Window.from_display_module().focused,
-                    logs=list(game.logs)[-15:]), indent=2))
-            if windows and windows[-1].visible:
-                shell = windows[-1]
-                assert shell.window and not shell.fallback
-                detached = True
-                if not (args.output/'programming.png').exists():
-                    pygame.image.save(shell.window.get_surface(), str(args.output/'programming.png'))
-        class FastClock:
-            def __init__(self): self.clock = real_clock()
-            def tick(self, fps): self.clock.tick(fps); return 100
-        app.ProgrammingWindow = programming; pygame.display.flip = flip; pygame.time.Clock = FastClock
-        app.Application.open = staticmethod(open_app)
-        argv = sys.argv
-        try:
-            sys.argv = ['scriptfall', '--play', '--user-data', str(data), '--script', str(script),
-                        '--auto', '--no-audio', '--frames', '2500']
-            app.main()
-        finally:
-            sys.argv = argv; app.ProgrammingWindow = real_programming; pygame.display.flip = real_flip; pygame.time.Clock = real_clock
-            app.Application.open = staticmethod(real_open)
-            (args.output/'game-logs.txt').write_text('\n'.join(message for instance in opened for message in instance.simulation.logs))
-        assert result.exists(), (data/'logs/scriptfall.log').read_text()
-        assert detached
-        loaded = Application.open(data/'scriptfall.db', log=lambda _: None)
-        assert len(loaded.state.equipment) == 2
-        assert next(i for _, i in loaded.state.equipment if i.set_piece_id == 'stormforged:helmet').enhancement_level == 1
-        loaded.close()
-        evidence = json.loads(result.read_text()); evidence.update(frames=frames, detached_programming=True, schema=CURRENT_VERSION)
-        result.write_text(json.dumps(evidence, indent=2)+'\n'); print(json.dumps(evidence))
+    args = parser.parse_args()
+    run_acceptance(args.output)
 
 
-if __name__ == '__main__': main()
+if __name__ == '__main__':
+    main()

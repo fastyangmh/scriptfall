@@ -15,6 +15,7 @@ from scriptfall.persistence.mappers import restore
 from scriptfall.game.commands import LearnSkill, EquipSkill
 from scriptfall.game.items.generation import generate_item
 from scriptfall.game.items.models import Rarity
+from tools.native_payload import controller_source
 
 
 def fixture(data):
@@ -34,12 +35,11 @@ def fixture(data):
 
 
 def controller_script(output, directory):
-    return ('OUTPUT_PATH = ' + repr(str(output)) + '\nSCREENSHOT_DIR = ' + repr(str(directory)) + '\n'
-            + 'NATIVE_HELPER = ' + repr(str(Path('tools/native_editor_acceptance.py').resolve())) + '\n'
-            + Path('tools/native_controls_controller.py').read_text())
+    return controller_source(Path(__file__).with_name('native_controls_controller.py'),
+                             OUTPUT_PATH=str(output), SCREENSHOT_DIR=str(directory))
 
 
-def main():
+def _run():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--executable', type=Path)
     parser.add_argument('--output', type=Path, default=Path('build/validation/controls-cocoa'))
@@ -72,6 +72,15 @@ def main():
         evidence = json.loads(result.read_text()); evidence.update(fullscreen=args.fullscreen, foreign_cwd=True,
             potion_persisted=True, gold_unchanged=True, skill_loadout_unchanged=True)
         result.write_text(json.dumps(evidence, indent=2)+'\n'); print(json.dumps(evidence))
+
+
+def main():
+    import sys
+    if '--help' in sys.argv or '-h' in sys.argv:
+        return _run()
+    from tools.native_events import preserved_clipboard
+    with preserved_clipboard():
+        _run()
 
 
 if __name__ == '__main__': main()

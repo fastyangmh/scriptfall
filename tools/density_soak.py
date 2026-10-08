@@ -5,7 +5,7 @@ import gc
 import json
 import os
 from pathlib import Path
-import resource
+from tools.metrics import peak_rss_bytes
 import subprocess
 from tempfile import TemporaryDirectory
 from time import perf_counter
@@ -126,7 +126,7 @@ def main():
             gc.collect()
             current=int(subprocess.check_output(['ps','-o','rss=','-p',str(os.getpid())]))*1024
             record=dict(iteration=index+1,theme=theme,trial=trial,death=death,ticks=iteration_ticks,
-                current_rss_bytes=current,peak_rss_bytes=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
+                current_rss_bytes=current,peak_rss_bytes=peak_rss_bytes(),
                 peaks=peaks,cleanup=dict(brains=len(app.simulation.ai.brains),hazards=len(app.simulation.snapshot().hazards),
                     effects=len(scene.effects),corpses=len(scene.corpses),actors=len(scene.actors)),
                 exact_save_reload=True,script_bytes_preserved=True)
@@ -136,7 +136,7 @@ def main():
         app.close()
     args.output.parent.mkdir(parents=True,exist_ok=True)
     args.output.write_text(json.dumps(dict(iterations=records,simulation_seconds=sum(r['ticks'] for r in records)/60,
-        wall_seconds=perf_counter()-started,memory='ps current RSS distinct from macOS ru_maxrss peak; initialized fixture'),indent=2)+'\n')
+        wall_seconds=perf_counter()-started,memory='ps current RSS distinct from OS-normalized peak RSS; initialized fixture'),indent=2)+'\n')
 
 
 if __name__=='__main__':main()

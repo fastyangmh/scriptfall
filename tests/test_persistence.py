@@ -8,7 +8,7 @@ from uuid import uuid4
 import pytest
 import scriptfall
 from sqlalchemy import create_engine, inspect, select, text
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from scriptfall.application import Application
 from scriptfall.game.commands import EnterDungeon, EquipItem, PickupItem
 from scriptfall.game.combat.effects import StatusEffect
@@ -19,8 +19,9 @@ from scriptfall.game.stats import StatModifier
 from scriptfall.persistence import PersistenceError
 from scriptfall.persistence.database import Database
 from scriptfall.persistence import migrations
-from scriptfall.persistence.mappers import logical_snapshot, now, restore
+from scriptfall.persistence.mappers import RunRecord, logical_snapshot, now, restore
 from scriptfall.persistence.models import Character, SchemaVersion
+from scriptfall.persistence.repositories import SaveRepository
 from scriptfall.scripting.runtime import ScriptRuntime
 
 IDENTITY = '00000000-0000-4000-8000-000000000001'
@@ -263,6 +264,57 @@ def test_corruption_fails_clearly_without_partial_load_or_changes(tmp_path, sql,
     with pytest.raises(PersistenceError, match=message):
         Application.open(path)
     assert dump(path) == before
+
+
+@pytest.mark.parametrize('operation', ['characters', 'check_all'])
+def test_missing_character_column_preserves_save_and_uses_repository_error(tmp_path, operation):
+    path = tmp_path / 'damaged.db'
+    app = Application.open(path, log=lambda _: None)
+    assert app.close()
+    with sqlite3.connect(path) as connection:
+        connection.execute('ALTER TABLE characters DROP COLUMN name')
+    before = path.read_bytes()
+    database = Database(path, log=lambda _: None)
+    try:
+        with pytest.raises(PersistenceError, match='Cannot list saved characters') as caught:
+            getattr(SaveRepository(database), operation)()
+        assert isinstance(caught.value.__cause__, SQLAlchemyError)
+    finally:
+        database.close()
+    assert path.read_bytes() == before
+
+
+@pytest.mark.parametrize('column', ['boss_defeated', 'returned_to_town'])
+@pytest.mark.parametrize('stored', [2, 7, -1, .5, 'true'])
+def test_invalid_raw_history_boolean_is_not_normalized_before_validation(tmp_path, column, stored):
+    path = tmp_path / 'flags.db'
+    app = Application.open(path, log=lambda _: None)
+    stamp = app.state.created_at
+    run = RunRecord(str(uuid4()), 1, 123, 'warrior', stamp, stamp, True, True, level_at_completion=1)
+    app.repository.save(replace(app.capture(), entered_runs=1, completed_runs=1, runs=(run,)))
+    app.database.close()
+    with sqlite3.connect(path) as connection:
+        connection.execute(f'UPDATE dungeon_runs SET {column}=?', (stored,))
+        assert connection.execute(f'SELECT {column} FROM dungeon_runs').fetchone()[0] == stored
+    before = path.read_bytes()
+    with pytest.raises(PersistenceError, match='Invalid stored dungeon history flags'):
+        Application.open(path, log=lambda _: None)
+    assert path.read_bytes() == before
+
+
+@pytest.mark.parametrize(('boss', 'returned'), [(False, False), (True, False), (True, True)])
+def test_valid_raw_history_booleans_reload_exactly(tmp_path, boss, returned):
+    app = Application.open(tmp_path / 'flags.db', log=lambda _: None)
+    stamp = app.state.created_at
+    run = RunRecord(str(uuid4()), 1, 123, 'warrior', stamp, stamp if returned else None,
+                    boss, returned, level_at_completion=1 if returned else None)
+    app.repository.save(replace(app.capture(), entered_runs=1, completed_runs=int(returned), runs=(run,)))
+    app.database.close()
+    restored = Application.open(tmp_path / 'flags.db', log=lambda _: None)
+    assert restored.state.runs == (run,)
+    assert restored.state.runs[0].boss_defeated is boss
+    assert restored.state.runs[0].returned_to_town is returned
+    assert restored.close()
 
 
 def test_duplicate_ownership_and_incompatible_equipment_are_rejected(tmp_path):

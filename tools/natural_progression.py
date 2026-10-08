@@ -356,7 +356,7 @@ def main():
     p.add_argument('--require-endgame',action='store_true');p.add_argument('--seed',type=int);p.add_argument('--enhance',action='store_true');a=p.parse_args()
     started=perf_counter()
     a.output.mkdir(parents=True,exist_ok=False)
-    tasks=[(c,arm,a.seed or SEEDS[c],a.enhance,a.max_ticks) for c in a.classes for arm in a.arms]
+    tasks=[(c,arm,SEEDS[c] if a.seed is None else a.seed,a.enhance,a.max_ticks) for c in a.classes for arm in a.arms]
     results=[]
     production=sha256()
     for path in sorted(Path('src/scriptfall').rglob('*.py')):

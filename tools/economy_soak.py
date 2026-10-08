@@ -3,7 +3,7 @@ from dataclasses import replace
 import json
 from math import dist
 from pathlib import Path
-import resource
+from tools.metrics import peak_rss_bytes
 import sqlite3
 import tempfile
 from uuid import UUID
@@ -78,7 +78,7 @@ def main():
                 scrap=game.crafting.balances['scrap'], dust=game.crafting.balances['arcane_dust'],
                 enhancement=after.enhancement_level, potion_quantity=scriptfall.player.potion_count(),
                 events=len(game.events.views()), logs=len(game.logs), db_bytes=path.stat().st_size,
-                rows=rows, rss_peak_bytes=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss))
+                rows=rows, rss_peak_bytes=peak_rss_bytes()))
             saved = app.capture(); app.close()
             app = Application.open(path, log=lambda _: None)
             assert app.state.gold == saved.gold and app.state.materials == saved.materials

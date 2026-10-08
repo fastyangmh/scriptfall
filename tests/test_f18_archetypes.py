@@ -191,20 +191,26 @@ def test_elite_generic_once_rewards_and_lifecycle(kind,affix):
 
 
 @pytest.mark.parametrize('kind', IDS)
-def test_summoner_guard_spirit_target_and_owner_paragon_attribution(kind):
+@pytest.mark.parametrize('killer', ['guard', 'spirit'])
+def test_summoner_guard_spirit_target_and_owner_paragon_attribution(kind, killer):
     from test_summoner import game, summon
     from scriptfall.game.commands import LearnSkill, EquipSkill, FocusMinions
-    g=game(40,True);g.world.enter(123,g.dungeon_config,1)
+    g=game(40,True)
+    g._command(LearnSkill('summon_spirit'));g._command(EquipSkill('summon_spirit',2))
+    g.world.enter(123,g.dungeon_config,1)
     g.player.x,g.player.y=g.world.terrain.center(g.world.layout.start)
     g.world.discover((g.player.x,g.player.y));g.enemies=[]
     guard=summon(g)
-    g._command(LearnSkill('summon_spirit'));g._command(EquipSkill('summon_spirit',2))
     spirit=summon(g,'summon_spirit')
+    assert guard is not spirit and (guard.type, spirit.type) == ('guard', 'spirit')
+    # Inspect both targeting decisions before the explicitly attributed lethal hit.
+    guard.actor.cooldown = spirit.actor.cooldown = 1
     e=spawn_monster(1000,MonsterPlacement(kind,g.world.terrain.cell(guard.actor.x,guard.actor.y),-1),g.world.terrain)
     g.enemies=[e];g._command(FocusMinions(e.id));g.minions.update(g,.01)
     assert all(m.target_id==e.id for m in (guard,spirit))
     assert not any(s.id=='keeper_cover' for m in g.minions.owned for s in m.actor.effects)
-    event=apply_damage(DamageRequest(guard.actor.id,e.id,DamageType.PHYSICAL,99999,0),guard.actor,e,g.rng)
+    attacker = guard if killer == 'guard' else spirit
+    event=apply_damage(DamageRequest(attacker.actor.id,e.id,DamageType.PHYSICAL,99999,0),attacker.actor,e,g.rng)
     g._record_damage(event);xp=g.paragon.xp;loot=len(g.items.ground)
     assert xp>0 and loot>0
     g._record_damage(event)

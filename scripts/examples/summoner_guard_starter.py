@@ -47,6 +47,16 @@ def update():
 
 
 def explore_or_return():
+    for seal in world.seals():
+        if seal.state != 'unused':
+            continue
+        if world.can_interact(seal):
+            player.interact(seal)
+            return
+        path = world.path_to(*seal.position)
+        if path:
+            player.move_to(*path[-1])
+            return
     for door in world.doors():
         if door.state == 'closed' and world.can_interact(door):
             player.interact(door)

@@ -12,7 +12,7 @@ from scriptfall.game.combat.actions import apply_damage
 from scriptfall.game.combat.damage import DamageRequest
 from scriptfall.game.skills import DamageType
 from scriptfall.scripting.api import PlayerAPI
-from scriptfall.ui.input import minion_order
+from scriptfall.ui.input import ManualCombat
 
 
 def game(level=1, town=False):
@@ -20,8 +20,21 @@ def game(level=1, town=False):
 
 
 def summon(g, skill='summon_guard'):
+    previous_ids = {m.actor.id for m in g.minions.owned}
     g._command(CastSkill(skill))
-    return g.minions.owned[-1]
+    created = [m for m in g.minions.owned if m.actor.id not in previous_ids]
+    assert len(created) == 1, tuple(g.logs)[-1:]
+    assert created[0].type == {'summon_guard': 'guard', 'summon_spirit': 'spirit'}[skill]
+    return created[0]
+
+
+def test_summon_fixture_rejects_failed_cast_instead_of_returning_existing_guard():
+    g = game(); guard = summon(g)
+    with pytest.raises(AssertionError, match='unknown or unlearned skill'):
+        summon(g, 'summon_spirit')
+    with pytest.raises(AssertionError, match='cooldown'):
+        summon(g)
+    assert g.minions.owned == [guard]
 
 
 def test_fresh_save_grants_growth_attributes(tmp_path):
@@ -82,12 +95,13 @@ def test_orders_public_manual_parity_and_no_instant_effect():
     g=game();m=summon(g);api=PlayerAPI(g.snapshot,g.commands.submit)
     before=(m.actor.hp,g.player.stats.resource,dict(g.skills.cooldowns),g.enemies[0].hp)
     target=g.snapshot().enemies[0]
+    manual=ManualCombat();manual.select(g.snapshot(),target.id)
     api.focus_minions(target)
     cmd=g.commands.drain()[0]
-    assert cmd==minion_order(g.snapshot(),'focus_minions',target.position)
+    assert cmd==manual.order(g.snapshot(),'focus_minions')
     g._command(cmd);assert g.minions.focus==target.id
     assert before==(m.actor.hp,g.player.stats.resource,g.skills.cooldowns,g.enemies[0].hp)
-    api.regroup_minions();assert g.commands.drain()[0]==minion_order(g.snapshot(),'regroup_minions')
+    api.regroup_minions();assert g.commands.drain()[0]==manual.order(g.snapshot(),'regroup_minions')
     g._command(FocusMinions(m.actor.id));assert g.minions.focus==target.id
     with pytest.raises(TypeError):g.commands.submit(FocusMinions(True))
     view=api.minions()[0]

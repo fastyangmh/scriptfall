@@ -236,17 +236,20 @@ def test_atomic_failure_preserves_pending_save_and_never_replays(app, monkeypatc
     assert reloaded.inventory == before[0] and reloaded.stash == before[1]
 
 
-def test_old_schema14_migration_preserves_every_existing_row_and_script(app, tmp_path):
+def test_frozen_schema14_migration_preserves_existing_columns_and_script(app, tmp_path):
     item = gear(enhanced=5)
     app.simulation.items.inventory.add(item, position=7)
     assert app.save()
     app.database.close()
     path = app.database.path
+    # The frozen registry reconstructs a synthetic schema, not an original-tag save.
+    from tools.historical_save_fixture import historical_fixture
+    historical_fixture(path,14)
     with sqlite3.connect(path) as connection:
-        connection.execute('DROP TABLE stash_slots')
-        connection.execute('UPDATE schema_version SET version=14')
         tables = [r[0] for r in connection.execute("SELECT name FROM sqlite_master WHERE type='table' AND name!='schema_version'")]
-        rows = {table: connection.execute(f'SELECT * FROM {table}').fetchall() for table in tables}
+        columns = {table: ','.join('"'+r[1]+'"' for r in connection.execute(f'PRAGMA table_info("{table}")')) for table in tables}
+        rows = {table: connection.execute(f'SELECT {columns[table]} FROM "{table}"').fetchall() for table in tables}
+        assert 'protected' not in columns['item_instances'] and 'stash_slots' not in tables
     script = tmp_path/'isolated_player.py'; content=b'# custom\r\n# \xe7\x8e\xa9\xe5\xae\xb6\r\ndef update(): pass\r\n'; script.write_bytes(content)
     database = Database(path, log=lambda _: None)
     try:
@@ -254,7 +257,7 @@ def test_old_schema14_migration_preserves_every_existing_row_and_script(app, tmp
         assert state.stash == () and state.inventory == ((7, item),)
         with sqlite3.connect(path) as connection:
             assert connection.execute('SELECT version FROM schema_version').fetchone()[0] == 16
-            assert {table: connection.execute(f'SELECT * FROM {table}').fetchall() for table in tables} == rows
+            assert {table: connection.execute(f'SELECT {columns[table]} FROM "{table}"').fetchall() for table in tables} == rows
         assert script.read_bytes() == content
     finally:
         database.close()

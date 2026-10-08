@@ -354,6 +354,7 @@ class Simulation:
                         self.player.stats.modifiers + self.player.stats.level_modifiers + self.player.stats.equipment_modifiers +
                         self.player.stats.effect_modifiers + self.player.stats.allocation_modifiers,
                         talent_allocations=self.talents.allocations, talent_preview_modifiers=talent_preview_modifiers,
+                        scene_id=(self.character_id, self.world.kind, self.world.run),
                         mark=self.skills.mechanics.mark.view(visible_enemy_ids) if self.skills.mechanics.mark else None,
                         minions=self.minions.views(self, visible_enemy_ids=visible_enemy_ids), minion_order=self.minions.order,
                         minion_focus=self.minions.focus if self.minions.focus in visible_enemy_ids else None,

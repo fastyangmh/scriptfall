@@ -404,7 +404,6 @@ def _launch(paths, logger, force_title=False) -> bool:
         event_panel = DungeonEventPanel()
         info = WorldInfoPanel()
         selected_theme = args.theme
-        show_python_hint = args.new
         last_owner = None
         last_feedback = None
         aim_slot = None
@@ -485,8 +484,6 @@ def _launch(paths, logger, force_title=False) -> bool:
                 if destination != 'game':
                     if previously_game_focused and not programming_window.game_focused:
                         release_manual()
-                    if event.type == pygame.KEYDOWN and event.key == KEYMAP.key('programming_window'):
-                        show_python_hint = False
                     continue
                 if builds.naming and event.type in (pygame.KEYDOWN, pygame.KEYUP, pygame.TEXTINPUT, pygame.TEXTEDITING):
                     builds.handle(event, simulation.snapshot(), simulation.commands.submit, workspace.content_transform(window.get_size()))
@@ -513,7 +510,6 @@ def _launch(paths, logger, force_title=False) -> bool:
                     panel.open = builds.open = settings.open = False
                     forge.close()
                     game_keys.clear()
-                    show_python_hint = False
                 elif builds.open and owns_decision(builds):
                     builds.handle(event, simulation.snapshot(), simulation.commands.submit, workspace.content_transform(window.get_size()))
                 elif forge.open and owns_decision(forge):
@@ -622,9 +618,13 @@ def _launch(paths, logger, force_title=False) -> bool:
                     automation = runtime.state.value == 'Running'
                     if programming.detached and application and event.type == pygame.KEYDOWN and event.key in (KEYMAP.key('run_script'), KEYMAP.key('pause_script'), KEYMAP.key('stop_script')):
                         application.set_preferences(automation=automation)
-                    if event.type == pygame.KEYDOWN and event.key == KEYMAP.key('programming_window'):
-                        show_python_hint = False
                 elif event.type == pygame.KEYDOWN or (event.type == pygame.MOUSEBUTTONDOWN and action_name not in (None, 'pointer_primary')):
+                    if (event.type == pygame.MOUSEBUTTONDOWN and event.button != 1
+                            and action_name in ('basic_attack', 'evade', 'focus_minions', 'regroup_minions')):
+                        world_transform = transform if programming.expanded and not programming.detached else game_screen.world_transform(window.get_size())
+                        point = world_transform.point(event.pos)
+                        if point is None or not (0 <= point[0] < VIEWPORT[0] and 0 <= point[1] < VIEWPORT[1]):
+                            continue
                     if action_name == 'loot_labels':
                         presentation.show_loot = not presentation.show_loot
                     elif action_name == 'trials' and simulation.world.kind == 'town':
@@ -870,8 +870,6 @@ def _launch(paths, logger, force_title=False) -> bool:
                     settings.draw(surface, font, preferences)
                 if pause is not None:
                     pause.draw(surface, font)
-                elif show_python_hint and simulation.world.kind == 'town' and not programming.expanded and not panel.open and not forge.open and not builds.open and not ((nearby := nearby_object(state)) and nearby.id == 'town:dummy'):
-                    surface.blit(font.render(f'{KEYMAP.label("programming_window")}: Python | {KEYMAP.label("inventory")}: Pack | {KEYMAP.label("build_panel")}: Build | {KEYMAP.label("back")}: Controls', False, (245, 220, 160)), (8, 150))
                 visible = surface
             DisplayTransform(visible.get_size(), window.get_size()).draw(visible, window)
             pygame.display.flip()

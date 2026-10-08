@@ -214,7 +214,7 @@ class Presentation:
                            label=LEGENDARY_POWERS[power].name, duration=38)
 
     def update(self, state, paused=False):
-        map_key = (state.map_kind, state.dungeon_theme, tuple(o.id for o in state.objects))
+        map_key = (state.scene_id, state.character_id, state.class_id, state.map_kind, state.dungeon_theme)
         changed = self.map_key != map_key
         if changed or (self.last_tick is not None and state.tick < self.last_tick):
             self.effects.clear(); self.corpses.clear(); self.actors.clear(); self.notices.clear()

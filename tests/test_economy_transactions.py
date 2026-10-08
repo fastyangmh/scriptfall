@@ -285,22 +285,17 @@ def test_invalid_enhancement_persistence_rejected(tmp_path, bad):
     app.close()
 
 
-def test_schema7_forward_migration_preserves_gold_items_and_provenance(tmp_path):
+def test_frozen_schema7_forward_migration_preserves_gold_items_and_provenance(tmp_path):
     path = tmp_path/'schema7.db'
-    # Make a populated latest fixture, then remove only enhancement/consumable columns to form a genuine schema-7 layout.
+    # Reconstruct the frozen migration layout; this is not a source-tag save.
     app = Application.open(path, new=True, log=lambda _: None)
     gear(app.simulation, Rarity.RARE); app.simulation.economy.wallet.gain(87)
     saved = app.capture(); app.close()
+    from tools.historical_save_fixture import historical_fixture
+    historical_fixture(path, 7)
     with sqlite3.connect(path) as db:
-        db.execute('DROP TABLE stash_slots')  # schema 15 is absent from this historical fixture
-        db.execute('DROP TABLE build_presets')
-        db.execute('ALTER TABLE characters DROP COLUMN attribute_allocations_json')
-        db.execute('ALTER TABLE characters DROP COLUMN paragon_json')
-        db.execute('ALTER TABLE item_instances DROP COLUMN set_id')
-        db.execute('ALTER TABLE item_instances DROP COLUMN set_piece_id')
-        db.execute('ALTER TABLE item_instances DROP COLUMN enhancement_level')
-        db.execute('ALTER TABLE characters DROP COLUMN consumables_json')
-        db.execute('UPDATE schema_version SET version=7')
+        assert 'protected' not in {row[1] for row in db.execute('PRAGMA table_info(item_instances)')}
+        assert 'level BETWEEN 1 AND 20' in db.execute("SELECT sql FROM sqlite_master WHERE name='characters'").fetchone()[0]
     app = Application.open(path, log=lambda _: None)
     assert app.state.inventory == saved.inventory and app.state.gold == 87
     assert app.state.consumables == (('health_potion', 0, 0.),)

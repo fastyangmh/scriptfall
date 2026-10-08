@@ -159,7 +159,7 @@ def test_ui_save_and_external_reload_runs_updated_strategy(display, tmp_path):
     assert 'external version' in ui.editor.text
 
 
-def test_fresh_and_existing_schema3_preferences_are_persistent(tmp_path):
+def test_current_preferences_persist_and_missing_editor_preferences_default(tmp_path):
     from sqlalchemy import text
     database = tmp_path / 'save.sqlite3'
     app = Application.open(database)
@@ -170,7 +170,7 @@ def test_fresh_and_existing_schema3_preferences_are_persistent(tmp_path):
     assert restored.state.character_id == character_id
     assert restored.preferences.editor_visible and restored.preferences.console_visible
     assert restored.preferences.automation
-    # Reproduce an MVP-5 database: schema 3 and no MVP-6 preference rows.
+    # Current-schema missing settings exercise defaults, not a historical migration.
     with restored.repository.database.engine.begin() as connection:
         connection.execute(text("DELETE FROM settings WHERE key IN ('editor_visible', 'console_visible')"))
     restored.repository.database.close()

@@ -1,7 +1,7 @@
 """Repeat script edit/reload/run and record runtime boundedness."""
 import json
 from pathlib import Path
-import resource
+from tools.metrics import peak_rss_bytes
 import signal
 import tempfile
 from time import perf_counter
@@ -35,7 +35,7 @@ def main():
     output.write_text(json.dumps(dict(reloads=100, passed=100, min_ms=min(timings),
         max_ms=max(timings), first_20_mean_ms=sum(timings[:20])/20,
         last_20_mean_ms=sum(timings[-20:])/20, bounded_logs=len(game.logs),
-        rss_peak_bytes=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss), indent=2)+'\n')
+        rss_peak_bytes=peak_rss_bytes()), indent=2)+'\n')
     print(output.read_text())
 
 

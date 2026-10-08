@@ -59,10 +59,10 @@ all nine classes.
 | Entry | Purpose / retained users |
 | --- | --- |
 | `build_audit` | Deterministic declared builds plus every class's skill ranks. |
-| `build_measurements` | Skill-build comparisons imported by skill-build tests. |
+| `build_measurements --output FILE` | Skill-build comparisons imported by skill-build tests. |
 | `balance_report` | Shared benchmark states and factual combat/campaign measurements; used by tests and economy/save tools. |
 | `starter_measurements` | Starter strategies and incoming-hit facts used by class-mechanic tests. |
-| `strategy_measurements` | Shared single/group/reactive measurements used by skill-catalog tests and build tools. |
+| `strategy_measurements --output FILE` | Shared single/group/reactive measurements used by skill-catalog tests and build tools. |
 | `set_measurements` | Same-base Set comparisons; imported by combat-feedback tests. |
 | `enhancement_measurements` | Same-weapon Training Dummy comparisons at enhancement +0/+3/+5. |
 | `item_value_measurements --output FILE` | Item-definition/distribution and price facts; helpers are covered by item-value tests. |
@@ -79,19 +79,19 @@ all nine classes.
 `build_fixtures` provides shared initialized builds; `rank_audit` enumerates ranked
 skill definitions for `build_audit`; `failure_context` writes bounded campaign
 failure facts without copying a player's complete script. These are importable
-helpers, not independent CLI entry points.
+helpers, not independent CLI entry points. `metrics` normalizes process RSS units for the measurement tools.
 
 ## Persistence, long sessions and performance
 
 | Entry | Purpose / required arguments |
 | --- | --- |
 | `save_audit SAVE...` | Audit temporary copies of supplied saves; originals stay read-only. |
-| `build_migration_smoke --source SAVE --output DIR` | Copy-only legacy build migration audit; also used by `save_audit`. |
+| `build_migration_smoke --source SAVE --output FILE` | Copy-only legacy build migration audit; also used by `save_audit`. |
 | `save_layouts` | Representative equipment, editor and build layouts through save/reload. |
-| `economy_migrations` | Source-generated old-schema economy migration; used by economy tests. |
-| `release_upgrade --executable APP --output DIR` | Populated schema-5 installation migration against a frozen host. |
-| `stable_save_upgrade --executable APP --output DIR` | Source-generated schema-6 save and script preservation against a frozen host. |
-| `script_preservation_smoke --executable APP --output DIR` | Byte-preserving Continue/upgrade for independent character scripts and a legacy script. |
+| `economy_migrations` | v0.2.0 source-generated schema 6 and its synthetic schema-5 derivative; used by economy tests. |
+| `release_upgrade --executable APP --output FILE` | Populated schema-5 installation migration against a frozen host. |
+| `stable_save_upgrade --executable APP --output FILE` | Source-generated schema-6 save and script preservation against a frozen host. |
+| `script_preservation_smoke --executable APP --output FILE` | Byte-preserving Continue/upgrade for independent character scripts and a legacy script. |
 | `economy_soak` | Repeated combat/economy/script/persistence lifecycle. |
 | `density_soak --output FILE` | Dense combat, save/reload and presentation lifecycle; `--iterations N --services` expands the bounded run. |
 | `python tools/release_soak.py --output FILE` | Persisted multi-run campaign soak; `--runs N` bounds duration. |
@@ -118,22 +118,26 @@ relax runtime budgets to suppress a failure.
 | `ui_panel_acceptance --output DIR` | Underlying Inventory/Build component fixtures and complete skill-detail scrolling. |
 | `elite_gallery --output FILE` | Immutable visual fixtures for elite cues. |
 | `controls_acceptance` | Source/frozen Cocoa controls launcher; optional `--executable APP`, `--fullscreen`, `--output DIR`. Uses `native_controls_controller`. |
-| `programming_acceptance` | Two-window editor/focus/clipboard launcher; optional `--executable APP`, `--class CLASS`, `--output-dir DIR`. Uses `native_programming_controller` by default. |
+| `programming_acceptance` | Two-window editor/focus/clipboard launcher; optional `--executable APP`, `--class CLASS`, `--output-dir DIR`; separate Save/Discard runs each cancel a dirty close first (`--exit-choice Save Discard`). Uses `native_programming_controller` by default. |
 | `programming_acceptance --controller tools/native_content_controller.py` | Initialized skill/content checks; choose the declared `--fixture-level`. |
 | `programming_acceptance --controller tools/native_encounter_controller.py` | Adds native enemy-mechanic encounters to content checks. |
 | `programming_acceptance --controller tools/native_density_controller.py --fixture-level 40 --completed-trial-fixture 14` | Adds declared dense-room and finite-Trial checks. |
 | `mobility_acceptance` | Native movement-skill smoke; optional `--executable APP`; uses `native_mobility_controller`. |
 | `native_build_smoke --data NEW_DIR --output FILE` | Native-rendered skill learning/equip/save smoke using injected SDL events; imported by controls tests. |
-| `native_clipboard_clean_install --bundle BUNDLE --output DIR` | Frozen fresh install, OS clipboard and persisted Continue; uses `native_clipboard_acceptance`. |
+| `native_clipboard_clean_install --bundle BUNDLE --output FILE` | Frozen fresh install, OS clipboard and persisted Continue; uses `native_clipboard_acceptance`. |
 | `native_fullscreen` | Fullscreen game and detached Programming focus/lifecycle. |
 | `set_economy_cocoa --output DIR` | Native town/Set/economy/reload; uses `native_set_economy_controller`. |
 | `set_economy_packaged --executable APP --output DIR` | Frozen equivalent of the integrated Set/economy loop. |
-| `clean_install_economy --executable APP --output DIR --class CLASS` | Frozen fresh-data reward/service/persistence sequence. |
+| `clean_install_economy --executable APP --output FILE --class CLASS` | Frozen fresh-data reward/service/persistence sequence. |
 
 Controller files are trusted launcher payloads, not player APIs or standalone
-commands. `native_editor_acceptance` supplies the Cocoa event helper used by
-controls, Programming, clipboard, mobility and fullscreen launchers. Native tools
-can activate windows and use the OS clipboard; run them in an attended test
+commands. `native_events` supplies the Cocoa event helper. `native_payload` embeds that
+helper into explicit source/frozen controller payloads; launchers never split a
+controller to extract code. `native_editor_acceptance` retains the distinct
+legacy CapsLock, punctuation and character cases; compose it with
+`python -m tools.native_payload tools/native_editor_acceptance.py --output FILE`
+before passing that file as the isolated host’s `--script`. Native tools
+can activate windows and use the OS clipboard; clipboard launchers restore all native pasteboard representations in a finally block; run them in an attended test
 session with disposable data. They do not switch the OS input source. Record the
 active keyboard layout; Cocoa injection does not establish physical keyboard,
 IME, multi-monitor or human gameplay acceptance. Rendering fixtures do not
@@ -155,8 +159,8 @@ workspace. See the [controls reference](../docs/controls/CONTROLS.md) and
 | --- | --- |
 | `python tools/build_release.py --platform macos` | Build the native application; `--validate-only` checks inputs. Used by release CI. |
 | `prepare_release_assets --lgpl-kit DIR` | Create app/source/rebuild delivery archives from the local candidate. |
-| `packaged_smoke --executable APP --output DIR` | Native frozen executable from a fresh foreign working directory. |
-| `release_smoke --phase create --data NEW_DIR --output DIR` | Source title/create/editor/campaign/quit flow; run `--phase continue` against the same disposable data for Continue. |
+| `packaged_smoke --executable APP --output FILE` | Native frozen executable from a fresh foreign working directory. |
+| `release_smoke --phase create --data NEW_DIR --output FILE` | Source title/create/editor/campaign/quit flow; run `--phase continue` against the same disposable data for Continue. |
 | `lgpl_rebuild_smoke --library FILE` | Validate replacement-library rebuild behavior, restoring the environment; `--probe-only` limits the scope. |
 | `review_notice_artifact --bundle BUNDLE --output FILE` | Read-only notices/font inventory of the actual bundle. |
 

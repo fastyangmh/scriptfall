@@ -120,7 +120,7 @@ def test_quit_routes_primary_close_but_secondary_close_only_hides(host):
     assert shell.route(pygame.event.Event(pygame.QUIT),runtime,game)=='quit'
 
 
-def test_preferences_round_trip_with_schema6(host,tmp_path):
+def test_preferences_round_trip_with_current_schema(host,tmp_path):
     shell,ui,game,runtime=host
     app=Application.open(tmp_path/'save.db')
     shell.open(game,app,panel='Events'); shell.window.size=(800,500); shell.remember(app)

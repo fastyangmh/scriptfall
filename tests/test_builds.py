@@ -418,7 +418,7 @@ def starting_save(class_id='warrior', seed=123, level=10):
 
 
 def create_mvp6_database(path):
-    """Create genuine schema 3 using untouched historical migrations."""
+    """Reconstruct schema 3 from frozen migrations, not a source-tag save."""
     state = starting_save()
     old_item = replace(power_item('whirlwind_echo'), legendary_power_id=None)
     engine = create_engine(f'sqlite:///{path}')
@@ -452,7 +452,7 @@ def dump(path):
         return tuple(connection.iterdump())
 
 
-def test_genuine_mvp6_migration_preserves_build_then_new_power_history_round_trip(tmp_path):
+def test_frozen_schema3_migration_preserves_build_then_new_power_history_round_trip(tmp_path):
     path = tmp_path / 'mvp6.db'
     old_item = create_mvp6_database(path)
     with sqlite3.connect(path) as connection:

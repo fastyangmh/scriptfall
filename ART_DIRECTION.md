@@ -69,7 +69,8 @@ sprites. These are small original placeholders, not final production artwork.
 
 Assets live inside the installable package at `src/scriptfall/assets/`:
 
-- `characters/`: nine playable-class atlases, with distinct class identities.
+- `characters/`: five original playable-class atlases serving nine class keys;
+  Summoner shares Mage, Knight/Barbarian share Warrior, and Assassin shares Rogue.
 - `monsters/`: sixteen non-boss definitions, with shared placeholder atlases;
   Crypt Mauler/Ember Cantor and tactical archetypes reuse existing art families.
 - `bosses/`: grave_warden, ash_tyrant atlases.

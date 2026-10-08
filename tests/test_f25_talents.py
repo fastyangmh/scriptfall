@@ -131,9 +131,12 @@ def test_exact_node_effect_isolated_and_bounded(id):
 @pytest.mark.parametrize('id',[id for id,n in NODES.items() if n.condition not in ('always','calm')])
 def test_conditional_node_does_not_activate_without_condition(id):
     n=NODES[id];g=game(n.class_id);g.skills.talent_allocations=((id,1),)
-    if n.field=='target_damage':return
     s=SKILLS[n.skills[0]].at_rank(1)
-    assert prepare(s,g.skills,g.player)==s
+    if n.field=='target_damage':
+        target=Entity(1,'Fixture',g.player.x+12,g.player.y,CharacterStats(Stats(max_health=1000)))
+        assert target_factor(s,g.skills,g.player,target)==1
+    else:
+        assert prepare(s,g.skills,g.player)==s
 
 
 @pytest.mark.parametrize('cls',CLASSES)

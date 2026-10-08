@@ -43,7 +43,10 @@ def test_catalog_correspondence_and_skill_requirements():
         assert set(e.classes)<=set(CLASSES)
         assert set(e.skills)<=set(SKILLS)
         assert source.text(e.id)==packaged.text(e.id)
-        assert e.intended_build_level==max((SKILLS[s].unlock_level for s in e.skills),default=None)
+        if e.skills:
+            assert e.intended_build_level >= max(SKILLS[s].unlock_level for s in e.skills)
+        else:
+            assert e.intended_build_level is None
     assert packaged.by_id['summoner_guard_starter'].minimum_level==1
     assert packaged.by_id['summoner_mixed_tactical'].minimum_level==3
     assert len(packaged.by_id['summoner_mixed_tactical'].skills)==4

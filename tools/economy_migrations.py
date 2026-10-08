@@ -1,4 +1,7 @@
-"""Create v0.2 source-generated fixtures from the frozen tag; migrate copies only."""
+"""Migrate a v0.2.0 source-generated schema 6 and its synthetic schema-5 derivative.
+
+Schema 5 removes the build column from a copy; it is not original schema-5 output.
+"""
 import io
 import json
 import os
@@ -38,6 +41,8 @@ assert app.close()
         original = root/'stable.db'
         env = dict(os.environ, PYTHONPATH=str(root/'src'))
         subprocess.run([sys.executable, '-c', code, str(original)], env=env, cwd=root, check=True)
+        with sqlite3.connect(original) as database:
+            assert database.execute('SELECT version FROM schema_version').fetchone()[0] == 6
         for schema in (5, 6):
             path = root/f'schema{schema}.db'
             with sqlite3.connect(original) as source, sqlite3.connect(path) as destination:
@@ -60,7 +65,12 @@ assert app.close()
                 from scriptfall.persistence.migrations import CURRENT_VERSION
                 assert database.execute('SELECT version FROM schema_version').fetchone()[0] == CURRENT_VERSION
                 assert not database.execute('PRAGMA foreign_key_check').fetchall()
-            results.append(dict(source=f'v0.2.0 schema {schema}', target=CURRENT_VERSION, gold=0, equipment_unchanged=True, inventory_unchanged=True))
+            scope = 'source_generated' if schema == 6 else 'synthetic_downgrade'
+            source = ('v0.2.0 source-generated schema 6' if schema == 6 else
+                      'Synthetic schema 5 derived from v0.2.0 schema 6')
+            results.append(dict(source=source, source_schema=schema, fixture_scope=scope,
+                transformation=None if schema == 6 else 'Drop skill_build_json and set schema_version to 5',
+                target=CURRENT_VERSION, gold=0, equipment_unchanged=True, inventory_unchanged=True))
     assert tag_before == subprocess.check_output(['git','rev-parse','v0.2.0'], cwd=ROOT, text=True).strip()
     evidence = dict(stable_tag=tag_before, migrations=results)
     if output:

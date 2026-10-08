@@ -72,3 +72,13 @@ def test_invalid_kit_cannot_start_archiving_or_overwrite_previous_output(tmp_pat
     assert calls == []
     assert list(dist.iterdir()) == [previous]
     assert previous.read_bytes() == b'previous artifact'
+
+
+def test_source_kit_rejects_empty_archive_even_with_matching_digest(tmp_path):
+    kit, entries = source_kit(tmp_path)
+    archive = kit/'sources/dependency.tar.gz'
+    archive.write_bytes(b'')
+    entries[0]['sha256'] = hashlib.sha256(b'').hexdigest()
+    (kit/'SOURCE_MANIFEST.json').write_text(json.dumps(entries))
+    with pytest.raises(ValueError, match='Empty source archive'):
+        validate_source_kit(kit)

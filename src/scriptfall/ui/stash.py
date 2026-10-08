@@ -18,11 +18,13 @@ class StashPanel:
     action_index: int = 0
 
     def controls(self):
+        if self.searching:
+            return ()
         return buttons((('transfer', 'Enter DEPOSIT' if self.storing else 'Enter WITHDRAW'), ('protect', 'Protect / unprotect'), ('back', 'Esc Close')))
 
     @property
     def searching(self):
-        return self.panes[0 if self.storing else 1].organization.searching
+        return any(panel.organization.searching for panel in self.panes)
 
     def view(self, state):
         if state.character_id != self.character_id:
@@ -34,12 +36,18 @@ class StashPanel:
     def handle(self, event, state, submit, transform=None):
         if event.type == pygame.KEYDOWN and getattr(event, 'repeat', False):
             return True
+        # Capture belongs to the pane that started it, including header clicks.
+        owner = next((index for index, pane in enumerate(self.panes) if pane.organization.searching), None)
+        if owner is not None:
+            self.storing = owner == 0
         view = self.view(state)
         panel = self.panes[0 if self.storing else 1]
         panel.rows(view)
         if panel.organization.handle(event, transform):
             if panel.selected_id not in {item.id for item in panel.rows(view)}:
                 panel.selected_id = None
+            return True
+        if panel.organization.searching:
             return True
         point = pointer(event, transform)
         if focus_step(event):
@@ -124,7 +132,9 @@ class StashPanel:
             surface.set_clip(clip)
 
         pygame.draw.rect(surface, (18, 18, 28), (0, 224, 480, 46))
-        surface.blit(font.render(f'{len(panel.rows(view))} visible / Tab focus: {self.focus} / PgUp/PgDn details', False, (200, 205, 220)), (12, 224))
+        hint = 'Done / Enter / Esc finishes search before pane actions' if self.searching else f'{len(panel.rows(view))} visible / Tab focus: {self.focus} / PgUp/PgDn details'
+        surface.blit(font.render(hint, False, (200, 205, 220)), (12, 224))
         surface.blit(font.render(self.error[:72], False, (255, 155, 140)), (12, 235))
-        paint_controls(surface, font, self.controls(), selected=self.controls()[self.action_index].action if self.focus == 'actions' else None)
+        controls = self.controls()
+        paint_controls(surface, font, controls, selected=controls[self.action_index % len(controls)].action if controls and self.focus == 'actions' else None)
         panel.organization.draw(surface, font)

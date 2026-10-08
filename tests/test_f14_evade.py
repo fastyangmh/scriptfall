@@ -246,9 +246,12 @@ def test_invalid_map_transition_clears_window_only():
 
 
 def test_manual_python_parity_immutable_and_no_prediction():
-    from scriptfall.ui.input import evade_direction
+    from scriptfall.ui.input import ManualCombat
+    from scriptfall.game.commands import Move
     g=arena();api=PlayerAPI(g.snapshot,g.commands.submit)
-    api.evade((3,-4));assert g.commands.drain()==(evade_direction((10,20),(13,16)),)
+    manual = ManualCombat()
+    manual.update_movement(Move(3, -4))
+    api.evade(manual.move_direction);assert g.commands.drain()==(manual.evade(),)
     api.evade('east');assert g.commands.drain()==(Evade(1,0),)
     view=api.evade_state
     with pytest.raises(FrozenInstanceError):view.charges=50

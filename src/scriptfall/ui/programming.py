@@ -3,7 +3,7 @@ from pathlib import Path
 import textwrap
 import re
 import pygame
-from scriptfall.ui.bindings import KEYMAP
+from scriptfall.ui.bindings import KEYMAP, shortcut_key
 from scriptfall.scripting.reference import CATEGORIES, entries
 from scriptfall.scripting.runtime import ScriptRuntime, ScriptState
 from scriptfall.scripting.templates import TEMPLATES, ensure_starter
@@ -251,11 +251,11 @@ class ProgrammingUI:
                     self.focused = True
                     return self.activate(action, runtime, game, application)
         if event.type == pygame.KEYDOWN and self.captures_keyboard:
-            control = bool(getattr(event, 'mod', 0) & (pygame.KMOD_CTRL | pygame.KMOD_GUI))
-            if control and event.key == pygame.K_TAB:
+            command_key = shortcut_key(event)
+            if command_key == pygame.K_TAB:
                 self.cycle_panel(game, bool(getattr(event, 'mod', 0) & pygame.KMOD_SHIFT))
                 return True
-            if control and event.key == pygame.K_o:
+            if command_key == pygame.K_o:
                 self.open_examples(game)
                 return True
         if self.examples_visible and self.focused:

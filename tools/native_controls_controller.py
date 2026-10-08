@@ -1,7 +1,7 @@
 """Trusted source/frozen controls Cocoa acceptance using native NSEvents.
 
 Declared fixture/temporary script only; no physical keyboard or human claim.
-The launcher supplies OUTPUT_PATH, SCREENSHOT_DIR, NATIVE_HELPER.
+The launcher supplies OUTPUT_PATH, SCREENSHOT_DIR and the native_events payload.
 """
 from scriptfall.persistence.migrations import CURRENT_VERSION
 import ctypes as C
@@ -16,7 +16,6 @@ from scriptfall.ui.builds import BuildPanel
 from scriptfall.ui.services import TownServicePanel
 from scriptfall.application import Application
 
-exec(Path(NATIVE_HELPER).read_text().split('\nimport gc\n')[0])
 real_get = pygame.event.get
 frame = 0
 checks = {}

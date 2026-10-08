@@ -5,7 +5,7 @@ from sys import getsizeof
 import os
 import tempfile
 import pygame
-from scriptfall.ui.bindings import KEYMAP
+from scriptfall.ui.bindings import KEYMAP, shortcut_key
 from scriptfall.scripting.templates import TEMPLATES
 from scriptfall.scripting.limits import MAX_SOURCE_BYTES
 
@@ -156,9 +156,10 @@ class CodeEditor:
             return
         control, shift = bool(event.mod & (pygame.KMOD_CTRL | pygame.KMOD_GUI)), bool(event.mod & pygame.KMOD_SHIFT)
         if control and not event.mod & pygame.KMOD_ALT:
-            if event.key == KEYMAP.key('select_all', 'editor'):
+            key = shortcut_key(event)
+            if key == KEYMAP.key('select_all', 'editor'):
                 self.anchor, self.cursor = 0, len(self.text)
-            elif event.key in (KEYMAP.key('copy', 'editor'), KEYMAP.key('cut', 'editor')):
+            elif key in (KEYMAP.key('copy', 'editor'), KEYMAP.key('cut', 'editor')):
                 start, end = self.selection
                 if start == end:
                     return
@@ -166,17 +167,17 @@ class CodeEditor:
                     pygame.scrap.put_text(self.text[start:end])
                 except pygame.error as error:
                     raise OSError('System clipboard copy failed; selection retained.') from error
-                if event.key == KEYMAP.key('cut', 'editor') and start != end:
+                if key == KEYMAP.key('cut', 'editor') and start != end:
                     self.insert('')
-            elif event.key == KEYMAP.key('paste', 'editor'):
+            elif key == KEYMAP.key('paste', 'editor'):
                 try:
                     value = pygame.scrap.get_text()
                 except pygame.error as error:
                     raise OSError('System clipboard paste failed; document unchanged.') from error
                 if value:
                     self.insert(value.replace('\r\n', '\n').replace('\r', '\n'))
-            elif event.key in (KEYMAP.key('undo', 'editor'), KEYMAP.key('redo', 'editor')):
-                redo = event.key == KEYMAP.key('redo', 'editor') or shift
+            elif key in (KEYMAP.key('undo', 'editor'), KEYMAP.key('redo', 'editor')):
+                redo = key == KEYMAP.key('redo', 'editor') or shift
                 source, destination = (self._redo, self._undo) if redo else (self._undo, self._redo)
                 if source:
                     edit = source.pop()

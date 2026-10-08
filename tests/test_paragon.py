@@ -149,12 +149,15 @@ def test_save_retry_fresh_reader_and_isolation(tmp_path,class_id):
     assert other.simulation.paragon.view()==Paragon().view();other.close()
     old=Application.open(path,character_id=id,log=lambda _:None);assert old.simulation.paragon.view()==expected;old.close()
 
-def test_schema13_forward_migration_and_corruption(tmp_path):
+def test_frozen_schema13_forward_migration_and_corruption(tmp_path):
     path=tmp_path/'save.db';app=Application.open(path,new=True,log=lambda _:None)
     app.simulation.grant_xp(sum(NORMAL_XP),'test');app.close()
+    # Synthetic frozen-migration layout, rather than a relabeled current schema.
+    from tools.historical_save_fixture import historical_fixture
+    historical_fixture(path,13)
     with sqlite3.connect(path) as c:
-        c.execute('DROP TABLE stash_slots')  # genuine pre-stash schema
-        c.execute('ALTER TABLE characters DROP COLUMN paragon_json');c.execute('UPDATE schema_version SET version=13')
+        assert 'protected' not in {r[1] for r in c.execute('PRAGMA table_info(item_instances)')}
+        assert 'paragon_json' not in {r[1] for r in c.execute('PRAGMA table_info(characters)')}
     old=Application.open(path,log=lambda _:None)
     assert old.simulation.progression.level==40 and old.simulation.paragon.view()==Paragon().view()
     old.close()
@@ -236,18 +239,27 @@ def test_total_budget_and_reset_vitals_no_generation():
     g._command(AllocateParagon('max_health',10));g._command(AllocateParagon('max_resource',10))
     assert (s.health,s.resource)==(base_health,base_resource)
 
-def test_reset_preview_and_four_tab_cycle():
+def test_reset_preview_and_five_tab_cycle(monkeypatch):
     from scriptfall.game.paragon import preview_reset_snapshot
     g=game_for();g.grant_xp(sum(XP_TABLE),'test');g._command(AllocateParagon('armor',10))
     state=g.snapshot();rng=g.rng.getstate();after=preview_reset_snapshot(state)
     assert g.snapshot()==state and g.rng.getstate()==rng
     g._command(ResetParagon());assert g.player.stats.derived==after
     panel=BuildPanel(open=True)
-    for expected in ('attributes_tab','presets_tab','paragon_tab',None):
+    for expected in (1, 2, 3, 4, 0):
         panel.handle(pygame.event.Event(pygame.KEYDOWN,key=pygame.K_RIGHTBRACKET),g.snapshot(),g.commands.submit)
-        assert sum((panel.attributes_tab,panel.presets_tab,panel.paragon_tab))==(1 if expected else 0)
-        if expected:assert getattr(panel,expected)
-    pygame.font.init();panel.paragon_tab=True
+        assert panel.tab_index == expected
+        assert sum((panel.attributes_tab,panel.presets_tab,panel.paragon_tab,panel.talents_tab)) == bool(expected)
+    pygame.font.init();panel.select_tab(3)
+    from scriptfall.ui import builds
+    original = builds.draw_text_view
+    rendered = []
+    def record(surface, font, rect, lines, scroll):
+        rendered.extend(lines)
+        return original(surface, font, rect, lines, scroll)
+    monkeypatch.setattr(builds, 'draw_text_view', record)
     surface=pygame.Surface((480,270));font=pygame.font.Font(None,12)
     panel.draw(surface,g.snapshot(),font)
     panel.pending_paragon='reset';panel.draw(surface,g.snapshot(),font)
+    assert any(line.startswith('Current final ') for line in rendered)
+    assert any(line.startswith('RESET PARAGON:') for line in rendered)

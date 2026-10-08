@@ -91,7 +91,7 @@ def test_character_switching_scopes_all_owned_state(tmp_path):
 
 
 @pytest.mark.parametrize('version', [2,3,4,5])
-def test_historical_migration_matrix_and_single_backup(tmp_path, version):
+def test_frozen_schema_migration_matrix_and_single_backup(tmp_path, version):
     from sqlalchemy import create_engine
     path = tmp_path / 'old.db'; engine = create_engine(f'sqlite:///{path}')
     character = str(uuid4()); stamp = now()

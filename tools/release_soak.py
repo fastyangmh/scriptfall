@@ -6,6 +6,7 @@ from pathlib import Path
 import platform
 import resource
 import sqlite3
+import sys
 import tempfile
 from time import perf_counter
 import scriptfall
@@ -16,7 +17,44 @@ from scriptfall.persistence.database import Database
 from scriptfall.persistence.repositories import SaveRepository
 from scriptfall.scripting.runtime import ScriptRuntime
 from scriptfall.ui.presentation import Presentation
-from balance_report import benchmark_state
+if __package__ in (None, ''):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from tools.balance_report import benchmark_state
+from tools.economy_scenarios import approach
+
+
+def craft_in_town(application):
+    """Exercise successful ordinary crafting, recording real committed outcomes."""
+    game = application.simulation
+    assert game.world.kind == 'town'
+    scriptfall.bind(game)
+    smith = next(n for n in scriptfall.world.town_npcs() if n.role == 'blacksmith')
+    approach(application, smith)
+    player = scriptfall.player
+    rerolled = salvaged = 0
+    candidates = [i for i in player.inventory() if i.rarity in ('Rare', 'Legendary') and not i.protected]
+    if candidates:
+        item = candidates[0]
+        options = player.reroll_options(item, 0)
+        if options and all(player.materials()[material] >= cost for material, cost in player.reroll_cost(item).items()):
+            before = game.events.count('affix_rerolled')
+            player.reroll(item, 0, 0, sequence=game.crafting.sequence)
+            application.tick()
+            assert game.events.count('affix_rerolled') == before + 1, tuple(game.logs)
+            rerolled += 1
+    protected = 0
+    for item in player.inventory():
+        if item.protected:
+            protected += 1
+            continue
+        before = game.events.count('item_salvaged')
+        player.salvage(item)
+        application.tick()
+        assert item.id not in {owned.id for owned in player.inventory()}, tuple(game.logs)
+        assert game.events.count('item_salvaged') == before + 1, tuple(game.logs)
+        salvaged += 1
+    return dict(rerolled=rerolled, salvaged=salvaged, protected_skipped=protected,
+                blacksmith_approached=True)
 
 
 def main():
@@ -50,15 +88,7 @@ def main():
                     if game.world.completed_runs > before or game.world.failed_run_number: break
                 assert game.world.completed_runs > before, f'Run {index+1} failed: {runtime.last_error}'
                 runtime.stop()
-                # Explicit public town crafting, with save transactions on ordinary ticks.
-                rares=[i for i in scriptfall.player.inventory() if i.rarity in ('Rare','Legendary')]
-                if rares and scriptfall.player.materials()['scrap'] >= 2:
-                    options=scriptfall.player.reroll_options(rares[0],0)
-                    if options:
-                        scriptfall.player.reroll(rares[0],0,0,sequence=game.crafting.sequence)
-                        application.tick()
-                for item in scriptfall.player.inventory():
-                    scriptfall.player.salvage(item); application.tick()
+                crafting = craft_in_town(application)
                 assert application.save()
                 saved=application.capture()
                 assert len({i.id for _,i in saved.inventory+saved.equipment}) == len(saved.inventory+saved.equipment)
@@ -70,7 +100,7 @@ def main():
                 gc.collect()
                 rss=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
                 if platform.system()!='Darwin': rss*=1024
-                record=dict(run=index+1,theme=theme,ticks=tick+1,rss_peak_bytes=rss,
+                record=dict(run=index+1,theme=theme,ticks=tick+1,rss_peak_bytes=rss, town_crafting=crafting,
                     events=len(game.events.views()),logs=len(game.logs),effects=len(scene.effects),corpses=len(scene.corpses),
                     actors=len(scene.actors),database_bytes=paths.database.stat().st_size,rows=counts,
                     log_bytes=sum(p.stat().st_size for p in paths.logs.glob('*.log*')))

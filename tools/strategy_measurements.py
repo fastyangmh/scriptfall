@@ -1,4 +1,5 @@
 """Deterministic single/group/reactive measurements; no build rankings."""
+import argparse
 from dataclasses import asdict, replace
 import json
 from pathlib import Path
@@ -37,7 +38,12 @@ def measure(name, observe=None, setup=None):
 
 
 def main():
-    Path('build/validation').mkdir(parents=True, exist_ok=True)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--output', type=Path, default=Path('build/validation/strategy-measurements.json'))
+    args = parser.parse_args()
+    if args.output.exists():
+        raise ValueError('Refusing to overwrite evidence')
+    args.output.parent.mkdir(parents=True, exist_ok=True)
     results = []
     for name in BUILDS:
         result = measure(name)
@@ -45,7 +51,7 @@ def main():
         assert result['damage'] > 0 and result['hits'] > 0
         results.append(result)
         print(name, round(result['damage'], 2), flush=True)
-    Path('build/validation/build-measurements.json').write_text(json.dumps(results, indent=2) + '\n')
+    args.output.write_text(json.dumps(results, indent=2) + '\n')
 
 
 if __name__ == '__main__':

@@ -356,7 +356,7 @@ def test_save_reload_equipped_and_carried_identity_enhancement_and_active_thresh
 
 
 @pytest.mark.parametrize('schema', [6, 7, 8])
-def test_populated_historical_saves_forward_only_preserve_all_existing_state(tmp_path, schema):
+def test_populated_frozen_schemas_forward_only_preserve_existing_state(tmp_path, schema):
     path = tmp_path/'historical.db'
     app = Application.open(path, new=True, log=lambda _: None)
     game = app.simulation
@@ -374,22 +374,17 @@ def test_populated_historical_saves_forward_only_preserve_all_existing_state(tmp
     expected = app.capture()
     app.close()
     script = tmp_path/'personal.py'; script.write_bytes(b'# personal\r\ndef update(): pass\r\n')
+    # Use the frozen migration registry, not a current schema with selected columns
+    # dropped. Original source-tag compatibility is tested separately in economy.
+    from tools.historical_save_fixture import historical_fixture
+    historical_fixture(path, schema)
+    if schema < 8:
+        expected = replace(expected, consumables=(('health_potion', 0, 0.),))
+    if schema < 7:
+        expected = replace(expected, gold=0, economy_sequence=0)
     with sqlite3.connect(path) as db:
-        db.execute('DROP TABLE stash_slots')  # schema 15 is absent from this historical fixture
-        db.execute('DROP TABLE build_presets')
-        db.execute('ALTER TABLE characters DROP COLUMN attribute_allocations_json')
-        db.execute('ALTER TABLE characters DROP COLUMN paragon_json')
-        db.execute('ALTER TABLE item_instances DROP COLUMN set_id')
-        db.execute('ALTER TABLE item_instances DROP COLUMN set_piece_id')
-        if schema < 8:
-            db.execute('ALTER TABLE item_instances DROP COLUMN enhancement_level')
-            db.execute('ALTER TABLE characters DROP COLUMN consumables_json')
-            expected = replace(expected, consumables=(('health_potion', 0, 0.),))
-        if schema < 7:
-            db.execute('ALTER TABLE characters DROP COLUMN gold')
-            db.execute('ALTER TABLE characters DROP COLUMN economy_sequence')
-            expected = replace(expected, gold=0, economy_sequence=0)
-        db.execute('UPDATE schema_version SET version=?', (schema,))
+        assert 'protected' not in {row[1] for row in db.execute('PRAGMA table_info(item_instances)')}
+        assert 'level BETWEEN 1 AND 20' in db.execute("SELECT sql FROM sqlite_master WHERE name='characters'").fetchone()[0]
     app = Application.open(path, log=lambda _: None)
     assert logical_snapshot(app.capture()) == logical_snapshot(expected)
     assert all(i.set_id is None and i.set_piece_id is None for _, i in app.state.inventory + app.state.equipment)

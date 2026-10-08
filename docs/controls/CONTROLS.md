@@ -328,6 +328,9 @@ then selected target, then last facing provides direction; ground skills use the
 or the facing aim point; - / = changes distance by 16 units within 16–112 and skill range. Shift requests world
 pointer aiming where supported. Evade follows current movement, then last facing.
 Pointer resting on HUD, outside the window or in Programming never disables keyboard combat.
+Mouse 2/3 bindings for Attack, Evade, Focus and Regroup require a click inside the world;
+they retain keyboard selected-target / nearest-target and movement / facing semantics.
+Mouse-bound skills retain explicit pointer aim. Sidebar, editor and letterbox clicks never supply world actions.
 All range, sight, collision, resource, cooldown and skill displacement rules remain authoritative.
 Manual inputs temporarily suspend automation callbacks while arrows are held or a manual
 command executes. The next eligible callback resumes without catch-up.
@@ -382,6 +385,7 @@ Overview shows all nine equipment slots, every final stat group and the four ski
 side by side. Select any item, stat or skill to update the same-page scrolling details.
 Inventory and growth sections retain a permanent stats/skills or equipment summary.
 Stash Tab/Shift+Tab cycles carried/stored panes, details and actions. Inventory equipment focus reaches every slot;
+Stash search must finish with Done, Enter or Esc before switching its carried/stored headers or actions.
 Enter or U can unequip the selected slot. Sort/filter/transfer reconcile stable IDs.
 
 ## Window size, gameplay HUD and character layout
@@ -410,6 +414,8 @@ or salvages. Auto-Loot defaults off; its category policy defaults to Gold/materi
 Full-inventory equipment remains on the ground; scripts retain explicit pickup-by-ID semantics.
 
 Cmd on macOS and Ctrl on other supported platforms apply to A/C/X/V, Z, S and editor shortcuts.
+Fixed shortcuts preserve logical Latin layout keys. For native non-Latin input-method key symbols,
+the command character or letter scancode resolves the shortcut; ordinary text and game bindings stay unchanged.
 Cmd/Ctrl+Shift+Z or Ctrl+Y redo; Shift extends cursor selection. Enter inserts an indented
 newline; Tab indents; Home/End, arrows and page keys navigate; native clipboard and IME remain.
 F5 runs the saved file; F6 pauses/resumes scripts; F9 stops. F7/F8 pause/step simulation.

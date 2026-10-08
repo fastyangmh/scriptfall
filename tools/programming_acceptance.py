@@ -7,21 +7,46 @@ host event router; it never dispatches editor input directly.
 from scriptfall.persistence.migrations import CURRENT_VERSION
 import argparse
 import ctypes as C
+from contextlib import contextmanager
 import json
+from itertools import product
 import os
 from pathlib import Path
 import sqlite3
+import shutil
 import subprocess
+import sys
 import tempfile
 from time import perf_counter, sleep
+import traceback
+
+from tools.native_payload import controller_source
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
+@contextmanager
+def acceptance_workspace(output_dir, label, class_id):
+    """Retain isolated logs, controller state and screenshots before failure cleanup."""
+    with tempfile.TemporaryDirectory(prefix='scriptfall-programming-') as directory:
+        root = Path(directory)
+        try:
+            yield root
+        except BaseException as error:
+            if isinstance(error, subprocess.TimeoutExpired):
+                for name, value in (('stdout', error.stdout), ('stderr', error.stderr)):
+                    text = value.decode('utf-8', errors='replace') if isinstance(value, bytes) else value or ''
+                    (root/f'timeout.{name}.log').write_text(text)
+            failure = Path(tempfile.mkdtemp(prefix=f'programming-{label}-{class_id}-failure-',
+                                           dir=output_dir))
+            shutil.copytree(root, failure, dirs_exist_ok=True)
+            (failure/'failure.txt').write_text(traceback.format_exc())
+            print(f'Acceptance failure evidence: {failure}', file=sys.stderr, flush=True)
+            raise
+
+
 def continue_key(pid):
-    namespace = {}
-    exec((ROOT/'tools/native_editor_acceptance.py').read_text().split('\nimport gc\n')[0], namespace)
-    send, objc, cg = (namespace[name] for name in ('send', 'objc', 'cg'))
+    from tools.native_events import send, objc, cg
     cg.CGPreflightPostEventAccess.restype = C.c_bool
     if not cg.CGPreflightPostEventAccess():
         raise RuntimeError('Existing Quartz event-posting permission is required for this acceptance harness')
@@ -67,23 +92,26 @@ def continue_key(pid):
         sleep(.02)
 
 
-def main():
+def _run():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--executable', type=Path)
     parser.add_argument('--label', default='native')
     parser.add_argument('--fixture-level', type=int, choices=range(1,41), default=20,
                         help='Declared initialized level when using a content controller')
     parser.add_argument('--class', dest='class_id')
+    parser.add_argument('--exit-choice', choices=('Save', 'Discard'), nargs='+', default=['Save', 'Discard'],
+                        help='Run distinct dirty-close decisions, each preceded by Cancel')
     parser.add_argument('--controller', type=Path)
     parser.add_argument('--completed-trial-fixture', type=int, default=0, choices=range(15), help='Declared isolated completed history for finite Trial selection')
     parser.add_argument('--output-dir', type=Path, default=ROOT/'build/validation')
     args = parser.parse_args()
     args.output_dir.mkdir(parents=True, exist_ok=True)
     classes = [args.class_id] if args.class_id else ['warrior', 'ranger', 'mage', 'rogue', 'martial_artist']
-    for class_id in classes:
-        with tempfile.TemporaryDirectory(prefix='scriptfall-programming-') as directory:
-            root = Path(directory)
-            env = dict(os.environ, SCRIPTFALL_CONTENT_FIXTURE_LEVEL=str(args.fixture_level), SCRIPTFALL_NATIVE_HELPER=str(ROOT/'tools/native_editor_acceptance.py'))
+    for class_id, exit_choice in product(classes, args.exit_choice):
+        label = f'{args.label}-{exit_choice.lower()}'
+        with acceptance_workspace(args.output_dir, label, class_id) as root:
+            env = dict(os.environ, SCRIPTFALL_CONTENT_FIXTURE_LEVEL=str(args.fixture_level))
+            env['SCRIPTFALL_NATIVE_EXIT_CHOICE'] = exit_choice
             env['SCRIPTFALL_PROGRAMMING_CONTROLLER'] = str(ROOT/'tools/native_programming_controller.py')
             env.pop('SDL_VIDEODRIVER', None)
             command = [str(args.executable.resolve())] if args.executable else [str(ROOT/'.venv/bin/python'), '-m', 'scriptfall']
@@ -94,6 +122,8 @@ def main():
             common = ['--user-data', str(root/'data'), '--no-audio', '--scale', '2']
             initial = subprocess.run(command + common + ['--new', '--class', class_id, '--auto', '--frames', '1'],
                                      cwd=cwd, env=env, capture_output=True, text=True, timeout=20)
+            (root/'initial.stdout.log').write_text(initial.stdout)
+            (root/'initial.stderr.log').write_text(initial.stderr)
             assert initial.returncode == 0, initial.stderr
             with sqlite3.connect(root/'data/scriptfall.db') as db:
                 identity = db.execute('SELECT id FROM characters').fetchone()[0]
@@ -116,11 +146,13 @@ def main():
                     application.repository.save(replace(state,runs=history,entered_runs=len(history),completed_runs=len(history)))
                     application.database.close()
             script = root/'data/scripts'/identity/'player.py'
-            script.write_text((args.controller or ROOT/'tools/native_programming_controller.py').read_text())
+            script.write_text(controller_source(args.controller or ROOT/'tools/native_programming_controller.py'))
             log = root/'data/logs/scriptfall.log'
             start = perf_counter()
             process = subprocess.Popen(command + common + ['--frames', '1200' if args.completed_trial_fixture else '600'], cwd=cwd, env=env,
                                        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            stdout = stderr = ''
+            captured = False
             try:
                 deadline = perf_counter() + 10
                 while 'Title ready; 1 saved characters' not in log.read_text():
@@ -136,14 +168,25 @@ def main():
                     if started.exists():
                         break
                 stdout, stderr = process.communicate(timeout=40)
+                captured = True
             finally:
-                if process.poll() is None:
-                    process.terminate()
-                    process.wait(timeout=5)
+                if not captured:
+                    if process.poll() is None:
+                        process.terminate()
+                    try:
+                        stdout, stderr = process.communicate(timeout=5)
+                    except subprocess.TimeoutExpired:
+                        process.kill()
+                        stdout, stderr = process.communicate(timeout=5)
+                (root/'controller.stdout.log').write_text(stdout)
+                (root/'controller.stderr.log').write_text(stderr)
             output = script.with_name('acceptance.json')
             if process.returncode or not output.is_file() or 'Host failure' in log.read_text():
                 raise RuntimeError(f'Acceptance failed for {class_id}:\n{stdout}\n{stderr}\n{log.read_text()}')
             facts = json.loads(output.read_text())
+            assert facts.get('native_main_close') and facts.get('main_close_cancel_preserves_dirty')
+            assert facts.get('close_decision') == exit_choice and facts.get('close_final_frame') == 212
+            assert facts.get('close_disk_matches_decision')
             facts.update(wall_seconds=perf_counter()-start, actual_continue_screen=True,
                          foreign_working_directory=bool(args.executable), checkout_environment_removed=bool(args.executable))
             with sqlite3.connect(root/'data/scriptfall.db') as db:
@@ -160,13 +203,13 @@ def main():
                 assert application.simulation.skills.skill_points == facts['content_build']['points']
                 application.close()
                 facts['content_build_reload'] = True
-                (args.output_dir/f'programming-{args.label}-{class_id}-build.png').write_bytes(script.with_name('build.png').read_bytes())
+                (args.output_dir/f'programming-{label}-{class_id}-build.png').write_bytes(script.with_name('build.png').read_bytes())
             if facts.get('phase3_fixture'):
                 for name in ('dense-3','dense-4'):
-                    (args.output_dir/f'programming-{args.label}-{class_id}-{name}.png').write_bytes(script.with_name(name+'.png').read_bytes())
+                    (args.output_dir/f'programming-{label}-{class_id}-{name}.png').write_bytes(script.with_name(name+'.png').read_bytes())
             if facts.get('phase2_fixture'):
                 for name in ('mauler', 'cantor', 'haste'):
-                    (args.output_dir/f'programming-{args.label}-{class_id}-{name}.png').write_bytes(script.with_name(name+'.png').read_bytes())
+                    (args.output_dir/f'programming-{label}-{class_id}-{name}.png').write_bytes(script.with_name(name+'.png').read_bytes())
                 # A new application process must load the actual saved character.
                 continuation = subprocess.run(command + common + ['--auto', '--frames', '1'],
                     cwd=cwd, env=env, capture_output=True, text=True, timeout=20)
@@ -181,10 +224,19 @@ def main():
                 application.close()
                 facts['phase2_fresh_process_town_continuation'] = True
             for name in ('game', 'programming', 'programming-editor'):
-                (args.output_dir/f'programming-{args.label}-{class_id}-{name}.png').write_bytes(script.with_name(name+'.png').read_bytes())
-            target = args.output_dir/f'programming-{args.label}-{class_id}.json'
+                (args.output_dir/f'programming-{label}-{class_id}-{name}.png').write_bytes(script.with_name(name+'.png').read_bytes())
+            target = args.output_dir/f'programming-{label}-{class_id}.json'
             target.write_text(json.dumps(facts, indent=2)+'\n')
             print(target, flush=True)
+
+
+def main():
+    import sys
+    if '--help' in sys.argv or '-h' in sys.argv:
+        return _run()
+    from tools.native_events import preserved_clipboard
+    with preserved_clipboard():
+        _run()
 
 
 if __name__ == '__main__':

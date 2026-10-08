@@ -171,6 +171,7 @@ class Snapshot:
     attribute_allocations: tuple[tuple[str, int], ...] = (("strength", 0), ("dexterity", 0), ("intelligence", 0))
     attribute_preview_modifiers: tuple[StatModifier, ...] = ()
     character_id: str = ''
+    scene_id: tuple[str, str, int] = field(default=('', '', 0), kw_only=True)
     character_name: str = 'Player'
     build_presets: tuple = ()
     preset_base_modifiers: tuple[StatModifier, ...] = ()

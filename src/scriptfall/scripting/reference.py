@@ -289,7 +289,7 @@ DETAILS = {
         "for skill in player.unlocked_skills(): print(skill.id)",
     ),
     "player.skill_ready": (
-        "Alive, unlocked, enough resource and off cooldown; legacy loadouts retain their existing readiness checks. With an F19 skill equipped, uses the authoritative effective cost and current mechanic rejection reason. Does not check target range, visibility, placement or future refunds; Directed Ward still requires living eligible summons and Prepared Dart casting validates the preparing Mark target.",
+        "Equipped active skill: alive, unlocked, enough resource and off cooldown, using the authoritative effective cost and current mechanic rejection reason for every loadout. Includes Talent, Legendary and conditional Set cost changes. Does not check target range, visibility, placement or future refunds; Directed Ward still requires living eligible summons and Prepared Dart casting validates the preparing Mark target.",
         'if player.skill_ready("fireball"): print("ready")',
     ),
     "player.cooldown": (
@@ -547,7 +547,7 @@ DETAILS.update(
             "print(world.highest_completed_challenge())",
         ),
         "world.challenge_progress": (
-            "Frozen completion/access facts for all ten challenges.",
+            "Frozen completion/access facts for all fifteen challenges.",
             "print(world.challenge_progress())",
         ),
         "world.mutators": (

@@ -1,7 +1,10 @@
 """Shared trusted acceptance controller, copied into source/frozen user scripts.
 
-OUTPUT_PATH and SCREENSHOT_DIR are supplied by the isolated launchers.
+OUTPUT_PATH, SCREENSHOT_DIR and native_events are supplied by the launchers.
+Host event frames drive management even while simulation/Python are paused.
 """
+import atexit
+import gc
 import json
 import ctypes as C
 from pathlib import Path
@@ -12,15 +15,23 @@ from scriptfall.game.items.sets import EQUIPMENT_SETS
 restart_path = Path(OUTPUT_PATH + '.restart')
 stage = 19 if restart_path.exists() else -1
 wait = 0
+sale_id = None
 checks = set(json.loads(restart_path.read_text())) if restart_path.exists() else set()
-objc = C.CDLL('/usr/lib/libobjc.A.dylib')
-objc.objc_getClass.argtypes = [C.c_char_p]; objc.objc_getClass.restype = C.c_void_p
-objc.sel_registerName.argtypes = [C.c_char_p]; objc.sel_registerName.restype = C.c_void_p
+frame = 0
+_quit_frame = None
+_controller_error = None
+_real_get = pygame.event.get
 
 
-def send(obj, selector, args=(), types=(), result=C.c_void_p):
-    function = C.CFUNCTYPE(result, C.c_void_p, C.c_void_p, *types)(('objc_msgSend', objc))
-    return function(obj, objc.sel_registerName(selector.encode()), *args)
+def record_exit():
+    path = Path(OUTPUT_PATH)
+    if path.exists():
+        receipt = json.loads(path.read_text())
+        receipt.update(process_end_frame=frame, controller_error=_controller_error)
+        path.write_text(json.dumps(receipt, indent=2)+'\n')
+
+
+atexit.register(record_exit)
 
 
 def focus_game():
@@ -35,19 +46,26 @@ def focus_game():
     return False
 
 
-def key(value):
+def key(value, mod=0):
     window = pygame.Window.from_display_module()
-    pygame.event.post(pygame.event.Event(pygame.KEYDOWN, key=value, mod=0,
+    pygame.event.post(pygame.event.Event(pygame.KEYDOWN, key=value, mod=mod,
                                       window=window))
-    pygame.event.post(pygame.event.Event(pygame.KEYUP, key=value, mod=0,
+    pygame.event.post(pygame.event.Event(pygame.KEYUP, key=value, mod=mod,
                                       window=window))
 
 
 def click_slot(index):
-    width, height = pygame.display.get_surface().get_size()
-    pygame.event.post(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1,
-        pos=(round(300 * width / 480), round((38 + index * 12) * height / 270)),
-        window=pygame.Window.from_display_module()))
+    from scriptfall.ui.character_workspace import SIZE, CONTENT
+    from scriptfall.ui.display import DisplayTransform
+    from scriptfall.ui.items import LIST_Y, ROW_HEIGHT
+    transform = DisplayTransform(SIZE, pygame.display.get_surface().get_size())
+    local = (CONTENT.x + 2 * 300, CONTENT.y + 2 * (LIST_Y + index * ROW_HEIGHT + ROW_HEIGHT / 2))
+    rect = transform.rect
+    position = (round(rect.x + local[0] * rect.width / SIZE[0]),
+                round(rect.y + local[1] * rect.height / SIZE[1]))
+    for event_type in (pygame.MOUSEBUTTONDOWN, pygame.MOUSEBUTTONUP):
+        pygame.event.post(pygame.event.Event(event_type, button=1,
+            pos=position, window=pygame.Window.from_display_module()))
 
 
 def approach(role):
@@ -59,8 +77,8 @@ def approach(role):
 
 def next_stage(value):
     global stage, wait
-    stage, wait = value, events.tick
-    Path(OUTPUT_PATH + '.progress').write_text(json.dumps(dict(stage=stage, tick=events.tick,
+    stage, wait = value, frame
+    Path(OUTPUT_PATH + '.progress').write_text(json.dumps(dict(stage=stage, host_frame=frame, tick=events.tick,
         hp=player.hp, resource=player.resource, skills=[(s.id, s.slot, s.unlocked) for s in player.skills()],
         position=player.position, checks=sorted(checks))))
 
@@ -69,8 +87,10 @@ def screenshot(name):
     pygame.image.save(pygame.display.get_surface(), str(Path(SCREENSHOT_DIR)/(name+'.png')))
 
 
-def update():
-    global stage, wait
+def advance():
+    global stage, wait, _quit_frame, sale_id
+    if _quit_frame is not None:
+        raise AssertionError('Quit event did not terminate the host')
     assert pygame.display.get_driver() == 'cocoa'
     from scriptfall.game.classes import CLASSES
     assert {s.class_id for s in EQUIPMENT_SETS.values()} == set(CLASSES)
@@ -80,7 +100,8 @@ def update():
     facts = {e.type for e in events.recent(512)}
     worn = [i for i in player.equipment().values() if i and i.set_id]
     active = [b.pieces for b in player.active_set_bonuses()]
-    ready = events.tick - wait > 18
+    ready = frame - wait > 18
+    assert frame - wait < 1800, (stage, 'Host acceptance stage timed out')
     if stage == -1 and approach('training'):
         next_stage(-2)
     elif stage == -2 and ready:
@@ -89,8 +110,13 @@ def update():
     elif stage == 0 and approach('merchant'):
         next_stage(1)
     elif stage == 1 and ready:
-        key(pygame.K_RIGHT); key(pygame.K_RETURN); key(pygame.K_RETURN); next_stage(2)
-    elif stage == 2 and 'item_sold' in facts:
+        ordinary = next(item for item in player.inventory() if not item.set_id)
+        assert player.inventory()[0].id == ordinary.id, 'Fixture ordinary item must occupy the first unsorted row'
+        sale_id = ordinary.id
+        key(pygame.K_RIGHT); key(pygame.K_DOWN); key(pygame.K_SPACE)
+        key(pygame.K_RETURN); key(pygame.K_RETURN); next_stage(2)
+    elif stage == 2 and any(e.type == 'item_batch_completed' and e.data['receipt'].action == 'sell'
+                            and e.data['receipt'].ids == (sale_id,) for e in events.recent(512)):
         assert player.gold == 1080
         checks.add('merchant_sale')
         key(pygame.K_LEFT); key(pygame.K_c); key(pygame.K_RETURN); key(pygame.K_RETURN)
@@ -101,20 +127,20 @@ def update():
     elif stage == 3 and ready and approach('blacksmith'):
         next_stage(4)
     elif stage == 4 and ready:
-        key(pygame.K_h); next_stage(5)
+        key(pygame.K_h, pygame.KMOD_SHIFT); next_stage(5)
     elif stage == 5 and ready:
         screenshot('enhancement-preview'); key(pygame.K_RETURN); key(pygame.K_RETURN); next_stage(6)
     elif stage == 6 and 'item_enhanced' in facts:
         assert player.inventory()[0].set_id == 'stormforged' and player.inventory()[0].enhancement_level == 1
         checks.add('blacksmith_enhancement'); key(pygame.K_ESCAPE); key(pygame.K_i); next_stage(7)
     elif stage == 7 and ready:
-        screenshot('set-carried'); key(pygame.K_RETURN); next_stage(8)
+        screenshot('set-carried'); key(pygame.K_DOWN); key(pygame.K_RETURN); next_stage(8)
     elif stage == 8 and len(worn) == 1 and ready:
-        assert active == []; key(pygame.K_RETURN); next_stage(9)
+        assert active == []; key(pygame.K_DOWN); key(pygame.K_RETURN); next_stage(9)
     elif stage == 9 and len(worn) == 2 and ready:
-        assert active == [2]; screenshot('set-two'); checks.add('two_piece'); key(pygame.K_RETURN); next_stage(10)
+        assert active == [2]; screenshot('set-two'); checks.add('two_piece'); key(pygame.K_DOWN); key(pygame.K_RETURN); next_stage(10)
     elif stage == 10 and len(worn) == 3 and ready:
-        assert active == [2, 3]; screenshot('set-three'); checks.add('three_piece'); key(pygame.K_RETURN); next_stage(11)
+        assert active == [2, 3]; screenshot('set-three'); checks.add('three_piece'); key(pygame.K_DOWN); key(pygame.K_RETURN); next_stage(11)
     elif stage == 11 and len(worn) == 4 and ready:
         assert active == [2, 3, 4]; checks.add('four_piece'); key(pygame.K_i); next_stage(13)
     elif stage == 12 and ready:
@@ -126,8 +152,11 @@ def update():
             world.enter_dungeon(seed=124, tier=1); next_stage(14)
     elif stage == 14 and world.in_dungeon():
         enemy = world.nearest_enemy()
-        if enemy and world.distance(player.position, enemy.position) <= 55:
-            player.stop(); player.cast('whirlwind'); next_stage(15)
+        if enemy and world.distance(player.position, enemy.position) <= 35:
+            if player.skill_ready('whirlwind'):
+                player.stop(); player.cast('whirlwind'); next_stage(15)
+            else:
+                player.attack(enemy)
         elif enemy:
             player.move_to(*enemy.position)
         else:
@@ -147,13 +176,47 @@ def update():
         if not focus_game():
             return
         checks.add('programming_open_and_game_focus')
+        from scriptfall.ui.programming_window import ProgrammingWindow
+        shell = next(o for o in gc.get_objects() if isinstance(o, ProgrammingWindow))
+        assert shell.visible and shell.window and not shell.fallback
+        pygame.image.save(shell.window.get_surface(), str(Path(SCREENSHOT_DIR)/'programming.png'))
         restart_path.write_text(json.dumps(sorted(checks)))
-        key(pygame.K_r); next_stage(19)
+        _quit_frame = frame
+        pygame.event.post(pygame.event.Event(pygame.QUIT))
     elif stage == 19 and world.in_town() and len(worn) == 2:
         assert active == [2]
         assert player.equipment()['helmet'].enhancement_level == 1
-        checks.add('restart_persistence')
+        checks.add('fresh_process_continue')
         Path(OUTPUT_PATH).write_text(json.dumps(dict(driver='cocoa', checks=sorted(checks),
             gold=player.gold, enhancement=1, equipped_pieces=2, active_thresholds=active,
-            bundled_sets=5, save_reload=True), indent=2)+'\n')
-        pygame.event.post(pygame.event.Event(pygame.QUIT)); next_stage(20)
+            bundled_sets=len(EQUIPMENT_SETS), bundled_set_classes=len({s.class_id for s in EQUIPMENT_SETS.values()}),
+            exercised_sets=['stormforged'], save_reload=True, completed_frame=frame), indent=2)+'\n')
+        _quit_frame = frame
+        pygame.event.post(pygame.event.Event(pygame.QUIT))
+
+
+def host_events():
+    global frame, _controller_error
+    frame += 1
+    try:
+        advance()
+    except BaseException:
+        import traceback
+        _controller_error = traceback.format_exc()
+        Path(OUTPUT_PATH + '.error').write_text(_controller_error)
+        from scriptfall.ui.services import TownServicePanel
+        panel = next((o for o in gc.get_objects() if isinstance(o, TownServicePanel)), None)
+        Path(OUTPUT_PATH + '.diagnostic.json').write_text(json.dumps(dict(stage=stage, frame=frame, tick=events.tick,
+            service=panel.service if panel else None, selected_ids=sorted(panel.bulk.selected_ids) if panel else [],
+            error=panel.bulk.error if panel else None, confirmation=repr(panel.bulk.confirmation) if panel else None), indent=2))
+        pygame.event.get = _real_get
+        pygame.event.post(pygame.event.Event(pygame.QUIT))
+    return _real_get()
+
+
+pygame.event.get = host_events
+
+
+def update():
+    """Management is driven by host frames, independent of the paused script."""
+    pass

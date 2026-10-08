@@ -125,6 +125,21 @@ class BuildPanel:
             return ()
         return buttons(tuple((f'tab_{i}', name) for i, name in enumerate(('Skills', 'Attributes', 'Presets', 'Paragon', 'Talents'))), y=3, width=420, height=18)
 
+    def list_geometry(self, state):
+        left, top, width, spacing, count = (
+            (10, 40, 220, 12, min(7, len(state.skill_catalog))),
+            (10, 43, 460, 13, 3),
+            (10, 43, 460, 13, len(state.build_presets)),
+            (10, 58, 460, 14, 4),
+            (10, 54, 450, 14, 6),
+        )[self.tab_index]
+        return pygame.Rect(left, top, width, spacing*count), spacing
+
+    def detail_rect(self):
+        return pygame.Rect(((238, 40, 232, 180), (10, 86, 460, 136),
+                            (10, 132, 460, 84), (10, 120, 460, 102),
+                            (10, 145, 460, 77))[self.tab_index])
+
     def controls(self):
         if self.naming:
             actions = (('learn_upgrade', 'Save name'), *( (('preset_capture', 'Gear on/off'),) if self.name_action[0] == 'save' else ()), ('back', 'Cancel'))
@@ -214,10 +229,10 @@ class BuildPanel:
                 action = control.action
             elif point is not None:
                 x, y = point
-                if self.tab_index in (1, 2, 3) and 10 <= x < 470:
-                    top, spacing, count = (58, 14, 4) if self.paragon_tab else (43, 13, len(state.build_presets) if self.presets_tab else 3)
-                    index = int((y-top)//spacing)
-                    if top <= y < top+count*spacing:
+                if self.tab_index in (1, 2, 3):
+                    rows, spacing = self.list_geometry(state)
+                    index = int((y-rows.y)//spacing)
+                    if rows.collidepoint(point):
                         self.focus = 'list'
                         field = 'paragon_selected' if self.paragon_tab else 'preset_selected' if self.presets_tab else 'attribute_selected'
                         setattr(self, field, index)
@@ -226,7 +241,7 @@ class BuildPanel:
                             self.preset_selection_missing = False
                         self.cancel_pending()
                         return True
-                if (self.tab_index == 0 and 238 <= x < 470 and 40 <= y < 220) or (self.tab_index != 0 and 132 <= y < 230):
+                if self.detail_rect().collidepoint(point):
                     self.focus = 'details'
                     return True
                 self.focus = 'slots' if self.tab_index == 0 and 10 <= x < 230 and 174 <= y < 222 else 'list'
@@ -249,12 +264,12 @@ class BuildPanel:
         if event.type == pygame.MOUSEWHEEL:
             if point is None:
                 return True
-            detail = pygame.Rect(238, 40, 232, 180) if self.tab_index == 0 else pygame.Rect(10, 132, 460, 98)
+            detail = self.detail_rect()
             if detail.collidepoint(point):
                 field = 'preset_detail_scroll' if self.presets_tab else 'talent_scroll' if self.talents_tab else 'detail_scroll'
                 setattr(self, field, max(0, getattr(self, field)-event.y))
                 return True
-            if not pygame.Rect(10, 40, 220 if self.tab_index == 0 else 460, 98).collidepoint(point):
+            if not self.list_geometry(state)[0].collidepoint(point):
                 return True
             field, count = ('selected', len(state.skill_catalog)) if self.tab_index == 0 else ('attribute_selected', 3) if self.attributes_tab else ('preset_selected', len(state.build_presets)) if self.presets_tab else ('paragon_selected', 4) if self.paragon_tab else ('talent_selected', 6)
             setattr(self, field, max(0, min(count-1, getattr(self, field)-event.y)))
@@ -469,7 +484,7 @@ class BuildPanel:
         rows = 162 // line_height
         self.detail_scroll = min(self.detail_scroll, max(0, len(lines) - rows))
         old_clip = surface.get_clip()
-        surface.set_clip(old_clip.clip(pygame.Rect(238, 40, 232, 180)))
+        surface.set_clip(old_clip.clip(self.detail_rect()))
         for i, line in enumerate(lines[self.detail_scroll:self.detail_scroll + rows]):
             text(line, 238, 40 + i * line_height)
         text(KEYMAP.hint('{detail_up}/{detail_down}', 'build') + f' {self.detail_scroll + 1}-{min(len(lines), self.detail_scroll + rows)}/{len(lines)}', 238, 206)
@@ -523,7 +538,8 @@ class BuildPanel:
         status = f'Paragon {p.level}/20 / {p.available_points} points / XP {p.xp}/{p.xp_required}' if state.progression.level == 40 else 'Paragon unlocks at normal level 40'
         surface.blit(font.render(status, False, (216, 208, 187)), (10, 25))
         for i, (node, n) in enumerate(p.allocations):
-            surface.blit(font.render(f'{">" if i == self.paragon_selected else " "} {node}: {n}/10 / +{NODES[node]:g} per point', False, (216, 208, 187)), (10, 58+i*14))
+            rows, spacing = self.list_geometry(state)
+            surface.blit(font.render(f'{">" if i == self.paragon_selected else " "} {node}: {n}/10 / +{NODES[node]:g} per point', False, (216, 208, 187)), (rows.x, rows.y+i*spacing))
         node = tuple(NODES)[self.paragon_selected]
         lines = [f'Current final {node}: {getattr(state.stats, node):.6g}', 'Town / living / level 40 only. Reset refunds allocations; earned level and XP remain.']
         if self.pending_paragon == 'reset':
@@ -536,7 +552,7 @@ class BuildPanel:
             except ValueError as error: lines.insert(0, str(error))
         message = next((e.data.get('message', 'Paragon confirmed') for e in reversed(state.events) if e.type in ('paragon_changed', 'paragon_rejected')), '')
         if self.paragon_message or message: lines.insert(0, self.paragon_message or message)
-        self.detail_scroll = draw_text_view(surface, font, pygame.Rect(10, 120, 460, 102), lines, self.detail_scroll)
+        self.detail_scroll = draw_text_view(surface, font, self.detail_rect(), lines, self.detail_scroll)
 
     def handle_attributes(self, event, state, submit, action=None):
         from scriptfall.game.attributes import ATTRIBUTE_IDS, preview_snapshot
@@ -581,7 +597,8 @@ class BuildPanel:
         surface.blit(font.render(f'{available_points(state.progression.level, state.attribute_allocations)} Attribute Points / town / living only', False, (216, 208, 187)), (10, 25))
         views = attribute_views(state.class_id, state.attribute_allocations)
         for i, view in enumerate(views):
-            surface.blit(font.render(f'{">" if i == self.attribute_selected else " "} {view.id.title()}: {view.allocated} allocated', False, (216, 208, 187)), (10, 43+i*13))
+            rows, spacing = self.list_geometry(state)
+            surface.blit(font.render(f'{">" if i == self.attribute_selected else " "} {view.id.title()}: {view.allocated} allocated', False, (216, 208, 187)), (rows.x, rows.y+i*spacing))
         view = views[self.attribute_selected]
         lines = ['Per point: +1 '+view.id+(' / primary: +0.5 base attack power' if view.id == state.primary_stat else ''),
                  'Allocation benefit: '+', '.join(modifier_label(m) for m in view.additional),
@@ -600,7 +617,7 @@ class BuildPanel:
                       'Crit chance %.6g / multiplier %.6g' % (state.stats.critical_chance, state.stats.critical_damage)]
         message = next((e.data.get('message', 'Attributes confirmed') for e in reversed(state.events) if e.type in ('attributes_changed', 'attributes_rejected')), '')
         if self.attribute_message or message: lines.insert(0, self.attribute_message or message)
-        self.detail_scroll = draw_text_view(surface, font, pygame.Rect(10, 86, 460, 136), lines, self.detail_scroll)
+        self.detail_scroll = draw_text_view(surface, font, self.detail_rect(), lines, self.detail_scroll)
 
     def handle_presets(self, event, state, submit, action=None):
         from scriptfall.game.presets import preset_name, preview_preset
@@ -720,10 +737,11 @@ class BuildPanel:
         text(f'PRESETS / {len(state.build_presets)}/3 / Tab: Paragon / town only', 10)
         text(f'Owner: {state.character_name} / {state.class_id} / {state.character_id[:8]}', 25)
         self.preset_selected = min(self.preset_selected, max(0, len(state.build_presets)-1))
+        rows, spacing = self.list_geometry(state)
         for i, view in enumerate(state.build_presets):
             text(f'{">" if i == self.preset_selected else " "} {view.name} / ' +
                  ('matches current' if view.matches_current else 'valid' if view.valid else 'INVALID') +
-                 (' / equipment captured' if view.equipment_captured else ' / build only'), 43+i*13)
+                 (' / equipment captured' if view.equipment_captured else ' / build only'), rows.y+i*spacing)
         text('Changes: allocations, ALL learned ranks, four skill slots', 87)
         text('Equipment optional; Paragon and Python scripts stay current.', 101)
         text('HP/resource clamp; cooldowns stay; dependent effects reconcile.', 115)
@@ -778,7 +796,7 @@ class BuildPanel:
         lines = wrapped_lines(lines, self._unicode_name_font or font, 460)
         self.preset_detail_scroll = min(self.preset_detail_scroll, max(0, len(lines)-7))
         for i, line in enumerate(lines[self.preset_detail_scroll:self.preset_detail_scroll+7]):
-            text(line, 132+i*12)
+            text(line, self.detail_rect().y+i*12)
         text(f'Details {self.preset_detail_scroll+1}-{min(len(lines), self.preset_detail_scroll+7)}/{len(lines)}; Up/Down scrolls preview', 220)
         text(KEYMAP.hint('{preset_save} save | {preset_rename} rename | {preset_overwrite} overwrite | {preset_delete} delete', 'build'), 234)
         feedback = next((e.data.get('message', 'Preset operation confirmed') for e in reversed(state.events)
@@ -797,8 +815,9 @@ class BuildPanel:
             pos = transform.point(event.pos) if transform else event.pos
             if pos is not None:
                 x,y = pos
-                if 10 <= x < 460 and 54 <= y < 138:
-                    self.talent_selected = min(5,int((y-54)//14))
+                rows, spacing = self.list_geometry(state)
+                if rows.collidepoint(pos):
+                    self.talent_selected = int((y-rows.y)//spacing)
                     self.pending_talent = None
         if key == KEYMAP.key('back'):
             if self.pending_talent is not None: self.pending_talent = None
@@ -835,9 +854,10 @@ class BuildPanel:
         text(f'Talent Points: {remaining} available / {earned_points(state.progression.level)-remaining} spent / 6 maximum',25)
         text('Path costs: Tier 1 = 1 / Tier 2 = 1 / Tier 3 = 2',39)
         nodes = views(state.class_id,state.progression.level,state.talent_allocations)
+        rows, spacing = self.list_geometry(state)
         for i,v in enumerate(nodes):
             n=v.node
-            text(f'{">" if i == self.talent_selected else " "} {n.path_name} T{n.tier}: {n.name} / {n.cost} TP / {v.state}',54+i*14)
+            text(f'{">" if i == self.talent_selected else " "} {n.path_name} T{n.tier}: {n.name} / {n.cost} TP / {v.state}',rows.y+i*spacing)
         node = nodes[self.talent_selected].node
         lines = [node.path_name+' / '+node.name, 'Prerequisite: '+(node.prerequisite or 'none'),node.description]
         lines += ['Active: '+v.node.description for v in nodes if v.allocated]
@@ -852,7 +872,7 @@ class BuildPanel:
             except ValueError as error: lines.insert(0,str(error))
         lines = wrapped_lines(lines, font, 460)
         self.talent_scroll = min(self.talent_scroll,max(0,len(lines)-7))
-        for i,line in enumerate(lines[self.talent_scroll:self.talent_scroll+7]): text(line,145+i*11)
+        for i,line in enumerate(lines[self.talent_scroll:self.talent_scroll+7]): text(line,self.detail_rect().y+i*11)
         text('Enter: preview / confirm                 R: free reset preview',230)
         text('Up/Down select / click rows or buttons / wheel scroll / Esc cancel',242)
         message = next((e.data.get('message','Talents saved') for e in reversed(state.events) if e.type in ('talents_changed','talents_rejected')),'')

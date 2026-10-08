@@ -3,7 +3,7 @@ from scriptfall.persistence.models import BuildPresetRow
 from scriptfall.game.presets import BuildPreset
 import json
 from dataclasses import fields
-from sqlalchemy import select
+from sqlalchemy import Integer, select, type_coerce
 from sqlalchemy.exc import SQLAlchemyError
 from scriptfall.game.items.models import RolledAffix
 from scriptfall.game.items.slots import EquipmentSlot
@@ -55,9 +55,12 @@ class SaveRepository:
             raise PersistenceError(f'Cannot load preferences: {error}') from error
 
     def characters(self):
-        with self.database.sessions() as session:
-            return tuple((c.id, c.name, c.class_id, c.level) for c in session.scalars(
-                select(Character).order_by(Character.last_played_at.desc(), Character.id)))
+        try:
+            with self.database.sessions() as session:
+                return tuple((c.id, c.name, c.class_id, c.level) for c in session.scalars(
+                    select(Character).order_by(Character.last_played_at.desc(), Character.id)))
+        except SQLAlchemyError as error:
+            raise PersistenceError(f'Cannot list saved characters: {error}') from error
 
     def check_all(self):
         """Validate every character without changing the active selection."""
@@ -106,9 +109,20 @@ class SaveRepository:
                 if {item.id for _, item in inventory + equipment + stash} != set(items):
                     raise PersistenceError('Saved items have missing ownership records')
                 waypoints = tuple(session.scalars(select(Waypoint.waypoint_id).where(Waypoint.character_id == active).order_by(Waypoint.waypoint_id)))
-                runs = tuple(RunRecord(r.id, r.run_number, r.seed, r.class_id, r.started_at, r.completed_at,
-                                       r.boss_defeated, r.returned_to_town, r.tier, r.level_at_start, r.level_at_completion, r.failed, r.theme, r.challenge) for r in session.scalars(
-                                           select(DungeonRun).where(DungeonRun.character_id == active).order_by(DungeonRun.run_number)))
+                runs = []
+                # Boolean's result processor would turn corrupt values such as 7 into
+                # True. Read the raw SQLite flags alongside the ORM row, without a
+                # SQL CAST that could itself normalize malformed stored values.
+                flags = (DungeonRun.boss_defeated, DungeonRun.returned_to_town, DungeonRun.failed)
+                query = select(DungeonRun, *(type_coerce(flag, Integer).label('raw_' + flag.key) for flag in flags)).where(
+                    DungeonRun.character_id == active).order_by(DungeonRun.run_number)
+                for r, boss, returned, failed in session.execute(query):
+                    if any(type(flag) is not int or flag not in (0, 1) for flag in (boss, returned, failed)):
+                        raise PersistenceError('Invalid stored dungeon history flags')
+                    runs.append(RunRecord(r.id, r.run_number, r.seed, r.class_id, r.started_at, r.completed_at,
+                        bool(boss), bool(returned), r.tier, r.level_at_start, r.level_at_completion,
+                        bool(failed), r.theme, r.challenge))
+                runs = tuple(runs)
                 from scriptfall.game.crafting import MATERIALS
                 quantities = {r.material_id: r.quantity for r in session.scalars(select(MaterialBalance).where(MaterialBalance.character_id == active))}
                 library = tuple(session.scalars(select(LegendaryUnlock.legendary_power_id).where(LegendaryUnlock.character_id == active).order_by(LegendaryUnlock.legendary_power_id)))

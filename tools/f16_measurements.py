@@ -9,9 +9,6 @@ from random import Random
 from time import perf_counter
 from unittest.mock import patch
 from statistics import median
-import subprocess
-import types
-import sys
 
 from scriptfall.game.simulation import Simulation, STEP
 from scriptfall.game.progression import Progression, XP_TABLE
@@ -87,7 +84,7 @@ def encounter(cls,ids=(),boss=False,reference=None,phase1=False,evade=False):
             if e.hp<=0 and dead_tick is None:dead_tick=tick;g.commands.submit(Stop())
             if g.player.hp<=0 or (dead_tick is not None and tick-dead_tick>=120):break
         searches=search.call_count
-    receipt=dict(class_id=cls,affixes=ids,boss=boss,mode='prior' if reference else 'phase1' if phase1 else 'full',policy='visible-warning Evade' if evade else 'attack/standard class skills',
+    receipt=dict(class_id=cls,affixes=ids,boss=boss,mode='custom_ai' if reference else 'phase1' if phase1 else 'full',policy='visible-warning Evade' if evade else 'attack/standard class skills',
         seed=16,seconds=round((tick+1)*STEP,6),damage_dealt=round(totals['dealt'],6),damage_received=round(totals['received'],6),minion_damage_received=round(totals['minion_received'],6),
         player_deaths=g.events.count('player_died'),enemy_deaths=g.events.count('enemy_died'),boss_kills=g.events.count('boss_killed'),
         evades=g.events.count('evade_started'),avoided=g.events.count('evade_dodged'),guarded=g.events.count('knight_guarded'),
@@ -122,17 +119,10 @@ def performance(ids=(),boss=False,phase2=False):
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output',type=Path,required=True);args=p.parse_args()
     if args.output.exists():raise ValueError('Refusing to overwrite evidence')
-    # Read-only source reference; no checkout, index changes or artifact rebuild.
-    old=types.ModuleType('f16_reference_ai');sys.modules[old.__name__]=old
-    source=subprocess.check_output(['git','show','HEAD:src/scriptfall/game/monsters/ai.py'],text=True)
-    exec(compile(source,'reference_ai','exec'),old.__dict__)
-    # Compatibility only for current simulation teardown, no old behavior changes.
-    old.MonsterAI.reset=lambda self,game:self.brains.clear()
-    old.MonsterAI.enemy_died=lambda *args:None
     cases=[];timings=[]
     specs=[(cls,(id,),False,None,False,cls=='assassin') for cls in CLASSES for id in AFFIXES]
     specs += [('warrior',pair,False,None,False,False) for pair in (('volatile','pursuer'),('warden','arcane_zone'),('pursuer','arcane_zone'))]
-    specs += [(cls,(),True,ref,only,cls=='assassin') for cls in CLASSES for ref,only in ((old.MonsterAI,False),(None,True),(None,False))]
+    specs += [(cls,(),True,ref,only,cls=='assassin') for cls in CLASSES for ref,only in ((None,True),(None,False))]
     for spec in specs:
         receipt,ms=encounter(*spec);replay,_=encounter(*spec)
         assert receipt==replay,(receipt,replay)

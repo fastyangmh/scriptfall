@@ -730,38 +730,15 @@ class PlayerAPI:
         raise ValueError(f"Unknown or unlearned skill: {skill_id}")
 
     def skill_ready(self, skill_id: str) -> bool:
-        from scriptfall.game.items.sets import active_bonuses, set_resource_cost
-        from scriptfall.game.skills import F19_SKILLS, skill_resource_cost
-
         state = self._read()
-        expanded_ids = {id for pair in F19_SKILLS.values() for id in pair}
-        expanded = any(s.id in expanded_ids for s in state.skills)
-        bonuses = active_bonuses(
-            tuple((v.slot, v.item) for v in state.equipment), state.class_id
-        )
         return state.player.alive and any(
             s.id == skill_id
             and s.category == "active"
             and s.unlocked
-            and (not expanded or not s.preview_reason)
-            and (s.id != 'berserk' or s.active_remaining <= 1e-9)
+            and not s.preview_reason
             and s.remaining_cooldown <= 1e-9
-            and state.resource
-            >= (s.effective_resource_cost if expanded and s.effective_resource_cost is not None else set_resource_cost(
-                s.definition,
-                skill_resource_cost(
-                    s.definition,
-                    tuple(
-                        p.definition
-                        for p in state.skills
-                        if p.unlocked and p.category == "passive"
-                    ),
-                ),
-                bonuses,
-                state.combo_points,
-            ))
-            and (not s.definition.combo_spender or state.combo_points > 0)
-            and (not s.definition.flow_spender or state.flow > 0)
+            and s.effective_resource_cost is not None
+            and state.resource >= s.effective_resource_cost
             for s in state.skills
         )
 

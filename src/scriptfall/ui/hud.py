@@ -29,6 +29,8 @@ def slot_status(skill, state):
         return 'Empty - equip in Build'
     if skill.category == 'passive':
         return f'Passive R{skill.rank}'
+    if not state.player.alive:
+        return 'Dead'
     if not skill.unlocked:
         return f'Locked: level {skill.unlock_level}'
     if skill.remaining_cooldown > 1e-9:

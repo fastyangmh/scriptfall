@@ -12,9 +12,7 @@ from scriptfall.ui.programming_window import ProgrammingWindow
 
 def main():
     Path('build/validation').mkdir(parents=True, exist_ok=True)
-    namespace = {}
-    exec(Path(__file__).with_name('native_editor_acceptance.py').read_text().split('\nimport gc\n')[0], namespace)
-    send, objc = namespace['send'], namespace['objc']
+    from tools.native_events import send, objc
     original_flip = pygame.display.flip
     frame, initial_ticks, game_size, shell = 0, None, None, None
     facts = {}

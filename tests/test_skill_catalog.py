@@ -209,7 +209,7 @@ def test_retaliation_is_once_per_hit_and_fog_safe():
 
 
 @pytest.mark.parametrize('class_id',CLASSES)
-def test_schema_six_old_build_exact_reload_and_new_skills_unlearned(tmp_path,class_id):
+def test_current_build_exact_reload_and_new_skills_unlearned(tmp_path,class_id):
     app=Application.open(tmp_path/'old.db',class_id=class_id,log=lambda _:None)
     game=app.simulation
     game.commands.submit(UpgradeSkill(CLASSES[class_id].skills[0]));app.tick()

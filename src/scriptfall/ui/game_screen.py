@@ -56,6 +56,7 @@ class GameScreen:
         self.hover = None
         self._info_key = None
         self.text_bounds = []
+        self._binding_fonts = {}
 
     @staticmethod
     def world_transform(window):
@@ -203,11 +204,18 @@ class GameScreen:
         for index, rect in enumerate(SKILLS):
             skill = next((skill for skill in state.skills if skill.slot == index), None)
             self._box(surface, rect, hover=self.hover == f'skill_slot_{index+1}')
-            key_rect = pygame.Rect(rect.x+8, rect.y+8, 24, 24)
-            pygame.draw.rect(surface, (50, 64, 82), key_rect, border_radius=3)
-            self._text(surface, KEYMAP.label(f'skill_slot_{index+1}'), key_rect.inflate(-4, 0), color=GOLD)
-            self._text(surface, skill.name if skill else 'Empty slot', (rect.x+40, rect.y+2, rect.width-48, 42), max_lines=2)
-            status = 'Dead' if not state.player.alive and skill and skill.category == 'active' else slot_status(skill, state)
+            # A full row also accommodates mouse names and two-key bindings.
+            label = KEYMAP.label(f'skill_slot_{index+1}')
+            key_font = self.small
+            for size in (14, 12, 10):
+                if key_font.size(label)[0] <= rect.width-16:
+                    break
+                if size not in self._binding_fonts:
+                    self._binding_fonts[size] = ui_font(size)
+                key_font = self._binding_fonts[size]
+            self._text(surface, label, (rect.x+8, rect.y+2, rect.width-16, 20), font=key_font, color=GOLD)
+            self._text(surface, skill.name if skill else 'Empty slot', (rect.x+8, rect.y+22, rect.width-16, 22))
+            status = slot_status(skill, state)
             status_color = MUTED if not skill or not skill.unlocked or not state.player.alive else ACCENT if status.startswith(('Ready', 'Passive')) else GOLD
             self._text(surface, status, (rect.x+8, rect.bottom-21, rect.width-16, 20), font=self.small, color=status_color)
             if skill and skill.remaining_cooldown > 0:

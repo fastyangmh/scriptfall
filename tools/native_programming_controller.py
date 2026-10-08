@@ -10,17 +10,37 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import traceback
 from time import perf_counter
 import pygame
 from scriptfall.ui.programming_window import ProgrammingWindow
+from scriptfall.ui.exit_guard import ExitGuard
 from scriptfall.ui.character_workspace import CharacterWorkspace
 from scriptfall.ui.game_screen import GameScreen
 from scriptfall.scripting.runtime import ScriptRuntime
 
-exec(Path(os.environ['SCRIPTFALL_NATIVE_HELPER']).read_text().split('\nimport gc\n')[0])
 real_get = pygame.event.get
 frame = 0
 facts = {}
+_controller_path = None
+_controller_context = {}
+_controller_failed = False
+close_editor = close_guard = None
+close_saved_text = close_disk_text = None
+close_choice = os.environ.get('SCRIPTFALL_NATIVE_EXIT_CHOICE', 'Save')
+assert close_choice in ('Save', 'Discard')
+
+def record_completed_close():
+    if _controller_failed or frame != 212 or close_guard is None or close_guard.action is not None:
+        return
+    expected = close_saved_text if close_choice == 'Save' else close_disk_text
+    if close_editor.path.read_text() != expected:
+        return
+    facts.update(native_main_close=True, close_decision=close_choice,
+                 close_final_frame=frame, close_disk_matches_decision=True)
+    close_editor.path.with_name('acceptance.json').write_text(json.dumps(facts, indent=2)+'\n')
+
+atexit.register(record_completed_close)
 frame_times = []
 render_times = []
 last_frame = None
@@ -68,8 +88,18 @@ def paste(value):
     native('a',0,1<<20); native('v',9,1<<20)
 
 
-def events():
+def _post_tab_click(shell, panel):
+    tabs, _ = shell.ui.chrome_rects(shell.window.size, detached=True)
+    position = tabs[panel].center
+    # Complete presses must release the host's command-button latch.
+    for kind in (pygame.MOUSEBUTTONDOWN, pygame.MOUSEBUTTONUP):
+        pygame.event.post(pygame.event.Event(kind, button=1, pos=position, window=shell.window))
+
+
+def _programming_events():
     global frame,last_frame,position,ticks,retained,paused_ticks,maximized_size
+    global close_editor, close_guard, close_saved_text, close_disk_text
+    global _controller_path, _controller_context
     shells=[o for o in gc.get_objects() if isinstance(o,ProgrammingWindow)]
     runtimes=[o for o in gc.get_objects() if isinstance(o,ScriptRuntime)]
     if not shells or not runtimes: return real_get()
@@ -78,6 +108,11 @@ def events():
     from scriptfall.game.simulation import Simulation
     game=next(o for o in gc.get_objects() if isinstance(o,Simulation))
     frame+=1
+    _controller_path = ui.editor.path
+    _controller_context = dict(frame=frame, panel=shell.panel, active_panel=ui.active_panel,
+        programming_size=shell.window.size if shell.window else None,
+        focused_id=shell.focused_id, editor_dirty=ui.editor.dirty,
+        runtime_state=runtime.state.value, game_ticks=game.ticks)
     now=perf_counter()
     if last_frame is not None: frame_times.append((now-last_frame)*1000)
     last_frame=now
@@ -202,12 +237,16 @@ def events():
         shell.window.size=(800,500); shell.window.position=(100,100)
     if frame in (140,142,144,146):
         index=(frame-140)//2
-        pygame.event.post(pygame.event.Event(pygame.MOUSEBUTTONDOWN,button=1,pos=(index*100+10,10),window=shell.window))
+        panels = ('Editor', 'Console', 'API', 'Events')
+        if index:
+            assert shell.panel == panels[index - 1], _controller_context
+        _post_tab_click(shell, panels[index])
     if frame==148:
-        assert shell.panel=='Events'
+        assert shell.panel=='Events', _controller_context
         pygame.image.save(shell.window.get_surface(),str(ui.editor.path.with_name('programming.png')))
         pygame.image.save(pygame.display.get_surface(),str(ui.editor.path.with_name('game.png')))
         facts['tabs_and_independent_geometry']=True
+        facts['tab_input_source']='Complete SDL mouse presses through the native window event router'
         shell.select('Editor')
         # Quartz posts an actual system Command+Tab; no permission prompt.
         cg.CGPreflightPostEventAccess.restype=C.c_bool
@@ -243,13 +282,60 @@ def events():
                      main_render_ms_mean=sum(main_render_times)/len(main_render_times),main_render_ms_max=max(main_render_times),
                      programming_render_ms_mean=sum(render_times)/len(render_times),programming_render_ms_max=max(render_times),
                      external_app_switch='Quartz system Cmd+Tab and native reactivation; typing verified afterward',
-                     multi_monitor='single display available',native_main_close=True,
+                     multi_monitor='single display available',
                      logs=list(game.logs))
-        ui.editor.path.with_name('acceptance.json').write_text(json.dumps(facts,indent=2)+'\n')
-        # Real main-window close event must terminate the host, not leave hidden UI.
-        send(shell.main.handle,'performClose:',(None,),(C.c_void_p,),None)
+        # Retain a valid edited script for a fresh-process Continue after Save.
+        native('', 51)
+        native('# native close decision')
+    if frame == 200:
+        assert ui.editor.dirty and ui.editor.text.endswith('# native close decision')
+        close_editor = ui.editor
+        close_guard = next(o for o in gc.get_objects() if isinstance(o, ExitGuard)
+                           and o is not ui.guard and o.editor is ui.editor)
+        close_saved_text, close_disk_text = ui.editor.text, ui.editor.path.read_text()
+        shell.main.focus()
+        send(shell.main.handle, 'performClose:', (None,), (C.c_void_p,), None)
+    if frame == 204:
+        assert close_guard.action == 'Quit' and close_guard.menu.options == ('Save', 'Discard', 'Cancel')
+        assert ui.editor.text == close_saved_text and ui.editor.dirty
+        native('', 53)
+    if frame == 208:
+        assert close_guard.action is None and ui.editor.dirty and ui.editor.text == close_saved_text
+        facts['main_close_cancel_preserves_dirty'] = True
+        send(shell.main.handle, 'performClose:', (None,), (C.c_void_p,), None)
+    if frame == 212:
+        assert close_guard.action == 'Quit' and close_guard.menu.selected == 0
+        if close_choice == 'Discard':
+            native('', 125)
+        native('\r', 36)
+    if frame > 212:
+        raise AssertionError('Native close did not terminate after its explicit decision')
     return real_get()
 
+def _restore_event_hook():
+    pygame.event.get = real_get
+
+
+def events():
+    global _controller_failed
+    try:
+        return _programming_events()
+    except BaseException:
+        _controller_failed = True
+        try:
+            if _controller_path is not None:
+                _controller_path.with_name('acceptance-failure.json').write_text(json.dumps(
+                    dict(context=_controller_context, facts=facts, traceback=traceback.format_exc()),
+                    indent=2) + '\n')
+        except OSError as error:
+            print(f'Cannot preserve controller failure: {error}', file=sys.stderr)
+        finally:
+            _restore_event_hook()
+            _restore_main_draw_hooks()
+        raise
+
+
+atexit.register(_restore_event_hook)
 pygame.event.get=events
 
 def update():

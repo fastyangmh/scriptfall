@@ -257,7 +257,9 @@ Regenerate with:
 Player/entity views expose frozen IDs, position, health, effects, class/resource,
 progression and derived stats. Skill views include definitions (targeting, range,
 resource cost), unlock level/state and remaining cooldown. `skill_ready` checks
-life/unlocks/resource/cooldown; check range and targeting yourself.
+life/unlocks/resource/cooldown and current mechanic requirements, using the same
+effective cost as cast preparation for every equipped active skill. Talent,
+Legendary and conditional Set discounts apply; check range and targeting yourself.
 `skill.damage_type` and `skill.tags` expose actual immutable damage/shape/movement
 metadata; the same values are available on `skill.definition`.
 
@@ -1066,7 +1068,10 @@ objective; Trials require their boss. Ignoring optional encounters remains valid
 Historical facts are `dungeon_event_started`, `dungeon_event_declined`, and
 `dungeon_event_completed`. Their `target_id` is the object ID and their data
 includes `event_id`. Started facts include `outcome` and the applicable
-`health_cost`, `gold_cost`/`gold_reward`, or `guardian_ids`. Completion outcomes
+`health_cost`, `gold_cost`/`gold_reward`, or `guardian_count` and `guardian_ids`.
+The count describes the spawned wave; IDs include only guardians visible when
+the event starts, and may be empty. Historical events retain that visible subset.
+Completion outcomes
 are `rewarded`, `won`, `lost`, or `guardians_defeated`. Rejected commands appear
 in the world log and emit no success fact.
 

@@ -10,7 +10,7 @@ import os
 from pathlib import Path
 import platform
 from random import Random
-import resource
+from tools.metrics import peak_rss_bytes
 from tempfile import TemporaryDirectory
 from time import perf_counter
 import scriptfall
@@ -212,7 +212,7 @@ def main():
         print(task, result['completed'], result['simulation_seconds'], result['script_error'], flush=True)
         args.output.write_text(json.dumps(dict(host=platform.platform(),python=platform.python_version(),
             source=str(scriptfall.__file__),load=os.getloadavg(),headless=True,
-            peak_rss_bytes=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
+            peak_rss_bytes=peak_rss_bytes(),
             results=results),indent=2)+'\n')
     assert all(r['completed'] and not r['script_error'] for r in results), 'See outcomes; no damage/budget bypass allowed'
 

@@ -13,7 +13,7 @@ import json
 import os
 import platform
 from pathlib import Path
-import resource
+from tools.metrics import peak_rss_bytes
 from random import Random
 import statistics
 import subprocess
@@ -23,7 +23,7 @@ from uuid import UUID
 
 from sqlalchemy import event
 from scriptfall.application import Application
-from scriptfall.game.commands import EnterDungeon, ExitDungeon
+from scriptfall.game.commands import EnterDungeon, ExitDungeon, Interact
 from scriptfall.game.combat.damage import DamageEvent
 from scriptfall.game.items.generation import generate_item
 from scriptfall.game.items.models import Rarity
@@ -51,7 +51,7 @@ def rss():
         current = int(subprocess.check_output(['ps', '-o', 'rss=', '-p', str(os.getpid())], text=True)) * 1024
     except (OSError, ValueError, subprocess.CalledProcessError):
         current = None
-    return dict(current_bytes=current, peak_bytes=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
+    return dict(current_bytes=current, peak_bytes=peak_rss_bytes())
 
 
 def transition(game, cycle, on_enter=None):
@@ -69,6 +69,13 @@ def transition(game, cycle, on_enter=None):
         game._record_damage(damage)  # duplicate must not award twice
     game.observe()
     if cycle % 4 < 2:
+        # Seal Breaker requires ordinary interactions even after every hostile dies.
+        for seal in tuple(o for o in game.world.objects.values() if o.kind == 'seal' and o.state == 'unused'):
+            game.player.x, game.player.y = game.world.terrain.center(seal.cell)
+            game.world.discover((game.player.x, game.player.y))
+            game.observe()
+            game.world_actions.execute(Interact(seal.id))
+        assert game.world.objective is None or game.world.objective.completed
         portal = next(o for o in game.world.objects.values() if o.kind == 'exit')
         game.player.x, game.player.y = game.world.terrain.center(portal.cell)
         game.world_actions.execute(ExitDungeon())

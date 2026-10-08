@@ -10,6 +10,7 @@ import tempfile
 
 
 CONTROLLER = '''
+from scriptfall.persistence.migrations import CURRENT_VERSION
 from math import dist
 from pathlib import Path
 import json
@@ -21,10 +22,10 @@ _stage = 0
 _wait = 0
 _checks = set()
 
-def _key(value):
+def _key(value, mod=0):
     window = pygame.Window.from_display_module()
-    pygame.event.post(pygame.event.Event(pygame.KEYDOWN, key=value, mod=0, window=window))
-    pygame.event.post(pygame.event.Event(pygame.KEYUP, key=value, mod=0, window=window))
+    pygame.event.post(pygame.event.Event(pygame.KEYDOWN, key=value, mod=mod, window=window))
+    pygame.event.post(pygame.event.Event(pygame.KEYUP, key=value, mod=mod, window=window))
 
 def _approach(role):
     npc = next(n for n in world.town_npcs() if n.role == role)
@@ -41,7 +42,7 @@ def _approach(role):
 def _game():
     return player._read.__self__  # trusted host acceptance harness only
 
-def update():
+def _advance_services():
     global _stage, _wait
     if events.tick % 60 == 0:
         Path(OUTPUT_PATH + '.progress').write_text(json.dumps(dict(stage=_stage,
@@ -49,55 +50,48 @@ def update():
             gold=player.gold, materials=dict(player.materials()), inventory=len(player.inventory()),
             potion=player.potion_count(), checks=sorted(_checks))))
     if world.completed_runs < 1 or world.in_dungeon():
-        drops = (*world.gold_drops(), *world.material_drops())
-        nearby = next((d for d in drops if dist(player.position, d.position) <= 24
-                       and world.is_visible(*d.position)), None)
-        if nearby:
-            player.pickup(nearby)
-        else:
-            _base_update()
         return
     assert world.in_town() and world.completed_runs >= 1
     facts = {e.type for e in events.recent(512)}
-    assert events.tick - _wait < 600 or _stage == 0, (_stage, player.gold, player.materials())
+    assert _host_frame - _wait < 600 or _stage == 0, (_stage, player.gold, player.materials())
     if _stage == 0:
         assert player.gold >= 55 and player.materials()['scrap'] >= 2
         assert player.inventory()
         _checks.add('dungeon_gold_materials_items')
         if _approach('merchant'):
-            _stage, _wait = 1, events.tick
-    elif _stage == 1 and events.tick - _wait > 18:
+            _stage, _wait = 1, _host_frame
+    elif _stage == 1 and _host_frame - _wait > 18:
         if DIRECT_SERVICES:
             game = _game()
             game.commands.submit(BuyItem('health_potion', game.economy.sequence))
         else:
             _key(pygame.K_LEFT); _key(pygame.K_c); _key(pygame.K_RETURN); _key(pygame.K_RETURN)
-        _stage, _wait = 2, events.tick
+        _stage, _wait = 2, _host_frame
     elif _stage == 2 and player.potion_count() >= 1 and 'item_bought' in facts:
         _checks.add('merchant_potion_purchase')
         _key(pygame.K_ESCAPE)
-        _stage, _wait = 3, events.tick
-    elif _stage == 2 and events.tick - _wait > 120:
+        _stage, _wait = 3, _host_frame
+    elif _stage == 2 and _host_frame - _wait > 120:
         if _approach('merchant'):
             if DIRECT_SERVICES:
                 game = _game()
                 game.commands.submit(BuyItem('health_potion', game.economy.sequence))
             else:
                 _key(pygame.K_LEFT); _key(pygame.K_c); _key(pygame.K_RETURN); _key(pygame.K_RETURN)
-            _wait = events.tick
-    elif _stage == 3 and events.tick - _wait > 18 and _approach('blacksmith'):
-        _stage, _wait = 4, events.tick
-    elif _stage == 4 and events.tick - _wait > 18:
+            _wait = _host_frame
+    elif _stage == 3 and _host_frame - _wait > 18 and _approach('blacksmith'):
+        _stage, _wait = 4, _host_frame
+    elif _stage == 4 and _host_frame - _wait > 18:
         if DIRECT_SERVICES:
             game = _game()
             game.commands.submit(EnhanceItem(player.inventory()[0].id, game.economy.sequence))
-            _stage, _wait = 6, events.tick
+            _stage, _wait = 6, _host_frame
         else:
-            _key(pygame.K_h)
-            _stage, _wait = 5, events.tick
-    elif _stage == 5 and events.tick - _wait > 18:
+            _key(pygame.K_h, pygame.KMOD_SHIFT)
+            _stage, _wait = 5, _host_frame
+    elif _stage == 5 and _host_frame - _wait > 18:
         _key(pygame.K_RETURN); _key(pygame.K_RETURN)
-        _stage, _wait = 6, events.tick
+        _stage, _wait = 6, _host_frame
     elif _stage == 6 and 'item_enhanced' in facts:
         assert any(item.enhancement_level == 1 for item in player.inventory())
         _checks.add('blacksmith_enhancement')
@@ -107,14 +101,36 @@ def update():
         pygame.event.post(pygame.event.Event(pygame.QUIT))
         _stage = 7
 
-_controller_update = update
-def update():
+_real_get = pygame.event.get
+_host_frame = 0
+
+
+def _host_events():
+    global _host_frame
+    _host_frame += 1
     try:
-        _controller_update()
+        _advance_services()
     except BaseException:
         import traceback
         Path(OUTPUT_PATH + '.error').write_text(traceback.format_exc())
-        raise
+        pygame.event.get = _real_get
+        pygame.event.post(pygame.event.Event(pygame.QUIT))
+    return _real_get()
+
+
+pygame.event.get = _host_events
+
+
+def update():
+    # Only ordinary live gameplay runs under the player's runtime budget.
+    if world.completed_runs < 1 or world.in_dungeon():
+        drops = (*world.gold_drops(), *world.material_drops())
+        nearby = next((d for d in drops if dist(player.position, d.position) <= 24
+                       and world.is_visible(*d.position)), None)
+        if nearby:
+            player.pickup(nearby)
+        else:
+            _base_update()
 '''
 
 

@@ -460,7 +460,7 @@ def test_icon_catalog_and_old_spacing_metadata():
     for a,p in F19_SKILLS.values():assert assets.sprite('icon_'+a).get_width()==16
 
 
-def test_legacy_readiness_exact_without_new_equipped_content():
+def test_effective_readiness_does_not_depend_on_new_equipped_content():
     from scriptfall.game.items.powers import LEGENDARY_POWERS
     g=Simulation('barbarian',19,start='town',progression=Progression(40))
     g.powers.active=(LEGENDARY_POWERS['berserk_economy'],)
@@ -469,21 +469,21 @@ def test_legacy_readiness_exact_without_new_equipped_content():
     g.player.stats.resource=nominal*.75
     api=PlayerAPI(g.snapshot,g.commands.submit)
     assert prepare_skill(g.skills.definition('heavy_swing'),g.player,g.skills,g.powers,g.sets).resource_cost==nominal*.5
-    assert not api.skill_ready('heavy_swing')  # Historical readiness uses nominal cost.
+    assert api.skill_ready('heavy_swing')
     g.skills.execute(LearnSkill('calm_cycle'),in_town=True)
-    assert not api.skill_ready('heavy_swing')  # Learned alone does not change legacy behavior.
+    assert api.skill_ready('heavy_swing')
     g.skills.execute(EquipSkill('calm_cycle',2),in_town=True)
     assert api.skill_ready('heavy_swing')
     g.skills.execute(UnequipSkill(2),in_town=True)
-    assert not api.skill_ready('heavy_swing')
+    assert api.skill_ready('heavy_swing')
 
 
-def test_legacy_mark_readiness_rejection_reason_is_not_reinterpreted():
+def test_mark_readiness_uses_preparation_rejection_for_every_loadout():
     g=Simulation('assassin',19,start='town',progression=Progression(40))
     g.enemies=[Entity(1,'Visible',g.player.x+16,g.player.y,CharacterStats(Stats(max_health=10000)))]
     g.world.visible=lambda *a:True
     cast(g,'patient_mark');g.skills.cooldowns.clear()
     api=PlayerAPI(g.snapshot,g.commands.submit)
-    assert api.skill_ready('patient_mark')  # Existing UI reason does not change legacy API result.
+    assert not api.skill_ready('patient_mark')
     equip(g,'mobile_preparation',2)
     assert not api.skill_ready('patient_mark')

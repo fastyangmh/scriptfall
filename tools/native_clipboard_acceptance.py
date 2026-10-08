@@ -13,7 +13,6 @@ from scriptfall.ui.programming import ProgrammingUI
 from scriptfall.scripting.runtime import ScriptRuntime
 
 # Reuse the trusted native NSEvent dispatcher without installing its controller.
-exec((Path(os.environ['SCRIPTFALL_NATIVE_HELPER']).read_text()).split('\nimport gc\n')[0])
 real_get = pygame.event.get
 frame = 0
 SNIPPET = 'from scriptfall import player, world\n\n\ndef update():\n    enemy = world.nearest_enemy()\n\n    if enemy:\n        player.attack(enemy)\n'

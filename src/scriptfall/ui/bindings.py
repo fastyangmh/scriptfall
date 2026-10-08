@@ -192,6 +192,28 @@ def normalize_bindings(stored, *, notices=None):
                  if action in overrides and overrides[action] != DEFAULT_BINDINGS[action])
 
 
+def shortcut_key(event):
+    """Resolve fixed Ctrl/Cmd shortcuts without changing text or game bindings.
+
+    Logical ASCII wins (including AZERTY/Dvorak). Some native input methods
+    expose their non-Latin base symbol even when Cocoa's command character is
+    Latin. Use the native character when available, then the letter scancode
+    for that non-ASCII case only. AltGr and ordinary text are never translated.
+    """
+    mods = getattr(event, 'mod', 0)
+    if event.type != pygame.KEYDOWN or not mods & (pygame.KMOD_CTRL | pygame.KMOD_GUI) or mods & pygame.KMOD_ALT:
+        return None
+    key = event.key
+    if 128 <= key <= 0x10ffff:
+        character = getattr(event, 'unicode', '')
+        if len(character) == 1 and character.isascii() and character.isalpha():
+            return ord(character.lower())
+        scancode = getattr(event, 'scancode', -1)
+        if pygame.KSCAN_A <= scancode <= pygame.KSCAN_Z:
+            return pygame.K_a + scancode - pygame.KSCAN_A
+    return key
+
+
 class Keymap:
     def __init__(self, overrides=None):
         bindings = dict(DEFAULT_BINDINGS)
@@ -284,9 +306,7 @@ class Keymap:
         return template.format_map(labels)
 
     def save_shortcut(self, event):
-        return (event.type == pygame.KEYDOWN and event.key in self.keys('save', 'editor')
-                and bool(getattr(event, 'mod', 0) & (pygame.KMOD_CTRL | pygame.KMOD_GUI))
-                and not getattr(event, 'mod', 0) & pygame.KMOD_ALT)
+        return shortcut_key(event) in self.keys('save', 'editor')
 
     def matches(self, event, action, context=None):
         return self.action(event, context) == action

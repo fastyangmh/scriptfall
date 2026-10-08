@@ -10,17 +10,17 @@ import sqlite3
 import subprocess
 import tempfile
 from scriptfall.scripting.templates import STARTER
+from tools.native_payload import controller_source
 
 
-def main():
+def _run():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--bundle', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     bundle = args.bundle.resolve()
     executable = bundle / 'Contents/MacOS/Scriptfall'
-    helper = Path(__file__).with_name('native_editor_acceptance.py').resolve()
-    controller = Path(__file__).with_name('native_clipboard_acceptance.py').read_text()
+    controller = controller_source(Path(__file__).with_name('native_clipboard_acceptance.py'))
     env = dict(os.environ)
     for name in ('PYTHONPATH', 'VIRTUAL_ENV', 'SCRIPTFALL_USER_DATA'):
         env.pop(name, None)
@@ -37,8 +37,7 @@ def main():
         script = root/'scripts'/identity/'player.py'
         assert script.read_text() == STARTER
         script.write_text(controller)
-        subprocess.run(['/usr/bin/open', '-n', '-W', str(bundle), '--env',
-                        f'SCRIPTFALL_NATIVE_HELPER={helper}', '--args', '--user-data', str(root),
+        subprocess.run(['/usr/bin/open', '-n', '-W', str(bundle), '--args', '--user-data', str(root),
                         '--play', '--auto', '--no-audio', '--frames', '65'], check=True, timeout=60)
         evidence = json.loads(script.with_suffix('.json').read_text())
         assert evidence['frozen'] and evidence['normal_typing'] and evidence['external_paste']
@@ -51,6 +50,15 @@ def main():
                         fresh_process_continue=True, continue_via_developer_shortcut=True,
                         saved_script_byte_preserved=True)
         args.output.write_text(json.dumps(evidence, indent=2)+'\n')
+
+
+def main():
+    import sys
+    if '--help' in sys.argv or '-h' in sys.argv:
+        return _run()
+    from tools.native_events import preserved_clipboard
+    with preserved_clipboard():
+        _run()
 
 
 if __name__ == '__main__':

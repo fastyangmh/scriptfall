@@ -141,16 +141,19 @@ def choose_event(game, obj, choice):
         obj.guardian_ids = tuple(e.id for e in guardians)
         obj.wave = 1
         outcome = 'ambush'
-        details.update(guardian_ids=obj.guardian_ids, wave=1)
+        details['wave'] = 1
     elif obj.effect == 'cursed_cache':
         guardians = prepare_guardians(game, obj)
         game.enemies.extend(guardians)
         obj.guardian_ids = tuple(e.id for e in guardians)
         outcome = 'ambush'
-        details['guardian_ids'] = obj.guardian_ids
     else:
         raise ValueError('unknown dungeon event')
     obj.state = 'active' if outcome == 'ambush' else 'used'
+    if outcome == 'ambush':
+        visible_ids = {enemy.id for enemy in game._visible_enemies()}
+        details.update(guardian_count=len(obj.guardian_ids),
+                       guardian_ids=tuple(id for id in obj.guardian_ids if id in visible_ids))
     game.emit('dungeon_event_started', 0, obj.id, event_id=obj.effect, outcome=outcome, **details)
     game.logs.append(f'[Event] {obj.name}: {outcome}')
     if obj.state == 'used':

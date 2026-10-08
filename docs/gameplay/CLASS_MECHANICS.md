@@ -471,7 +471,7 @@ refreshable poison/traps; Assassin commits to one timed target opportunity inste
 
 Two starter grants occupy slots 0/1, with two empty slots and the normal two
 level-one Skill Points. Basic Attack retains the existing equipped ranked /
-unequipped rank-one semantics and works with zero Energy. All seven skills use
+unequipped rank-one semantics and works with zero Energy. All nine skills use
 existing rank-1–10 gates and incremental point costs; later actives cost a point
 to learn. Damage, costs and cooldowns use the shared rank tables. Mark has a
 separate conservative rank cooldown table (1/.95/.9/.85/.8 through rank five,

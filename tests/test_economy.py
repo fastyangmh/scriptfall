@@ -228,9 +228,11 @@ def test_merchant_data_and_readonly_python_facts():
     with pytest.raises(FrozenInstanceError): OFFERS[0].price = 0
 
 
-def test_real_v02_saves_schema5_and_schema6_migrate_without_item_changes():
+def test_v02_schema6_and_derived_schema5_migrate_without_item_changes():
     from tools.economy_migrations import validate
-    assert len(validate(None)['migrations']) == 2
+    migrations = validate(None)['migrations']
+    assert [(row['source_schema'], row['fixture_scope']) for row in migrations] == [
+        (5, 'synthetic_downgrade'), (6, 'source_generated')]
 
 
 def test_merchant_panel_confirmation_routes_authoritative_commands():

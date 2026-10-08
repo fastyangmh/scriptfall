@@ -100,6 +100,38 @@ def test_fog_safe_immutable_views_explicit_activation_and_manual_python_parity(e
     assert event_click(game.snapshot(), *ACCEPT.center) == (True, None)
 
 
+@pytest.mark.parametrize('effect', (*DANGEROUS_EVENTS, 'cursed_cache'))
+@pytest.mark.parametrize('large_room', [False, True])
+def test_started_event_only_identifies_visible_guardians(effect, large_room):
+    from scriptfall.game.progression import Progression
+    from scriptfall.scripting.api import EventsAPI
+    if large_room:
+        game = Simulation('warrior', 0, start='town', progression=Progression(10))
+        game._command(EnterDungeon(seed=0, theme='ember_halls'))
+        obj = next(o for o in game.world.objects.values() if o.effect == 'trial_chamber')
+        obj.effect = effect
+        game.player.x, game.player.y = game.world.terrain.center(obj.cell)
+        game.world.discover((game.player.x, game.player.y))
+    else:
+        game, obj = encounter(effect)
+    events = EventsAPI(game.snapshot)
+    cursor = events.recent()[-1].id if events.recent() else 0
+    decide(game, obj)
+    assert obj.state == 'active'
+    visible = {e.id for e in game.snapshot().enemies}
+    expected = tuple(id for id in obj.guardian_ids if id in visible)
+    if large_room:
+        assert set(obj.guardian_ids) - visible  # Exercise real fog/range exclusion.
+    else:
+        assert expected  # Preserve usable IDs in smaller visible encounters.
+    started = next(e for e in events.after(cursor) if e.type == 'dungeon_event_started')
+    assert started.data['guardian_ids'] == expected
+    assert started.data['guardian_count'] == len(obj.guardian_ids)
+    assert next(e for e in events.recent() if e.id == started.id) == started
+    game.player.x, game.player.y = 0, 0
+    assert next(e for e in events.after(cursor) if e.id == started.id) == started
+
+
 @pytest.mark.parametrize('effect', DANGEROUS_EVENTS)
 def test_optional_refusal_and_duplicate_commands_never_spawn_or_reward(effect):
     game, obj = encounter(effect)

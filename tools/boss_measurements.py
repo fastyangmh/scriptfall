@@ -20,6 +20,17 @@ from scriptfall.persistence.mappers import restore
 CLASSES = ('warrior', 'ranger', 'mage', 'rogue', 'martial_artist')
 THEMES = ('ashen_catacombs', 'infernal_crypt')
 
+def track_enemy_damage(game, observe):
+    """Forward the authoritative signature; observer sees player damage only."""
+    damage_call = game.enemy_damage
+    def measured(enemy, damage_type, multiplier=1, target=None, *, direct=True):
+        event = damage_call(enemy, damage_type, multiplier, target, direct=direct)
+        if event.target_id == game.player.id:
+            observe(enemy, multiplier, event)
+        return event
+    return measured
+
+
 CONTROLLER = '''
 from math import dist
 from scriptfall import player, world
@@ -28,6 +39,7 @@ DELAY = __DELAY__
 _warning = None
 _seen = 0
 _calls = 0
+
 
 def update():
     global _warning, _seen, _calls
@@ -127,15 +139,13 @@ def duel(class_id, theme, *, tier=10, seed=123, policy='attack', delay=.3,
     peak_hazards = 0
     # A scalar marker, not retained enemies/runs, distinguishes resolution from
     # source death. Wrapping the authoritative damage call is telemetry only.
-    damage_call = game.enemy_damage
-    def measured_damage(enemy, damage_type, multiplier=1):
-        event = damage_call(enemy, damage_type, multiplier)
+    def measured_damage(enemy, multiplier, event):
         category = 'boss_blast' if enemy.is_boss and multiplier == 2 else 'boss_ordinary' if enemy.is_boss else 'summons'
         sources[category] += event.amount
         if category == 'boss_blast':
             counts['blast_hits'] += 1
         return event
-    game.enemy_damage = measured_damage
+    game.enemy_damage = track_enemy_damage(game, measured_damage)
     with TemporaryDirectory(prefix='scriptfall-c2-duel-') as directory:
         path = Path(directory)/'controller.py'
         path.write_text(CONTROLLER.replace('__RESPOND__',str(policy=='respond')).replace('__DELAY__',str(delay)))
@@ -226,10 +236,9 @@ def complete_matrix(output):
             health_before_town=None,resource_before_town=None)
         initial_ids = set()
         initialized = False
-        damage_call, tick_call, emit_call = game.enemy_damage, game.tick, game.emit
+        tick_call, emit_call = game.tick, game.emit
 
-        def damage(enemy, damage_type, multiplier=1):
-            event = damage_call(enemy,damage_type,multiplier)
+        def damage(enemy, multiplier, event):
             kind = 'boss_blast' if enemy.is_boss and multiplier==2 else 'boss_ordinary' if enemy.is_boss else 'initial_others' if enemy.id in initial_ids else 'summons'
             telemetry['damage_sources'][kind] += event.amount
             if kind=='boss_blast': telemetry['blast_hits'] += 1
@@ -268,7 +277,7 @@ def complete_matrix(output):
                     telemetry['blasts_canceled'] += 1
             telemetry['summons_spawned'] = max(telemetry['summons_spawned'],sum(b.summons for b in game.ai.brains.values()))
             initial_ids.intersection_update(e.id for e in game.enemies)
-        game.enemy_damage,game.tick,game.emit = damage,tick,emit
+        game.enemy_damage,game.tick,game.emit = track_enemy_damage(game, damage),tick,emit
         return game
 
     tasks = [('warrior_defensive',t,123,3,0,None,20) for t in THEMES]

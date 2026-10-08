@@ -34,6 +34,8 @@ def validate_source_kit(kit):
         path = kit / 'sources' / name
         if not path.resolve().is_relative_to(kit) or not path.is_file():
             raise ValueError(f'Missing or external source archive: {name}')
+        if path.stat().st_size == 0:
+            raise ValueError(f'Empty source archive: {name}')
         if hashlib.sha256(path.read_bytes()).hexdigest() != digest.lower():
             raise ValueError(f'Source archive hash mismatch: {name}')
         names.add(name)

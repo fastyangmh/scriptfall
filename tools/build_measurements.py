@@ -51,6 +51,8 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output',type=Path,default=Path('build/validation/build-measurements.json'))
     args=parser.parse_args()
+    if args.output.exists():
+        raise ValueError('Refusing to overwrite evidence')
     measurements=[measure(name) for name in BUILDS]
     assert measurements == [measure(name) for name in BUILDS], 'Non-deterministic build replay'
     args.output.parent.mkdir(parents=True, exist_ok=True)

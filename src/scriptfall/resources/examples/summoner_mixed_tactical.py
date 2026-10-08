@@ -1,8 +1,9 @@
 """Level-three+ Summoner: rank-one Bolt / Guard / Spirit / Spirit Training.
 Learn Spirit and Training in town and equip all four yourself (two points).
 No gear or Paragon required. One guard screens two ranged spirits; focus the
-lowest visible HP target to finish threats. Regroup when owner HP falls below
-35%, then resume at 60%. Deaths free capacity for ordinary paid replacements.
+lowest visible HP target to finish threats. Below 35% HP, prefer a ready potion,
+reachable healing shrine or open exit; resume at 60%. Without recovery, keep
+fighting/exploring. Deaths free capacity for ordinary paid replacements.
 """
 from scriptfall import player, world
 
@@ -32,16 +33,20 @@ def update():
     enemies = world.enemies()
     target = min(enemies, key=lambda e: (e.hp, e.id), default=None)
     _retreat = player.hp_percent < (60 if _retreat else 35)
-    if _retreat or target is None:
-        # Recall instead of leaving ranged actors engaged while recovering.
+    if _retreat:
+        if recover():
+            if minions and minions[0].order != 'regroup':
+                player.regroup_minions()
+            _last_target = None
+            return
+        # There is no passive HP regeneration. With no available recovery,
+        # retain combat support and continue objectives instead of waiting forever.
+        _retreat = False
+    if target is None:
         if minions and minions[0].order != 'regroup':
             player.regroup_minions()
         _last_target = None
-        if _retreat:
-            if player.potion_count():
-                player.use_consumable()
-            player.stop()
-        elif world.in_dungeon():
+        if world.in_dungeon():
             explore_or_return()
         return
     if len(minions) < 3 and not _retry:
@@ -56,7 +61,38 @@ def update():
     player.attack(target)
 
 
+def recover():
+    if any(p.definition.id == 'health_potion' and p.ready for p in player.consumables()):
+        player.use_consumable()
+        player.stop()
+        return True
+    for shrine in world.shrines():
+        if shrine.effect != 'healing' or shrine.state != 'unused':
+            continue
+        if world.can_interact(shrine):
+            player.interact(shrine)
+            return True
+        path = world.path_to(*shrine.position)
+        if path:
+            player.move_to(*path[-1])
+            return True
+    if world.exit_available():
+        explore_or_return()
+        return True
+    return False
+
+
 def explore_or_return():
+    for seal in world.seals():
+        if seal.state != 'unused':
+            continue
+        if world.can_interact(seal):
+            player.interact(seal)
+            return
+        path = world.path_to(*seal.position)
+        if path:
+            player.move_to(*path[-1])
+            return
     for door in world.doors():
         if door.state == 'closed' and world.can_interact(door):
             player.interact(door)

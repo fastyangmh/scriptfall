@@ -9,6 +9,7 @@ from time import perf_counter, sleep
 from scriptfall.application import Application
 from scriptfall.game.progression import XP_TABLE
 from tools.programming_acceptance import continue_key
+from tools.native_payload import controller_source
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -31,8 +32,8 @@ def main():
             app.close()
             script = data/'scripts'/identity/'player.py'
             script.parent.mkdir(parents=True, exist_ok=True)
-            script.write_text((ROOT/'tools/native_mobility_controller.py').read_text())
-            env = dict(os.environ, SCRIPTFALL_NATIVE_HELPER=str(ROOT/'tools/native_editor_acceptance.py'))
+            script.write_text(controller_source(ROOT/'tools/native_mobility_controller.py'))
+            env = dict(os.environ)
             env.pop('SDL_VIDEODRIVER', None)
             if args.executable:
                 for key in ('PYTHONPATH', 'VIRTUAL_ENV', 'SCRIPTFALL_USER_DATA'):

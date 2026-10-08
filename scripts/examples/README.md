@@ -60,9 +60,12 @@ from `scriptfall.scripting.templates`. The maintained complete tutorial bot is
 - `summoner_mixed_tactical`: level three or higher, rank-one Spirit Bolt, Summon
   Guard, Summon Spirit and Spirit Training in the four shared slots. Learn the
   latter two in town for two points. One guard and two spirits focus the lowest
-  visible HP target; regroup below 35% owner HP, resume at 60%.
+  visible HP target. Below 35% owner HP, regroup while using a ready potion,
+  approaching a discovered healing shrine or returning through an open exit;
+  resume at 60%. With no reachable recovery, continue fighting/exploring rather
+  than waiting for HP regeneration.
 
-Both run in a dungeon or active training session, explore/open nearby doors and
+Both run in a dungeon or active training session, activate required seals, explore/open nearby doors and
 return through an unlocked exit. Enter a dungeon yourself; these scripts leave
 town build management to you. Unmet slots print a requirement message and stop
 movement. Neither script reallocates points, equips gear or changes your build.

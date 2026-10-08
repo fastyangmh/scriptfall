@@ -10,7 +10,6 @@ from scriptfall.game.models import Entity
 from scriptfall.game.stats import CharacterStats, Stats
 from scriptfall.ui.builds import BuildPanel
 from scriptfall.ui.programming_window import ProgrammingWindow
-exec(Path(os.environ['SCRIPTFALL_NATIVE_HELPER']).read_text().split('\nimport gc\n')[0])
 _real_get = pygame.event.get
 _frame = 0
 _facts = {}

@@ -253,7 +253,7 @@ def create_v4(path):
     return original
 
 
-def test_genuine_v4_migration_exact_owned_items_and_failure_rollback(tmp_path, monkeypatch):
+def test_frozen_schema4_migration_exact_owned_items_and_failure_rollback(tmp_path, monkeypatch):
     path = tmp_path / 'v4.db'
     original = create_v4(path)
     with sqlite3.connect(path) as connection:

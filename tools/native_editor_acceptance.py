@@ -1,43 +1,12 @@
-"""Trusted test controller for source/frozen macOS --training --auto --script.
-Dispatches native NSEvents through Cocoa/SDL, never posts TEXTINPUT.
-Only edits its own explicit --script file. Output is next to that file.
-Not a physical keyboard or IME-composition test.
+"""Legacy native character/CapsLock/punctuation coverage, retained as a payload.
+
+Compose with tools.native_payload before using as --script on source/frozen hosts.
+This controller intentionally retains its unique character and selection cases.
 """
-import ctypes as C, json, pygame
-objc=C.CDLL('/usr/lib/libobjc.A.dylib'); cg=C.CDLL('/System/Library/Frameworks/ApplicationServices.framework/ApplicationServices')
-objc.objc_getClass.argtypes=[C.c_char_p]; objc.objc_getClass.restype=C.c_void_p
-objc.sel_registerName.argtypes=[C.c_char_p]; objc.sel_registerName.restype=C.c_void_p
-
-def send(obj, selector, args=(), types=(), result=C.c_void_p):
-    fn=C.CFUNCTYPE(result,C.c_void_p,C.c_void_p,*types)(('objc_msgSend',objc))
-    return fn(obj,objc.sel_registerName(selector.encode()),*args)
-cg.CGEventCreateKeyboardEvent.argtypes=[C.c_void_p,C.c_uint16,C.c_bool]; cg.CGEventCreateKeyboardEvent.restype=C.c_void_p
-cg.CGEventKeyboardSetUnicodeString.argtypes=[C.c_void_p,C.c_ulong,C.POINTER(C.c_uint16)]
-cg.CFRelease.argtypes=[C.c_void_p]
-
-def native(text, keycode=0, flags=0):
-    app=send(objc.objc_getClass(b'NSApplication'),'sharedApplication')
-    if flags:
-        modifier=cg.CGEventCreateKeyboardEvent(None,55,True)
-        cg.CGEventSetFlags.argtypes=[C.c_void_p,C.c_ulonglong]
-        cg.CGEventSetType.argtypes=[C.c_void_p,C.c_uint32]
-        cg.CGEventSetFlags(modifier,flags); cg.CGEventSetType(modifier,12)
-        ns=send(objc.objc_getClass(b'NSEvent'),'eventWithCGEvent:',(modifier,),(C.c_void_p,))
-        send(app,'sendEvent:',(ns,),(C.c_void_p,),None)
-        cg.CFRelease(modifier)
-    for down in (True,False):
-        event=cg.CGEventCreateKeyboardEvent(None,keycode,down)
-        cg.CGEventSetFlags.argtypes=[C.c_void_p,C.c_ulonglong]
-        cg.CGEventSetFlags(event,flags)
-        raw=text.encode('utf-16-le'); buf=(C.c_uint16*(len(raw)//2)).from_buffer_copy(raw)
-        cg.CGEventKeyboardSetUnicodeString(event,len(buf),buf)
-        ns=send(objc.objc_getClass(b'NSEvent'),'eventWithCGEvent:',(event,),(C.c_void_p,))
-        send(app,'sendEvent:',(ns,),(C.c_void_p,),None)
-        cg.CFRelease(event)
-    if flags:
-        native('',55)
-
-
+import atexit
+import json
+atexit.register(preserve_clipboard())
+import pygame
 import gc
 from scriptfall.ui.programming import ProgrammingUI
 from scriptfall.scripting.runtime import ScriptRuntime

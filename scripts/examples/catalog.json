@@ -289,7 +289,7 @@
     ],
     "setup": "Finite strategy; inspect code before running. Policies may learn/equip skills in town and equip loot. Intended four-slot build: fireball, flame_wave, burning_soul, elemental_exposure. Skills are learned only when available; lower-level fallback is allowed.",
     "resource": "mage_fire.py",
-    "intended_build_level": 1
+    "intended_build_level": 2
   },
   {
     "id": "mage_frost",
@@ -504,7 +504,7 @@
     ],
     "setup": "Finite strategy; inspect code before running. Policies may learn/equip skills in town and equip loot. Intended four-slot build: basic_shot, aimed_shot, keen_eye, lone_marksman. Skills are learned only when available; lower-level fallback is allowed.",
     "resource": "ranger_crit.py",
-    "intended_build_level": 1
+    "intended_build_level": 2
   },
   {
     "id": "ranger_mobility",
@@ -524,7 +524,7 @@
     ],
     "setup": "Finite strategy; inspect code before running. Policies may learn/equip skills in town and equip loot. Intended four-slot build: basic_shot, binding_arrow, reposition, skirmisher. Skills are learned only when available; lower-level fallback is allowed.",
     "resource": "ranger_mobility.py",
-    "intended_build_level": 1
+    "intended_build_level": 2
   },
   {
     "id": "rogue_crit",
@@ -584,7 +584,7 @@
     ],
     "setup": "Finite strategy; inspect code before running. Policies may learn/equip skills in town and equip loot. Intended four-slot build: poison_blade, venom_burst, venom_mastery, toxic_momentum. Skills are learned only when available; lower-level fallback is allowed.",
     "resource": "rogue_poison.py",
-    "intended_build_level": 1
+    "intended_build_level": 2
   },
   {
     "id": "rogue_poison_starter",
@@ -717,7 +717,7 @@
     ],
     "setup": "Finite strategy; inspect code before running. Policies may learn/equip skills in town and equip loot. Intended four-slot build: cleave, heavy_strike, rally, battle_reserves. Skills are learned only when available; lower-level fallback is allowed.",
     "resource": "warrior_burst.py",
-    "intended_build_level": 1
+    "intended_build_level": 2
   },
   {
     "id": "warrior_defensive",
@@ -737,7 +737,7 @@
     ],
     "setup": "Finite strategy; inspect code before running. Policies may learn/equip skills in town and equip loot. Intended four-slot build: slash, bulwark, retaliatory_guard, iron_skin. Skills are learned only when available; lower-level fallback is allowed.",
     "resource": "warrior_defensive.py",
-    "intended_build_level": 1
+    "intended_build_level": 2
   },
   {
     "id": "warrior_whirlwind",
@@ -757,7 +757,7 @@
     ],
     "setup": "Finite strategy; inspect code before running. Policies may learn/equip skills in town and equip loot. Intended four-slot build: cleave, whirlwind, battle_reserves, sweeping_discipline. Skills are learned only when available; lower-level fallback is allowed.",
     "resource": "warrior_whirlwind.py",
-    "intended_build_level": 1
+    "intended_build_level": 2
   },
   {
     "id": "knight_starter",
