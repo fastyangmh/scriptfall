@@ -54,7 +54,7 @@ prepared cost or the existing countdown. Passives remain non-castable.
 The immutable skill views retain nominal fields and add `effective_definition`,
 `effective_resource_cost`, `effective_cooldown` and `preview_reason`. Preparation
 uses current gear, equipped passives, Sets, Combo/Flow and active priming buffs.
-Missing Combo/Flow produces no prepared value and an explicit reason. Damage facts
+Missing Combo/Flow or a required owned preparing Mark produces no prepared value and an explicit reason shared by Skills and the skill bar. Damage facts
 in Build are base multipliers; target status, isolation, critical hits, triggered
 extra hits and post-hit refunds remain conditional and are not predicted DPS.
 
@@ -196,3 +196,16 @@ row clicks select a skill; scrolling stops at the first/last entry for the wheel
 Long row names use measured ellipsis while rank/type remain visible, and the
 selected full name appears below the list. Selection alone never learns/equips a
 skill. Exactly four slots remain shared by active and passive skills.
+
+## Visibility and level notices
+
+Skill range is theoretical. Enemy selections and hit candidates must be alive and
+visible. Terrain maps limit perception to 112 units and require line of sight;
+training without terrain has no perception cap. Direction casts may succeed
+without hitting an unseen enemy; a position center and its visible victims remain
+separate facts. Inspection never reveals hidden enemy IDs or positions.
+
+Crossing a catalog skill's level requirement emits `skill_unlocked` once with
+`skill_id` and `learned`. `learned=False` means available to purchase in Skills,
+not automatically learned or equipped. Starter skills already owned instead show
+Usable. Loading or repainting does not grant these notices again.

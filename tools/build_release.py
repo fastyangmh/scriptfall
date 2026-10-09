@@ -17,6 +17,7 @@ from scriptfall.version import __version__
 ROOT = Path(__file__).resolve().parents[1]
 if __package__ in (None, ''):
     sys.path.insert(0, str(ROOT))
+from tools.source_identity import source_files, source_identity, candidate_identity
 
 
 def prepare_documentation(destination):
@@ -24,9 +25,11 @@ def prepare_documentation(destination):
     destination = Path(destination)
     if destination.exists():
         shutil.rmtree(destination)
-    sources = [ROOT / 'LICENSE', *ROOT.glob('*.md'), *(ROOT / 'docs').rglob('*.md'),
-               ROOT / 'tools/README.md', *(ROOT / 'scripts/examples').glob('*.md'),
-               *(ROOT / 'scripts/examples').glob('*.py')]
+    sources = [path for path in source_files(ROOT) if path.name == 'LICENSE'
+        or (path.suffix == '.md' and (path.parent == ROOT
+            or path.is_relative_to(ROOT / 'docs') or path == ROOT / 'tools/README.md'
+            or path.is_relative_to(ROOT / 'scripts/examples')))
+        or (path.suffix == '.py' and path.parent == ROOT / 'scripts/examples')]
     for source in sources:
         target = destination / source.relative_to(ROOT)
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -130,6 +133,26 @@ def collect_notices():
         raise ValueError('Bundled runtime license text is required')
 
 
+def validate_runtime(target):
+    """Check the actual builder against the maintained notice provenance."""
+    required = 'Darwin' if target == 'macos' else 'Windows'
+    if platform.system() != required:
+        raise ValueError(f'{target} builds require a native {required} host; use --validate-only here')
+    if target != 'macos':
+        raise ValueError('Windows runtime provenance is not supplied; use --validate-only until notices are prepared')
+    provenance = json.loads((ROOT / 'src/scriptfall/resources/licenses/python-native/inventory.json').read_text())
+    match = re.fullmatch(r'cpython-([0-9.]+)\+[^-]+-(aarch64|x86_64)-apple-darwin-.+', provenance['archive'])
+    if match is None:
+        raise ValueError('Unrecognized maintained CPython provenance archive')
+    version, architecture = match.groups()
+    expected_machine = {'aarch64': 'arm64', 'x86_64': 'x86_64'}[architecture]
+    if (platform.python_implementation() != 'CPython' or platform.python_version() != version
+            or platform.machine() != expected_machine):
+        raise ValueError(f'Bundled notices require CPython {version} / {expected_machine}; '
+            f'actual {platform.python_implementation()} {platform.python_version()} / {platform.machine()}')
+    return dict(python=version, architecture=expected_machine, archive=provenance['archive'])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--platform', choices=('macos', 'windows'), required=True)
@@ -139,6 +162,8 @@ def main():
     from packaging.version import Version
     if Version(installed_version("scriptfall")) != Version(__version__):
         raise ValueError("Installed Scriptfall metadata is stale; refresh the locked editable installation before building")
+    runtime_provenance = None if args.validate_only else validate_runtime(args.platform)
+    identity = source_identity(ROOT)
     assets = validate_assets()
     documentation = prepare_documentation(ROOT / 'build' / 'release-documentation')
     collect_notices()
@@ -146,9 +171,6 @@ def main():
     if args.validate_only:
         print(json.dumps({'platform': args.platform, 'version': __version__, 'assets': assets, 'command': command}, indent=2))
         return
-    required = 'Darwin' if args.platform == 'macos' else 'Windows'
-    if platform.system() != required:
-        parser.error(f'{args.platform} builds require a native {required} host; use --validate-only here')
     subprocess.run(command, cwd=ROOT, check=True)
     # --collect-all can copy editable-install metadata into both the onedir
     # payload and macOS bundle; it is not needed at runtime or in a release.
@@ -172,7 +194,12 @@ def main():
         subprocess.run(['codesign', '--verify', '--deep', '--strict', str(bundle)], check=True)
     metadata = {'version': __version__, 'platform': platform.platform(), 'python': sys.version,
         'architecture': platform.machine(), 'lock_sha256': hashlib.sha256((ROOT / 'uv.lock').read_bytes()).hexdigest(),
+        'source_identity': identity, 'candidate_identity': candidate_identity(bundle),
+        'runtime_provenance': runtime_provenance,
+        'dependency_inventory': json.loads((ROOT / 'build/licenses/inventory.json').read_text()),
         'command': [str(a).replace(str(ROOT), '<checkout>').replace(sys.executable, '<locked-python>') for a in command]}
+    if source_identity(ROOT) != identity:
+        raise ValueError('Maintained source changed during build; candidate is not accepted')
     (output / 'build-metadata.json').write_text(json.dumps(metadata, indent=2) + '\n')
     shutil.copy2(ROOT / 'uv.lock', output / 'uv.lock')
     shutil.copytree(documentation, output, dirs_exist_ok=True)

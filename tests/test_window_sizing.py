@@ -106,9 +106,12 @@ def test_settings_displays_actual_pixel_size_and_keeps_minus_plus_reachable(disp
     font = Font(); surface = pygame.Surface((480, 270)); prefs = Preferences()
     panel.draw(surface, font, prefs)
     assert '1280×720' in font.labels
-    assert base.size('1920×1080')[0] <= 367-285
     row = next(rect for index, rect in panel.row_rects() if index == panel.selected)
     minus, plus = panel.adjustment_rects(row)
+    value = panel.value_rect(row, base, '1920×1080')
+    assert value.right + 8 <= minus.left
+    assert value.width == base.size('1920×1080')[0]
+    assert value.left > row.left + base.size('> Window size')[0]
     _, prefs = panel.handle(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=plus.center), prefs)
     assert prefs.ui_scale == 3
     _, prefs = panel.handle(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=minus.center), prefs)

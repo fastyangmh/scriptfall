@@ -23,6 +23,8 @@ class RunResult:
     xp: int = 0
     tiers: tuple[int, ...] = ()
     first_run: 'RunResult | None' = None
+    stop_reason: str = 'completed'
+    diagnostic: dict | None = None
 
 
 def run_dungeon(class_id: str, seed: int, max_ticks: int = 30000,
@@ -62,9 +64,18 @@ def run_dungeon(class_id: str, seed: int, max_ticks: int = 30000,
         if (runtime.last_error or game.world.completed_runs >= target_runs
                 or game.world.failed_run_number or game.player.hp <= 0):
             break
-    return RunResult(class_id, seed, tick + 1, game.world.completed_runs >= target_runs,
+    completed = game.world.completed_runs >= target_runs
+    stop_reason = ('script_error' if runtime.last_error else 'completed' if completed else
+                   'failed_run' if game.world.failed_run_number else 'death' if game.player.hp <= 0 else 'tick_limit')
+    diagnostic = None
+    if not completed or runtime.last_error:
+        diagnostic = dict(callback=runtime.last_callback, tick=game.ticks,
+            last_execution_tick=runtime.last_execution_tick, error=runtime.last_error,
+            limit_diagnostic=runtime.limit_diagnostic, seconds=runtime.seconds, lines=runtime.lines,
+            pending_commands=[type(command).__name__ for command in game.commands.pending()[-8:]])
+    return RunResult(class_id, seed, tick + 1, completed,
                      game.player.hp, game.player.stats.derived, tuple(game.logs),
-                     game.progression.level, game.progression.xp, tuple(tiers), first_run)
+                     game.progression.level, game.progression.xp, tuple(tiers), first_run, stop_reason, diagnostic)
 
 
 def main() -> None:
@@ -85,6 +96,7 @@ def main() -> None:
     print(', '.join(f'{key}={value}' for key, value in counts.items()))
     print(f'level={result.level}, XP={result.xp}, tiers={result.tiers}')
     if not result.completed:
+        print(f'stop_reason={result.stop_reason}; diagnostic={result.diagnostic!r}')
         print('\n'.join(result.events[-12:]))
         raise SystemExit(1)
 

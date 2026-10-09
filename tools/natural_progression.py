@@ -318,13 +318,15 @@ def campaign(task):
         for preset in player.build_presets():
             view=player.preview_build_preset(preset.id)
             previews.append(dict(name=preset.name,valid=view.valid,reason=view.reason,equipment_captured=view.equipment_captured))
+        from tools.failure_context import failure_context
+        diagnostic = failure_context(g, runtime) if error else None
         app.save();state=app.state;app.close()
         reopened=Application.open(Path(directory)/'fresh.db',log=lambda _:None)
         persisted=reopened.state
         roundtrip=all(getattr(state,k)==getattr(persisted,k) for k in ('level','experience','gold','materials','skill_ranks','attribute_allocations','talent_allocations','equipment','inventory','stash','paragon_level','paragon_xp'))
         reopened.close()
         return dict(class_id=cls,policy=arm,enhancement=enhance,seed=seed,max_ticks=max_ticks,
-            wall_seconds=perf_counter()-started,error=error,stop_reason=stop_reason,runtime_executions=runtime.executions,roundtrip=roundtrip,
+            wall_seconds=perf_counter()-started,error=error,failure_context=diagnostic,stop_reason=stop_reason,runtime_executions=runtime.executions,roundtrip=roundtrip,
             checkpoints=checkpoints,town_checkpoints=town_checkpoints,final=final,runs=runs,drops=drops,
             rejections=rejections,recent_logs=list(g.logs)[-20:],base_actions={k:dict(v) for k,v in actions.items()},visits=dict(policy.visits),resource_behavior=dict(samples=dict(policy.resource_samples),minimum=policy.resource_min,maximum=policy.resource_max),presets=previews)
 
@@ -365,16 +367,17 @@ def main():
     (a.output/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
     with ProcessPoolExecutor(max_workers=a.workers) as pool:
         for result in pool.map(campaign,tasks):
-            validate_receipt(result)
             results.append(result)
             target=a.output/f"{result['class_id']}-{result['policy']}.json"
             target.write_text(json.dumps(result,indent=2,default=str)+'\n')
+            validate_receipt(result)
             print(result['class_id'],result['policy'],result['final']['level'],len(result['runs']),result['error'],round(result['wall_seconds'],2),flush=True)
 
     summary=dict(wall_seconds=perf_counter()-started,worker_seconds=sum(r['wall_seconds'] for r in results),campaigns=len(results),errors=sum(bool(r['error']) for r in results),level40=sum(r['final']['level']==40 for r in results),roundtrips=sum(r['roundtrip'] for r in results))
     (a.output/'summary.json').write_text(json.dumps(summary,indent=2)+'\n')
     print(summary,flush=True)
-    if a.require_endgame and any(r['error'] or not r['roundtrip'] or r['final']['level']!=40 or r['stop_reason'] for r in results):
+    if (any(r['error'] or not r['roundtrip'] for r in results)
+            or (a.require_endgame and any(r['final']['level']!=40 or r['stop_reason'] for r in results))):
         raise SystemExit('See retained campaign failures')
 
 if __name__=='__main__':main()

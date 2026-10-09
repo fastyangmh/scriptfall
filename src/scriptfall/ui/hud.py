@@ -36,7 +36,7 @@ def slot_status(skill, state):
     if skill.remaining_cooldown > 1e-9:
         return f'Cooldown {skill.remaining_cooldown:.1f}s'
     if skill.effective_resource_cost is None:
-        return 'Needs CP / Flow'
+        return skill.preview_reason or 'Unavailable; inspect Skills'
     cost = skill.effective_resource_cost
     return f'Need {cost:g} {state.resource_name}' if state.resource < cost else f'Ready / {cost:g} {state.resource_name}'
 

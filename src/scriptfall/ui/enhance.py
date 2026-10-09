@@ -1,6 +1,7 @@
 """Factual preview hosted by the existing Blacksmith panel."""
 from dataclasses import dataclass
 import pygame
+from scriptfall.ui.navigation import reject_action_repeat
 from scriptfall.ui.bindings import KEYMAP
 from scriptfall.game.commands import EnhanceItem
 from scriptfall.game.enhancement import enhancement_cost, enhanced_base_stats
@@ -63,7 +64,7 @@ class EnhancementPanel:
         return EnhanceItem(item.id, state.economy_sequence), lines
 
     def handle(self, event, state, submit, transform=None):
-        if event.type == pygame.KEYDOWN and getattr(event, 'repeat', False):
+        if reject_action_repeat(event):
             return True
         if focus_step(event):
             self.focus = cycle_focus(self.focus, ('items', 'details', 'actions'), focus_step(event))

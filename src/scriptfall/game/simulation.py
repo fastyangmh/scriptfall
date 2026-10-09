@@ -394,20 +394,24 @@ class Simulation:
         self.skills.skill_points += SKILL_POINTS_PER_LEVEL * len(levels)
         self.skills.level = self.progression.level
         self.player.level = self.progression.level
-        unlocked = []
+        unlocked, learnable = [], []
         for level in levels:
             self.logs.append(f'[Level] Level {level - 1} → {level}')
             self.emit('level_up', target_id=0, level=level)
-            for skill_id in self.skills.skill_ids:
+            for skill_id in self.skills.catalog:
                 if SKILLS[skill_id].unlock_level == level:
-                    unlocked.append(SKILLS[skill_id].name)
-                    self.logs.append(f'[Skill] Unlocked {SKILLS[skill_id].name}')
-                    self.emit('skill_unlocked', target_id=0, skill_id=skill_id)
+                    learned = skill_id in self.skills.ranks
+                    (unlocked if learned else learnable).append(SKILLS[skill_id].name)
+                    label = 'Unlocked' if learned else 'Available to learn:'
+                    self.logs.append(f'[Skill] {label} {SKILLS[skill_id].name}')
+                    self.emit('skill_unlocked', target_id=0, skill_id=skill_id, learned=learned)
             for tier in available_tiers(level):
                 if tier not in available_tiers(level - 1):
                     self.logs.append(f'[Dungeon] Tier {tier} unlocked')
                     self.emit('dungeon_tier_unlocked', target_id=0, tier=tier)
-        self.level_notice = f'LEVEL UP! Level {self.progression.level}' + (f' / New: {", ".join(unlocked)}' if unlocked else '')
+        self.level_notice = (f'LEVEL UP! Level {self.progression.level}'
+            + (f' / Usable: {", ".join(unlocked)}' if unlocked else '')
+            + (f' / Learn: {", ".join(learnable)}' if learnable else ''))
         self._notice_remaining = 5
 
     def _validate_skill_placement(self, position):
@@ -892,6 +896,8 @@ class Simulation:
                 item = self.items.ground[command.item_id]
                 if not self.world.visible((self.player.x, self.player.y), item.position):
                     self.logs.append('[Item] PickupItem rejected: loot blocked or undiscovered')
+                    self.emit('pickup_rejected', self.player.id, command.item_id,
+                              message='loot blocked or undiscovered')
                     return
             self.items.execute(command, self.player)
             self.sync_powers()

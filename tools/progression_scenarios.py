@@ -43,7 +43,7 @@ def scenario(name, tier):
         path = Path(directory)/'controller.py'; path.write_text(source)
         runtime = ScriptRuntime(path,game.logs.append)
         for tick in range(60000):
-            if tick % 6 == 0: runtime.update()
+            if tick % 6 == 0: runtime.update(game.ticks)
             game.tick()
             peak_level = max([peak_level, *(enemy.level for enemy in game.enemies)])
             for event in game.events.views():
@@ -67,6 +67,9 @@ def scenario(name, tier):
         gold_dropped=dropped_gold,gold_picked_up=game.economy.wallet.gold,
         generated_item_level_range=(min(generated_item_levels),max(generated_item_levels)) if generated_item_levels else None,
         wall_seconds=time.perf_counter()-started)
+    if not result['completed'] or runtime.last_error:
+        from tools.failure_context import failure_context
+        result['failure_context'] = failure_context(game, runtime)
     assert not runtime.last_error, result
     return result
 

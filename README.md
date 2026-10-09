@@ -57,7 +57,10 @@ nearest-neighbor scaling and centered letterboxing. Changing sections or opening
 the embedded editor preserves the chosen window size.
 
 The enlarged pixel-art scene contains spatial labels, damage, loot and target/aim
-markers. The right sidebar holds location, minimap, target or town controls and
+markers. Ground item names use the final text layer; click a name to inspect its
+full properties and equipment comparison. Inspection stays live; use the labeled
+pickup button when nearby, and Esc to close it. Range and capacity still apply.
+The right sidebar holds location, minimap, fixed class timers, target or town controls and
 scrollable status/objective information. Wheel over that information to read full
 messages while play continues; M opens paused details. Interaction guidance, Gold,
 Python state, HP/resources, four skill cards, Potion and Evade sit outside the scene.
@@ -81,7 +84,8 @@ live; choose explicitly with arrows/Enter or the labeled buttons. Esc closes a
 choice without accepting its cost.
 
 Approach town NPCs before using their services. The Merchant buys carried gear
-and sells equipment/Potions; the Blacksmith handles salvage, rerolls, Legendary
+and sells equipment/Potions, with item properties and comparison available before
+purchase; the Blacksmith handles salvage, rerolls, Legendary
 powers and enhancement. Character Stash stores 60 items beside the 30-slot carried
 inventory. Protected items cannot be sold or salvaged. Batch services preview exact
 items, rewards and warnings before a separate confirmation; stale quotes and

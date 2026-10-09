@@ -67,6 +67,7 @@ class ProgrammingWindow:
     def __init__(self, ui, preferences=None):
         self.ui = ui
         self.preferences = preferences or Preferences()
+        self.ui.editor.set_font_size(self.preferences.editor_font_size)
         self.window = None
         self.main = None
         self.visible = False
@@ -115,7 +116,8 @@ class ProgrammingWindow:
     def remember(self, application=None):
         preferences = application.preferences if application else self.preferences
         fields = dict(editor_visible=self.visible, console_visible=self.visible,
-                      programming_panel='Editor' if self.panel == 'Examples' else self.panel)
+                      programming_panel='Editor' if self.panel == 'Examples' else self.panel,
+                      editor_font_size=self.ui.editor.font_size)
         if self.window:
             width, height = self.window.size
             x, y = self.window.position

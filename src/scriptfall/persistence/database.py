@@ -1,5 +1,6 @@
 """SQLite engine and short-lived sessions, with real transactional DDL."""
 from pathlib import Path
+from contextlib import closing
 import os
 import sqlite3
 import tempfile
@@ -17,7 +18,7 @@ def preflight(path: Path, log) -> None:
     if not path.exists() or path.stat().st_size == 0:
         return
     try:
-        with sqlite3.connect(path.resolve().as_uri() + '?mode=ro', uri=True) as source:
+        with closing(sqlite3.connect(path.resolve().as_uri() + '?mode=ro', uri=True)) as source, source:
             if source.execute('PRAGMA quick_check').fetchall() != [('ok',)]:
                 raise PersistenceError('Save integrity check failed')
             if source.execute('PRAGMA foreign_key_check').fetchone():
@@ -32,7 +33,7 @@ def preflight(path: Path, log) -> None:
                 descriptor, name = tempfile.mkstemp(prefix='.save-backup-', dir=path.parent)
                 os.close(descriptor)
                 try:
-                    with sqlite3.connect(name) as target:
+                    with closing(sqlite3.connect(name)) as target, target:
                         source.backup(target)
                     os.replace(name, path.with_suffix(path.suffix + '.bak'))
                     import logging

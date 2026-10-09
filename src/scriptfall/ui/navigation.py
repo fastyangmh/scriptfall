@@ -1,10 +1,19 @@
 """Shared logical-canvas controls, focus rules and complete text inspection.
 
 Rectangles are half-open pygame Rects: the same objects paint and hit-test.
-Only the host owns physical key edges; panels additionally reject SDL repeats.
+Only the host owns physical key edges; panels allow navigation repeats only.
 """
 from dataclasses import dataclass
 import pygame
+
+NAVIGATION_KEYS = (pygame.K_UP, pygame.K_DOWN, pygame.K_LEFT, pygame.K_RIGHT,
+                   pygame.K_PAGEUP, pygame.K_PAGEDOWN, pygame.K_HOME, pygame.K_END)
+
+
+def reject_action_repeat(event):
+    """Keep navigation responsive without repeating a purchase or confirmation."""
+    return (event.type == pygame.KEYDOWN and getattr(event, 'repeat', False)
+            and event.key not in NAVIGATION_KEYS)
 
 
 @dataclass(frozen=True)

@@ -38,6 +38,12 @@ class SettingsPanel:
     def adjustment_rects(row):
         return pygame.Rect(367, row.y, 36, row.height), pygame.Rect(410, row.y, 36, row.height)
 
+    def value_rect(self, row, font, display):
+        """Right-align measured values with a real gap before the minus button."""
+        minus, _ = self.adjustment_rects(row)
+        width, height = font.size(display)
+        return pygame.Rect(minus.left-8-width, row.y+2, width, height)
+
     @property
     def back_rect(self):
         return pygame.Rect(381, 238, 66, 19)
@@ -126,7 +132,8 @@ class SettingsPanel:
             if index == self.selected or self.hover and rect.collidepoint(self.hover):
                 pygame.draw.rect(surface, (43, 45, 52), rect)
             text(('> ' if index == self.selected else '  ') + label, rect.x, rect.y+2, color)
-            text(display, 285 if name == 'ui_scale' else 312, rect.y+2, color)
+            value_rect = self.value_rect(rect, font, display)
+            text(display, value_rect.x, value_rect.y, color)
             signs = ('Open', 'Open') if name == 'controls' else ('Off', 'On') if type(value) is bool else ('-', '+')
             for sign, button in zip(signs, self.adjustment_rects(rect)):
                 pygame.draw.rect(surface, (95, 97, 108), button, 1)

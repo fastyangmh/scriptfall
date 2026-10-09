@@ -207,4 +207,19 @@ def test_historical_rank_one_to_five_definition_receipt():
     import hashlib,json
     from dataclasses import asdict
     records={s:[{k:v for k,v in asdict(d.at_rank(r)).items() if k not in ('summon_type','summon_power','guard_duration','zone_duration','spacing_threshold')} for r in range(1,6)] for s,d in SKILLS.items() if s not in {id for pair in F19_SKILLS.values() for id in pair} and s not in CLASSES['summoner'].active_skills+CLASSES['summoner'].passives+CLASSES['knight'].active_skills+CLASSES['knight'].passives+CLASSES['barbarian'].active_skills+CLASSES['barbarian'].passives+CLASSES['assassin'].active_skills+CLASSES['assassin'].passives}
+    # GP-07/08 explicitly authorize these factual prose corrections. Assert
+    # their exact new contract, then retain the original historical checksum
+    # for every other field and skill; do not regenerate the expected hash.
+    descriptions = {
+        'heavy_strike': (
+            '35% more direct damage with a skill or environmental stat buff. Triggered legendary, mobility and passive effects are excluded. Rank 3/5 gain splash radius.',
+            '35% more direct damage while a skill buff is active. Rank 3/5 gain splash radius.'),
+        'spirit_discipline': (
+            'Jab / Palm Strike gain extra Spirit on positive hits; Spirit Burst / Turning Sweep cost less (minimum 1 before other discounts). Bonus: 1 per rank through five, +0.5 per later rank.',
+            'Per rank: Jab generates +1 Spirit; Spirit Burst costs 1 less.'),
+    }
+    for skill_id, (current, historical) in descriptions.items():
+        for record in records[skill_id]:
+            assert record['description'] == current
+            record['description'] = historical
     assert hashlib.sha256(json.dumps(records,sort_keys=True).encode()).hexdigest()=='15c18126f6bebda7b22e88270b79d970f7781e34afb337c9748644c58b9cac51'

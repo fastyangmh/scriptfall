@@ -16,11 +16,11 @@ Source-controlled tools contain procedures and fixtures, not validation receipts
 
 | Entry | Purpose and retained dependency |
 | --- | --- |
-| `run_tests` | CI and local full-suite runner; verifies every collected case ran exactly once with no skips. Defaults to one worker. `--workers N` is an explicitly parallel diagnostic; `--timings previous.xml` balances shards without filtering cases. |
+| `run_tests` | CI and local full-suite runner; verifies every collected case ran exactly once with no skips. Defaults to one worker and a unique `build/validation/tests-<UTC>-<nonce>/` directory; explicit `--output` must not exist. Invocation/summary retain source content identity and environment, including on failure/interruption. `--workers N` is an explicitly parallel diagnostic; `--timings previous.xml` balances shards without filtering cases. |
 | `check_docs` | Check current Markdown links/anchors, Python snippets, generated API references, examples and required resources. Used by CI and packaging. |
 | `controls_docs` | Generate both Controls copies from the keymap and interaction contract; `--check` detects drift. |
 | `sync_examples` | Generate packaged examples from the canonical example catalog; `--check` detects drift. |
-| `validate_examples` | Execute maintained player examples through the public runtime on matching classes. |
+| `validate_examples --output NEW_FILE` | Execute maintained player examples through the public runtime on matching classes. Salvage, reroll and both stash transfers use isolated legal item/material fixtures and require successful events plus exact ownership/resource outcomes; stash IDs are injected only into temporary copies. |
 | `generate_assets` | Rebuild the original pixel-art and synthesized audio assets offline. This writes product assets; inspect the resulting diff. |
 
 Use focused pytest cases while editing, followed by the full runner for shared
@@ -46,6 +46,8 @@ changes. Keep failures and their receipts; a passing retry is a separate result.
 
 The natural-progression driver retains production simulation and runtime budgets.
 A short diagnostic that stops before level 40 is not a completed progression run.
+Recorded script errors and failed save round trips always produce nonzero exits;
+`--require-endgame` additionally rejects otherwise legal bounded stops.
 Initialized fixtures, natural campaigns and native playtesting answer different
 questions; retain the class, seed, policy and fixture description with each result.
 
@@ -157,14 +159,27 @@ workspace. See the [controls reference](../docs/controls/CONTROLS.md) and
 
 | Entry | Purpose / required arguments |
 | --- | --- |
-| `python tools/build_release.py --platform macos` | Build the native application; `--validate-only` checks inputs. Used by release CI. |
-| `prepare_release_assets --lgpl-kit DIR` | Create app/source/rebuild delivery archives from the local candidate. |
-| `packaged_smoke --executable APP --output FILE` | Native frozen executable from a fresh foreign working directory. |
+| `python tools/build_release.py --platform macos` | Build the native application after checking interpreter/architecture against maintained CPython provenance. Records source and complete bundle identities. `--validate-only` checks inputs across platforms without claiming a native build. Used by release CI. |
+| `prepare_release_assets --lgpl-kit DIR --acceptance FILE` | Create app/source/rebuild delivery archives only when the source snapshot, actual candidate, passed packaged receipt and reviewed source-kit manifest match. |
+| `packaged_smoke --executable APP --output NEW_FILE` | Native frozen executable from a fresh foreign working directory; result is bound to source and complete bundle identities. Candidate CI runs this after building. |
 | `release_smoke --phase create --data NEW_DIR --output FILE` | Source title/create/editor/campaign/quit flow; run `--phase continue` against the same disposable data for Continue. |
-| `lgpl_rebuild_smoke --library FILE` | Validate replacement-library rebuild behavior, restoring the environment; `--probe-only` limits the scope. |
+| `lgpl_rebuild_smoke --library FILE` | Validate replacement-library rebuild behavior, restoring the environment, with a unique nonce/receipt directory. `--output-dir NEW_DIR` selects one explicitly. `--probe-only --executable APP` probes existing candidate bytes; `--library` must be that exact bundled library and no rebuild/restoration is claimed. |
 | `review_notice_artifact --bundle BUNDLE --output FILE` | Read-only notices/font inventory of the actual bundle. |
 
 `release_entry.py` is the frozen application's entry point; `hooks/hook-pygame.py`
 is its PyInstaller hook. They are build inputs rather than maintenance commands.
 Native source success does not validate a frozen candidate: record the exact
 candidate, environment and tested paths before making a packaging acceptance claim.
+
+`source_identity` shares the build/source-archive allowlist: maintained source,
+assets, tests, tools, docs, workflows and named root guides/configuration. It counts
+dirty and nonignored new source bytes. Review attachments, credentials, saves,
+build output and caches are excluded. New root guides need an explicit allowlist
+entry; ordinary files below maintained directories are discovered automatically.
+The digest represents actual content rather than requiring a clean Git tree.
+
+The locked pygame-ce 2.5.8 still deprecates `Window.from_display_module()`.
+Existing legacy-display native controllers retain that compatibility path until
+the main host migrates coherently to the Window API. Do not suppress its warnings
+or replace it with private APIs; main/secondary window identity and focus must be
+revalidated with that migration.

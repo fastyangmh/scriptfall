@@ -72,6 +72,37 @@ def class_status_lines(state, keymap=KEYMAP):
     return tuple(lines)
 
 
+def combat_status_lines(state):
+    """At most three short live facts; extended explanations stay scrollable."""
+    if state.class_id == 'assassin':
+        mark = state.mark
+        return ((f'Mark ready {mark.ready_remaining:.1f}s / +{mark.bonus:.0%}' if mark.ready else
+                 f'Mark preparing {mark.preparation_remaining:.1f}s'),) if mark else ('Mark: none',)
+    if state.class_id == 'summoner':
+        guards = sum(minion.type == 'guard' for minion in state.minions)
+        spirits = sum(minion.type == 'spirit' for minion in state.minions)
+        return (f'Minions {len(state.minions)}/{state.minion_cap} / G {guards} / S {spirits}',
+                'Order: '+state.minion_order)
+    if state.class_id == 'barbarian':
+        burst = next((skill for skill in state.skill_catalog if skill.id == 'berserk'), None)
+        if burst and burst.active_remaining:
+            return (f'Berserk active {burst.active_remaining:.1f}s', 'AP +25% / incoming +20%')
+        if burst and burst.recovery_remaining:
+            return (f'Berserk recovery {burst.recovery_remaining:.1f}s',)
+        return (class_status_lines(state)[2],)
+    if state.class_id == 'knight':
+        guard = next((effect for effect in state.player.effects if effect.id == 'shield_guard'), None)
+        zone = next((effect for effect in state.player.effects if effect.id == 'sanctuary'), None)
+        cooldown = next((skill.remaining_cooldown for skill in state.skill_catalog if skill.id == 'shield_guard'), 0)
+        return (f'Guard active {guard.remaining:.1f}s' if guard else f'Guard cooldown {cooldown:.1f}s',
+                'Physical / frontal 120 degrees') + ((f'Sanctuary {zone.remaining:.1f}s',) if zone else ())
+    if state.max_flow:
+        return (f'Flow {state.flow}/{state.max_flow} / {state.flow_remaining:.1f}s',)
+    if state.max_combo_points:
+        return (f'Combo Points {state.combo_points}/{state.max_combo_points}',)
+    return (state.class_name,)
+
+
 def evade_lines(state, keymap=KEYMAP):
     evade = state.evade
     lines = [f'[{keymap.label("evade")}] Evade {evade.charges}/{evade.max_charges} / {evade.status}']

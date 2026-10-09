@@ -205,7 +205,7 @@ def active_nodes(skill, book, caster, target=None):
                  if skill.id in NODES[id].skills and condition_ready(NODES[id].condition, book, caster, target))
 
 
-def prepare(skill, book, caster):
+def prepare(skill, book, caster, *, ranked_skill=None):
     if not book.talent_allocations:
         return skill
     nodes = active_nodes(skill, book, caster)
@@ -216,8 +216,11 @@ def prepare(skill, book, caster):
         # may only use the unspent portion of the shared 50% reduction budget.
         from scriptfall.game.skills import skill_resource_cost
         passives = tuple(book.definition(s) for s in book.slots if s and book.level >= book.definition(s).unlock_level)
-        original = book.definition(skill.id).resource_cost
-        existing_cost = skill_resource_cost(book.definition(skill.id), passives)
+        # A next-rank preview must retain its candidate, not reread the current
+        # learned rank. Direct callers may omit it for current-rank preparation.
+        ranked_skill = ranked_skill if ranked_skill is not None else book.definition(skill.id)
+        original = ranked_skill.resource_cost
+        existing_cost = skill_resource_cost(ranked_skill, passives)
         existing = 1 - existing_cost / original if original else 0
         existing += book.mechanics.conditional_efficiency(skill, book, caster) if caster is not None else 0
         remaining = max(0, .5 - min(.5, existing))

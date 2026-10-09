@@ -11,18 +11,21 @@ from scriptfall.diagnostics import diagnostics
 
 from scriptfall.ui.bindings import KEYMAP, GameKeys, controls_lines
 
-CONTROLS = controls_lines()
-LEARN = (
-    'Play manually, or control your character with Python.',
-    'You can edit your strategy while the game is running.',
-    '', KEYMAP.hint('Open Programming ({programming_window}). Your starter contains:'),
-    'def update():', '    enemy = world.nearest_enemy()',
-    '    if enemy:', '        player.attack(enemy)',
-    '', f'Run ({KEYMAP.label("run_script")}), enter portal ({KEYMAP.label("interact")}).',
-    'Your character pursues and attacks visible enemies.',
-    'The editor shows Running. Try changing your strategy!',
-    'Tutorial is optional. Manual play is always available.',
-)
+def learn_lines():
+    """Resolve current controls when opening help, after preferences are loaded."""
+    return (
+        'Play manually, or control your character with Python.',
+        'You can edit your strategy while the game is running.',
+        '', KEYMAP.hint('Open Programming ({programming_window}). Your starter contains:'),
+        'def update():', '    enemy = world.nearest_enemy()',
+        '    if enemy:', '        player.attack(enemy)',
+        '', f'Run ({KEYMAP.label("run_script")}), enter portal ({KEYMAP.label("interact")}).',
+        'Your character pursues and attacks visible enemies.',
+        'The editor shows Running. Try changing your strategy!',
+        'Tutorial is optional. Manual play is always available.',
+    )
+
+
 CLASS_INFO = {'knight': 'Melee / committed frontal guard / Resolve / Strength',
               'warrior': 'Melee / durable / Strength',
               'ranger': 'Ranged / mobile / Dexterity',
@@ -179,7 +182,7 @@ def recovery(paths, message='Scriptfall could not load your save.', *, frames=No
             elif action == 'Return to Title': menu = unavailable_title
             elif action == 'Retry Save': return True
             elif action in ('Learn to Play', 'Controls', 'Diagnostics'):
-                lines = LEARN if action == 'Learn to Play' else CONTROLS if action == 'Controls' else diagnostics(paths).splitlines()
+                lines = learn_lines() if action == 'Learn to Play' else controls_lines() if action == 'Controls' else diagnostics(paths).splitlines()
                 menu = Menu(action, ('Back',), lines)
             elif action == 'Back': menu = unavailable_title if menu is not recovery_menu else unavailable_title
             elif action == 'Quit': return False
@@ -257,7 +260,7 @@ def title(paths, database_path, logger, *, frames=None):
                     page = 'characters'; menu = Menu('Character Select',
                         tuple(f'{n} / {CLASSES[c].name} / Level {level}' for _, n, c, level in characters) + ('Back',))
                 elif action in ('Learn to Play', 'Credits', 'Diagnostics'):
-                    lines = LEARN if action == 'Learn to Play' else CONTROLS if action == 'Controls' else (
+                    lines = learn_lines() if action == 'Learn to Play' else controls_lines() if action == 'Controls' else (
                         'Original Scriptfall placeholder art and synthesized audio.',
                         'pygame-ce, SDL, SQLAlchemy, platformdirs and PyInstaller.',
                         'See bundled CREDITS and THIRD_PARTY_LICENSES.') if action == 'Credits' else diagnostics(paths, renderer=pygame.display.get_driver(),database_path=database_path).splitlines()

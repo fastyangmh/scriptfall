@@ -1,5 +1,6 @@
 """Programming panels and controls, independent of the persistent game host."""
 from pathlib import Path
+from dataclasses import replace
 import textwrap
 import re
 import pygame
@@ -28,6 +29,8 @@ class ProgrammingUI:
     def __init__(self, path: Path, *, editor_visible: bool = False, console_visible: bool = False) -> None:
         ensure_starter(path)
         self.editor = CodeEditor(path)
+        self.editor.show_feedback = True
+        self.editor.set_font_size(14)
         self.editor_visible, self.console_visible = editor_visible, console_visible
         self.examples_visible = False
         self.browser = None
@@ -124,7 +127,7 @@ class ProgrammingUI:
                 guarded = event.key in tuple(KEYMAP.key(action) for action in (
                     'programming_window', 'run_script', 'pause_script', 'pause_simulation',
                     'step_simulation', 'stop_script', 'api_reference', 'template', 'events'))
-                guarded |= self.captures_keyboard and ((control and event.key in (pygame.K_TAB, pygame.K_o, pygame.K_s))
+                guarded |= self.captures_keyboard and ((control and event.key in (pygame.K_TAB, pygame.K_o, pygame.K_s, pygame.K_r))
                     or event.key == pygame.K_ESCAPE or ((self.examples_visible or self.guard.action is not None) and event.key == pygame.K_RETURN))
                 if guarded:
                     if event.key in self.command_keys or getattr(event, 'repeat', False):
@@ -132,6 +135,7 @@ class ProgrammingUI:
                     self.command_keys.add(event.key)
             return self._handle(event, runtime, game, application)
         except (OSError, ValueError, OverflowError) as error:
+            self.editor.notify(error, error=True)
             game.logs.append('[Editor] ' + str(error))
             return True
 
@@ -157,9 +161,14 @@ class ProgrammingUI:
                 self.console_visible = True
         elif action == 'run_script':
             if self.editor.dirty:
-                game.logs.append(KEYMAP.hint('[Editor] Unsaved buffer: Ctrl/Cmd+S before {run_script}. Running the saved file.'))
+                self.editor.notify(KEYMAP.hint('Unsaved buffer: Ctrl/Cmd+S before {run_script}. Running the saved file.'))
+                game.logs.append('[Editor] ' + self.editor.status)
             if runtime.run():
+                if not self.editor.dirty:
+                    self.editor.notify('Python started from the saved file.')
                 game.logs.append('[Python] Your script is running.')
+            else:
+                self.editor.notify('Saved script could not start. See Python error and Console.', error=True)
         elif action == 'pause_script':
             if runtime.state == ScriptState.RUNNING:
                 runtime.pause()
@@ -194,12 +203,23 @@ class ProgrammingUI:
         elif action in ('save_script', 'overwrite_script'):
             self.editor.save(overwrite_external=action == 'overwrite_script')
             game.logs.append('[Editor] Saved ' + str(self.editor.path))
+        elif action == 'reload_script':
+            if self.guard.request(('reload',)):
+                self.reload_editor(game)
+            else:
+                self.guard.menu.lines = ('Reload the saved file into the editor.',
+                    'Save writes this buffer first; Discard reloads disk; Cancel keeps editing.')
         else:
             return False
         if application:
             application.set_preferences(automation=runtime.state == ScriptState.RUNNING,
                 **({} if self.detached else dict(editor_visible=self.editor_visible, console_visible=self.console_visible)))
         return True
+
+    def reload_editor(self, game):
+        # Read/validate before discarding: a failed reload must retain both versions.
+        self.editor.refresh(discard=True)
+        game.logs.append('[Editor] ' + self.editor.status)
 
     def apply_template(self, name, game):
         self.editor.template(name)
@@ -226,7 +246,10 @@ class ProgrammingUI:
             choice = self.guard.menu.handle(local, DisplayTransform(rect.size, rect.size))
             action = self.guard.choose(choice)
             if action is not None:
-                self.apply_template(action[1], game)
+                if action[0] == 'reload':
+                    self.reload_editor(game)
+                else:
+                    self.apply_template(action[1], game)
             return True
         if self.examples_visible and self.focused and self.browser.menu:
             self.browser.bind(self.editor, game)
@@ -257,6 +280,16 @@ class ProgrammingUI:
                 return True
             if command_key == pygame.K_o:
                 self.open_examples(game)
+                return True
+            if self.editor_visible and command_key == pygame.K_r:
+                return self.activate('reload_script', runtime, game, application)
+            if self.editor_visible and command_key in (pygame.K_EQUALS, pygame.K_PLUS,
+                    pygame.K_MINUS, pygame.K_KP_PLUS, pygame.K_KP_MINUS, pygame.K_0):
+                size = 14 if command_key == pygame.K_0 else max(10, min(28,
+                    self.editor.font_size + (-2 if command_key in (pygame.K_MINUS, pygame.K_KP_MINUS) else 2)))
+                self.editor.set_font_size(size)
+                if application and application.preferences.editor_font_size != size:
+                    application.set_preferences(presentation=replace(application.preferences, editor_font_size=size))
                 return True
         if self.examples_visible and self.focused:
             self.browser.bind(self.editor, game)
@@ -435,7 +468,9 @@ class ProgrammingUI:
         old_clip = surface.get_clip()
         width = surface.get_width() - (160 if detached_layout else 0)
         surface.set_clip(pygame.Rect(0, top + 76, width, 16))
-        surface.blit(chrome_font.render('Ctrl+Tab tabs | Cmd/Ctrl+O examples | Esc back',
+        hint = ('Cmd/Ctrl+R reload | +/-/0 text | Ctrl+Tab tabs' if self.editor_visible else
+                'Ctrl+Tab tabs | Cmd/Ctrl+O examples | Esc back')
+        surface.blit(chrome_font.render(hint,
                                        False, (155, 180, 205)), (4, top + 78))
         surface.set_clip(old_clip)
         if detached_layout:

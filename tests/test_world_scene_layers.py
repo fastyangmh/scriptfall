@@ -112,7 +112,7 @@ def test_clean_scene_preserves_spatial_floating_damage(display):
     assert font.messages == ['17']
 
 
-def test_native_labels_only_name_the_nearby_interaction_and_project_to_scene(display):
+def test_native_labels_name_town_services_and_only_prompt_nearby_interaction(display):
     game = Simulation(start='town')
     game.player.x, game.player.y = NPCS['town:merchant'].position
     state = game.snapshot()
@@ -122,15 +122,18 @@ def test_native_labels_only_name_the_nearby_interaction_and_project_to_scene(dis
     font, surface = RecordingFont(), pygame.Surface((1280, 720))
     rect = pygame.Rect(16, 16, 936, 546)
     painted = draw_world_labels(surface, state, font, scene, rect)
-    assert font.messages == ['E Merchant']
-    assert len(painted) == 1 and rect.contains(painted[0])
-    assert painted[0].centerx == pytest.approx(rect.x + 264 * rect.width / 360, abs=1)
-    assert painted[0].y == pytest.approx(rect.y + (104 + 9) * rect.height / 210 - 2, abs=1)
-    assert painted[0].height == font.font.render('E Merchant', False, 'white').get_height() + 4
+    # UX-12 explicitly keeps existing services named before approaching them.
+    assert set(font.messages) == {'Blacksmith', 'Stash', 'Training', 'E Merchant'}
+    assert len(painted) == 4 and all(rect.contains(bounds) for bounds in painted)
+    merchant = painted[font.messages.index('E Merchant')]
+    assert merchant.centerx == pytest.approx(rect.x + 264 * rect.width / 360, abs=1)
+    assert merchant.y == pytest.approx(rect.y + (104 + 9) * rect.height / 210 - 2, abs=1)
+    assert merchant.height == font.font.render('E Merchant', False, 'white').get_height() + 4
     game.player.x, game.player.y = (40, 40)
     font.messages.clear()
-    assert draw_world_labels(surface, game.snapshot(), font, scene, rect) == ()
-    assert font.messages == []
+    distant = draw_world_labels(surface, game.snapshot(), font, scene, rect)
+    assert len(distant) == 4 and all(rect.contains(bounds) for bounds in distant)
+    assert set(font.messages) == {'Blacksmith', 'Stash', 'Training', 'Merchant'}
 
 
 def test_native_labels_stay_inside_world_avoid_collisions_and_restore_clip(display):

@@ -48,6 +48,7 @@ class Preferences:
     programming_x: int | None = None
     programming_y: int | None = None
     programming_panel: str = 'Editor'
+    editor_font_size: int = 14
     auto_loot: bool = False
     loot_show_common: bool = True
     loot_auto_common: bool = False
@@ -305,6 +306,8 @@ def validate(state: SaveState, *, _history: _ValidatedRunHistory | None = None) 
                 raise PersistenceError('Invalid saved audio volume')
         if type(state.preferences.ui_scale) is not int or not 1 <= state.preferences.ui_scale <= 3:
             raise PersistenceError('Invalid saved UI scale')
+        if type(state.preferences.editor_font_size) is not int or not 10 <= state.preferences.editor_font_size <= 28:
+            raise PersistenceError('Invalid editor text size')
         for name, low, high in (('programming_width', 480, 7680), ('programming_height', 320, 4320)):
             value = getattr(state.preferences, name)
             if type(value) is not int or not low <= value <= high:

@@ -30,7 +30,7 @@ facts; learning never silently equips a new skill.
 | Warrior | Charge (`charge`) | free starter | single / range 80, area 0, 1.8x attack; cost 15, cooldown 5s. |
 | Warrior | War Cry (`war_cry`) | free starter | self / range 0, area 0, 0x attack; cost 20, cooldown 10s. |
 | Warrior | Cleave (`cleave`) | learn 1 point | Wide melee sweep; successful casts generate Rage once, regardless of victim count. |
-| Warrior | Heavy Strike (`heavy_strike`) | learn 1 point | 35% more direct damage while a skill buff is active. Rank 3/5 gain splash radius. |
+| Warrior | Heavy Strike (`heavy_strike`) | learn 1 point | 35% more direct damage with a skill or environmental stat buff. Triggered legendary, mobility and passive effects are excluded. Rank 3/5 gain splash radius. |
 | Warrior | Bulwark (`bulwark`) | learn 1 point | Armor window; Retaliatory Guard punishes incoming visible attackers. |
 | Warrior | Rally (`rally`) | learn 1 point | Restore capped Rage and open a short attack-speed window. |
 | Ranger | Basic Shot (`basic_shot`) | free starter | single / range 160, area 0, 1x attack; cost 0, cooldown 0.6s. |
@@ -110,7 +110,7 @@ Endurance counts once in each class catalog. See [rank progression](SKILL_SYSTEM
 | Rogue | Finisher Discipline (`finisher_discipline`) | Per rank: Combo finishers cost 4% less Energy; reduction capped at 50%. |
 | Martial Artist | Swift Hands (`swift_hands`) | attack_speed: +0 flat, +0.035 proportional |
 | Martial Artist | Flowing Form (`flowing_form`) | Per rank: Flow lasts 0.3s longer. |
-| Martial Artist | Spirit Discipline (`spirit_discipline`) | Per rank: Jab generates +1 Spirit; Spirit Burst costs 1 less. |
+| Martial Artist | Spirit Discipline (`spirit_discipline`) | Jab / Palm Strike gain extra Spirit on positive hits; Spirit Burst / Turning Sweep cost less (minimum 1 before other discounts). Bonus: 1 per rank through five, +0.5 per later rank. |
 | Martial Artist | Measured Sequence (`measured_sequence`) | Per rank: direct techniques deal +2% damage per current Flow. |
 | Martial Artist | Iron Counter (`iron_counter`) | Per rank: Counter lasts +0.1s and retaliates for +8% damage. |
 | Martial Artist | Thousand Hands (`thousand_hands`) | Multihit techniques refund 0.5 Spirit per rank per resolved hit. |

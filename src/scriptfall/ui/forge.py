@@ -3,6 +3,7 @@ from dataclasses import dataclass, field
 from scriptfall.ui.item_safety import SafeBatchPanel
 import pygame
 from scriptfall.ui.bindings import KEYMAP
+from scriptfall.ui.navigation import reject_action_repeat
 from scriptfall.game.commands import SalvageItem, RerollAffix, ApplyLegendaryPower
 from scriptfall.game.crafting import reroll_options, salvage_yield, POWER_COST
 from scriptfall.game.items.definitions import BASE_ITEMS
@@ -77,6 +78,7 @@ class ForgePanel:
             return RerollAffix(item.id, self.slot, self.choice, candidate.sequence), [
                 f'Slot {self.slot + 1} / Current: {label(old)}',
                 *[f'{i + 1}: {label(o.affix)}' + (' <' if i == self.choice else '') for i, o in enumerate(options)],
+                self.requirements(state, dict(candidate.cost)),
                 'Cost: ' + self.amounts(dict(candidate.cost))]
         if item.set_id:
             raise ValueError('Set items cannot receive Legendary powers')
@@ -89,7 +91,24 @@ class ForgePanel:
         return ApplyLegendaryPower(item.id, power.id), [
             'Current: ' + (item.legendary_power.name if item.legendary_power else 'none'),
             'Replace with: ' + power.name, power.description,
+            'Already applied' if item.legendary_power and item.legendary_power.id == power.id else self.requirements(state, POWER_COST),
             'Cost: ' + self.amounts(POWER_COST)]
+
+    @staticmethod
+    def requirements(state, cost):
+        owned = dict(state.materials)
+        missing = {key: value-owned.get(key, 0) for key, value in cost.items() if owned.get(key, 0) < value}
+        return 'Insufficient materials: need ' + ForgePanel.amounts(missing) if missing else 'Materials available'
+
+    def select_item(self, state, index):
+        self.item_index = max(0, min(index, len(state.inventory)-1))
+        self.selected_id = None
+        self.slot = self.choice = self.detail_scroll = 0
+        self.confirmation = None
+        self.error = ''
+        item = self.selected(state)
+        if item and item.reroll_slot is not None:
+            self.slot = item.reroll_slot
 
     @staticmethod
     def amounts(values):
@@ -108,7 +127,7 @@ class ForgePanel:
         if state.map_kind != 'town':
             self.open = False
             return False
-        if event.type == pygame.KEYDOWN and getattr(event, 'repeat', False):
+        if reject_action_repeat(event):
             return True
         if self.tab == 0 and self.bulk.searching:
             return self.bulk.handle(event, state, submit, transform)
@@ -130,9 +149,7 @@ class ForgePanel:
                 self.detail_scroll = max(0, self.detail_scroll-event.y)
             elif point is not None and pygame.Rect(10, 64, 188, 144).collidepoint(point):
                 self.selected(state)
-                self.selected_id = None
-                self.item_index -= event.y
-                self.confirmation = None
+                self.select_item(state, self.item_index-event.y)
             return True
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             control = hit((*self.controls(), *self.option_controls()), point)
@@ -144,10 +161,7 @@ class ForgePanel:
                 start = self.item_index-self.item_index % 12
                 index = start+int((point[1]-64)//12)
                 if index < len(state.inventory):
-                    self.selected_id = state.inventory[index].id
-                    self.item_index = index
-                    self.slot = self.choice = self.detail_scroll = 0
-                    self.confirmation = None
+                    self.select_item(state, index)
                     self.focus = 'items'
                 return True
             elif point and pygame.Rect(202, 62, 268, 148).collidepoint(point):
@@ -175,17 +189,14 @@ class ForgePanel:
                 self.open = False
         elif action in ('previous', 'next'):
             self.selected(state)
-            self.selected_id = None
-            self.item_index += -1 if action == 'previous' else 1
-            self.slot = self.choice = self.detail_scroll = 0
-            self.confirmation = None
+            self.select_item(state, self.item_index+(-1 if action == 'previous' else 1))
         elif action in ('previous_choice', 'next_choice'):
             self.choice += -1 if action == 'previous_choice' else 1
             self.confirmation = None
         elif action == 'affix':
             item = self.selected(state)
             if item and item.affixes:
-                self.slot = (self.slot+1) % len(item.affixes)
+                self.slot = item.reroll_slot if item.reroll_slot is not None else (self.slot+1) % len(item.affixes)
             self.confirmation = None
         elif action == 'confirm':
             try:
@@ -225,7 +236,7 @@ class ForgePanel:
         except ValueError as error:
             lines = [str(error)]
         if self.error:
-            lines += [self.error]
+            lines.insert(0, self.error)
         if self.confirmation:
             lines.insert(0, 'CONFIRM: spend listed materials; replaces current affix/power.')
         self.detail_scroll = draw_text_view(surface, font, pygame.Rect(202, 62, 268, 148), lines, self.detail_scroll)

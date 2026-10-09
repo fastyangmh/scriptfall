@@ -234,6 +234,7 @@ def prepare_skill(skill, caster, book, powers=None, sets=None):
 
     Target-dependent damage, refunds and future procs are deliberately excluded.
     """
+    ranked_skill = skill
     if skill.id == 'patient_mark' and book.mechanics.mark is not None:
         raise CastRejected('one mark already active; wait for consumption or expiry')
     if skill.id == 'prepared_dart' and (book.mechanics.mark is None or
@@ -249,7 +250,7 @@ def prepare_skill(skill, caster, book, powers=None, sets=None):
     skill = book.mechanics.prepare(skill, book, caster)
     if book.talent_allocations:
         from scriptfall.game.talents import prepare
-        skill = prepare(skill, book, caster)
+        skill = prepare(skill, book, caster, ranked_skill=ranked_skill)
     if sets is not None:
         skill = sets.prepare(skill, book.mechanics, caster)
     if skill.guard_duration or skill.zone_duration:

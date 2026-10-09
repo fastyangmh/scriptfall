@@ -12,6 +12,7 @@ from scriptfall.game.items.definitions import BASE_ITEMS
 from scriptfall.ui.input import drop_selected, equip_selected, unequip_selected
 from textwrap import wrap
 from scriptfall.ui.bindings import KEYMAP
+from scriptfall.ui.navigation import reject_action_repeat
 from scriptfall.ui.navigation import (Control, buttons, cycle_focus, draw_text_view, elide, focus_step,
                                      hit, paint_controls, pointer, tab_step)
 
@@ -96,7 +97,9 @@ def set_tooltip_lines(state, item):
     contributes = bool(facts and item.set_piece_id in facts.piece_ids
                        and any(v.item and v.item.id == item.id for v in state.equipment))
     worn = any(v.item and v.item.id == item.id for v in state.equipment)
-    contribution = 'Equipped piece' if contributes else 'Equipped piece: not counted' if worn else 'Stashed piece: not counted' if any(i.id == item.id for i in state.stash) else 'Carried piece: not counted'
+    contribution = ('Equipped piece' if contributes else 'Equipped piece: not counted' if worn else
+                    'Stashed piece: not counted' if any(i.id == item.id for i in state.stash) else
+                    'Ground piece: not counted' if any(i.id == item.id for i in state.ground_items) else 'Carried piece: not counted')
     title = f'{definition.name}: {count}/4 | Requires {definition.class_id} | {contribution}'
     return (title, *(f'[{"ACTIVE" if facts and facts.bonuses[i].active else "LOCKED"}] {b.pieces}: {b.description}'
                      for i, b in enumerate(definition.bonuses)))
@@ -297,7 +300,7 @@ class ItemPanel:
         if not self.open:
             return False
         self.rows(state)
-        if event.type == pygame.KEYDOWN and getattr(event, 'repeat', False):
+        if reject_action_repeat(event):
             return True
         if self.organization.handle(event, transform):
             if self.selected_id not in {item.id for item in self.rows(state)}:
@@ -398,8 +401,8 @@ class ItemPanel:
             if command:
                 submit(command)
 
-    def detail_lines(self, state):
-        item = self.selected(state)
+    def detail_lines(self, state, item=None):
+        item = self.selected(state) if item is None else item
         if item is None:
             return [f'{self.selected_slot}: empty' if self.selected_slot else 'Select an item to inspect.',
                     'Tab: inventory / equipment / details / actions; Enter: equip or unequip.']
@@ -433,7 +436,7 @@ class ItemPanel:
     def draw(self, surface: pygame.Surface, state: Snapshot, font: pygame.font.Font) -> None:
         surface.fill((18, 18, 28))
         if self.stats_page:
-            surface.blit(font.render('STATS / [ ] items / Tab focus / Esc items', False, (237, 218, 176)), (12, 10))
+            surface.blit(font.render('STATS / Esc items / Tab focus', False, (237, 218, 176)), (12, 10))
             messages = [f'{state.class_name} / {state.resource_name} / Level {state.progression.level}']
             for group, names in STAT_GROUPS:
                 messages.append(group.upper())

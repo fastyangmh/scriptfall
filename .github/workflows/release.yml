@@ -14,7 +14,14 @@ jobs:
       - run: uv run --no-sync python -m tools.controls_docs --check
       - run: uv run --no-sync python -m pytest tests/test_release.py tests/test_persistence.py -q
       - run: uv run --no-sync python tools/build_release.py --platform macos
+      - name: Exercise the exact frozen candidate from a foreign directory
+        run: |
+          CANDIDATE_VERSION=$(uv run --no-sync python -c "from scriptfall.version import __version__; print(__version__)")
+          uv run --no-sync python -m tools.packaged_smoke --executable "dist/Scriptfall-macOS-$CANDIDATE_VERSION/Scriptfall.app/Contents/MacOS/Scriptfall" --output build/validation/candidate-packaged-smoke.json
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: Scriptfall-macOS-candidate
-          path: dist/
+          path: |
+            dist/
+            build/validation/candidate-packaged-smoke*

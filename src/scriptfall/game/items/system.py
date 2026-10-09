@@ -212,3 +212,5 @@ class ItemSystem:
                     self.log('[Stats] ' + '; '.join(changes))
         except ItemError as error:
             self.log(f'[Item] {type(command).__name__} rejected: {error}')
+            if isinstance(command, PickupItem):
+                self.emit('pickup_rejected', player.id, command.item_id, message=str(error))

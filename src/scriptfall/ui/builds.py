@@ -6,7 +6,7 @@ import pygame
 from scriptfall.game.commands import LearnSkill, UpgradeSkill, EquipSkill, UnequipSkill, RespecSkills
 from scriptfall.ui.items import modifier_label
 from scriptfall.ui.navigation import (buttons, cycle_focus, draw_text_view, focus_step, hit, paint_controls,
-                                     pointer, tab_step, wrapped_lines)
+                                     pointer, reject_action_repeat, tab_step, wrapped_lines)
 
 
 def skill_row_label(skill, selected, font, width=220):
@@ -31,6 +31,14 @@ def skill_detail_lines(skill, font, width=232):
         effective = skill.effective_definition
         messages += [f'Now cost {effective.resource_cost:g} / CD {skill.effective_cooldown:.2f}s' if effective else skill.preview_reason,
                      f'Active {skill.active_remaining:.2f}s / recovery {skill.recovery_remaining:.2f}s' if skill.id == 'berserk' else f'Remaining {skill.remaining_cooldown:.2f}s / target effects extra']
+        if skill.id == 'heavy_strike':
+            messages.append(skill.definition.description)
+        from scriptfall.game.dungeon.world import PERCEPTION_RANGE
+        if skill.definition.range or skill.definition.area_of_effect:
+            messages += ['Range is theoretical. Selected enemies and hit candidates must be visible.',
+                         f'Terrain maps: perception up to {PERCEPTION_RANGE:g}, limited by line of sight.',
+                         'Training without terrain has no perception cap.',
+                         'Direction casts can succeed without a visible hit.']
     elif skill.next_effective_stats:
         messages += ['Next stats: ' + ', '.join(f'{m.stat} {getattr(skill.next_effective_stats, m.stat):g}' for m in skill.next_rank.passive_modifiers),
                      'Capped: ' + ', '.join(skill.capped_stat_fields) if skill.capped_stat_fields else 'Current equipped build']
@@ -158,7 +166,7 @@ class BuildPanel:
         return buttons(actions, y=235, height=17)
 
     def handle(self, event, state, submit, transform=None):
-        if event.type == pygame.KEYDOWN and getattr(event, 'repeat', False):
+        if reject_action_repeat(event):
             return self.open
         if self.character_id is None:
             self.character_id = state.character_id

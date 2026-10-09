@@ -203,7 +203,7 @@ def draw_world(surface: pygame.Surface, state: Snapshot, font: pygame.font.Font,
             label = font.render(entity.name[:32], False, (235, 205, 133))
             surface.blit(label, (max(1, min(359 - label.get_width(), x - label.get_width() // 2)), y - 35))
     draw_ground_loot(surface, state, font, (ox, oy), assets=assets,
-                     visible=presentation.show_loot, show_status=overlays)
+                     visible=presentation.show_loot and labels, show_status=overlays)
     presentation.draw_effects(surface, state, font)
     target = next((e for e in state.enemies if e.id == presentation.target_id and e.alive), None)
     if target:
@@ -244,8 +244,8 @@ def draw_world_labels(surface: pygame.Surface, state: Snapshot, font: pygame.fon
                       presentation, rect) -> tuple[pygame.Rect, ...]:
     """Draw a few spatial labels at the final canvas's native text resolution.
 
-    The selected target, active hazards and one nearby usable object get short
-    labels. Full names and interaction details belong in the host's HUD. Labels
+    Town services, the selected target, active hazards and one nearby usable
+    object get short labels. Interaction details belong in the host's HUD. Labels
     never introduce objects absent from the detached observation, cross the
     world boundary or overlap one another. Returned bounds describe painted
     labels and can be used for presentation checks without changing game state.
@@ -265,6 +265,12 @@ def draw_world_labels(surface: pygame.Surface, state: Snapshot, font: pygame.fon
     for hazard in state.hazards:
         candidates.append((hazard.label, hazard.position, -hazard.radius - 10, (255, 211, 147)))
     obj = nearby_object(state)
+    if state.map_kind == 'town':
+        for service in state.objects:
+            if service.kind == 'npc' and (obj is None or obj.id != service.id):
+                name = {'forge': 'Blacksmith', 'merchant': 'Merchant', 'stash': 'Stash',
+                        'training': 'Training'}.get(service.effect, service.name)
+                candidates.append((name, service.position, 9, (231, 202, 145)))
     if obj:
         name = ({'forge': 'Blacksmith', 'merchant': 'Merchant', 'stash': 'Stash',
                  'training': 'Training'}.get(obj.effect, 'Talk') if obj.kind == 'npc' else

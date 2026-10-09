@@ -5,9 +5,13 @@ from scriptfall.game.commands import ChooseDungeonEvent
 from scriptfall.ui.input import nearby_object
 from scriptfall.ui.navigation import buttons, focus_step, hit, paint_controls, pointer
 
-PANEL = pygame.Rect(8, 30, 344, 90)
+PANEL = pygame.Rect(8, 30, 344, 108)
 ACCEPT = pygame.Rect(16, 94, 205, 20)
 LEAVE = pygame.Rect(230, 94, 110, 20)
+
+
+def choice_label(choice, label):
+    return 'Decline this run' if choice == 'leave' else label
 
 
 def nearby_event(state, *, include_status=False):
@@ -48,9 +52,10 @@ def draw_event_choices(surface, state, font):
                   'Defeat all: 3 elite loot rolls.']
     for index, line in enumerate(lines):
         surface.blit(font.render(line, False, (235, 218, 233)), (16, 37 + index * 16))
-    for rect, (_, label) in zip((ACCEPT, LEAVE), obj.choices):
+    for rect, (choice, label) in zip((ACCEPT, LEAVE), obj.choices):
         pygame.draw.rect(surface, (81, 49, 77), rect)
-        surface.blit(font.render(label, False, (255, 237, 221)), (rect.x + 5, rect.y + 4))
+        surface.blit(font.render(choice_label(choice, label), False, (255, 237, 221)), (rect.x + 5, rect.y + 4))
+    surface.blit(font.render('Decline spends this event; Close keeps it.', False, (255, 221, 166)), (16, 118))
 
 
 def event_click(state, x, y):
@@ -90,8 +95,8 @@ class DungeonEventPanel:
         return obj
 
     def controls(self, obj):
-        return buttons(tuple((choice, label) for choice, label in obj.choices)+(('back', 'Esc Close'),),
-                       y=121, left=8, width=344, height=20)
+        return buttons(tuple((choice, choice_label(choice, label)) for choice, label in obj.choices)+(('back', 'Esc Close'),),
+                       y=137, left=8, width=344, height=20)
 
     def handle(self, event, state, submit, transform=None):
         if not self.open:
@@ -131,8 +136,9 @@ class DungeonEventPanel:
         if obj is None:
             return
         draw_event_choices(surface, state, font)
-        pygame.draw.rect(surface, (29, 20, 36), (8, 94, 344, 48))
+        pygame.draw.rect(surface, (29, 20, 36), (8, 94, 344, 64))
         surface.blit(font.render('LIVE / arrows or Tab select / Enter choose', False, (255, 221, 166)), (16, 98))
+        surface.blit(font.render('Close keeps this event; decline spends it.', False, (255, 221, 166)), (16, 116))
         controls = self.controls(obj)
         self.selected %= len(controls)
         paint_controls(surface, font, controls, selected=controls[self.selected].action)

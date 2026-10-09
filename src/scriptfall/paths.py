@@ -1,5 +1,6 @@
 """Read-only package resources and explicitly resolved writable player data."""
 from dataclasses import dataclass
+from contextlib import closing
 from pathlib import Path
 import os
 import sqlite3
@@ -77,8 +78,8 @@ class UserPaths:
         os.close(descriptor)
         staged = Path(name)
         try:
-            with sqlite3.connect(legacy.resolve().as_uri() + '?mode=ro', uri=True) as source:
-                with sqlite3.connect(staged) as destination:
+            with closing(sqlite3.connect(legacy.resolve().as_uri() + '?mode=ro', uri=True)) as source, source:
+                with closing(sqlite3.connect(staged)) as destination, destination:
                     source.backup(destination)
             database = Database(staged, log)
             try:

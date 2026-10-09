@@ -154,3 +154,5 @@ class Crafting:
             game.logs.append(f'[Forge] {type(command).__name__} completed')
         except ItemError as error:
             game.logs.append(f'[Forge] {type(command).__name__} rejected: {error}')
+            game.emit('crafting_rejected', 0, command.item_id,
+                      action=type(command).__name__, message=str(error))

@@ -134,7 +134,7 @@ class SaveRepository:
                 if not isinstance(talents, dict):
                     raise PersistenceError('Invalid saved Talents')
                 from scriptfall.game.consumables import CONSUMABLES
-                consumables = json.loads(character.consumables_json)
+                consumables = json.loads(character.consumables_json, object_pairs_hook=_unique_object)
                 if not isinstance(consumables, dict) or any(id not in CONSUMABLES for id in consumables):
                     raise PersistenceError('Invalid saved consumables')
                 from scriptfall.game.attributes import ATTRIBUTE_IDS

@@ -31,7 +31,7 @@ from scriptfall.game.difficulty import DUNGEON_TIERS
 from scriptfall.game.dungeon.themes import DEFAULT_THEME, DUNGEON_THEMES
 from scriptfall.paths import UserPaths
 from scriptfall.diagnostics import configure_logging, log_crash, diagnostics
-from scriptfall.ui.release import title, recovery, Menu, LEARN
+from scriptfall.ui.release import title, recovery, Menu, learn_lines
 from scriptfall.ui.exit_guard import ExitGuard
 from scriptfall.ui.hud import controls as hud_controls, slot_status, summary
 from scriptfall.ui.world_info import WorldInfoPanel
@@ -566,11 +566,14 @@ def _launch(paths, logger, force_title=False) -> bool:
                         menu_settings = True
                         pause = None
                     elif action == 'Learn to Play':
-                        pause = Menu(action, ('Skip Tutorial',) if action == 'Learn to Play' else ('Back',), controls_lines() if action == 'Controls' else LEARN)
+                        pause = Menu(action, ('Skip Tutorial',) if action == 'Learn to Play' else ('Back',), controls_lines() if action == 'Controls' else learn_lines())
                     elif action == 'Save' and application:
                         application.save()
                     elif action in ('Return to Title', 'Quit'):
                         request_exit(action)
+                elif (action_name == 'back' and not modal and game_screen.loot.selected_id is not None
+                      and not (programming.expanded and not programming.detached)):
+                    game_screen.loot.selected_id = None
                 elif action_name == 'back' and not settings.open and not forge.open and not builds.open and not panel.open and not programming.captures_keyboard:
                     pause = pause_home
                     release_manual()
@@ -610,7 +613,9 @@ def _launch(paths, logger, force_title=False) -> bool:
                     pass
                 elif panel.open:
                     panel.handle(event, simulation.snapshot(), simulation.commands.submit, transform)
-                elif not (programming.expanded and not programming.detached) and game_screen.handle(event, simulation.snapshot(), window.get_size()):
+                elif not (programming.expanded and not programming.detached) and game_screen.handle(
+                        event, simulation.snapshot(), window.get_size(), presentation,
+                        lambda command: submit_player_command(simulation, presentation, command)):
                     pass
                 # Detached pointer/text input is handled exclusively by its
                 # window router; main-window pixels are not editor chrome.
@@ -860,7 +865,8 @@ def _launch(paths, logger, force_title=False) -> bool:
                     if combat.selected_id is None and not any(e.is_boss and e.alive for e in state.enemies):
                         surface.blit(font.render(KEYMAP.hint('{target_next}: target / arrows: move'), False, (200, 218, 224)), (8, 70))
                 if overlays_paused and pause is None:
-                    surface.blit(font.render('PAUSED', False, (245, 220, 160)), (435, 3))
+                    paused_label = font.render('PAUSED', False, (245, 220, 160))
+                    surface.blit(paused_label, paused_label.get_rect(topright=(surface.get_width()-10, 3)))
                 if info.open:
                     info.draw(surface, state, font, combat.selected_id,
                         additional_lines=game_screen.information(state, presentation, simulation.logs, show_log,

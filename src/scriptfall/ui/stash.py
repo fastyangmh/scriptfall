@@ -1,6 +1,7 @@
 """Single-item reversible transfers hosted by the ordinary town-service modal."""
 from dataclasses import dataclass, field, replace
 import pygame
+from scriptfall.ui.navigation import reject_action_repeat
 from textwrap import wrap
 from scriptfall.ui.items import ItemPanel
 from scriptfall.ui.bindings import KEYMAP
@@ -34,7 +35,7 @@ class StashPanel:
         return state if self.storing else replace(state, inventory=state.stash, inventory_capacity=state.stash_capacity)
 
     def handle(self, event, state, submit, transform=None):
-        if event.type == pygame.KEYDOWN and getattr(event, 'repeat', False):
+        if reject_action_repeat(event):
             return True
         # Capture belongs to the pane that started it, including header clicks.
         owner = next((index for index, pane in enumerate(self.panes) if pane.organization.searching), None)

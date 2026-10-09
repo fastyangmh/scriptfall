@@ -44,6 +44,17 @@ OFFERS = (MerchantOffer('iron_helmet', 'iron_helmet', 30),
           MerchantOffer('oak_staff', 'oak_staff', 30),
           MerchantOffer('health_potion', 'health_potion', CONSUMABLES['health_potion'].price, 'consumables'))
 
+
+def merchant_equipment(offer, namespace=0, sequence=0):
+    """Fixed Common level-1 stock; local RNG supplies identity, never random stats.
+
+    Both inspection and purchase use this definition. Preview's disposable ID
+    is not an ownership claim and never enters the simulation.
+    """
+    if offer.category != 'equipment':
+        raise ItemError('offer is not equipment')
+    return generate_item(offer.base_id, Rarity.COMMON, 1, Random(namespace ^ 0xEC090 ^ sequence))
+
 def sell_price(item):
     return {Rarity.COMMON: 2, Rarity.MAGIC: 4, Rarity.RARE: 8, Rarity.LEGENDARY: 16}[item.rarity] * item.item_level
 
@@ -88,8 +99,7 @@ class Economy:
                 else:
                     if inventory.full:
                         raise ItemError('inventory is full')
-                    item = generate_item(offer.base_id, Rarity.COMMON, 1,
-                        Random(game.loot_namespace ^ 0xEC090 ^ self.sequence))
+                    item = merchant_equipment(offer, game.loot_namespace, self.sequence)
                     if any(i.id == item.id for i in inventory.items()) or any(i.id == item.id for _, i in equipment.items()):
                         raise ItemError('duplicate merchant item')
                 event, currency_event, source = 'item_bought', 'gold_spent', 'merchant'

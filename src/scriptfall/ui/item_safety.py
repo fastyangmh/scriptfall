@@ -1,6 +1,7 @@
 """Stable-ID manual selection and frozen destructive confirmation."""
 from dataclasses import dataclass, field
 import pygame
+from scriptfall.ui.navigation import reject_action_repeat
 from scriptfall.ui.items import ItemPanel, RARITY_COLORS
 from scriptfall.game.commands import ExecuteItemBatch, SetItemProtected
 from scriptfall.game.item_safety import preview_batch
@@ -61,7 +62,7 @@ class SafeBatchPanel:
 
     def handle(self, event, state, submit, transform=None):
         rows = self.rows(state)
-        if event.type == pygame.KEYDOWN and getattr(event, 'repeat', False):
+        if reject_action_repeat(event):
             return True
         if not self.confirmation and self.panel.organization.handle(event, transform):
             self.rows(state)

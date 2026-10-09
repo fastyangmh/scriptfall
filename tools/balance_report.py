@@ -111,7 +111,7 @@ def campaign(class_id, theme='ashen_catacombs', challenge=1, max_ticks=40000, *,
                 if e.type == 'item_dropped':
                     if e.item.rarity in drops: drops[e.item.rarity] += 1
                     levels.append(e.item.item_level)
-            if game.world.completed_runs > state.completed_runs or game.world.failed_run_number:
+            if game.world.completed_runs > state.completed_runs or game.world.failed_run_number or runtime.last_error:
                 break
     from scriptfall.game.crafting import salvage_yield
     income = {m:sum(salvage_yield(i)[m] for i in game.items.inventory.items()) for m in game.crafting.balances}
@@ -125,10 +125,16 @@ def campaign(class_id, theme='ashen_catacombs', challenge=1, max_ticks=40000, *,
             scriptfall.player.salvage(item)
             game.tick()
     material_income = {m: game.crafting.balances[m] - material_before[m] for m in material_before}
-    return dict(class_id=class_id, theme=theme, challenge=challenge, seed=dungeon_seed, completed=game.world.completed_runs > state.completed_runs,
+    result = dict(class_id=class_id, theme=theme, challenge=challenge, seed=dungeon_seed, completed=game.world.completed_runs > state.completed_runs,
                 ticks=clear_ticks, salvage_ticks=game.ticks-clear_ticks, damage=round(damage,4), damage_received=round(received,4),
                 deaths=game.events.count('player_died'), rare_drops=drops['Rare'], legendary_drops=drops['Legendary'],
-                item_levels=levels, potential_salvage_income=income, material_income=material_income), game
+                item_levels=levels, potential_salvage_income=income, material_income=material_income,
+                script_error=runtime.last_error,
+                stop_reason='script_error' if runtime.last_error else 'completed' if game.world.completed_runs > state.completed_runs else 'failed_run' if game.world.failed_run_number else 'tick_limit')
+    if not result['completed'] or runtime.last_error:
+        from tools.failure_context import failure_context
+        result['failure_context'] = failure_context(game, runtime)
+    return result, game
 
 
 def main():

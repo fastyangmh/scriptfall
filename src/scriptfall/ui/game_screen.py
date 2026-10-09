@@ -12,14 +12,16 @@ from scriptfall.ui.fonts import ui_font
 from scriptfall.ui.hud import slot_status
 from scriptfall.ui.navigation import Control, hit, pointer, wrapped_lines
 from scriptfall.ui.world import VIEWPORT, draw_world, draw_world_labels, draw_minimap
-from scriptfall.ui.game_info import info_sections, interaction_line
+from scriptfall.ui.game_info import info_sections, interaction_line, combat_status_lines
+from scriptfall.ui.ground_loot import GroundLoot
 from scriptfall.game.dungeon.themes import DUNGEON_THEMES, DEFAULT_THEME
 
 SIZE = (1280, 720)
 WORLD_RECT = pygame.Rect(16, 16, 936, 546)
 SIDEBAR = pygame.Rect(968, 16, 296, 546)
-MINIMAP = pygame.Rect(984, 94, 264, 110)
+MINIMAP = pygame.Rect(984, 94, 264, 52)
 CONTEXT = pygame.Rect(984, 218, 264, 88)
+CLASS_STATUS = pygame.Rect(984, 154, 264, 62)
 INFO = pygame.Rect(984, 318, 264, 120)
 INFO_BODY = pygame.Rect(992, 344, 248, 70)
 MESSAGE = pygame.Rect(16, 570, 936, 26)
@@ -57,6 +59,7 @@ class GameScreen:
         self._info_key = None
         self.text_bounds = []
         self._binding_fonts = {}
+        self.loot = GroundLoot()
 
     @staticmethod
     def world_transform(window):
@@ -85,11 +88,18 @@ class GameScreen:
         return tuple(controls)
 
     def action_at(self, state, position, window):
-        control = hit(self.controls(state), DisplayTransform(SIZE, window).point(position))
+        point = DisplayTransform(SIZE, window).point(position)
+        if self.loot.selected(state) and point and self.loot.panel.collidepoint(point):
+            return None
+        control = hit(self.controls(state), point)
         return control.action if control else None
 
-    def handle(self, event, state, window):
+    def handle(self, event, state, window, presentation=None, submit=None):
         point = pointer(event, DisplayTransform(SIZE, window))
+        if presentation is not None and self.small is not None:
+            self.loot.sync(state, self.small, presentation, WORLD_RECT)
+        if self.loot.handle(event, state, point, submit):
+            return True
         if event.type == pygame.MOUSEMOTION:
             control = hit(self.controls(state), point)
             self.hover = control.action if control else None
@@ -150,6 +160,8 @@ class GameScreen:
         pygame.transform.scale(scene, WORLD_RECT.size, surface.subsurface(WORLD_RECT))
         pygame.draw.rect(surface, (61, 77, 96), WORLD_RECT, 1)
         draw_world_labels(surface, state, self.small, presentation, WORLD_RECT)
+        self.loot.sync(state, self.small, presentation, WORLD_RECT)
+        self.loot.draw_labels(surface, self.small)
         if combat is not None and combat.selected_id is None:
             self.draw_aim(surface, state, presentation, combat, aim_slot)
         self._box(surface, SIDEBAR)
@@ -180,6 +192,9 @@ class GameScreen:
         if key != self._info_key:
             self.scroll, self._info_key = 0, key
         self._box(surface, INFO)
+        self._box(surface, CLASS_STATUS)
+        for index, message in enumerate(combat_status_lines(state)):
+            self._text(surface, message, (992, CLASS_STATUS.y+2+index*self.small.get_linesize(), 248, self.small.get_linesize()), font=self.small, color=ACCENT)
         self._text(surface, 'STATUS / OBJECTIVE', (992, 321, 248, 21), font=self.small, color=GOLD)
         wrapped = wrapped_lines(lines, self.small, INFO_BODY.width)
         count = max(1, INFO_BODY.height // self.small.get_linesize())
@@ -222,6 +237,7 @@ class GameScreen:
                 fraction = min(1, skill.remaining_cooldown / max(.01, skill.definition.cooldown))
                 pygame.draw.rect(surface, (132, 155, 200), (rect.x+1, rect.bottom-3, round((rect.width-2)*fraction), 2))
         self.draw_consumables(surface, state)
+        self.loot.draw_inspection(surface, state, self.small)
         pygame.draw.rect(surface, (43, 47, 65), (16, 711, 1248, 2))
         pygame.draw.rect(surface, (146, 134, 190), (16, 711, round(1248*state.progression.progress_to_next_level), 2))
         return surface

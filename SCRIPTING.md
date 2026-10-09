@@ -124,6 +124,8 @@ Python, with execution limits rather than a security sandbox.
 | F4 | Open the Programming Window, or focus it if already open |
 | Cmd/Ctrl+S inside editor | Save script atomically; does not run it |
 | Cmd/Ctrl+Shift+S inside editor | Explicitly overwrite an external edit after a conflict warning |
+| Cmd/Ctrl+R inside editor | Reload saved file; unsaved changes require Save / Discard / Cancel |
+| Cmd/Ctrl++ / - / 0 inside editor | Increase / decrease / reset code text size; 10–28 px, default 14 |
 | F5 | Run/reload saved script; resets module globals on successful load |
 | F6 | Pause/resume automation; Error can resume the retained healthy module |
 | F7 | Pause/resume simulation independently of Python state |
@@ -136,7 +138,8 @@ Python, with execution limits rather than a security sandbox.
 | PageUp/PageDown with only console focused | Scroll console history |
 | Ctrl+A/C/X/V/Z inside editor | Select all, copy/cut/paste selection, undo; uses the system clipboard |
 | Arrows/Home/End/PageUp/PageDown | Move cursor; Shift extends selection |
-| Enter/Tab | Newline with simple indentation / four spaces |
+| Enter | Newline with simple indentation |
+| Tab / Shift+Tab inside editor | Indent / unindent selected lines; one undoable edit. Without a selection, Tab inserts four spaces and Shift+Tab unindents the current line |
 | Mouse click / wheel | Position cursor / scroll text; Shift+click extends selection; Shift+wheel or horizontal wheel scrolls long lines and filename |
 | Ctrl+S outside coding panels | Save character |
 | L | Toggle gameplay log messages in the scrollable sidebar information |
@@ -158,6 +161,15 @@ Typing in the Programming Window never moves the character or triggers skills.
 Focus the game window to restore manual keyboard and mouse controls. The Editor,
 Console, API and Events tabs share the same editor state, bounded logs and runtime.
 F11 still offers templates in the Editor tab. Examples are available through the Examples tab.
+The Editor status area shows save errors, external conflicts and whether the buffer is
+unsaved; F5 always runs the saved file. Reload reads and validates before replacing
+the buffer, even after choosing Discard. A failed read leaves the buffer intact.
+Selection ending at the next line's first column excludes that line from block
+indentation. Empty selected lines are indented; unindent removes up to four leading
+spaces or one leading tab. Undo/redo restores both text and selection direction.
+Code text size is stored with the other preferences. Zoom recalculates selection,
+caret, scrolling and pointer positions; UI chrome and gameplay text keep their
+existing sizes. Full UI text scaling is not part of editor zoom.
 
 Opening or focusing programming does **not** pause simulation or Python. Use F6
 for script pause/resume and F7/F8 for simulation pause/step. Main gameplay uses
@@ -227,8 +239,13 @@ On POSIX main threads, a restored `SIGALRM`/interval timer also interrupts ordin
 blocking sleeps and imported Python loops. The runtime avoids replacing an already
 active embedding timer. Other platforms/worker threads use the trace fallback.
 Output is capped at 8,192 characters per execution; saved script source and editor
-insertion/replacement are limited to 256 KiB of UTF-8 bytes (not characters),
-and command batches at queue capacity (128). Successful executions commit ordinary
+opening, refresh, insertion/replacement and save are limited to 256 KiB of UTF-8
+bytes (not characters). Oversized sources are refused without replacing the buffer
+or file; repair/reduce them externally and reload with Cmd/Ctrl+R. An initially
+invalid UTF-8 file has a bounded replacement-character preview; the original file
+is preserved and ordinary Save refuses to replace invalid bytes. Repair externally
+or explicitly overwrite with Cmd/Ctrl+Shift+S. Runtime still rejects invalid UTF-8.
+Command batches are bounded by queue capacity (128). Successful executions commit ordinary
 commands; failed/over-budget executions discard their command batch. A timer/trace
 error enters Error and leaves the main loop able to handle input and simulation.
 
@@ -325,8 +342,11 @@ inventory, dictionary or list leaks through the payloads.
 | item_dropped | target ID and frozen ground item at first discovery |
 | item_dropped_by_player | source player ID, target ID and item |
 | item_picked_up, item_equipped, item_unequipped | source player ID, target ID, item; equipment changes also carry slot |
+| pickup_rejected | source player ID, target requested item ID, `data.message`; includes blocked visibility, range and capacity failures |
+| crafting_rejected | source player ID, target requested item ID, `data.action` and `data.message`; failed crafting leaves ownership and materials unchanged |
 | xp_gained | amount and source display name |
-| level_up, skill_unlocked, dungeon_tier_unlocked | level / skill_id / tier |
+| level_up, dungeon_tier_unlocked | level / tier |
+| skill_unlocked | skill_id, learned (`False` means available to learn, not automatically learned/equipped) |
 | dungeon_entered | seed, tier, theme, map_name |
 | dungeon_completed | completed_runs, tier, theme |
 | door_opened, chest_opened | source player ID and target object ID |

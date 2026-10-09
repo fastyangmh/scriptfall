@@ -20,7 +20,7 @@ def select_targets(skill: SkillDefinition, command: CastSkill, caster: Entity,
     if command.target_id is not None:
         target = next((e for e in alive if e.id == command.target_id), None)
         if target is None:
-            raise CastRejected('invalid target')
+            raise CastRejected('invalid target: target must be alive and visible')
         mode = Targeting.DIRECTION if skill.targeting == Targeting.DIRECTION else Targeting.SINGLE
     elif command.position is not None:
         mode = Targeting.POSITION

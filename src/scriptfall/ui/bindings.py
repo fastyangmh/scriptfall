@@ -372,9 +372,9 @@ class GameKeys:
         repeat = bool(getattr(event, 'repeat', False)) or token in self.pressed
         self.pressed.add(token)
         if repeat:
-            # Modal arrows may repeat; all other game actions are edges.
-            return token in (*self.keymap.keys('previous', 'menu'), *self.keymap.keys('next', 'menu'),
-                                 *self.keymap.keys('previous_slot', 'build'), *self.keymap.keys('next_slot', 'build')) and not movement_enabled
+            # Modal navigation may repeat; all game actions remain edges.
+            from scriptfall.ui.navigation import NAVIGATION_KEYS
+            return token in NAVIGATION_KEYS and not movement_enabled
         if movement_enabled and action and action.startswith('move_'):
             self.held.add(token)
         return True

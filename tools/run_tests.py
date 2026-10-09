@@ -7,9 +7,14 @@ import subprocess
 import sys
 import tempfile
 import time
+from datetime import datetime, timezone
+from uuid import uuid4
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
+if __package__ in (None, ''):
+    sys.path.insert(0, str(ROOT))
+from tools.source_identity import source_identity, environment_identity
 AFFINITIES = (
     ('tests/test_progression.py::test_three_run_progression_campaign[123-mage]',
      'tests/test_progression.py::test_progression_campaign_replay'),
@@ -61,13 +66,33 @@ def main():
     parser.add_argument('--workers', type=int, default=1,
                         help='Worker processes (default: 1, preserves callback wall-clock budgets)')
     parser.add_argument('--timings', type=Path, help='Optional previous full-suite JUnit XML')
-    parser.add_argument('--output', type=Path, default=ROOT / 'build/validation/parallel-tests')
+    parser.add_argument('--output', type=Path, help='New receipt directory; existing paths are never overwritten')
     args = parser.parse_args()
     if args.workers < 1:
         parser.error('--workers must be positive')
+    stamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
+    output = (args.output or ROOT / 'build/validation' / f'tests-{stamp}-{uuid4().hex[:8]}').resolve()
+    output.mkdir(parents=True, exist_ok=False)
     started = time.perf_counter()
+    report = dict(status='running', command=sys.argv, requested_workers=args.workers,
+        started_utc=stamp, source_identity=source_identity(ROOT),
+        environment=environment_identity(ROOT), output=str(output))
+    (output / 'invocation.json').write_text(json.dumps(report, indent=2) + '\n')
+    try:
+        return execute(args, output, report, started)
+    except BaseException as error:
+        report.update(status='interrupted' if isinstance(error, KeyboardInterrupt) else 'failed',
+            error=f'{type(error).__name__}: {error}', wall_seconds=time.perf_counter() - started)
+        (output / 'summary.json').write_text(json.dumps(report, indent=2) + '\n')
+        raise
+
+
+def execute(args, output, report, started):
     collection = subprocess.run([sys.executable, '-m', 'pytest', '--collect-only', '-q'],
-        cwd=ROOT, text=True, capture_output=True, check=True)
+        cwd=ROOT, text=True, capture_output=True)
+    (output / 'collection.txt').write_text(collection.stdout)
+    (output / 'collection-stderr.txt').write_text(collection.stderr)
+    collection.check_returncode()
     cases = [line for line in collection.stdout.splitlines() if line.startswith('tests/') and '::' in line]
     if not cases:
         raise ValueError('No test cases collected')
@@ -76,9 +101,6 @@ def main():
         for case in ET.parse(args.timings).getroot().iter('testcase'):
             timings[case_id(case)] = float(case.attrib.get('time', '0'))
     shards = partition(cases, args.workers, timings, AFFINITIES)
-    output = args.output.resolve()
-    output.mkdir(parents=True, exist_ok=True)
-    (output / 'collection.txt').write_text(collection.stdout)
     processes, streams, directories = [], [], []
     try:
         for index, shard in enumerate(shards):
@@ -117,10 +139,13 @@ def main():
             merged.append(suite)
     verify_cases(cases, reported)
     ET.ElementTree(merged).write(output / 'full.xml', encoding='utf-8', xml_declaration=True)
-    report = dict(workers=len(shards), wall_seconds=time.perf_counter() - started,
-        **totals, worker_exit_codes=statuses, every_collected_case_executed_once=True)
+    failed = any(statuses) or any(totals[key] for key in ('failures', 'errors', 'skipped'))
+    report.update(status='failed' if failed else 'passed', workers=len(shards),
+        wall_seconds=time.perf_counter() - started, **totals, worker_exit_codes=statuses,
+        every_collected_case_executed_once=True)
     (output / 'summary.json').write_text(json.dumps(report, indent=2) + '\n')
-    print(json.dumps(report), flush=True)
+    print(json.dumps({key: value for key, value in report.items()
+        if key not in ('source_identity', 'environment')}), flush=True)
     return int(any(statuses) or totals['failures'] > 0 or totals['errors'] > 0 or totals['skipped'] > 0)
 
 

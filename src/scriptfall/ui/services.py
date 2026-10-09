@@ -2,9 +2,10 @@
 from dataclasses import dataclass, field
 import pygame
 from scriptfall.game.commands import BuyItem, SellItem
-from scriptfall.game.economy import OFFERS, sell_price
+from scriptfall.game.economy import OFFERS, sell_price, merchant_equipment
 from scriptfall.ui.forge import ForgePanel
 from scriptfall.ui.bindings import KEYMAP
+from scriptfall.ui.navigation import reject_action_repeat
 from scriptfall.ui.stash import StashPanel
 from scriptfall.ui.item_safety import SafeBatchPanel
 from scriptfall.ui.navigation import (buttons, cycle_focus, draw_text_view, focus_step, hit,
@@ -35,7 +36,8 @@ class TownServicePanel:
 
     def tabs(self):
         names = ('Buy gear', 'Buy potions', 'Sell gear') if self.service == 'merchant' else ('Salvage', 'Reroll', 'Legendary', 'Enhance')
-        return buttons(tuple((f'tab_{i}', name) for i, name in enumerate(names)), y=3, width=420, height=18)
+        # Leave room for the host's complete, right-aligned PAUSED status.
+        return buttons(tuple((f'tab_{i}', name) for i, name in enumerate(names)), y=3, width=400, height=18)
 
     def current_panel(self):
         if self.service == 'stash': return self.stash
@@ -96,6 +98,7 @@ class TownServicePanel:
                 if self.enhancement:
                     self.enhancement.confirmation = None
                 self.error = ''
+                self.forge.error = ''
                 self.enhancing = False
                 self.category = 'equipment'
                 self.selling = False
@@ -112,6 +115,12 @@ class TownServicePanel:
                 self.bulk.error = self.forge.bulk.error = self.error = event.data['message']
             elif event.id > self.seen_event and event.type == 'economy_rejected':
                 self.error = event.data['message']
+            elif event.id > self.seen_event and event.type == 'crafting_rejected':
+                self.forge.error = event.data['message']
+                self.forge.detail_scroll = 0
+                self.forge.confirmation = None
+            elif event.id > self.seen_event and event.type in ('affix_rerolled', 'legendary_power_applied', 'item_salvaged'):
+                self.forge.error = ''
             elif event.id > self.seen_event and event.type in ('item_bought', 'item_sold', 'item_enhanced'):
                 self.error = ''
         if events:
@@ -120,6 +129,18 @@ class TownServicePanel:
 
     def rows(self, state):
         return state.inventory if self.selling else tuple(o for o in OFFERS if o.category == self.category)
+
+    def offer_details(self, state, row):
+        from scriptfall.game.items.views import item_view
+        from scriptfall.ui.items import comparison_data, modifier_label
+        item = item_view(merchant_equipment(row))
+        lines = [f'{item.rarity} / Item level {item.item_level}',
+                 *[modifier_label(modifier) for modifier in item.base_stats]]
+        slot, current, deltas = comparison_data(state, item)
+        lines += [f'Compared with {slot}: {current.name if current else "empty"}',
+                  *[f'{name.replace("_", " ")}: {value:+.3g}' for name, value in deltas.items()],
+                  'Factual stat differences; powers are not scored.']
+        return lines
 
     def handle(self, event, state, submit, transform=None):
         self.sync(state)
@@ -131,7 +152,7 @@ class TownServicePanel:
             self.close()
             self.character_id = state.character_id
             return True
-        if event.type == pygame.KEYDOWN and getattr(event, 'repeat', False):
+        if reject_action_repeat(event):
             return True
         current = self.current_panel()
         if self.searching:
@@ -200,24 +221,24 @@ class TownServicePanel:
                 action = control.action
                 self.focus = 'actions'
                 self.action_index = self.controls().index(control)
-            elif point and pygame.Rect(10, 64, 460, 132).collidepoint(point):
-                start = max(0, self.index-10)
+            elif point and pygame.Rect(10, 64, 460, 72).collidepoint(point):
+                start = max(0, self.index-5)
                 index = start+int((point[1]-64)//12)
                 if index < len(rows):
                     self.index = index
                     self.confirmation = None
                     self.focus = 'offers'
                 return True
-            elif point and pygame.Rect(10, 198, 460, 36).collidepoint(point):
+            elif point and pygame.Rect(10, 142, 460, 92).collidepoint(point):
                 self.focus = 'details'
                 return True
             else:
                 return True
         if event.type == pygame.MOUSEWHEEL:
-            if point and pygame.Rect(10, 64, 460, 132).collidepoint(point):
+            if point and pygame.Rect(10, 64, 460, 72).collidepoint(point):
                 self.index = max(0, min(len(rows)-1, self.index-event.y))
                 self.confirmation = None
-            elif point and pygame.Rect(10, 198, 460, 36).collidepoint(point):
+            elif point and pygame.Rect(10, 142, 460, 92).collidepoint(point):
                 self.detail_scroll = max(0, self.detail_scroll-event.y)
             return True
         if event.type == pygame.KEYDOWN:
@@ -264,6 +285,7 @@ class TownServicePanel:
             current = self.current_panel()
             if self.enhancing: current.draw(surface, state, font)
             else: self.forge.draw(surface, state, font)
+            pygame.draw.rect(surface, (18, 18, 28), (0, 0, surface.get_width(), 22))
             paint_controls(surface, font, self.tabs(), selected=f'tab_{3 if self.enhancing else self.forge.tab}')
             if self.error:
                 surface.blit(font.render(self.error, False, (255, 150, 130)), (12, 234))
@@ -272,6 +294,7 @@ class TownServicePanel:
             return
         if self.selling:
             self.bulk.draw(surface, state, font)
+            pygame.draw.rect(surface, (18, 18, 28), (0, 0, surface.get_width(), 22))
             paint_controls(surface, font, self.tabs(), selected='tab_2')
             return
         from scriptfall.game.items.definitions import BASE_ITEMS
@@ -281,8 +304,8 @@ class TownServicePanel:
         surface.blit(font.render(f'Merchant / {state.gold} Gold / [ ] pages / Tab focus: {self.focus}', False, (231, 202, 145)), (12, 28))
         rows = self.rows(state)
         self.index = max(0, min(self.index, len(rows)-1))
-        start = max(0, self.index-10)
-        for index, row in enumerate(rows[start:start+11], start):
+        start = max(0, self.index-5)
+        for index, row in enumerate(rows[start:start+6], start):
             name = CONSUMABLES[row.base_id].name if row.category == 'consumables' else BASE_ITEMS[row.base_id].name
             rect = pygame.Rect(10, 64+(index-start)*12, 460, 12)
             if index == self.index: pygame.draw.rect(surface, (65, 58, 51), rect)
@@ -299,6 +322,7 @@ class TownServicePanel:
                           'Stack full' if view.quantity >= definition.max_stack else 'Need Gold' if state.gold < row.price else 'Ready']
             else:
                 lines += ['Inventory full' if len(state.inventory) >= state.inventory_capacity else 'Need Gold' if state.gold < row.price else 'Ready']
+                lines += self.offer_details(state, row)
         if self.error: lines.insert(0, self.error)
-        self.detail_scroll = draw_text_view(surface, font, pygame.Rect(10, 198, 460, 36), lines, self.detail_scroll)
+        self.detail_scroll = draw_text_view(surface, font, pygame.Rect(10, 142, 460, 92), lines, self.detail_scroll)
         paint_controls(surface, font, self.controls(), selected=self.controls()[self.action_index].action if self.focus == 'actions' else None)

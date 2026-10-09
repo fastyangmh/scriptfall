@@ -5,22 +5,18 @@ Run from any directory with the project's Python environment. No network needed.
 from pathlib import Path
 import ast
 import re
-import subprocess
+import sys
 import unicodedata
 from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parents[1]
+if __package__ in (None, ''):
+    sys.path.insert(0, str(ROOT))
 
 
 def documentation_files():
-    tracked = (subprocess.check_output(['git', 'ls-files', '-z', '--cached', '--others', '--exclude-standard'], cwd=ROOT).decode().split('\0')
-               if (ROOT / '.git').exists() else [])
-    files = {ROOT / name for name in tracked if name.endswith('.md') and (ROOT / name).is_file()}
-    files.update(ROOT.glob('*.md'))
-    files.update((ROOT / 'docs').rglob('*.md'))
-    files.update((ROOT / 'src').rglob('*.md'))
-    files.update((ROOT / 'scripts').rglob('*.md'))
-    return sorted(files)
+    from tools.source_identity import source_files
+    return [path for path in source_files(ROOT) if path.suffix == '.md']
 
 
 def check_links(files, *, root=None):

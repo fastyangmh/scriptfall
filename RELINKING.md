@@ -64,8 +64,13 @@ PYINSTALLER_CONFIG_DIR="$PWD/build/pyinstaller-cache" .venv/bin/python -m tools.
 
 The helper configures the install name, signs the replacement, invokes the normal
 builder in an isolated output directory, then launches the frozen app to check the
-marker and decode known PCM samples. Its receipt is written to
-`build/validation/lgpl-rebuild-smoke.json`.
+marker and decode known PCM samples. Each run creates a fresh nonce and receipt
+directory under `build/validation/lgpl-smoke-<nonce>/`; `--output-dir NEW_DIR` can
+select an unused path. The host checks completion, nonce, complete candidate identity,
+actual library hash, marker and PCM samples. Missing/stale results fail even if the
+application exits successfully. `--probe-only --executable APP --library BUNDLED_LIBRARY`
+checks an existing marked candidate and explicitly records that no rebuild or
+environment restoration took place.
 
 This smoke covers WAV decoding with optional external codecs disabled. A complete
 replacement needs its matching codec dependencies and upstream build options.
