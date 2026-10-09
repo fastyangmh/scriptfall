@@ -562,7 +562,7 @@ def _launch(paths, logger, force_title=False) -> bool:
                         menu_settings = True
                         pause = None
                     elif action == 'Controls':
-                        settings.open = settings.controls_open = True
+                        settings.show_controls(preferences)
                         menu_settings = True
                         pause = None
                     elif action == 'Learn to Play':

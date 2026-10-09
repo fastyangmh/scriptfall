@@ -1,8 +1,10 @@
 """Release title, character creation, controls and recovery screens."""
 from textwrap import wrap
+from time import monotonic
 import pygame
 from scriptfall.version import __version__
 from scriptfall.game.classes import CLASSES
+from scriptfall.persistence import PersistenceError
 from scriptfall.persistence.database import Database
 from scriptfall.persistence.repositories import SaveRepository
 from scriptfall.ui.settings import SettingsPanel
@@ -154,6 +156,25 @@ class Menu:
                              (rect.x, rect.y+offset*self._line_height))
 
 
+def _character_menu(characters, *, deleting=False, lines=()):
+    options = tuple(f'{name} / {CLASSES[class_id].name} / Level {level}'
+                    for _, name, class_id, level in characters)
+    if characters and not deleting:
+        options += ('Delete Character',)
+    return Menu('Delete Character' if deleting else 'Character Select', options + ('Back',),
+                ('Choose a character to delete.',) if deleting else lines)
+
+
+def _delete_confirmation(character, *, failed=False):
+    _, name, class_id, level = character
+    return Menu('Delete Character?', ('Cancel', 'Delete Character'),
+                (('Deletion failed. Please try again.',) if failed else ()) + (
+                    f'{name} / {CLASSES[class_id].name} / Level {level}',
+                    'Permanently deletes progress and items.',
+                    'This cannot be undone.',
+                    'Your script files will be kept.'))
+
+
 def recovery(paths, message='Scriptfall could not load your save.', *, frames=None):
     pygame.display.init(); pygame.font.init()
     window = pygame.display.set_mode(game_window_size())
@@ -208,12 +229,15 @@ def title(paths, database_path, logger, *, frames=None):
         KEYMAP.configure(preferences.control_bindings)
         window = pygame.display.set_mode(game_window_size(preferences.ui_scale),
             pygame.FULLSCREEN if preferences.fullscreen else pygame.RESIZABLE)
+        home_actions = ('New Character', 'Learn to Play', 'Controls', 'Settings', 'Diagnostics', 'Credits', 'Quit')
         home = Menu(f'SCRIPTFALL {__version__}',
-            (('Continue', 'Characters') if characters else ()) +
-            ('New Character', 'Learn to Play', 'Controls', 'Settings', 'Diagnostics', 'Credits', 'Quit'))
+            (('Continue', 'Characters') if characters else ()) + home_actions)
         if preferences.control_notices:
             home.lines = ('Old controls repaired; arrows always move.', 'Open Controls to inspect retained custom bindings.')
         menu = home; page = 'home'; name = ''; class_id = 'warrior'
+        delete_target = None; delete_index = 0
+        delete_confirmation_ready = False
+        delete_pointer_after = 0.0
         settings = SettingsPanel(); clock = pygame.time.Clock(); count = 0; keys = GameKeys()
         while True:
             transform = DisplayTransform(canvas.get_size(), window.get_size())
@@ -225,6 +249,9 @@ def title(paths, database_path, logger, *, frames=None):
                 if not (page == 'new' and event.type == pygame.KEYDOWN and event.key == pygame.K_BACKSPACE):
                     if not keys.press(event, movement_enabled=False):
                         continue
+                # Discard queued input until the destructive confirmation has been shown.
+                if page == 'confirm_delete' and not delete_confirmation_ready:
+                    continue
                 if settings.open:
                     _, updated = settings.handle(event, preferences, transform)
                     if updated != preferences:
@@ -245,9 +272,56 @@ def title(paths, database_path, logger, *, frames=None):
                 action = menu.handle(event, transform)
                 if action in ('Quit',): return None
                 if action == 'Continue': return dict(new=False, character_id=state.character_id, name='Player')
-                if page == 'characters' and action and action != 'Back':
-                    index = menu.selected
-                    return dict(new=False, character_id=characters[index][0], name='Player')
+                if page in ('characters', 'delete_character') and action:
+                    if action == 'Back':
+                        if page == 'delete_character':
+                            page = 'characters'; menu = _character_menu(characters)
+                            menu.selected = len(characters)
+                        else:
+                            page = 'home'; menu = home
+                    elif page == 'characters':
+                        if action == 'Delete Character':
+                            page = 'delete_character'; menu = _character_menu(characters, deleting=True)
+                        else:
+                            return dict(new=False, character_id=characters[menu.selected][0], name='Player')
+                    else:
+                        delete_index = menu.selected
+                        delete_target = characters[delete_index]
+                        page = 'confirm_delete'; menu = _delete_confirmation(delete_target)
+                        delete_confirmation_ready = False
+                        delete_pointer_after = monotonic() + .5
+                    continue
+                if page == 'confirm_delete' and action:
+                    if action in ('Back', 'Cancel'):
+                        page = 'delete_character'; menu = _character_menu(characters, deleting=True)
+                        menu.selected = delete_index
+                        delete_target = None
+                    elif action == 'Delete Character':
+                        # The second click of a double-click must not confirm deletion.
+                        if event.type == pygame.MOUSEBUTTONDOWN and monotonic() < delete_pointer_after:
+                            menu.selected = 0
+                            continue
+                        try:
+                            repository.delete_character(delete_target[0])
+                        except PersistenceError as error:
+                            logger.error('Cannot delete character %s: %s', delete_target[0], error)
+                            menu = _delete_confirmation(delete_target, failed=True)
+                            delete_confirmation_ready = False
+                            delete_pointer_after = monotonic() + .5
+                        else:
+                            logger.info('Deleted character %s', delete_target[0])
+                            characters = repository.characters()
+                            state = repository.load()
+                            home.options = (('Continue', 'Characters') if characters else ()) + home_actions
+                            message = f'Deleted {delete_target[1]}.'
+                            delete_target = None
+                            if characters:
+                                page = 'characters'; menu = _character_menu(characters, lines=(message,))
+                            else:
+                                home.selected = 0
+                                home.lines = (message, 'Create a new character to play.', *home.lines)
+                                page = 'home'; menu = home
+                    continue
                 if action == 'New Character':
                     page = 'new'; menu = Menu('New Character', ('Change Class', 'Create Character', 'Back'))
                     name = ''
@@ -257,8 +331,7 @@ def title(paths, database_path, logger, *, frames=None):
                 elif page == 'new' and action == 'Create Character' and name.strip():
                     return dict(new=True, character_id=None, name=name.strip(), class_id=class_id)
                 elif action == 'Characters':
-                    page = 'characters'; menu = Menu('Character Select',
-                        tuple(f'{n} / {CLASSES[c].name} / Level {level}' for _, n, c, level in characters) + ('Back',))
+                    page = 'characters'; menu = _character_menu(characters)
                 elif action in ('Learn to Play', 'Credits', 'Diagnostics'):
                     lines = learn_lines() if action == 'Learn to Play' else controls_lines() if action == 'Controls' else (
                         'Original Scriptfall placeholder art and synthesized audio.',
@@ -267,14 +340,14 @@ def title(paths, database_path, logger, *, frames=None):
                     menu = Menu(action, ('Skip Tutorial',) if action == 'Learn to Play' else ('Back',), lines); page = 'info'
                 elif action == 'Settings': settings.open = True
                 elif action == 'Controls':
-                    settings.open = settings.controls_open = True
-                    if preferences.control_notices:
-                        settings.controls.message = 'Old controls repaired. ' + preferences.control_notices[0]
+                    settings.show_controls(preferences)
                 elif action in ('Back', 'Skip Tutorial'):
                     menu = home; page = 'home'; pygame.key.stop_text_input()
             if page == 'new':
                 menu.lines = (f'Name: {name or "(required: type your name before Create)"}', f'Class: {CLASSES[class_id].name}', *wrap(CLASS_INFO[class_id], 58))
             menu.draw(canvas, font)
+            if page == 'confirm_delete':
+                delete_confirmation_ready = True
             if settings.open: settings.draw(canvas, font, preferences)
             transform.draw(canvas, window); pygame.display.flip()
             clock.tick(60); count += 1

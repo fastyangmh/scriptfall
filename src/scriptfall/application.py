@@ -65,6 +65,8 @@ class Application:
                 if seed is not None:
                     state = replace(state, seed=seed)
                 app = cls(database, state)
+                # Retain the loaded identity so another session's deletion cannot be undone.
+                app.repository = repository
                 app.simulation.logs.append(f'[Load] Loaded {app.simulation.class_definition.name}; '
                                            f'{len(state.inventory)} inventory items and {len(state.equipment)} equipment slots restored')
             return app

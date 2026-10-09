@@ -27,6 +27,8 @@ See the [gameplay guides](docs/README.md#play-and-build-a-character) for the rul
 From a macOS Apple Silicon build, open `Scriptfall.app`, then create or continue
 a named character. The packaged game needs no separate Python installation.
 Controls, Learn to Play and Settings are available from the title and Pause menu.
+Esc or Back in Controls returns to the screen that opened it; during rebinding
+or confirmation, Esc cancels that operation first.
 For source installation and building, see [Develop](#develop).
 
 | Default control | Action |
@@ -119,6 +121,12 @@ unsupported or corrupt saves open recovery instead of resetting data. Characters
 resume in town. Normal Quit and Return to Title save the character and prompt for
 unsaved editor changes. Back up the data folder before updating or recovery.
 There are no accounts, telemetry, uploads or automatic updates.
+
+To delete a saved character, open **Characters → Delete Character**, choose the
+character, then confirm **Delete Character**. Cancel is selected by default.
+Deletion permanently removes that character's progress and items; script files
+and global settings are kept. Deleting the active character makes the most
+recently played remaining character available through Continue.
 
 ## Develop
 

@@ -24,7 +24,15 @@ class SettingsPanel:
         from scriptfall.ui.controls import ControlsPanel
         self.controls = ControlsPanel()
         self.controls_open = False
+        self._controls_return_to_settings = False
         self.hover = None
+
+    def show_controls(self, preferences, *, return_to_settings=False):
+        """Remember whether Controls was opened from Settings or an outer menu."""
+        self._controls_return_to_settings = return_to_settings
+        self.open = self.controls_open = True
+        if preferences.control_notices:
+            self.controls.message = 'Old controls repaired. ' + preferences.control_notices[0]
 
     @property
     def start(self):
@@ -51,9 +59,7 @@ class SettingsPanel:
     def _change(self, preferences, delta, *, toggle=False):
         name = SETTINGS_ROWS[self.selected][0]
         if name == 'controls':
-            self.controls_open = True
-            if preferences.control_notices:
-                self.controls.message = 'Old controls repaired. ' + preferences.control_notices[0]
+            self.show_controls(preferences, return_to_settings=True)
             return preferences
         value = getattr(preferences, name)
         if type(value) is bool:
@@ -74,6 +80,8 @@ class SettingsPanel:
             close, preferences = self.controls.handle(event, preferences)
             if close:
                 self.controls_open = False
+                self.open = self._controls_return_to_settings
+                self._controls_return_to_settings = False
             return True, preferences
         if event.type == pygame.KEYDOWN and event.key == KEYMAP.key('settings'):
             self.open = not self.open

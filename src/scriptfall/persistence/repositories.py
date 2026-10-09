@@ -24,6 +24,7 @@ class SaveRepository:
     def __init__(self, database: Database) -> None:
         self.database = database
         self._loaded_timestamps = {}
+        self._known_characters = set()
         self._committed_runs = None
         self._validated_history = None
 
@@ -61,6 +62,33 @@ class SaveRepository:
                     select(Character).order_by(Character.last_played_at.desc(), Character.id)))
         except SQLAlchemyError as error:
             raise PersistenceError(f'Cannot list saved characters: {error}') from error
+
+    def delete_character(self, character_id: str) -> None:
+        """Delete owned progress and repair the active selection in one transaction."""
+        try:
+            with self.database.sessions.begin() as session:
+                character = session.get(Character, character_id)
+                if character is None:
+                    raise PersistenceError('Character does not exist')
+                active = session.get(Setting, 'active_character')
+                if active is not None and json.loads(active.value_json) == character_id:
+                    replacement = session.scalar(select(Character.id)
+                        .where(Character.id != character_id)
+                        .order_by(Character.last_played_at.desc(), Character.id).limit(1))
+                    if replacement is None:
+                        session.delete(active)
+                    else:
+                        active.value_json = json.dumps(replacement)
+                # Foreign keys cascade through every owned table, including item affixes.
+                session.delete(character)
+            self._known_characters.add(character_id)
+            self._loaded_timestamps.pop(character_id, None)
+            if self._committed_runs is not None and self._committed_runs[0] == character_id:
+                self._committed_runs = None
+            if self._validated_history is not None and self._validated_history.character_id == character_id:
+                self._validated_history = None
+        except (SQLAlchemyError, PersistenceError, ValueError, TypeError) as error:
+            raise PersistenceError(f'Cannot delete character: {error}') from error
 
     def check_all(self):
         """Validate every character without changing the active selection."""
@@ -174,6 +202,7 @@ class SaveRepository:
                                   tuple(build['slots']) if build is not None else (), character.gold, character.economy_sequence, stacks, allocations, tuple(presets), paragon['level'], paragon['xp'], tuple((id, paragon['allocations'][id]) for id in NODES), stash, tuple(sorted(talents.items())))
                 validate(state)
                 self._loaded_timestamps[state.character_id] = state.last_played_at
+                self._known_characters.add(state.character_id)
                 self._committed_runs = (state.character_id, state.last_played_at, state.runs)
                 self._validated_history = _ValidatedRunHistory.from_state(state)
                 return state
@@ -185,6 +214,8 @@ class SaveRepository:
         try:
             with self.database.sessions.begin() as session:
                 existing = session.get(Character, state.character_id)
+                if existing is None and state.character_id in self._known_characters:
+                    raise PersistenceError('Deleted character cannot be saved')
                 if existing is not None and (existing.class_id != state.class_id or existing.created_at != state.created_at):
                     raise PersistenceError('Character identity cannot be overwritten')
                 if (existing is not None and state.character_id in self._loaded_timestamps
@@ -234,6 +265,7 @@ class SaveRepository:
                     [dict(key=key, value_json=json.dumps(value)) for key, value in values])
                 session.flush()
             self._loaded_timestamps[state.character_id] = state.last_played_at
+            self._known_characters.add(state.character_id)
             self._committed_runs = (state.character_id, state.last_played_at, state.runs)
             if self._validated_history is None or not self._validated_history.matches(state):
                 self._validated_history = _ValidatedRunHistory.from_state(state)
