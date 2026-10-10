@@ -160,7 +160,7 @@ workspace. See the [controls reference](../docs/controls/CONTROLS.md) and
 | Entry | Purpose / required arguments |
 | --- | --- |
 | `python tools/build_release.py --platform macos` | Build the native application after checking interpreter/architecture against maintained CPython provenance. Records source and complete bundle identities. `--validate-only` checks inputs across platforms without claiming a native build. Used by release CI. |
-| `prepare_release_assets --lgpl-kit DIR --acceptance FILE` | Create app/source/rebuild delivery archives only when the source snapshot, actual candidate, passed packaged receipt and reviewed source-kit manifest match. |
+| `prepare_release_assets --lgpl-kit DIR --acceptance FILE` | Create app/source/rebuild delivery archives only when source, candidate, passed receipt and reviewed kit match. Reject recipes at reserved README/distribution/relinking paths before changing delivery files; transform in private staging, revalidate the final kit and POSIX entry executable, and write success checksums last. |
 | `packaged_smoke --executable APP --output NEW_FILE` | Native frozen executable from a fresh foreign working directory; result is bound to source and complete bundle identities. Candidate CI runs this after building. |
 | `release_smoke --phase create --data NEW_DIR --output FILE` | Source title/create/editor/campaign/quit flow; run `--phase continue` against the same disposable data for Continue. |
 | `lgpl_rebuild_smoke --library FILE` | Validate replacement-library rebuild behavior, restoring the environment, with a unique nonce/receipt directory. `--output-dir NEW_DIR` selects one explicitly. `--probe-only --executable APP` probes existing candidate bytes; `--library` must be that exact bundled library and no rebuild/restoration is claimed. |
@@ -173,7 +173,10 @@ candidate, environment and tested paths before making a packaging acceptance cla
 
 `source_identity` shares the build/source-archive allowlist: maintained source,
 assets, tests, tools, docs, workflows and named root guides/configuration. It counts
-dirty and nonignored new source bytes. Review attachments, credentials, saves,
+dirty and new source bytes, including maintained inputs hidden only by Git ignore.
+Git supplies provenance and does not select the content set. Both Git checkouts
+and source exports use the same maintained-path filter; `*.egg-info`,
+`*.dist-info` and declared generated paths are excluded. Review attachments, credentials, saves,
 build output and caches are excluded. New root guides need an explicit allowlist
 entry; ordinary files below maintained directories are discovered automatically.
 The digest represents actual content rather than requiring a clean Git tree.

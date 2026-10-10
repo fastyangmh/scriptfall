@@ -6,6 +6,7 @@ not release inputs. Git is provenance only; dirty and new source bytes count.
 """
 import hashlib
 import json
+import os
 from pathlib import Path
 import platform
 import subprocess
@@ -18,7 +19,12 @@ ROOT_FILES = frozenset(('LICENSE', '.gitignore', 'pyproject.toml', 'uv.lock',
     'SCRIPTING.md', 'THIRD_PARTY_LICENSES.md'))
 SOURCE_ROOTS = ('src', 'scripts', 'tools', 'tests', 'docs', '.github')
 EXCLUDED_PARTS = frozenset(('__pycache__', '.pytest_cache', '.venv', '.git', 'build',
-    'dist', 'saves', 'node_modules', '.aws', '.codex', '.agents', 'generated', 'reviews'))
+    'dist', 'saves', 'node_modules', '.aws', '.codex', '.agents', 'generated', 'reviews',
+    'develop-eggs', 'eggs', '.eggs', 'wheels', '__pypackages__', '.tox', '.nox',
+    '.cache', '.hypothesis', '.mypy_cache', '.ruff_cache', '.pyre', '.pytype',
+    '.pdm-build', '.pixi', 'htmlcov', 'cover', '.ipynb_checkpoints'))
+GENERATED_FILES = frozenset(('.installed.cfg', 'pip-log.txt', 'pip-delete-this-directory.txt',
+    'local_settings.py', 'ipython_config.py', 'tempCodeRunnerFile.py'))
 SOURCE_SUFFIXES = frozenset(('.py', '.md', '.txt', '.json', '.png', '.wav', '.toml',
     '.yml', '.yaml', '.rst', '.cfg', '.ini', '.sh', '.ps1'))
 
@@ -26,6 +32,9 @@ SOURCE_SUFFIXES = frozenset(('.py', '.md', '.txt', '.json', '.png', '.wav', '.to
 def maintained_path(relative):
     path = Path(relative)
     if path.is_absolute() or '..' in path.parts or set(path.parts) & EXCLUDED_PARTS:
+        return False
+    if (any(part.endswith(('.egg-info', '.dist-info', '.egg')) for part in path.parts)
+            or path.name in GENERATED_FILES or path.parts[:2] == ('docs', '_build')):
         return False
     if any(part.startswith('.env') or Path(part).stem.lower() in ('secrets', 'credentials',
             'id_rsa', 'id_ed25519') for part in path.parts):
@@ -36,14 +45,11 @@ def maintained_path(relative):
 
 def source_files(root):
     root = Path(root).resolve()
-    if (root / '.git').exists():
-        listing = subprocess.check_output(['git', 'ls-files', '-z', '--cached',
-            '--others', '--exclude-standard'], cwd=root)
-        names = {name.decode('utf-8') for name in listing.split(b'\0') if name}
-    else:
-        names = set(ROOT_FILES)
-        names.update(path.relative_to(root).as_posix() for name in SOURCE_ROOTS
-            for path in (root / name).rglob('*') if path.is_file())
+    # Git ignore rules (including user/global rules) must not change delivery
+    # identity. The maintained-path policy is the same in checkouts and exports.
+    names = set(ROOT_FILES)
+    names.update(path.relative_to(root).as_posix() for name in SOURCE_ROOTS
+        for path in (root / name).rglob('*') if path.is_file())
     files = []
     for name in sorted(names):
         path = root / name
@@ -88,6 +94,16 @@ def candidate_identity(bundle):
 
 def validate_candidate(bundle, *, root=None, receipt=None):
     bundle = Path(bundle).resolve()
+    # Content identity deliberately excludes modes. A passed content-bound
+    # receipt also requires the current candidate's actual launch prerequisites.
+    executable = bundle / 'Contents/MacOS/Scriptfall'
+    if not executable.resolve().is_relative_to(bundle):
+        raise ValueError('External candidate entry executable: Contents/MacOS/Scriptfall')
+    if not executable.is_file():
+        raise ValueError('Missing candidate entry executable: Contents/MacOS/Scriptfall')
+    if os.name == 'posix' and (not executable.stat().st_mode & 0o111
+            or not os.access(executable, os.X_OK)):
+        raise ValueError('Candidate entry executable is not executable: Contents/MacOS/Scriptfall')
     metadata = json.loads((bundle.parent / 'build-metadata.json').read_text())
     actual = candidate_identity(bundle)
     if metadata.get('candidate_identity') != actual:

@@ -48,8 +48,10 @@ def test_candidate_gate_binds_dirty_source_actual_bundle_and_acceptance(tmp_path
     (root / 'README.md').write_text('current')
     bundle = tmp_path / 'candidate/Scriptfall.app'
     bundle.mkdir(parents=True)
-    executable = bundle / 'executable'
+    executable = bundle / 'Contents/MacOS/Scriptfall'
+    executable.parent.mkdir(parents=True)
     executable.write_bytes(b'candidate')
+    executable.chmod(0o755)
     metadata = dict(source_identity=source_identity(root), candidate_identity=candidate_identity(bundle))
     (bundle.parent / 'build-metadata.json').write_text(json.dumps(metadata))
     receipt = dict(metadata, status='passed')
@@ -62,6 +64,107 @@ def test_candidate_gate_binds_dirty_source_actual_bundle_and_acceptance(tmp_path
     executable.write_bytes(b'changed candidate')
     with pytest.raises(ValueError, match='Candidate bytes'):
         validate_candidate(bundle)
+
+
+def test_candidate_gate_rejects_lost_execution_permission_with_unchanged_content(tmp_path):
+    bundle = tmp_path / 'candidate/Scriptfall.app'
+    executable = bundle / 'Contents/MacOS/Scriptfall'
+    executable.parent.mkdir(parents=True)
+    executable.write_text('#!/bin/sh\nexit 0\n')
+    executable.chmod(0o755)
+    metadata = dict(source_identity=source_identity(tmp_path), candidate_identity=candidate_identity(bundle))
+    (bundle.parent / 'build-metadata.json').write_text(json.dumps(metadata))
+    receipt = dict(metadata, status='passed', fixture_only=True)
+    assert subprocess.run([str(executable)], check=True).returncode == 0
+    assert validate_candidate(bundle, receipt=receipt) == metadata
+    executable.chmod(0o644)
+    assert candidate_identity(bundle) == metadata['candidate_identity']
+    with pytest.raises(ValueError, match='entry executable is not executable'):
+        validate_candidate(bundle, receipt=receipt)
+    with pytest.raises(PermissionError):
+        subprocess.run([str(executable)], check=True)
+    assert executable.stat().st_mode & 0o777 == 0o644
+
+
+@pytest.mark.parametrize('invalid', ['missing', 'directory', 'external', 'broken_link'])
+def test_candidate_gate_rejects_unusable_entry(tmp_path, invalid):
+    bundle = tmp_path / 'candidate/Scriptfall.app'
+    executable = bundle / 'Contents/MacOS/Scriptfall'
+    executable.parent.mkdir(parents=True)
+    if invalid == 'directory':
+        executable.mkdir()
+    elif invalid == 'external':
+        target = tmp_path / 'external'
+        target.write_text('#!/bin/sh\nexit 0\n')
+        target.chmod(0o755)
+        executable.symlink_to(target)
+    elif invalid == 'broken_link':
+        executable.symlink_to('missing')
+    with pytest.raises(ValueError, match='candidate entry executable'):
+        validate_candidate(bundle)
+
+
+def test_candidate_gate_retains_internal_symlink_content_binding(tmp_path):
+    bundle = tmp_path / 'candidate/Scriptfall.app'
+    entry = bundle / 'Contents/MacOS/Scriptfall'
+    entry.parent.mkdir(parents=True)
+    first = entry.with_name('first')
+    first.write_text('#!/bin/sh\nexit 0\n')
+    first.chmod(0o755)
+    second = entry.with_name('second')
+    second.write_bytes(first.read_bytes())
+    second.chmod(0o755)
+    entry.symlink_to(first.name)
+    metadata = dict(source_identity=source_identity(tmp_path), candidate_identity=candidate_identity(bundle))
+    (bundle.parent / 'build-metadata.json').write_text(json.dumps(metadata))
+    receipt = dict(metadata, status='passed', fixture_only=True)
+    assert validate_candidate(bundle, receipt=receipt) == metadata
+    entry.unlink()
+    entry.symlink_to(second.name)
+    with pytest.raises(ValueError, match='Candidate bytes'):
+        validate_candidate(bundle, receipt=receipt)
+
+
+def test_source_identity_uses_same_maintained_policy_with_git_and_editable_metadata(tmp_path):
+    names = ['README.md', 'src/game.py', 'src/new.py', 'tools/helper.py',
+             'docs/current.md', 'src/assets/original.png', 'src/assets/lib/palette.json']
+    for name in names:
+        path = tmp_path/name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text('maintained bytes')
+    # Ignore rules are intentionally broader than the delivery policy. An
+    # ignored maintained file must still change identity, with or without Git.
+    (tmp_path/'.gitignore').write_text('*.egg-info/\nsrc/new.py\n')
+    original = source_identity(tmp_path)
+    assert {row['path'] for row in original['files']} == set(names) | {'.gitignore'}
+    generated = ['src/scriptfall.egg-info/PKG-INFO.txt', 'src/scriptfall.egg-info/SOURCES.txt',
+        'src/nested/other.egg-info/top_level.txt', 'src/pkg.dist-info/metadata.json',
+        'src/.eggs/dependency/README.md', 'docs/_build/current.md',
+        'tools/.cache/state.json', 'src/__pycache__/hidden.py', 'src/credentials.json',
+        'src/.env.local', 'tools/pip-log.txt', 'build/receipt.json']
+    for name in generated:
+        path = tmp_path/name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text('regenerable or local bytes')
+    assert source_identity(tmp_path) == original
+    # This is an isolated empty Git fixture, never release provenance.
+    subprocess.run(['git', 'init', '-q', str(tmp_path)], check=True)
+    subprocess.run(['git', 'add', 'src/game.py'], cwd=tmp_path, check=True)
+    assert source_identity(tmp_path) == original
+    (tmp_path/'src/game.py').write_text('dirty tracked bytes')
+    dirty = source_identity(tmp_path)
+    assert dirty != original
+    (tmp_path/'src/new.py').write_text('new ignored maintained bytes')
+    assert source_identity(tmp_path) != dirty
+    added = tmp_path/'src/addition.py'
+    added.write_text('untracked source')
+    with_new = source_identity(tmp_path)
+    added.unlink()
+    assert source_identity(tmp_path) != with_new
+    before_export = source_identity(tmp_path)
+    import shutil
+    shutil.rmtree(tmp_path/'.git')
+    assert source_identity(tmp_path) == before_export
 
 
 def test_documentation_inventory_covers_tools_with_and_without_git(tmp_path, monkeypatch):

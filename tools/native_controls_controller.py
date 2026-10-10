@@ -9,6 +9,7 @@ import gc
 import json
 from pathlib import Path
 import subprocess
+import sys
 import pygame
 from scriptfall.ui.programming_window import ProgrammingWindow
 from scriptfall.ui.items import ItemPanel
@@ -81,9 +82,12 @@ def events():
     shell = next(o for o in gc.get_objects() if isinstance(o, ProgrammingWindow))
     application = next(o for o in gc.get_objects() if isinstance(o, Application))
     game = application.simulation
-    inventory = next(o for o in gc.get_objects() if isinstance(o, ItemPanel))
-    build = next(o for o in gc.get_objects() if isinstance(o, BuildPanel))
-    service = next(o for o in gc.get_objects() if isinstance(o, TownServicePanel))
+    # Service panes also own ItemPanels. Observe the actual host controllers,
+    # not whichever cached pane happens to appear first in the GC generation.
+    host = sys._getframe(1).f_locals
+    inventory, build, service = host['panel'], host['builds'], host['forge']
+    assert isinstance(inventory, ItemPanel) and isinstance(build, BuildPanel)
+    assert isinstance(service, TownServicePanel)
     wants_programming = 129 <= frame < 158 or 177 <= frame < 186
     target = shell.window if wants_programming else shell.main
     if target and not target.focused:

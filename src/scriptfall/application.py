@@ -3,7 +3,7 @@ from dataclasses import replace
 from pathlib import Path
 from time import monotonic
 from uuid import uuid4
-from scriptfall.persistence import PersistenceError
+from scriptfall.persistence import MissingCharacterError, PersistenceError
 from scriptfall.persistence.database import DEFAULT_DATABASE, Database
 from scriptfall.persistence.mappers import Preferences, RunRecord, SaveState, now, restore
 from scriptfall.persistence.repositories import SaveRepository
@@ -36,10 +36,19 @@ class Application:
         self._retry_at = 0
         self._retry_time = 0.0
         self._last_save_error = None
+        self._invalidation_reason = None
+
+    @property
+    def invalidated(self) -> bool:
+        return self._invalidation_reason is not None
+
+    @property
+    def invalidation_reason(self) -> str | None:
+        return self._invalidation_reason
 
     @property
     def pending_save(self) -> bool:
-        return self._revision != self._persisted_revision
+        return not self.invalidated and self._revision != self._persisted_revision
 
     @classmethod
     def open(cls, path: Path | str = DEFAULT_DATABASE, *, class_id: str | None = None,
@@ -48,7 +57,9 @@ class Application:
         database = Database(path, log)
         try:
             repository = SaveRepository(database)
-            state = None if new else repository.load(character_id if repository.characters() else None)
+            # A supplied identity is always a load request unless creation is explicit.
+            # An empty database must not turn a stale selection into a new character.
+            state = None if new else repository.load(character_id)
             if state is None:
                 timestamp = now()
                 state = SaveState(character_id or str(uuid4()), name.strip(), class_id or 'warrior',
@@ -120,6 +131,8 @@ class Application:
                        consumables=tuple((v.definition.id, v.quantity, v.remaining_cooldown) for v in game.consumables.views()))
 
     def save(self, *, transaction: bool = False) -> bool:
+        if self.invalidated:
+            return False
         # Transaction domains own rollback of provisional state. Never queue that state
         # for retry; normal retries always capture the latest live state.
         if not transaction and not self.pending_save:
@@ -136,6 +149,14 @@ class Application:
             self._last_save_error = None
             self.simulation.logs.append('[Save] Character saved')
             return True
+        except MissingCharacterError as error:
+            self._invalidation_reason = 'This character is no longer in the save. Return to Title or Quit.'
+            self._retry_at = 0
+            self._retry_time = 0.0
+            self._last_save_error = str(error)
+            self.simulation.halt()
+            self.simulation.logs.append(f'[Save] Character session ended: {error}. {self.invalidation_reason}')
+            return False
         except PersistenceError as error:
             self._retry_at = self.simulation.ticks + 60
             self._retry_time = monotonic() + 1.0
@@ -145,14 +166,23 @@ class Application:
             return False
 
     def tick(self) -> None:
+        if self.invalidated:
+            self.simulation.commands.drain()
+            return
         self.simulation.tick()
         self._finish_commands()
 
     def flush_management(self) -> None:
+        if self.invalidated:
+            self.simulation.commands.drain()
+            return
         self.simulation.flush_management()
         self._finish_commands()
 
     def _finish_commands(self) -> None:
+        if self.invalidated:
+            self.simulation.commands.drain()
+            return
         self._observe()
         fingerprint = self._ownership()
         if (fingerprint != self._observed_ownership or
@@ -168,6 +198,8 @@ class Application:
     def set_preferences(self, *, automation: bool | None = None, show_log: bool | None = None,
                         editor_visible: bool | None = None, console_visible: bool | None = None,
                         presentation: Preferences | None = None) -> None:
+        if self.invalidated:
+            return
         self.preferences = replace(presentation or self.preferences,
             **{name: value for name, value in dict(automation=automation, show_log=show_log,
                 editor_visible=editor_visible, console_visible=console_visible).items() if value is not None})
@@ -176,6 +208,8 @@ class Application:
 
     def restart(self) -> None:
         """End the transient encounter and retain the current persistent build."""
+        if self.invalidated:
+            raise MissingCharacterError(self.state.character_id, self.invalidation_reason)
         if not self.save():
             raise PersistenceError('Cannot restart: save failed')
         self.simulation.evade.clear_window()

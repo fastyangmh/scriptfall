@@ -83,6 +83,8 @@ def owns_decision(controller):
 
 def coding_event(event, transform, programming):
     """Embedded coding takes logical coordinates; detached events are already native."""
+    if not programming.detached and event.type == pygame.MOUSEWHEEL and not hasattr(event, 'pos'):
+        event = pygame.event.Event(event.type, {**event.dict, 'pos': pygame.mouse.get_pos()})
     if not programming.detached and hasattr(event, 'pos'):
         point = transform.point(event.pos)
         return pygame.event.Event(event.type, {**event.dict, 'pos': point or (-1, -1)})
@@ -287,11 +289,22 @@ def _launch(paths, logger, force_title=False) -> bool:
         simulation = Simulation(args.class_id or 'warrior', args.seed or 0)
         automation, show_log = bool(args.auto), bool(args.log)
     else:
-        try:
-            application = Application.open(args.database, class_id=args.class_id, new=args.new, seed=args.seed,
-                                           character_id=character_id, name=name, log=logger.info)
-        except PersistenceError as error:
-            raise
+        from scriptfall.persistence import MissingCharacterError
+        while True:
+            try:
+                application = Application.open(args.database, class_id=args.class_id, new=args.new, seed=args.seed,
+                                               character_id=character_id, name=name, log=logger.info)
+                break
+            except MissingCharacterError as error:
+                logger.info('Selected character is no longer available: %s', error)
+                selection = title(paths, args.database, logger, frames=args.frames,
+                    notice='This character is no longer in this save. Choose another character or create a new one.')
+                if selection is None:
+                    pygame.quit()
+                    return False
+                args.new = selection['new']
+                character_id, name = selection['character_id'], selection['name']
+                args.class_id = selection.get('class_id')
         simulation = application.simulation
         automation, show_log = application.preferences.automation, application.preferences.show_log
         if args.auto is not None or args.log is not None:
@@ -364,7 +377,8 @@ def _launch(paths, logger, force_title=False) -> bool:
 
         def finish_exit(action):
             nonlocal running, return_to_title, pause
-            if not application or application.save():
+            saved = not application or application.save()
+            if saved or application.invalidated:
                 runtime.stop()
                 return_to_title = action == 'Return to Title'
                 running = False
@@ -373,6 +387,7 @@ def _launch(paths, logger, force_title=False) -> bool:
 
         def request_exit(action):
             nonlocal pause, previous_pause, was_moving
+            programming.cancel_drag()
             if exit_guard.request(action):
                 finish_exit(action)
             else:
@@ -413,11 +428,37 @@ def _launch(paths, logger, force_title=False) -> bool:
             active = was_moving or bool(game_keys.held)
             game_keys.clear()
             combat.update_movement(movement(False, False, False, False))
-            if active:
+            if active and not simulation.halted:
                 simulation.commands.submit(Stop())
             was_moving = False
 
+        invalidation_shown = False
+        invalid_menu = Menu('Character no longer exists', ('Programming', 'Return to Title', 'Quit'),
+            ('This character was removed from the save.',
+             'Play and Python have stopped. Your script files are kept.',
+             'Unsaved Python changes can still be saved before leaving.'))
+
+        def sync_invalidation():
+            nonlocal invalidation_shown, pause, accumulator, menu_settings
+            if not application or not application.invalidated:
+                return
+            runtime.stop()
+            release_manual()
+            simulation.commands.drain()
+            programming.step_requested = False
+            accumulator = 0.0
+            if not invalidation_shown:
+                invalidation_shown = True
+                programming.cancel_drag()
+                panel.open = builds.open = settings.open = event_panel.open = info.open = False
+                workspace.overview = False
+                forge.close()
+                menu_settings = False
+                if exit_guard.action is None:
+                    pause = invalid_menu
+
         while running:
+            sync_invalidation()
             forge.sync_events(simulation.world.kind, simulation.events.views())
             if forge.open:
                 panel.open = builds.open = False
@@ -429,6 +470,7 @@ def _launch(paths, logger, force_title=False) -> bool:
             transform = DisplayTransform(surface.get_size(), window.get_size())
             programming.sync_text_input(external_active=(builds.naming or (panel.open and panel.organization.searching) or forge.searching) and programming_window.game_focused and pause is None and not settings.open and exit_guard.action is None, suspended=(pause is not None or settings.open or forge.open or builds.open or not programming_window.game_focused) if programming_window.fallback else not programming.focused)
             for event in pygame.event.get():
+                sync_invalidation()
                 owner = input_owner(panel, forge, builds, settings, pause, programming, programming_window, event_panel, info, workspace)
                 if last_owner is not None and owner != last_owner:
                     release_manual()
@@ -484,6 +526,37 @@ def _launch(paths, logger, force_title=False) -> bool:
                 if destination != 'game':
                     if previously_game_focused and not programming_window.game_focused:
                         release_manual()
+                    continue
+                if application and application.invalidated:
+                    # Editor routing above remains available; the dead session
+                    # never reaches gameplay, management or runtime commands.
+                    if (programming_window.fallback and pause is None and programming.captures_keyboard
+                            and programming.handle(coding_event(event, transform, programming), runtime, simulation, application)):
+                        continue
+                    if not game_keys.press(event, movement_enabled=False):
+                        continue
+                    if event.type == pygame.QUIT:
+                        request_exit('Quit')
+                    elif KEYMAP.action(event) == 'programming_window':
+                        if programming_window.fallback:
+                            programming.activate('programming_window', runtime, simulation, application)
+                        else:
+                            programming_window.open(simulation, application)
+                        pause = None
+                    elif pause is not None:
+                        action = pause.handle(event, transform)
+                        if action in ('Return to Title', 'Quit'):
+                            request_exit(action)
+                        elif action == 'Programming':
+                            if programming_window.fallback:
+                                programming.editor_visible = programming.focused = True
+                            else:
+                                programming_window.open(simulation, application)
+                            pause = None
+                        elif action == 'Back':
+                            pause = invalid_menu
+                    elif KEYMAP.action(event) == 'back':
+                        pause = invalid_menu
                     continue
                 if builds.naming and event.type in (pygame.KEYDOWN, pygame.KEYUP, pygame.TEXTINPUT, pygame.TEXTEDITING):
                     builds.handle(event, simulation.snapshot(), simulation.commands.submit, workspace.content_transform(window.get_size()))
@@ -784,7 +857,7 @@ def _launch(paths, logger, force_title=False) -> bool:
             if pygame.key.get_mods() & (pygame.KMOD_CTRL | pygame.KMOD_GUI | pygame.KMOD_ALT):
                 moving = False
             overlays_paused = overlay_paused(panel, forge, builds, settings, pause, menu_settings, info)
-            if overlays_paused or not running:
+            if overlays_paused or not running or (application and application.invalidated):
                 accumulator = 0.0
                 if running:
                     if application:
@@ -813,6 +886,11 @@ def _launch(paths, logger, force_title=False) -> bool:
                     simulation.tick()
                 accumulator -= STEP
                 manual_tick = False
+                if application and application.invalidated:
+                    sync_invalidation()
+                    break
+            sync_invalidation()
+            overlays_paused = overlay_paused(panel, forge, builds, settings, pause, menu_settings, info)
             if surface.get_size() != programming.size:
                 surface = pygame.Surface(programming.size)
                 # A page/editor transition must not resize the user's window.
@@ -892,7 +970,10 @@ def _launch(paths, logger, force_title=False) -> bool:
             if 'programming_window' in locals():
                 programming_window.shutdown(application)
             if application and not application.close():
-                logger.error('Shutdown save failed; previous committed save retained')
+                if application.invalidated:
+                    logger.info('Removed character session closed without recreating its save')
+                else:
+                    logger.error('Shutdown save failed; previous committed save retained')
         finally:
             pygame.quit()
     return return_to_title

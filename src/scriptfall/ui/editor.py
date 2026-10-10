@@ -350,12 +350,21 @@ class CodeEditor:
             self.ensure_visible()
         return font, body, pygame.Rect(rect.x, rect.bottom - footer_height, rect.width, footer_height), feedback
 
-    def click(self, x: float, y: float, rect: pygame.Rect, font: pygame.font.Font, select: bool = False) -> None:
-        font, body, footer, _ = self._layout(rect, font)
-        if footer.collidepoint(x, y) or y < body.top:
-            return
+    def click(self, x: float, y: float, rect: pygame.Rect, font: pygame.font.Font,
+              select: bool = False, *, clamp: bool = False) -> bool:
+        """Place/extend a selection using the same measured body as rendering.
+
+        A drag can clamp to the visible text edge without scrolling on its own.
+        Headers, line numbers and feedback never start a body selection.
+        """
+        font, body, _, _ = self._layout(rect, font)
+        if not clamp and not body.collidepoint(x, y):
+            return False
+        x = max(body.left, min(body.right - 1, x))
+        y = max(body.top, min(body.bottom - 1, y))
         lines = self.text.split('\n')
-        row = max(0, min(len(lines) - 1, self.scroll + int((y - body.y) // max(12, font.get_linesize()))))
+        visible_row = min(self.visible_rows - 1, int((y - body.y) // max(12, font.get_linesize())))
+        row = max(0, min(len(lines) - 1, self.scroll + visible_row))
         column = min(self.column_scroll, len(lines[row]))
         prefix = ''
         for char in lines[row][column:column + self.visible_columns + 1]:
@@ -365,6 +374,7 @@ class CodeEditor:
             column += 1
             prefix = next_prefix
         self.move_cursor(sum(len(line) + 1 for line in lines[:row]) + column, select)
+        return True
 
     def draw(self, surface: pygame.Surface, rect: pygame.Rect, font: pygame.font.Font) -> None:
         font, body, footer, feedback = self._layout(rect, font)

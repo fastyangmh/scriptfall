@@ -10,7 +10,7 @@ from scriptfall.ui.bindings import KEYMAP
 from scriptfall.ui.display import DisplayTransform
 from scriptfall.ui.fonts import ui_font
 from scriptfall.ui.hud import slot_status
-from scriptfall.ui.navigation import Control, hit, pointer, wrapped_lines
+from scriptfall.ui.navigation import Control, elide, hit, pointer, wrapped_lines
 from scriptfall.ui.world import VIEWPORT, draw_world, draw_world_labels, draw_minimap
 from scriptfall.ui.game_info import info_sections, interaction_line, combat_status_lines
 from scriptfall.ui.ground_loot import GroundLoot
@@ -96,7 +96,8 @@ class GameScreen:
 
     def handle(self, event, state, window, presentation=None, submit=None):
         point = pointer(event, DisplayTransform(SIZE, window))
-        if presentation is not None and self.small is not None:
+        if presentation is not None:
+            self._ensure_fonts()
             self.loot.sync(state, self.small, presentation, WORLD_RECT)
         if self.loot.handle(event, state, point, submit):
             return True
@@ -149,9 +150,7 @@ class GameScreen:
     def draw(self, state, presentation, *, runtime_state='Stopped', logs=(), show_log=False,
              selected_tier=1, selected_theme=DEFAULT_THEME, selected_challenge=0,
              trial_rules=(), combat=None, aim_slot=None, pending_save=False, simulation_paused=False):
-        if self.font is None:
-            self.font, self.small, self.heading = ui_font(18), ui_font(16), ui_font(22)
-            self.scene_font = ui_font(12)
+        self._ensure_fonts()
         self.text_bounds = []
         surface = pygame.Surface(SIZE)
         surface.fill((12, 17, 25))
@@ -211,7 +210,7 @@ class GameScreen:
         elif simulation_paused:
             prompt = KEYMAP.hint('WORLD PAUSED / {pause_simulation} resume / {step_simulation} one step')
         elif not prompt:
-            prompt = KEYMAP.hint('Arrows move / {target_next} target / {basic_attack} attack / {pickup} loot')
+            prompt = KEYMAP.hint('Arrows move / {target_next} target / {basic_attack} attack / {pickup} loot / Shift+Enter inspect')
         self._text(surface, prompt, MESSAGE.inflate(-16, -2), font=self.small, color=GOLD)
         self._text(surface, f'Gold {state.gold}', (984, 568, 280, 20), font=self.small, color=GOLD)
         self._text(surface, f'{KEYMAP.label("run_script")} Run / {runtime_state}', (984, 588, 280, 20), font=self.small, color=MUTED)
@@ -232,15 +231,32 @@ class GameScreen:
             self._text(surface, skill.name if skill else 'Empty slot', (rect.x+8, rect.y+22, rect.width-16, 22))
             status = slot_status(skill, state)
             status_color = MUTED if not skill or not skill.unlocked or not state.player.alive else ACCENT if status.startswith(('Ready', 'Passive')) else GOLD
-            self._text(surface, status, (rect.x+8, rect.bottom-21, rect.width-16, 20), font=self.small, color=status_color)
+            short_status = 'Needs preparing Mark' if status.endswith('requires an owned preparing Mark') else status
+            if self.small.size(short_status)[0] > rect.width-16:
+                suffix = ' / '+KEYMAP.label('build_panel')+' Skills'
+                short_status = elide(short_status, self.small, rect.width-16-self.small.size(suffix)[0])+suffix
+            self._text(surface, short_status, (rect.x+8, rect.bottom-21, rect.width-16, 20), font=self.small, color=status_color)
             if skill and skill.remaining_cooldown > 0:
                 fraction = min(1, skill.remaining_cooldown / max(.01, skill.definition.cooldown))
                 pygame.draw.rect(surface, (132, 155, 200), (rect.x+1, rect.bottom-3, round((rect.width-2)*fraction), 2))
         self.draw_consumables(surface, state)
         self.loot.draw_inspection(surface, state, self.small)
+        if self.hover and self.hover.startswith('skill_slot_'):
+            index = int(self.hover.rsplit('_', 1)[1])-1
+            skill = next((skill for skill in state.skills if skill.slot == index), None)
+            lines = wrapped_lines((slot_status(skill, state), KEYMAP.label('build_panel')+' Skills: full details'), self.small, 340)
+            height = min(200, len(lines)*self.small.get_linesize()+16)
+            rect = pygame.Rect(min(SKILLS[index].x, SIZE[0]-372), SKILLS[index].y-height-8, 356, height)
+            self._box(surface, rect)
+            self._text(surface, '\n'.join(lines), rect.inflate(-16, -12), font=self.small, color=GOLD)
         pygame.draw.rect(surface, (43, 47, 65), (16, 711, 1248, 2))
         pygame.draw.rect(surface, (146, 134, 190), (16, 711, round(1248*state.progression.progress_to_next_level), 2))
         return surface
+
+    def _ensure_fonts(self):
+        if self.font is None:
+            self.font, self.small, self.heading = ui_font(18), ui_font(16), ui_font(22)
+            self.scene_font = ui_font(12)
 
     @staticmethod
     def information_key(state, presentation):

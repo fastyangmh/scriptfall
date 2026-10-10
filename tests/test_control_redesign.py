@@ -163,7 +163,7 @@ def test_settings_every_row_mouse_and_keyboard_and_letterbox_agree():
     assert not panel.open
 
 
-def test_title_long_content_is_fully_scrollable_and_back_remains_visible():
+def test_title_long_content_is_fully_scrollable_and_back_remains_visible(monkeypatch):
     pygame.font.init(); canvas = pygame.Surface((480, 270)); font = pygame.font.Font(None, 14)
     menu = Menu('Diagnostics', ('Back',), tuple('Long line '+str(i)+'x'*100 for i in range(60)))
     menu.draw(canvas, font)
@@ -174,6 +174,11 @@ def test_title_long_content_is_fully_scrollable_and_back_remains_visible():
     assert menu.text_scroll+capacity >= len(menu._wrapped_lines)
     assert menu.handle(click((60, menu.option_y+3))) == 'Back'
     menu.handle(key(pygame.K_HOME)); assert menu.text_scroll == 0
+    selected = menu.selected
+    monkeypatch.setattr(pygame.mouse, 'get_pos', lambda: (menu.padding-1, 44))
+    menu.handle(pygame.event.Event(pygame.MOUSEWHEEL, y=-1))
+    assert menu.text_scroll == 0 and menu.selected == selected
+    monkeypatch.setattr(pygame.mouse, 'get_pos', lambda: (menu.padding+1, 44))
     menu.handle(pygame.event.Event(pygame.MOUSEWHEEL, y=-1)); assert menu.text_scroll > 0
 
 

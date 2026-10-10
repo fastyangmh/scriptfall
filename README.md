@@ -61,7 +61,10 @@ the embedded editor preserves the chosen window size.
 The enlarged pixel-art scene contains spatial labels, damage, loot and target/aim
 markers. Ground item names use the final text layer; click a name to inspect its
 full properties and equipment comparison. Inspection stays live; use the labeled
-pickup button when nearby, and Esc to close it. Range and capacity still apply.
+pickup button when nearby, and Esc to close it. Shift+Enter opens inspection from
+the keyboard; Tab/Shift+Tab cycles visible, filtered items and Enter picks up the
+selected item. Dense stacks offer a +N overflow entry. F still collects nearby
+loot by the usual nearest-item rule. Range and capacity still apply.
 The right sidebar holds location, minimap, fixed class timers, target or town controls and
 scrollable status/objective information. Wheel over that information to read full
 messages while play continues; M opens paused details. Interaction guidance, Gold,
@@ -127,6 +130,17 @@ character, then confirm **Delete Character**. Cancel is selected by default.
 Deletion permanently removes that character's progress and items; script files
 and global settings are kept. Deleting the active character makes the most
 recently played remaining character available through Continue.
+Character lists and deletion confirmations include Gold, creation/last-played
+times in UTC and a stable short ID to distinguish identical names. A character
+removed by another session refreshes selection instead of creating a replacement
+under the deleted ID. Once a running session detects that deletion at a save
+boundary, play and Python stop; Return to Title and Quit remain available, with
+the normal Save/Discard/Cancel decision for unsaved Python changes.
+
+Character menus use an installed font that covers their text. If no suitable
+font is available, missing characters display as explicit `[U+XXXX]` code points
+with an installation hint; the saved name remains unchanged. System font files
+are not bundled or redistributed.
 
 ## Develop
 

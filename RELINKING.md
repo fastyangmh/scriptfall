@@ -3,6 +3,11 @@
 Use an Apple Silicon macOS host, Xcode Command Line Tools, uv and Python 3.13.2
 for the maintained macOS build. Work from the Scriptfall project source root.
 The project source archive includes `uv.lock`, release tooling, hooks and assets.
+Source enumeration uses the same maintained-path policy in a Git checkout and an
+export. Editable installation metadata (`*.egg-info`, `*.dist-info`) and declared
+generated/cache directories do not change source identity. New and changed
+maintained files still count, including files hidden only by a Git ignore rule;
+Git metadata records provenance separately.
 
 ## Application build
 
@@ -24,6 +29,9 @@ then build. Another locked sync can restore the original dependency wheel.
 Obtain complete source and matching build material from the dependency source kit
 described in [LGPL_DISTRIBUTION.md](LGPL_DISTRIBUTION.md). Use pygame's included
 instructions and SDL dependencies to build an arm64 CPython 3.13-compatible wheel.
+Keep component recipes under a separate path such as `recipes/`; kit-root
+`README.md`, `LGPL_DISTRIBUTION.md` and `RELINKING.md` are generated delivery guides
+and cannot be recipe targets.
 Install it with:
 
 ```sh

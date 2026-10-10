@@ -446,7 +446,7 @@ def drive(app, runtime, max_ticks=30000, observe=None):
 
 def test_public_dungeon_save_destroy_load_and_next_dungeon(tmp_path):
     path = tmp_path / 'full.db'
-    app = Application.open(path, class_id='warrior', seed=7, character_id=IDENTITY)
+    app = Application.open(path, new=True, class_id='warrior', seed=7, character_id=IDENTITY)
     app.simulation.logs = deque(maxlen=10000)
     app.simulation.items.log = app.simulation.logs.append
     scriptfall.bind(app.simulation)

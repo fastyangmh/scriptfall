@@ -125,6 +125,7 @@ Python, with execution limits rather than a security sandbox.
 | Cmd/Ctrl+S inside editor | Save script atomically; does not run it |
 | Cmd/Ctrl+Shift+S inside editor | Explicitly overwrite an external edit after a conflict warning |
 | Cmd/Ctrl+R inside editor | Reload saved file; unsaved changes require Save / Discard / Cancel |
+| Cmd/Ctrl+D inside Programming | Open the complete read-only debug snapshot; Esc/Close returns |
 | Cmd/Ctrl++ / - / 0 inside editor | Increase / decrease / reset code text size; 10–28 px, default 14 |
 | F5 | Run/reload saved script; resets module globals on successful load |
 | F6 | Pause/resume automation; Error can resume the retained healthy module |
@@ -141,6 +142,7 @@ Python, with execution limits rather than a security sandbox.
 | Enter | Newline with simple indentation |
 | Tab / Shift+Tab inside editor | Indent / unindent selected lines; one undoable edit. Without a selection, Tab inserts four spaces and Shift+Tab unindents the current line |
 | Mouse click / wheel | Position cursor / scroll text; Shift+click extends selection; Shift+wheel or horizontal wheel scrolls long lines and filename |
+| Left-button drag in editor body | Select text across lines in either direction; clamp to visible text edges |
 | Ctrl+S outside coding panels | Save character |
 | L | Toggle gameplay log messages in the scrollable sidebar information |
 | Escape | Game focus: pause menu; programming focus: hide programming window |
@@ -167,6 +169,9 @@ the buffer, even after choosing Discard. A failed read leaves the buffer intact.
 Selection ending at the next line's first column excludes that line from block
 indentation. Empty selected lines are indented; unindent removes up to four leading
 spaces or one leading tab. Undo/redo restores both text and selection direction.
+Dragging uses the current scroll position and code text size. Release, focus
+loss, panel/modal changes, close or detach cancels the drag. Selection alone does
+not change the buffer, save a file or add an undo entry.
 Code text size is stored with the other preferences. Zoom recalculates selection,
 caret, scrolling and pointer positions; UI chrome and gameplay text keep their
 existing sizes. Full UI text scaling is not part of editor zoom.
@@ -583,6 +588,10 @@ character outside coding focus. Backtick selects Console; F12 selects Events.
 The programming window resizes independently; rows scroll automatically with the
 cursor and can be scrolled manually. Full tracebacks remain in the console, with
 an always-readable filename/line/exception/message summary in the debug sidebar.
+Long summaries use an ellipsis. Cmd/Ctrl+D or the sidebar details button opens
+the complete captured state, command queue and traceback; PageUp/PageDown or
+wheel reads the snapshot. Closing it returns to the retained editor. This view
+does not pause the world or Python unless they were explicitly paused.
 
 F3 changes persisted audio/comfort/window size and fullscreen. Window size changes
 are explicit; character sections and the embedded editor preserve current geometry. C in inventory shows the same

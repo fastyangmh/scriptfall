@@ -100,6 +100,18 @@ Title/character selection creates a fresh simulation/runtime on each selection.
 Named UUID characters own separate strategies and progression; settings are global.
 `paths.py` resolves package resources and external writable player data. Existing
 scripts are preserved; packaged apps never write user state inside the bundle.
+An explicit character ID without `new=True` always loads an existing character,
+including when the database is empty. `MissingCharacterError` retains its type
+through repository load/save/delete error wrapping. If a save confirms that a
+loaded character was removed, Application becomes permanently invalidated,
+disables save retries and halts the simulation's current and queued commands.
+The host stops Python and gameplay while retaining editor access and dirty-buffer
+exit decisions. Transient persistence failures keep the ordinary retry/exit gate;
+an invalidated save returns failure and never recreates the character.
+An invalid implicit active-character setting remains a save recovery error.
+`character_summaries()` supplies detached immutable UUID, name, class, level,
+timestamps and Gold for read-only selection; the existing four-field
+`characters()` tuples remain compatible.
 
 ## Scripting runtime and catalog
 

@@ -1,5 +1,6 @@
 """Fixed 10-second factual measurement, using simulation durations only."""
 from dataclasses import dataclass, replace
+from contextlib import contextmanager
 
 TRAINING_DURATION = 10.0
 
@@ -48,10 +49,21 @@ class TrainingMeasurement:
     def __init__(self):
         self.view = TrainingView()
         self.permanent = False
+        self._action: TrainingView | None = None
 
-    def start(self, *, permanent=False):
+    @contextmanager
+    def action(self):
+        """Retain only this inactive cast's facts until it contacts a dummy."""
+        self._action = None if self.view.active else TrainingView()
+        try:
+            yield
+        finally:
+            self._action = None
+
+    def start(self, *, permanent=False, include_action=False):
         self.permanent = permanent
-        self.view = TrainingView(active=True)
+        self.view = replace(self._action, active=True) if include_action and self._action is not None else TrainingView(active=True)
+        self._action = None
 
     def hit(self, event):
         if self.view.active:
@@ -59,9 +71,8 @@ class TrainingMeasurement:
                 hits=self.view.hits + 1, criticals=self.view.criticals + int(event.critical))
 
     def cast(self, resource_used, passives):
-        if self.view.active:
-            self.view = replace(self.view, resource_used=self.view.resource_used + resource_used,
-                                passive_casts=self.view.passive_casts + int(bool(passives)))
+        self.mechanic('resource_used', resource_used)
+        self.mechanic('passive_casts', int(bool(passives)))
 
     def status(self, dt, active):
         if self.view.active and active:
@@ -70,6 +81,8 @@ class TrainingMeasurement:
     def mechanic(self, name, count=1):
         if self.view.active:
             self.view = replace(self.view, **{name: getattr(self.view, name) + count})
+        elif self._action is not None:
+            self._action = replace(self._action, **{name: getattr(self._action, name) + count})
 
     def advance(self, dt):
         if self.view.active:

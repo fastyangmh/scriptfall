@@ -81,6 +81,8 @@ Dungeon event choices remain live. Readouts, previews and rendering never advanc
 | `editor.reload` | Reload saved script | Cmd/Ctrl+R | Editor | Single press | Fixed | Save / Discard / Cancel protects unsaved changes; failed reads retain the buffer. |
 | `editor.zoom` | Code text size | Cmd/Ctrl++ / - / 0 | Editor | Repeat | Fixed | Increase / decrease / reset 10–28 px code text; selection, cursor and pointer positions reflow. Preference persists. |
 | `editor.block_indent` | Indent / unindent touched lines | Tab / Shift+Tab | Editor | Repeat editing | Fixed | Preserves content and selection; one undoable edit. A selection ending at column zero excludes that final line. |
+| `editor.drag_select` | Select code text | Left-button drag in editor body; Shift+click extends | Editor | Pointer motion | Fixed | Drag clamps to visible text edges; release, focus loss, panel/modal/close/detach cancels. Selection alone does not edit/save or add undo. |
+| `programming.debug_details` | Complete debug snapshot | Cmd/Ctrl+D; sidebar details button | Programming | Single press | Fixed | Read-only captured state/queue/traceback; PageUp/PageDown or wheel reads all; Esc/Close returns. World stays live unless explicitly paused. |
 | `protect` / `unprotect` | Protect / unprotect item | L / Shift+L | Item lists | Single press | Fixed | Retained: visible protected state guards sale/salvage. |
 | `bulk_select` | Select item for bulk service | Space / row click | Sell / Salvage | Single press | Fixed | Retained: exact stable item IDs; preview names and totals before confirmation. |
 | `text_entry` | Search / name / code | Unicode text / IME | Focused text field | Text / editing repeat | Fixed | Retained: WASD characters remain ordinary editable text; no gameplay intent. |
@@ -280,10 +282,11 @@ Dungeon event choices remain live. Readouts, previews and rendering never advanc
 
 | Screen / state | Initial focus | Available operations | Result | Confirm / cancel | Return location | Simulation / Python |
 | --- | --- | --- | --- | --- | --- | --- |
-| Title / character selection | First/retained menu option | Arrows or Tab select; Enter/click opens; wheel scrolls list | Continue selected character or choose next screen | Esc returns; Quit exits title | Title | No simulation/runtime |
+| Title / character selection | First/retained menu option | Arrows or Tab select; Enter/click opens; wheel over list selects; Home/End and PageUp/PageDown navigate list when short text fits | Selection stays visible; Gold, UTC creation/played times and stable ID distinguish characters | Esc returns; Quit exits title | Title | No simulation/runtime |
 | New character / name | Name text + first class action | Unicode typing; Backspace; Change Class; Create | Nonempty name creates chosen class; no gameplay shortcuts | Create commits; Esc/Back cancels | Title | No simulation/runtime |
 | Learn / Controls reference / diagnostics / credits / recovery | First option; text begins at top | PageUp/PageDown or wheel reads wrapped full text; arrows choose action | Read all content; recovery retains original save | Enter/click action; Esc/Back returns | Owning menu | No simulation/runtime |
 | Gameplay / HUD / minimap / objectives | Game window; no target initially | Fixed arrows; target cycle; combat; nearby object/loot; label/log toggles; wheel over sidebar information | Selected target and command target agree; readable sidebar/bottom HUD keeps fixed text outside scene; full status/objective text scrolls | Esc opens Pause; M opens complete paused details | Gameplay | Live, including sidebar scrolling; manual movement/actions suspend automation callbacks temporarily |
+| Ground item inspection | Shift+Enter opens the first visible filtered item; label or +N click selects an item | Tab/Shift+Tab cycles items; PageUp/PageDown or detail wheel reads properties; Enter or pickup button submits selected stable ID | Full properties/comparison and authoritative range/capacity rejection; F retains nearest pickup | Esc closes inspection; removed/hidden selection clears | Gameplay | Live; other modal/editor owners retain their input |
 | World details / Map | Details region on World details page | M opens; [ / ] chooses details/map; PageUp/PageDown or wheel reads complete content; Tab/ShiftTab focuses Details/Close | Complete effects, selected target, objective, mutators and map information; read-only inspection | Esc or Close returns; M toggles | Gameplay | Simulation and automation paused; no ticks/RNG/state mutation |
 | Death | Death notice / restart action | Restart key shown in death notice | Restart through normal game lifecycle | Restart is only legal while dead | Town/gameplay | Death/domain rules |
 | Pause | Resume | Arrows/Tab or pointer selects Resume/Programming/API Reference/Settings/Controls/Learn to Play/Save/Return to Title/Quit | Selected destination or save result | Esc resumes; dirty code uses separate save/discard/cancel | Gameplay / chosen panel | Simulation and automation paused |
@@ -369,6 +372,14 @@ Persisted normalized overrides load identically in a new process; reset uses the
 ## Reading, settings and editor conventions
 
 Full long text wraps and scrolls: PageUp/PageDown or wheel in detail/information regions.
+Title lists use Home/End for first/last and PageUp/PageDown for one visible page when
+the explanation fits. Overflowing text owns these keys when its region has pointer focus;
+a text page with only Back always uses them for reading.
+Long deletion warnings initially give Page/Home/End to the text and keep Cancel selected;
+arrows or Tab switch navigation to the options. Character menus choose installed glyph coverage,
+or explicitly show missing characters as Unicode code points without changing saved names.
+Wheel uses the current pointer and fitted coordinates immediately, including the first wheel of a new menu.
+Wheel over text scrolls overflowing text; over a list it selects; outside those regions it does nothing.
 During gameplay, hover over the right-side STATUS / OBJECTIVE region and use the wheel
 to read complete status, effects, feedback and objective text. Sidebar scrolling keeps play live.
 M opens World details / Map for complete status effects, selected target, objectives,
@@ -404,6 +415,8 @@ The right sidebar holds the minimap, target/boss or town options, scrolling stat
 information and Inventory/Skills/Code/Settings/World details buttons. Interaction hints,
 Gold and Python state sit below the scene. HP/resource bars, four skill cards, Potion
 and Evade occupy the bottom. All existing keyboard bindings remain available.
+A skill card keeps essential refusal conditions visible; long summaries show an ellipsis
+and the Skills key. Hover a card to read its full readiness reason, or open Skills for full details.
 Character has a 1280×720 logical workspace. Its Overview displays gear, stats and skills
 together; other sections reuse a 480×270 management pane at 2× starting at (16, 88)
 with the persistent summary beside it. No additional window opens to inspect a row.
@@ -416,11 +429,21 @@ collects nearby visible eligible drops within the normal 24-unit range and never
 or salvages. Auto-Loot defaults off; its category policy defaults to Gold/materials only.
 Full-inventory equipment remains on the ground; scripts retain explicit pickup-by-ID semantics.
 
+Shift+Enter opens ground item inspection. Tab/Shift+Tab selects the next/previous visible
+item admitted by Show ground; Enter picks up that exact ID and Esc closes inspection.
+Bottom-edge stacks use space above them; +N opens items beyond label capacity.
+Inspection stays live, preserves F nearest pickup, and never bypasses range or capacity.
+
 Cmd on macOS and Ctrl on other supported platforms apply to A/C/X/V, Z, S and editor shortcuts.
 Fixed shortcuts preserve logical Latin layout keys. For native non-Latin input-method key symbols,
 the command character or letter scancode resolves the shortcut; ordinary text and game bindings stay unchanged.
 Cmd/Ctrl+Shift+Z or Ctrl+Y redo; Shift extends cursor selection. Enter inserts an indented
 newline; Tab indents; Home/End, arrows and page keys navigate; native clipboard and IME remain.
+Left-button drag in the editor body selects text, including reverse and multiline selections
+at the current scroll and 10–28 px text size. It clamps at visible text edges; release,
+focus loss, panel/modal/close/detach cancels dragging. Selection alone does not edit or add undo.
+Cmd/Ctrl+D or the sidebar details button opens a read-only debug snapshot with complete
+state, queue and traceback. Page keys/wheel read it; Esc/Close returns to the same editor.
 F5 runs the saved file; F6 pauses/resumes scripts; F9 stops. F7/F8 pause/step simulation.
 F4 opens/focuses Programming, F10 API, F11 template, F12 events and backtick console.
 Within Programming, Cmd/Ctrl+Tab cycles Editor, Console, API, Events and Examples;

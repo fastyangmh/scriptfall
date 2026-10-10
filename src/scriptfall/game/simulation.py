@@ -45,6 +45,7 @@ class Simulation:
         if start not in ('training', 'town'):
             raise ValueError('Start must be training or town')
         self.seed, self.dungeon_config = seed, dungeon_config
+        self._halted = False
         self.loot_namespace = loot_namespace
         self.crafting = Crafting(loot_namespace)
         from scriptfall.game.attributes import Attributes
@@ -206,6 +207,18 @@ class Simulation:
         self._processed_deaths.intersection_update(owned)
         self._rewarded_monsters.intersection_update(owned)
         self.items._looted_monsters.intersection_update(owned)
+
+    @property
+    def halted(self) -> bool:
+        return self._halted
+
+    def halt(self) -> None:
+        """End this session's command and clock authority, retaining its last view."""
+        self._halted = True
+        self.commands.drain()
+        self._destination, self._direction, self._target, self._exploring = None, (0, 0), None, False
+        self.navigator.reset()
+        self.items.pickup_schedule.clear()
 
     def clear_navigation(self) -> None:
         self.minions.clear(self)
@@ -539,7 +552,7 @@ class Simulation:
         dummy = next((e for e in self.enemies if e.id == event.target_id and e.monster_id == 'training_dummy'), None)
         if dummy is not None:
             if not self.training.view.active and (dummy.id == -1 or not self.training.view.duration):
-                self.training.start(permanent=True)
+                self.training.start(permanent=True, include_action=True)
             self.training.hit(event)
             self.emit('training_hit', event.source_id, dummy.id, amount=event.amount, critical=event.critical,
                       damage_type=str(event.damage_type), position=(dummy.x, dummy.y), legendary_power_id=event.legendary_power_id)
@@ -605,6 +618,12 @@ class Simulation:
                     self.items.monster_died(target)
 
     def _cast(self, command: CastSkill, report_failure: bool = True, basic_attack: bool = False) -> None:
+        # Damage recording confirms dummy contact after resource/mechanic hooks.
+        # Keep only this cast's facts; rejected or non-contact casts discard them.
+        with self.training.action():
+            self._cast_action(command, report_failure, basic_attack)
+
+    def _cast_action(self, command: CastSkill, report_failure: bool, basic_attack: bool) -> None:
         try:
             self.skills.mechanics.reconcile_mark(self)
             self.sync_powers()
@@ -821,6 +840,8 @@ class Simulation:
         self.evade.status = reason
 
     def _command(self, command: Command) -> None:
+        if self.halted:
+            return
         if isinstance(command, Evade):
             self._evade(command)
             return
@@ -946,12 +967,17 @@ class Simulation:
 
     def flush_management(self) -> None:
         """Apply overlay operations, retaining combat intentions for the next tick."""
+        if self.halted:
+            self.commands.drain()
+            return
         from scriptfall.game.commands import MANAGEMENT_COMMAND_TYPES
         pending = self.commands.drain()
         deferred = []
         index = -1
         try:
             for index, command in enumerate(pending):
+                if self.halted:
+                    break
                 if isinstance(command, MANAGEMENT_COMMAND_TYPES):
                     self._command(command)
                 else:
@@ -959,13 +985,20 @@ class Simulation:
         finally:
             # Preserve unprocessed intentions even if an unexpected domain error
             # interrupts the management pass. The failed operation is not replayed.
-            for command in (*deferred, *pending[index + 1:]):
-                self.commands.submit(command)
+            if not self.halted:
+                for command in (*deferred, *pending[index + 1:]):
+                    self.commands.submit(command)
+        if self.halted:
+            self.commands.drain()
+            return
         self.observe()
 
     def tick(self, dt: float = STEP) -> None:
         if not isfinite(dt) or dt <= 0 or dt > 0.1:
             raise ValueError('Tick duration must be in (0, 0.1]')
+        if self.halted:
+            self.commands.drain()
+            return
         self.ticks += 1
         self._auto_loot_elapsed = getattr(self, "_auto_loot_elapsed", 0) + dt
         if self.world.kind == 'town' and self.training.view.duration and not self.training.view.active and any(e.id != -1 for e in self.enemies):
@@ -998,6 +1031,8 @@ class Simulation:
                 self.player.stats.resource + self.player.stats.derived.resource_regeneration * dt)
         for command in self.commands.drain():
             self._command(command)
+            if self.halted:
+                return
         self.auto_loot_scan()
         if self.player.hp <= 0:
             self._record_player_death()

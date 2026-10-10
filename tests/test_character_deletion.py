@@ -1,5 +1,5 @@
 """Character removal is atomic, isolated and cannot be undone by a stale session."""
-from dataclasses import replace
+from dataclasses import FrozenInstanceError, replace
 from random import Random
 import sqlite3
 from uuid import uuid4
@@ -9,12 +9,13 @@ from sqlalchemy import event, func, select
 from sqlalchemy.exc import SQLAlchemyError
 
 from scriptfall.application import Application
+from scriptfall.game.commands import AllocateAttribute, EnterDungeon, Move
 from scriptfall.game.items.generation import generate_item
 from scriptfall.game.items.models import Rarity
 from scriptfall.game.items.slots import EquipmentSlot
 from scriptfall.game.presets import BuildPreset
 from scriptfall.paths import UserPaths
-from scriptfall.persistence import PersistenceError
+from scriptfall.persistence import MissingCharacterError, PersistenceError
 from scriptfall.persistence.database import Database
 from scriptfall.persistence.mappers import RunRecord, SaveState
 from scriptfall.persistence.models import (Affix, BuildPresetRow, Character, DungeonRun,
@@ -139,8 +140,10 @@ def test_delete_missing_character_does_not_mutate_save(repository):
     before = dump(repository.database)
     checkpoint, history = repository._committed_runs, repository._validated_history
     missing = str(uuid4())
-    with pytest.raises(PersistenceError, match='Character does not exist'):
+    with pytest.raises(MissingCharacterError, match='Character does not exist') as caught:
         repository.delete_character(missing)
+    assert caught.value.character_id == missing
+    assert isinstance(caught.value.__cause__, MissingCharacterError)
     assert dump(repository.database) == before
     assert missing not in repository._known_characters
     assert repository._committed_runs is checkpoint
@@ -184,8 +187,10 @@ def test_stale_repository_cannot_restore_deleted_character(repository, same_repo
     reader = repository if same_repository else SaveRepository(repository.database)
     loaded = reader.load()
     repository.delete_character(state.character_id)
-    with pytest.raises(PersistenceError, match='Deleted character cannot be saved'):
+    with pytest.raises(MissingCharacterError, match='Deleted character cannot be saved') as caught:
         reader.save(loaded)
+    assert caught.value.character_id == state.character_id
+    assert isinstance(caught.value.__cause__, MissingCharacterError)
     assert not repository.characters()
 
 
@@ -206,3 +211,216 @@ def test_open_application_cannot_restore_character_deleted_in_another_session(tm
     finally:
         database.close()
         app.database.close()
+
+
+@pytest.mark.parametrize('last', [False, True])
+def test_explicit_stale_load_never_creates_or_selects_another_character(tmp_path, last):
+    path = tmp_path / 'save.db'
+    app = Application.open(path, class_id='mage', name='Original Mage', log=lambda _: None)
+    deleted_id = app.state.character_id
+    paths = UserPaths(tmp_path)
+    script = paths.prepare_script(deleted_id)
+    script.write_bytes(b'# Original Mage script\r\n')
+    assert app.close()
+    other = None
+    if not last:
+        app = Application.open(path, new=True, class_id='ranger', name='Retained Ranger', log=lambda _: None)
+        app.simulation.economy.wallet.gain(9000)
+        assert app.close()
+        other = app.state
+    database = Database(path, lambda _: None)
+    try:
+        repository = SaveRepository(database)
+        repository.delete_character(deleted_id)
+        before = dump(database)
+        with pytest.raises(MissingCharacterError) as caught:
+            Application.open(path, character_id=deleted_id, log=lambda _: None)
+        assert caught.value.character_id == deleted_id
+        assert isinstance(caught.value.__cause__, MissingCharacterError)
+        assert dump(database) == before
+        assert script.read_bytes() == b'# Original Mage script\r\n'
+        assert deleted_id not in {row[0] for row in repository.characters()}
+        if other:
+            assert repository.load(other.character_id) == other
+        else:
+            assert repository.load() is None
+    finally:
+        database.close()
+
+
+def test_missing_explicit_id_closes_handle_and_explicit_creation_is_still_available(tmp_path, monkeypatch):
+    path = tmp_path / 'save.db'
+    identity = str(uuid4())
+    closed = []
+    close = Database.close
+
+    def record(database):
+        closed.append(database.path)
+        close(database)
+
+    monkeypatch.setattr(Database, 'close', record)
+    with pytest.raises(MissingCharacterError):
+        Application.open(path, character_id=identity, log=lambda _: None)
+    assert closed == [path]
+    created = Application.open(path, new=True, character_id=identity,
+                               class_id='mage', log=lambda _: None)
+    assert created.state.character_id == identity
+    assert created.close()
+    loaded = Application.open(path, character_id=identity, log=lambda _: None)
+    assert loaded.state.class_id == 'mage'
+    assert loaded.close()
+
+
+def test_character_summaries_are_detached_read_only_and_keep_duplicate_identity(repository):
+    first = replace(character('相同'), gold=100)
+    second = replace(character('相同'), gold=9000)
+    for state in (first, second):
+        repository.save(state)
+    before = dump(repository.database)
+    timestamps = dict(repository._loaded_timestamps)
+    checkpoint, history = repository._committed_runs, repository._validated_history
+    summaries = repository.character_summaries()
+    by_id = {summary.character_id: summary for summary in summaries}
+    for state in (first, second):
+        summary = by_id[state.character_id]
+        assert (summary.name, summary.class_id, summary.level, summary.created_at,
+                summary.last_played_at, summary.gold) == (
+                state.name, state.class_id, state.level, state.created_at,
+                state.last_played_at, state.gold)
+        with pytest.raises(FrozenInstanceError):
+            summary.gold = 0
+    assert repository.characters() == tuple((entry.character_id, entry.name, entry.class_id, entry.level)
+                                            for entry in summaries)
+    assert dump(repository.database) == before
+    assert repository._loaded_timestamps == timestamps
+    assert repository._committed_runs is checkpoint
+    assert repository._validated_history is history
+    assert repository.load().character_id == second.character_id
+
+
+def test_deleted_session_halts_updates_and_never_retries_or_claims_save_success(tmp_path, monkeypatch):
+    path = tmp_path / 'save.db'
+    app = Application.open(path, log=lambda _: None)
+    database = Database(path, lambda _: None)
+    attempts = []
+    save = app.repository.save
+
+    def record(state):
+        attempts.append(state.character_id)
+        return save(state)
+
+    monkeypatch.setattr(app.repository, 'save', record)
+    try:
+        app.simulation._command(Move(1, 0))
+        app.simulation.commands.submit(EnterDungeon(123))
+        SaveRepository(database).delete_character(app.state.character_id)
+        assert not app.save()
+        assert app.invalidated and app.invalidation_reason
+        assert app.simulation.halted
+        assert not app.pending_save
+        assert app._retry_at == app._retry_time == 0
+        assert app.simulation.commands.drain() == ()
+        assert app.simulation._direction == (0, 0)
+        before = app.simulation.snapshot()
+        for _ in range(181):
+            app.simulation.commands.submit(EnterDungeon(123))
+            app.tick()
+            app.flush_management()
+            app.simulation.tick()
+            app.simulation.flush_management()
+            app.simulation._command(Move(1, 0))
+        assert app.simulation.snapshot() == before
+        assert not app.save(transaction=True)
+        assert not app.save()
+        with pytest.raises(MissingCharacterError):
+            app.restart()
+        assert not app.close()
+        assert attempts == [app.state.character_id]
+        assert SaveRepository(database).characters() == ()
+    finally:
+        database.close()
+        app.database.close()
+
+
+@pytest.mark.parametrize('boundary', ['tick', 'flush_management'])
+def test_transaction_invalidation_rolls_back_and_stops_rest_of_command_batch(tmp_path, boundary):
+    path = tmp_path / 'save.db'
+    app = Application.open(path, log=lambda _: None)
+    game = app.simulation
+    game.grant_xp(240, 'isolated regression fixture')
+    assert app.save()
+    database = Database(path, lambda _: None)
+    try:
+        SaveRepository(database).delete_character(app.state.character_id)
+        game.commands.submit(Move(1, 0))
+        game.commands.submit(AllocateAttribute('strength'))
+        game.commands.submit(AllocateAttribute('dexterity'))
+        game.commands.submit(EnterDungeon(123))
+        before = (game.attributes.allocations, game.player.stats.derived, game.player.x, game.player.y)
+        getattr(app, boundary)()
+        assert app.invalidated and game.halted and not app.pending_save
+        assert (game.attributes.allocations, game.player.stats.derived, game.player.x, game.player.y) == before
+        assert game.world.kind == 'town' and game.world.run == 0
+        assert game.commands.drain() == ()
+        assert sum(event.type == 'attributes_rejected' for event in game.events.views()) == 1
+        assert SaveRepository(database).characters() == ()
+    finally:
+        database.close()
+        app.database.close()
+
+
+def test_transient_commit_failure_keeps_retry_and_recovers_without_invalidating(tmp_path, monkeypatch):
+    app = Application.open(tmp_path / 'save.db', log=lambda _: None)
+    clock = [100.0]
+    monkeypatch.setattr('scriptfall.application.monotonic', lambda: clock[0])
+    commits = []
+
+    def fail(connection):
+        commits.append('failed')
+        raise SQLAlchemyError('controlled transient commit failure')
+
+    event.listen(app.database.engine, 'commit', fail)
+    try:
+        app.simulation.economy.wallet.gain(7)
+        app.tick()
+        assert not app.invalidated and not app.simulation.halted and app.pending_save
+        assert app._retry_at == app.simulation.ticks + 60
+        for _ in range(59):
+            app.tick()
+        assert commits == ['failed']
+    finally:
+        event.remove(app.database.engine, 'commit', fail)
+    app.tick()
+    assert not app.pending_save and not app.invalidated
+    assert app.repository.load().gold == 7
+    assert app.close()
+
+
+def test_stale_reader_failure_remains_distinct_from_permanent_deletion(tmp_path):
+    path = tmp_path / 'save.db'
+    current = Application.open(path, log=lambda _: None)
+    stale = Application.open(path, log=lambda _: None)
+    try:
+        current.simulation.economy.wallet.gain(100)
+        assert current.save()
+        stale.simulation.economy.wallet.gain(7)
+        assert not stale.save()
+        assert stale.pending_save and not stale.invalidated and not stale.simulation.halted
+        assert 'Stale reader' in stale.simulation.logs[-1]
+        assert current.repository.load().gold == 100
+    finally:
+        current.database.close()
+        stale.database.close()
+
+
+def test_broken_implicit_active_selection_uses_save_recovery_not_missing_selection(repository):
+    state = character('Existing')
+    repository.save(state)
+    with repository.database.sessions.begin() as session:
+        session.get(Setting, 'active_character').value_json = '"' + str(uuid4()) + '"'
+    before = dump(repository.database)
+    with pytest.raises(PersistenceError, match='Active character does not exist') as caught:
+        Application.open(repository.database.path, log=lambda _: None)
+    assert not isinstance(caught.value, MissingCharacterError)
+    assert dump(repository.database) == before
+    assert repository.load(state.character_id).character_id == state.character_id

@@ -323,7 +323,7 @@ def test_progression_campaign_replay():
 
 @pytest.mark.parametrize('class_id',['warrior','ranger','mage'])
 def test_public_campaign_save_reload_and_continue(tmp_path,class_id):
-    app = Application.open(tmp_path/'save.db',class_id=class_id,seed=7,
+    app = Application.open(tmp_path/'save.db',new=True,class_id=class_id,seed=7,
         character_id='00000000-0000-4000-8000-000000000001')
     scriptfall.bind(app.simulation)
     runtime = ScriptRuntime(Path('scripts/player.py'),app.simulation.logs.append)

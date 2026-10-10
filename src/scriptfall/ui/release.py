@@ -1,10 +1,11 @@
 """Release title, character creation, controls and recovery screens."""
 from textwrap import wrap
 from time import monotonic
+from datetime import datetime, timezone
 import pygame
 from scriptfall.version import __version__
 from scriptfall.game.classes import CLASSES
-from scriptfall.persistence import PersistenceError
+from scriptfall.persistence import MissingCharacterError, PersistenceError
 from scriptfall.persistence.database import Database
 from scriptfall.persistence.repositories import SaveRepository
 from scriptfall.ui.settings import SettingsPanel
@@ -37,16 +38,19 @@ CLASS_INFO = {'knight': 'Melee / committed frontal guard / Resolve / Strength',
 
 class Menu:
     """A bounded option viewport and an independently scrollable information area."""
-    def __init__(self, title, options, lines=()):
+    def __init__(self, title, options, lines=(), *, prefer_text=False):
         self.title, self.options, self.lines = title, tuple(options), tuple(lines)
         self.selected = 0
         self.scroll = 0
         self.text_scroll = 0
         self.pointer = None
+        self._navigation_region = None
+        self._prefer_text = prefer_text
         self._wrapped_lines = self.lines
         self._row_height = 20
         self._line_height = 13
         self._size = (480, 270)
+        self._font_key = None
 
     @property
     def padding(self):
@@ -61,23 +65,46 @@ class Menu:
         capacity = self.text_capacity
         self.text_scroll = max(0, min(max(0, len(self._wrapped_lines)-capacity), self.text_scroll+delta))
 
+    @property
+    def text_overflow(self):
+        return len(self._wrapped_lines) > self.text_capacity
+
+    def _region(self, point):
+        if point is None:
+            return None
+        x, y = point
+        if not self.padding <= x < self._size[0]-self.padding:
+            return None
+        if 43 <= y < self.option_y and self.text_overflow:
+            return 'text'
+        if self.option_y <= y < self._size[1]-10:
+            return 'options'
+        return None
+
+    def _text_navigation(self):
+        return self.text_overflow and (len(self.options) <= 1 or self._navigation_region == 'text' or
+                                      self._prefer_text and self._navigation_region is None)
+
     def handle(self, event, transform=None):
         if transform:
             self._size = transform.logical
         if event.type == pygame.MOUSEMOTION:
             self.pointer = transform.point(event.pos) if transform else event.pos
+            self._navigation_region = self._region(self.pointer)
         if event.type == pygame.KEYDOWN:
             if event.key in (pygame.K_UP, pygame.K_DOWN, pygame.K_TAB):
+                self._navigation_region = 'options'
                 delta = -1 if event.key == pygame.K_UP or event.key == pygame.K_TAB and getattr(event, 'mod', 0) & pygame.KMOD_SHIFT else 1
                 self.selected = (self.selected + delta) % max(1, len(self.options))
             elif event.key in (pygame.K_PAGEUP, pygame.K_PAGEDOWN):
-                delta = -10 if event.key == pygame.K_PAGEUP else 10
-                if self.lines:
+                step = self.text_capacity if self._text_navigation() else self.visible_rows(self._size[1])
+                delta = -step if event.key == pygame.K_PAGEUP else step
+                if self._text_navigation():
                     self._scroll_text(delta)
                 else:
                     self.selected = max(0, min(len(self.options)-1, self.selected+delta))
             elif event.key in (pygame.K_HOME, pygame.K_END):
-                if self.lines:
+                if self._text_navigation():
                     self._scroll_text(-100000 if event.key == pygame.K_HOME else 100000)
                 else:
                     self.selected = 0 if event.key == pygame.K_HOME else max(0, len(self.options)-1)
@@ -86,12 +113,21 @@ class Menu:
             elif event.key == KEYMAP.key('back'):
                 return 'Back'
         elif event.type == pygame.MOUSEWHEEL:
-            if self.lines and (self.pointer is None or self.pointer[1] < self.option_y):
+            # Embedded menus receive coordinates translated by their owning panel.
+            # Native title-wheel events have no position, so sample it at dispatch.
+            position = getattr(event, 'pos', None)
+            if position is None:
+                position = pygame.mouse.get_pos()
+            self.pointer = transform.point(position) if transform else position
+            self._navigation_region = self._region(self.pointer)
+            if self._navigation_region == 'text':
                 self._scroll_text(-event.y*3)
-            else:
+            elif self._navigation_region == 'options':
                 self.selected = max(0, min(len(self.options)-1, self.selected-event.y))
         elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             point = transform.point(event.pos) if transform else event.pos
+            self.pointer = point
+            self._navigation_region = self._region(point)
             if point:
                 x, y = point
                 row = int((y - self.option_y) // self._row_height)
@@ -104,7 +140,10 @@ class Menu:
 
     @property
     def option_y(self):
-        return min(max(60, self._size[1]-62), 48 + max(len(self.lines), len(self._wrapped_lines)) * self._line_height)
+        lines = max(len(self.lines), len(self._wrapped_lines))
+        minimum = max(60, 43 + (2 if lines > 1 else 1) * self._line_height)
+        available = max(minimum, self._size[1]-max(62, self._row_height+10))
+        return min(available, max(60, 48 + lines * self._line_height))
 
     def visible_rows(self, height):
         return max(1, (height - self.option_y - 10) // self._row_height)
@@ -113,6 +152,8 @@ class Menu:
     def _wrap(line, font, width=395):
         if not line:
             return ['']
+        if '\n' in line:
+            return [part for segment in line.split('\n') for part in Menu._wrap(segment, font, width)]
         result = []; part = ''
         # Character wrapping also handles unspaced paths, errors and CJK names.
         for character in line:
@@ -127,12 +168,25 @@ class Menu:
         return result
 
     def draw(self, surface, font):
+        from scriptfall.ui.fonts import readable_menu_text, resolve_menu_font
+        font_key = (font, self.title, self.options, self.lines)
+        if font_key != self._font_key:
+            self._render_font, self._font_path, self._missing_glyphs = resolve_menu_font(
+                font, '\n'.join((self.title, *self.options, *self.lines)))
+            self._font_key = font_key
+        font = self._render_font
+        self._display_lines = tuple(readable_menu_text(line, self._missing_glyphs) for line in self.lines)
+        if self._missing_glyphs:
+            self._display_lines = ('Font missing glyphs: [U+...] shows their Unicode code points. Install a font covering these characters.', *self._display_lines)
+        self._display_options = tuple(readable_menu_text(option, self._missing_glyphs) for option in self.options)
         self._size = surface.get_size()
         self._line_height = max(13, font.get_linesize()+1)
         width = self._size[0]-self.padding*2
         surface.fill((15, 18, 27))
-        surface.blit(font.render(self.title, False, (240, 213, 153)), (self.padding, 18))
-        self._wrapped_lines = tuple(part for line in self.lines for part in self._wrap(line, font, width-5))
+        surface.blit(font.render(readable_menu_text(self.title, self._missing_glyphs), False, (240, 213, 153)), (self.padding, 18))
+        self._wrapped_lines = tuple(part for line in self._display_lines for part in self._wrap(line, font, width-5))
+        option_lines = tuple(self._wrap(option, font, width-20) for option in self._display_options)
+        self._row_height = max(20, max((len(lines)*self._line_height+4 for lines in option_lines), default=20))
         self._scroll_text(0)
         capacity = self.text_capacity
         for index, line in enumerate(self._wrapped_lines[self.text_scroll:self.text_scroll+capacity]):
@@ -140,8 +194,6 @@ class Menu:
         if len(self._wrapped_lines) > capacity:
             label = f'PgUp/PgDn / wheel  {self.text_scroll+1}-{min(len(self._wrapped_lines), self.text_scroll+capacity)}/{len(self._wrapped_lines)}'
             surface.blit(font.render(label, False, (240, 213, 153)), (self.padding, self.option_y-self._line_height))
-        option_lines = tuple(self._wrap(option, font, width-20) for option in self.options)
-        self._row_height = max(20, max((len(lines)*self._line_height+4 for lines in option_lines), default=20))
         visible = self.visible_rows(surface.get_height())
         self.scroll = max(0, min(self.scroll, self.selected))
         if self.selected >= self.scroll + visible:
@@ -156,23 +208,38 @@ class Menu:
                              (rect.x, rect.y+offset*self._line_height))
 
 
+def _character_heading(character):
+    return f'{character.name} / {CLASSES[character.class_id].name} / Level {character.level}'
+
+
+def _character_details(character, characters):
+    def stamp(value):
+        return datetime.fromisoformat(value).astimezone(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')
+    length = 8
+    while any(other.character_id != character.character_id and
+              other.character_id[:length] == character.character_id[:length] for other in characters):
+        length += 1
+    return (f'Created {stamp(character.created_at)}',
+            f'Played {stamp(character.last_played_at)}',
+            f'Gold {character.gold:,} | ID {character.character_id[:length]}')
+
+
 def _character_menu(characters, *, deleting=False, lines=()):
-    options = tuple(f'{name} / {CLASSES[class_id].name} / Level {level}'
-                    for _, name, class_id, level in characters)
+    options = tuple('\n'.join((_character_heading(character), *_character_details(character, characters)))
+                    for character in characters)
     if characters and not deleting:
         options += ('Delete Character',)
     return Menu('Delete Character' if deleting else 'Character Select', options + ('Back',),
                 ('Choose a character to delete.',) if deleting else lines)
 
 
-def _delete_confirmation(character, *, failed=False):
-    _, name, class_id, level = character
+def _delete_confirmation(character, characters, *, failed=False):
     return Menu('Delete Character?', ('Cancel', 'Delete Character'),
                 (('Deletion failed. Please try again.',) if failed else ()) + (
-                    f'{name} / {CLASSES[class_id].name} / Level {level}',
+                    _character_heading(character), *_character_details(character, characters),
                     'Permanently deletes progress and items.',
                     'This cannot be undone.',
-                    'Your script files will be kept.'))
+                    'Your script files will be kept.'), prefer_text=True)
 
 
 def recovery(paths, message='Scriptfall could not load your save.', *, frames=None):
@@ -212,7 +279,7 @@ def recovery(paths, message='Scriptfall could not load your save.', *, frames=No
         if frames and count >= frames: return False
 
 
-def title(paths, database_path, logger, *, frames=None):
+def title(paths, database_path, logger, *, frames=None, notice=None):
     pygame.display.init(); pygame.font.init()
     window = pygame.display.set_mode(game_window_size(), pygame.RESIZABLE)
     pygame.display.set_caption(f'Scriptfall {__version__}')
@@ -222,7 +289,7 @@ def title(paths, database_path, logger, *, frames=None):
     try:
         repository = SaveRepository(database)
         repository.check_all()
-        characters = repository.characters()
+        characters = repository.character_summaries()
         logger.info('Title ready; %s saved characters', len(characters))
         state = repository.load()
         preferences = repository.preferences()
@@ -231,19 +298,58 @@ def title(paths, database_path, logger, *, frames=None):
             pygame.FULLSCREEN if preferences.fullscreen else pygame.RESIZABLE)
         home_actions = ('New Character', 'Learn to Play', 'Controls', 'Settings', 'Diagnostics', 'Credits', 'Quit')
         home = Menu(f'SCRIPTFALL {__version__}',
-            (('Continue', 'Characters') if characters else ()) + home_actions)
+            (('Continue', 'Characters') if characters else ()) + home_actions,
+            (notice,) if notice else ())
         if preferences.control_notices:
-            home.lines = ('Old controls repaired; arrows always move.', 'Open Controls to inspect retained custom bindings.')
+            home.lines += ('Old controls repaired; arrows always move.', 'Open Controls to inspect retained custom bindings.')
         menu = home; page = 'home'; name = ''; class_id = 'warrior'
         delete_target = None; delete_index = 0
         delete_confirmation_ready = False
         delete_pointer_after = 0.0
         settings = SettingsPanel(); clock = pygame.time.Clock(); count = 0; keys = GameKeys()
+
+        def refresh_characters(message):
+            nonlocal characters, state, menu, page, delete_target, delete_index, delete_confirmation_ready
+            previous_home_action = home.options[home.selected]
+            delete_target = None
+            delete_index = 0
+            delete_confirmation_ready = False
+            keys.clear()
+            try:
+                refreshed_state = repository.load()
+                refreshed_characters = repository.character_summaries()
+                if ((refreshed_state is None) != (not refreshed_characters) or
+                        refreshed_state is not None and refreshed_state.character_id not in
+                        {entry.character_id for entry in refreshed_characters}):
+                    raise PersistenceError('Character selection changed while refreshing; retry the list')
+            except PersistenceError as error:
+                logger.error('Cannot refresh characters: %s', error)
+                # A failed read is not an empty save. Remove stale load/create actions
+                # until a successful refresh establishes the current selection.
+                home.options = ('Retry Characters', *home_actions[1:])
+                home.selected = 0
+                home.lines = ('Could not refresh characters. Retry or return later.',)
+                page = 'refresh_error'
+                menu = Menu('Character list unavailable', ('Retry Characters', 'Back'), home.lines)
+                return
+            characters, state = refreshed_characters, refreshed_state
+            home.options = (('Continue', 'Characters') if characters else ()) + home_actions
+            home.selected = home.options.index(previous_home_action) if previous_home_action in home.options else 0
+            home.lines = (message,) + (() if characters else ('Create a new character to play.',))
+            if characters:
+                page = 'characters'; menu = _character_menu(characters, lines=(message,))
+            else:
+                page = 'home'; menu = home
+
         while True:
             transform = DisplayTransform(canvas.get_size(), window.get_size())
+            discard_actions = False
             for event in pygame.event.get():
                 if event.type == pygame.QUIT: return None
                 keys.observe(event); keys.release(event)
+                if discard_actions:
+                    keys.clear()
+                    continue
                 if event.type in (pygame.WINDOWFOCUSLOST, pygame.WINDOWMINIMIZED):
                     keys.clear()
                 if not (page == 'new' and event.type == pygame.KEYDOWN and event.key == pygame.K_BACKSPACE):
@@ -251,6 +357,10 @@ def title(paths, database_path, logger, *, frames=None):
                         continue
                 # Discard queued input until the destructive confirmation has been shown.
                 if page == 'confirm_delete' and not delete_confirmation_ready:
+                    continue
+                if (page == 'confirm_delete' and event.type == pygame.MOUSEBUTTONDOWN
+                        and monotonic() < delete_pointer_after):
+                    menu.selected = 0
                     continue
                 if settings.open:
                     _, updated = settings.handle(event, preferences, transform)
@@ -283,11 +393,11 @@ def title(paths, database_path, logger, *, frames=None):
                         if action == 'Delete Character':
                             page = 'delete_character'; menu = _character_menu(characters, deleting=True)
                         else:
-                            return dict(new=False, character_id=characters[menu.selected][0], name='Player')
+                            return dict(new=False, character_id=characters[menu.selected].character_id, name='Player')
                     else:
                         delete_index = menu.selected
                         delete_target = characters[delete_index]
-                        page = 'confirm_delete'; menu = _delete_confirmation(delete_target)
+                        page = 'confirm_delete'; menu = _delete_confirmation(delete_target, characters)
                         delete_confirmation_ready = False
                         delete_pointer_after = monotonic() + .5
                     continue
@@ -297,32 +407,26 @@ def title(paths, database_path, logger, *, frames=None):
                         menu.selected = delete_index
                         delete_target = None
                     elif action == 'Delete Character':
-                        # The second click of a double-click must not confirm deletion.
-                        if event.type == pygame.MOUSEBUTTONDOWN and monotonic() < delete_pointer_after:
-                            menu.selected = 0
-                            continue
                         try:
-                            repository.delete_character(delete_target[0])
+                            repository.delete_character(delete_target.character_id)
+                        except MissingCharacterError as error:
+                            logger.info('Character %s is no longer present: %s', delete_target.character_id, error)
+                            refresh_characters('This character is no longer in this save. The list has been refreshed.')
+                            discard_actions = True
                         except PersistenceError as error:
-                            logger.error('Cannot delete character %s: %s', delete_target[0], error)
-                            menu = _delete_confirmation(delete_target, failed=True)
+                            logger.error('Cannot delete character %s: %s', delete_target.character_id, error)
+                            menu = _delete_confirmation(delete_target, characters, failed=True)
                             delete_confirmation_ready = False
                             delete_pointer_after = monotonic() + .5
                         else:
-                            logger.info('Deleted character %s', delete_target[0])
-                            characters = repository.characters()
-                            state = repository.load()
-                            home.options = (('Continue', 'Characters') if characters else ()) + home_actions
-                            message = f'Deleted {delete_target[1]}.'
-                            delete_target = None
-                            if characters:
-                                page = 'characters'; menu = _character_menu(characters, lines=(message,))
-                            else:
-                                home.selected = 0
-                                home.lines = (message, 'Create a new character to play.', *home.lines)
-                                page = 'home'; menu = home
+                            logger.info('Deleted character %s', delete_target.character_id)
+                            refresh_characters(f'Deleted {delete_target.name}.')
+                            discard_actions = True
                     continue
-                if action == 'New Character':
+                if action == 'Retry Characters':
+                    refresh_characters('Character list refreshed.')
+                    discard_actions = True
+                elif action == 'New Character':
                     page = 'new'; menu = Menu('New Character', ('Change Class', 'Create Character', 'Back'))
                     name = ''
                     pygame.key.start_text_input()

@@ -15,8 +15,10 @@ create a corresponding-source kit.
 `tools.prepare_release_assets --lgpl-kit PATH --acceptance RECEIPT` consumes a
 separately reviewed kit containing `sources/` and `SOURCE_MANIFEST.json`, plus the
 passed packaged-smoke receipt for the exact candidate. The build metadata, current
-maintained source digest, complete bundle digest, receipt and kit must agree before
-any archives are written. Dirty/new maintained sources are supported. The tool creates:
+maintained source digest, complete bundle digest, receipt and kit must agree. The
+entry at `Contents/MacOS/Scriptfall` must remain inside the bundle and executable
+on POSIX; a matching content digest alone does not prove this. Dirty/new maintained
+sources are supported. The tool creates:
 
 - `Scriptfall-macOS-<version>.zip`: the prepared application and current guides.
 - `Scriptfall-<version>-source.zip`: the current project source, including
@@ -28,6 +30,14 @@ any archives are written. Dirty/new maintained sources are supported. The tool c
 The version comes from `src/scriptfall/version.py`. The tool does not commit,
 tag, upload or publish anything. Archive preparation requires an existing native
 build and a source kit matching its dependencies.
+
+Preparation uses private staging and revalidates the transformed kit against the
+same candidate before archiving and before replacing delivery files. Validation
+failures leave earlier delivery files intact. The final `SHA256SUMS.txt` is written
+last; a failure during delivery replacement invalidates the previous checksum
+marker. Do not treat incomplete files as accepted delivery. Keep the reviewed input
+kit outside the generated `Scriptfall-LGPL-Source-<version>` directory; preparation
+never rewrites that input kit.
 
 ## Source-kit inputs
 
@@ -48,6 +58,12 @@ in the kit with matching hashes. Include `pygame-ce` and the candidate's FluidSy
 mpg123 and libsndfile families, plus GCEM when FluidSynth is present. The installed
 pygame version is compared directly; native ABI filenames cannot establish upstream
 versions, so the pinned native versions still require documented content review.
+
+The kit-root paths `README.md`, `LGPL_DISTRIBUTION.md` and `RELINKING.md` are reserved
+for delivery guides. Recipes cannot use those paths or aliases to them. For an
+older kit that uses one, retain the reviewed recipe bytes under `recipes/`, update
+the manifest's recipe path, and review that manifest change. Do not replace the
+recipe with a generated guide or change its hash to match a different document.
 
 These automatic checks establish identity, archive readability and declared-input
 coverage. They do not establish complete dependency reconstruction, successful

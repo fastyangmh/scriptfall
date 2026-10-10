@@ -1,13 +1,15 @@
 """Exercise character deletion through the title's real keyboard and pointer input."""
+from uuid import uuid4
 import pygame
 import pytest
 
 from scriptfall.application import Application
 from scriptfall.diagnostics import configure_logging
 from scriptfall.paths import UserPaths
-from scriptfall.persistence import PersistenceError
+from scriptfall.persistence import MissingCharacterError, PersistenceError
 from scriptfall.persistence.database import Database
 from scriptfall.persistence.repositories import SaveRepository
+from scriptfall.persistence.mappers import SaveState
 from scriptfall.ui.display import DisplayTransform
 from scriptfall.ui.release import Menu, title
 
@@ -46,7 +48,7 @@ def saved_characters(paths, count):
         database.close()
 
 
-def run_title(paths, monkeypatch, batches, *, frame_seconds=.6):
+def run_title(paths, monkeypatch, batches, *, frame_seconds=.6, notice=None):
     schedule = iter(batches)
     current = [None]
     screens = []
@@ -66,7 +68,7 @@ def run_title(paths, monkeypatch, batches, *, frame_seconds=.6):
     monkeypatch.setattr(Menu, 'draw', record)
     monkeypatch.setattr(pygame.event, 'get', events)
     monkeypatch.setattr('scriptfall.ui.release.monotonic', lambda: elapsed[0])
-    result = title(paths, paths.database, configure_logging(paths), frames=len(batches) + 1)
+    result = title(paths, paths.database, configure_logging(paths), frames=len(batches) + 1, notice=notice)
     return result, screens
 
 
@@ -101,13 +103,170 @@ def test_double_click_across_frames_cannot_delete_character(display, tmp_path, m
 
     def double_click(menu):
         if not clicks:
-            clicks.extend(click(menu, 3))
+            clicks.extend(click(menu, 1))
         return clicks
 
     _, screens = run_title(paths, monkeypatch, [*choose_for_deletion()[:2],
         double_click, double_click], frame_seconds=.05)
     assert screens[-1][0] == 'Delete Character?' and screens[-1][3] == 0
     assert paths.database.read_bytes() == before
+
+
+@pytest.mark.parametrize('last', [False, True])
+def test_stale_title_selection_and_open_reject_deleted_uuid_without_creation(display, tmp_path, monkeypatch, last):
+    paths = UserPaths(tmp_path)
+    rows = saved_characters(paths, 1 if last else 2)
+    script = paths.prepare_script(rows[0][0])
+    script.write_bytes(b'# preserved personal script\r\n')
+
+    def remove_after_draw(menu):
+        assert menu.options[0] == 'Continue'
+        database = Database(paths.database, lambda _: None)
+        try:
+            SaveRepository(database).delete_character(rows[0][0])
+        finally:
+            database.close()
+        return tap(pygame.K_RETURN)
+
+    result, _ = run_title(paths, monkeypatch, [[], remove_after_draw])
+    assert result['character_id'] == rows[0][0] and not result['new']
+    before = paths.database.read_bytes()
+    with pytest.raises(MissingCharacterError):
+        Application.open(paths.database, **result, log=lambda _: None)
+    assert paths.database.read_bytes() == before
+    assert script.read_bytes() == b'# preserved personal script\r\n'
+
+
+@pytest.mark.parametrize('last', [False, True])
+def test_external_delete_refreshes_once_discards_queued_confirmation_and_preserves_others(display, tmp_path, monkeypatch, last):
+    paths = UserPaths(tmp_path)
+    rows = saved_characters(paths, 1 if last else 2)
+    scripts = {row[0]: paths.prepare_script(row[0]) for row in rows}
+    before_scripts = {identity: script.read_bytes() for identity, script in scripts.items()}
+    retained = None
+    database = Database(paths.database, lambda _: None)
+    try:
+        if not last:
+            retained = SaveRepository(database).load(rows[1][0])
+    finally:
+        database.close()
+
+    def remove(menu):
+        assert menu.title == 'Delete Character?'
+        database = Database(paths.database, lambda _: None)
+        try:
+            SaveRepository(database).delete_character(rows[0][0])
+        finally:
+            database.close()
+        return [*tap(pygame.K_DOWN), *tap(pygame.K_RETURN),
+                *tap(pygame.K_RETURN), *tap(pygame.K_DOWN), *tap(pygame.K_RETURN)]
+
+    result, screens = run_title(paths, monkeypatch, [*choose_for_deletion(), remove, tap(pygame.K_ESCAPE)])
+    assert result is None
+    refreshed = screens[3]
+    assert any('no longer in this save' in line for line in refreshed[2])
+    assert all(rows[0][0][:8] not in option for option in refreshed[1])
+    assert refreshed[3] == 0
+    if last:
+        assert refreshed[1][0] == 'New Character'
+        assert 'Continue' not in refreshed[1] and 'Characters' not in refreshed[1]
+    else:
+        assert refreshed[0] == 'Character Select'
+        assert rows[1][0][:8] in refreshed[1][0]
+        assert screens[4][1][0] == 'Continue'
+    database = Database(paths.database, lambda _: None)
+    try:
+        repository = SaveRepository(database)
+        assert repository.characters() == rows[1:]
+        assert repository.load() == retained
+    finally:
+        database.close()
+    assert {identity: script.read_bytes() for identity, script in scripts.items()} == before_scripts
+
+
+def test_missing_target_refresh_read_failure_is_not_empty_save_and_can_retry(display, tmp_path, monkeypatch):
+    paths = UserPaths(tmp_path)
+    rows = saved_characters(paths, 2)
+    read = SaveRepository.character_summaries
+    fail_read = [False]
+
+    def summaries(repository):
+        if fail_read[0]:
+            raise PersistenceError('controlled refresh I/O failure')
+        return read(repository)
+
+    monkeypatch.setattr(SaveRepository, 'character_summaries', summaries)
+
+    def remove(menu):
+        database = Database(paths.database, lambda _: None)
+        try:
+            SaveRepository(database).delete_character(rows[0][0])
+        finally:
+            database.close()
+        fail_read[0] = True
+        return [*tap(pygame.K_DOWN), *tap(pygame.K_RETURN)]
+
+    def retry(menu):
+        assert menu.options[0] == 'Retry Characters'
+        assert 'Continue' not in menu.options and 'New Character' not in menu.options
+        fail_read[0] = False
+        return tap(pygame.K_RETURN)
+
+    _, screens = run_title(paths, monkeypatch, [*choose_for_deletion(), remove,
+        tap(pygame.K_ESCAPE), retry])
+    assert screens[3][0] == 'Character list unavailable'
+    assert screens[3][1] == ('Retry Characters', 'Back')
+    assert screens[5][0] == 'Character Select'
+    assert rows[1][0][:8] in screens[5][1][0]
+
+
+@pytest.mark.parametrize('pointer', [False, True])
+@pytest.mark.parametrize('index', [0, 1])
+def test_duplicate_labels_show_progress_and_identity_in_list_and_confirmation(display, tmp_path, monkeypatch, pointer, index):
+    paths = UserPaths(tmp_path)
+    database = Database(paths.database, lambda _: None)
+    stamp = '2026-01-01T00:00:00+00:00'
+    try:
+        repository = SaveRepository(database)
+        for gold in (100, 9000):
+            repository.save(SaveState(str(uuid4()), 'Same', 'warrior', stamp, stamp, 0, 0, 0, (), (), gold=gold))
+        summaries = repository.character_summaries()
+        target = summaries[index]
+        retained = repository.load(summaries[1-index].character_id)
+    finally:
+        database.close()
+    scripts = {entry.character_id: paths.prepare_script(entry.character_id) for entry in summaries}
+    before_scripts = {identity: script.read_bytes() for identity, script in scripts.items()}
+    batches = choose_for_deletion(index)
+    if pointer:
+        batches[-1] = lambda menu: click(menu, index)
+    _, screens = run_title(paths, monkeypatch, [*batches, [*tap(pygame.K_DOWN), *tap(pygame.K_RETURN)]])
+    for entry in summaries:
+        option = next(option for option in screens[1][1] if entry.character_id[:8] in option)
+        assert f'Gold {entry.gold:,}' in option and 'Created 2026-01-01 00:00 UTC' in option
+        assert 'Played 2026-01-01 00:00 UTC' in option
+    confirmation = screens[2]
+    assert f'Gold {target.gold:,} | ID {target.character_id[:8]}' in confirmation[2]
+    database = Database(paths.database, lambda _: None)
+    try:
+        repository = SaveRepository(database)
+        assert repository.characters() == ((retained.character_id, retained.name, retained.class_id, retained.level),)
+        assert repository.load() == retained
+    finally:
+        database.close()
+    assert {identity: script.read_bytes() for identity, script in scripts.items()} == before_scripts
+
+
+def test_title_notice_is_visible_without_creating_character(display, tmp_path, monkeypatch):
+    paths = UserPaths(tmp_path)
+    notice = 'This character is no longer in this save. Choose another character or create a new one.'
+    result, screens = run_title(paths, monkeypatch, [[], tap(pygame.K_ESCAPE)], notice=notice)
+    assert result is None and notice in screens[0][2]
+    database = Database(paths.database, lambda _: None)
+    try:
+        assert SaveRepository(database).characters() == ()
+    finally:
+        database.close()
 
 
 @pytest.mark.parametrize('index', [0, 1])
@@ -121,8 +280,11 @@ def test_delete_duplicate_named_character_refreshes_list_and_continue(display, t
         [*tap(pygame.K_DOWN), *tap(pygame.K_RETURN)],
         [*tap(pygame.K_ESCAPE), *tap(pygame.K_UP), *tap(pygame.K_RETURN)]])
     assert result['character_id'] == rows[1-index][0]
-    assert screens[3][:3] == ('Character Select',
-        ('Same / Warrior / Level 1', 'Delete Character', 'Back'), ('Deleted Same.',))
+    assert screens[3][0] == 'Character Select'
+    assert screens[3][1][0].startswith('Same / Warrior / Level 1\nCreated ')
+    assert rows[1-index][0][:8] in screens[3][1][0]
+    assert screens[3][1][1:] == ('Delete Character', 'Back')
+    assert screens[3][2] == ('Deleted Same.',)
     database = Database(paths.database, lambda _: None)
     try:
         repository = SaveRepository(database)
@@ -193,7 +355,7 @@ def test_queued_input_cannot_confirm_before_warning_is_drawn(display, tmp_path, 
     def repeated_activation(menu):
         # This row overlaps the undrawn confirmation's destructive option.
         if pointer:
-            return click(menu, 2) * 2
+            return click(menu, 1) * 2
         return [*tap(pygame.K_RETURN), *tap(pygame.K_DOWN), *tap(pygame.K_RETURN)]
 
     _, screens = run_title(paths, monkeypatch, [

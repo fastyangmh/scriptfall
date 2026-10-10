@@ -11,6 +11,15 @@ Hover-wheel scrolls the complete live text; **M** opens paused World details.
 selected targets and last facing; **Shift+skill** explicitly uses pointer aim.
 See [Controls](../controls/CONTROLS.md) for targeting priorities and remapping.
 
+## Damage types and defenses
+
+Physical damage uses armor; fire and cold damage use fire resistance and cold
+resistance respectively. Each uses the multiplier `100 / (100 + defense)`.
+Lightning and poison have no corresponding resistance field and do not use those
+three defenses. Other eligible defensive mechanics still apply under their own
+rules. Skill coefficients, costs, area, timing and status interactions differ, so
+the damage type alone does not determine a build's damage or survivability.
+
 ## Warrior, Ranger and Mage
 
 | Class | Primary attribute | Base resource / regeneration | Core choices |
@@ -162,6 +171,11 @@ damage to its existing frozen measurement view. `resource_used` continues to
 measure net cast depletion; refund and generation can reduce that number.
 `passive_triggers` counts explicit resource-refund/mobility-buff triggers, while
 `passive_casts` counts casts made with continuous stat passives equipped.
+When a committed cast first hits the permanent town dummy, its damage, resource
+and class-mechanic facts belong to the same measurement, including facts resolved
+before that hit. Rejected casts and earlier casts that did not hit the dummy do
+not start a measurement or carry facts into it. Explicit training interaction
+still resets the session; subsequent casts count once.
 
 Allocated points provide class-specific **allocation-only** effects to Strength, Dexterity and
 Intelligence. Existing class mechanics, automatic growth and equipment attribute

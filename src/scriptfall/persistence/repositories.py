@@ -2,12 +2,12 @@
 from scriptfall.persistence.models import BuildPresetRow
 from scriptfall.game.presets import BuildPreset
 import json
-from dataclasses import fields
+from dataclasses import dataclass, fields
 from sqlalchemy import Integer, select, type_coerce
 from sqlalchemy.exc import SQLAlchemyError
 from scriptfall.game.items.models import RolledAffix
 from scriptfall.game.items.slots import EquipmentSlot
-from scriptfall.persistence import PersistenceError
+from scriptfall.persistence import MissingCharacterError, PersistenceError
 from scriptfall.persistence.database import Database
 from scriptfall.persistence.mappers import Preferences, RunRecord, SaveState, _ValidatedRunHistory, reconstruct_item, validate
 from scriptfall.persistence.models import (Character, Item, Affix, InventorySlot,
@@ -19,6 +19,20 @@ def _unique_object(pairs):
     if len(result) != len(pairs):
         raise ValueError('Duplicate saved JSON key')
     return result
+
+
+@dataclass(frozen=True)
+class CharacterSummary:
+    """Detached, read-only identity and progress for character selection."""
+
+    character_id: str
+    name: str
+    class_id: str
+    level: int
+    created_at: str
+    last_played_at: str
+    gold: int
+
 
 class SaveRepository:
     def __init__(self, database: Database) -> None:
@@ -56,9 +70,15 @@ class SaveRepository:
             raise PersistenceError(f'Cannot load preferences: {error}') from error
 
     def characters(self):
+        return tuple((entry.character_id, entry.name, entry.class_id, entry.level)
+                     for entry in self.character_summaries())
+
+    def character_summaries(self) -> tuple[CharacterSummary, ...]:
+        """Read summaries without loading ownership or changing active selection."""
         try:
             with self.database.sessions() as session:
-                return tuple((c.id, c.name, c.class_id, c.level) for c in session.scalars(
+                return tuple(CharacterSummary(c.id, c.name, c.class_id, c.level,
+                    c.created_at, c.last_played_at, c.gold) for c in session.scalars(
                     select(Character).order_by(Character.last_played_at.desc(), Character.id)))
         except SQLAlchemyError as error:
             raise PersistenceError(f'Cannot list saved characters: {error}') from error
@@ -69,7 +89,7 @@ class SaveRepository:
             with self.database.sessions.begin() as session:
                 character = session.get(Character, character_id)
                 if character is None:
-                    raise PersistenceError('Character does not exist')
+                    raise MissingCharacterError(character_id)
                 active = session.get(Setting, 'active_character')
                 if active is not None and json.loads(active.value_json) == character_id:
                     replacement = session.scalar(select(Character.id)
@@ -87,6 +107,8 @@ class SaveRepository:
                 self._committed_runs = None
             if self._validated_history is not None and self._validated_history.character_id == character_id:
                 self._validated_history = None
+        except MissingCharacterError as error:
+            raise MissingCharacterError(error.character_id, f'Cannot delete character: {error}') from error
         except (SQLAlchemyError, PersistenceError, ValueError, TypeError) as error:
             raise PersistenceError(f'Cannot delete character: {error}') from error
 
@@ -100,7 +122,7 @@ class SaveRepository:
         try:
             with self.database.sessions.begin() as session:
                 settings = {row.key: json.loads(row.value_json) for row in session.scalars(select(Setting))}
-                active = character_id or settings.get('active_character')
+                active = character_id if character_id is not None else settings.get('active_character')
                 if active is None:
                     if session.scalar(select(Character.id).limit(1)) is not None:
                         raise PersistenceError('Characters exist but active character is missing')
@@ -109,7 +131,9 @@ class SaveRepository:
                     raise PersistenceError('Invalid active character setting')
                 character = session.get(Character, active)
                 if character is None:
-                    raise PersistenceError('Active character does not exist')
+                    if character_id is None:
+                        raise PersistenceError('Active character does not exist')
+                    raise MissingCharacterError(active, 'Active character does not exist')
                 preferences = Preferences(**{field.name: settings.get(field.name, field.default)
                                              for field in fields(Preferences)})
                 items = {}
@@ -206,6 +230,8 @@ class SaveRepository:
                 self._committed_runs = (state.character_id, state.last_played_at, state.runs)
                 self._validated_history = _ValidatedRunHistory.from_state(state)
                 return state
+        except MissingCharacterError as error:
+            raise MissingCharacterError(error.character_id, f'Cannot load save: {error}') from error
         except (SQLAlchemyError, ValueError, KeyError, TypeError, OverflowError) as error:
             raise PersistenceError(f'Cannot load save: {error}') from error
 
@@ -215,7 +241,7 @@ class SaveRepository:
             with self.database.sessions.begin() as session:
                 existing = session.get(Character, state.character_id)
                 if existing is None and state.character_id in self._known_characters:
-                    raise PersistenceError('Deleted character cannot be saved')
+                    raise MissingCharacterError(state.character_id, 'Deleted character cannot be saved')
                 if existing is not None and (existing.class_id != state.class_id or existing.created_at != state.created_at):
                     raise PersistenceError('Character identity cannot be overwritten')
                 if (existing is not None and state.character_id in self._loaded_timestamps
@@ -269,6 +295,8 @@ class SaveRepository:
             self._committed_runs = (state.character_id, state.last_played_at, state.runs)
             if self._validated_history is None or not self._validated_history.matches(state):
                 self._validated_history = _ValidatedRunHistory.from_state(state)
+        except MissingCharacterError as error:
+            raise MissingCharacterError(error.character_id, f'Cannot save character: {error}') from error
         except (SQLAlchemyError, PersistenceError, OverflowError) as error:
             raise PersistenceError(f'Cannot save character: {error}') from error
 

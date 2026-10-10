@@ -79,6 +79,7 @@ class ProgrammingWindow:
         self.render_ms = 0.0
         self.redraw = True
         self.command_keys = set()
+        self.ui.cancel_drag()
         self.ui.detached = True
         self.ui.focused = False
         try:
@@ -100,6 +101,8 @@ class ProgrammingWindow:
         return self.focused_id == self.main.id if self.main else pygame.key.get_focused()
 
     def select(self, panel):
+        self.ui.cancel_drag()
+        self.ui.debug_menu = None
         self.panel = panel
         if panel not in PANELS:
             raise ValueError('Unknown programming panel')
@@ -171,6 +174,7 @@ class ProgrammingWindow:
             return False
 
     def close(self, application=None):
+        self.ui.cancel_drag()
         if self.window:
             self.window.hide()
         self.visible = False
@@ -295,6 +299,7 @@ class ProgrammingWindow:
         self.render_ms = (perf_counter() - start) * 1000
 
     def shutdown(self, application=None):
+        self.ui.cancel_drag()
         self.remember(application)
         self.ui.focused = False
         self.ui.sync_text_input(suspended=True)
