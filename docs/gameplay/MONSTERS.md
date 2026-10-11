@@ -89,7 +89,7 @@ movement speed during its finite existing window, never the one-tile destination
 or .75-second reposition bound.
 
 Ranged roles approach their preferred 40/48/32-unit spacing using ordinary
-ordinary pursuit, while firing within reach; they do not hold distant doorway angles
+pursuit, while firing within reach; they do not hold distant doorway angles
 indefinitely. All acquisitions require sight and detection; hidden targets are not chased by
 these roles. An unreachable Skirmisher destination stays fixed during its bounded
 attempt: unchanged failures retry every .25 seconds, changed inputs retry
@@ -205,8 +205,10 @@ movement can leave each committed circle, and ranged attacks remain legal.
 Volatile, Warden, Pursuer and Arcane Zone share the elite registry and reward
 classification with Fast, Armored, Vampiric, Fire Enchanted, Frozen and Teleporting.
 Ordinary enemies gain no affixes. Existing Tier 1–2 fast/armored slots and optional
-encounter compositions remain unchanged. Tier 3–5 selects one modifier, Tier 6+
-and Trial 7+ select at most two, without duplicates; lower Trials retain one.
+encounter compositions retain their declared baseline modifiers. Tier 3–5 selects
+one modifier; Tier 6+ and Trial 7+ select at most two, without duplicates. Lower
+Trials normally retain one; the [Elite Vanguard mutator](DUNGEON_MUTATORS.md)
+upgrades one-affix nonboss Elites to two, including optional encounter members.
 Selection snapshots encounter RNG state, selects one/two modifiers from the six
 stat/on-hit/reposition IDs, then uses that snapshot for a 50% per-slot chance to
 substitute a distinct timed/ground modifier. The detached substitution stream does
@@ -264,8 +266,10 @@ Normal tiers 1–7 and Trials 1–10 keep two ordinary slots plus at most one ro
 elite. Tiers 8–10 and Trials 11–15 add one melee monster to up to three ordinary
 rooms per dungeon. Introductory, special, entrance and boss rooms are excluded.
 The additional slot never introduces ranged pressure or a second Mauler/Cantor.
-Normal density additions are not elite; Trials use their promotion rules,
-capped at Trial 10's 70% ordinary promotion and two modifiers per elite.
+Normal density additions are not elite. Trials use their ordinary promotion roll,
+whose per-enemy chance caps at Trial 10's 70%; this is not a bound on the resulting
+Elite share. Elite Vanguard can additionally promote 15% of the remaining eligible
+ordinary placements, rounded down. Every Elite still has at most two modifiers.
 
 Ordinary generated room population is at most four: three ordinary placements
 and one room elite. Initial placement has an upper bound of
@@ -283,7 +287,7 @@ a separate active-threat director.
 
 ## Python and persistence
 
-`world.hazards()` returns only visible warning circles. Existing frozen
+`world.hazards()` returns visible warnings and active ground hazards. Existing frozen
 `HazardView` fields remain compatible; `duration` (default 1 second) and `label`
 (default BLAST) describe the visible timer and cue. A SLAM has duration 1.2
 and label SLAM. Positions stay fixed. Reading views does not advance time.

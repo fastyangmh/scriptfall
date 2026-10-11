@@ -115,9 +115,9 @@ and rank milestones. The tables above describe the six foundational actives.
 
 ## Ranks, builds and Python
 
-The six foundational actives are free rank-1 grants; level-gated
-mobility/trap skills become usable at level 6. First four actives are the default
-slots; the other two can replace them through B or the generic build commands.
+For Rogue and Martial Artist, the six foundational actives are free rank-1 grants;
+level-gated mobility/trap skills become usable at level 6. First four actives are
+the default slots; the other two can replace them through B or the generic build commands.
 All passives cost a skill point to learn. Active damage, cost, cooldown and effect
 duration use the existing rank tables; Jab generation grows 5% per rank step.
 Conditional passive magnitudes scale with rank. No rank is an unranked exception.
@@ -442,9 +442,12 @@ also apply; existing caps and final-stat previews are reused. Other class profil
 are unchanged. Shared bounded Paragon, stash, protection, crafting, rewards and
 objective owner attribution are unchanged. There are no new points or nodes.
 
-Complete preset save/preview/apply preserves unequipped rank investments, ordered
-slots, allocations and current Paragon/gear/currencies/scripts. Saving alone does
-not affect combat. Successful build changes retain Berserk if still equipped,
+Presets capture unequipped rank investments, ordered slots, attributes and Talents.
+Build-only application preserves current gear; Full application also applies a
+captured equipment arrangement using currently owned item IDs. Current Paragon,
+currencies and scripts remain unchanged. See [saved build presets](BUILDS.md#saved-build-presets)
+for ownership and transaction rules. Saving alone does not affect combat.
+Successful build changes retain Berserk if still equipped,
 without refreshing it. Removing/resetting its source cancels **both** benefit and
 drawback only after persistence succeeds, preserving cooldown/recovery. Failed
 transactions restore exact build/stats/vitals and leave the effect/countdown
@@ -524,7 +527,8 @@ Energy/sec. Strength defense, Dexterity offense and Intelligence sustain are
 available without changing other profiles. Final attribute/rank previews use the
 normal cap/rounding resolver; shared Paragon nodes, caps and rewards are unchanged.
 
-Presets save only the persistent build recipe. Saving/previewing is pure.
+Presets save a persistent build recipe, including optional exact equipment.
+Previewing is read-only; saving persists the recipe without changing combat state.
 Successful skill changes (including upgrades/reset), preset applications (even
 identical), attribute or Paragon changes conservatively cancel any mark **after
 persistence succeeds**; existing cooldown/resource policies remain. Failed saves

@@ -26,7 +26,6 @@ from scriptfall.ui.character_workspace import CharacterWorkspace
 from scriptfall.ui.game_screen import GameScreen
 from scriptfall.ui.settings import SettingsPanel
 from scriptfall.persistence.mappers import Preferences
-from scriptfall.game.progression import LEVEL_CAP
 from scriptfall.game.difficulty import DUNGEON_TIERS
 from scriptfall.game.dungeon.themes import DEFAULT_THEME, DUNGEON_THEMES
 from scriptfall.paths import UserPaths

@@ -6,7 +6,6 @@ Does not claim TextEdit/physical keyboard acceptance.
 import gc
 import json
 import os
-from pathlib import Path
 import subprocess
 import pygame
 from scriptfall.ui.programming import ProgrammingUI
@@ -105,7 +104,7 @@ def events():
 
 def finish(panel):
     import sys, scriptfall
-    results.update(driver=pygame.display.get_driver(), frozen=bool(getattr(sys, 'frozen', False)), version=scriptfall.__version__, external_sources=['pbcopy/pbpaste'], textedit='blocked: Accessibility keystroke permission', executions=runtime.executions)
+    results.update(driver=pygame.display.get_driver(), frozen=bool(getattr(sys, 'frozen', False)), version=scriptfall.__version__, external_sources=['pbcopy/pbpaste'], textedit='not tested by this controller', executions=runtime.executions)
     assert results['driver'] == 'cocoa'
     panel.editor.path.with_suffix('.json').write_text(json.dumps(results, indent=2) + '\n')
 pygame.event.get = events

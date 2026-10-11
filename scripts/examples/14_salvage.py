@@ -10,7 +10,7 @@ def update():
             player.move_to(*smith.position)
             return
         for item in player.inventory():
-            if not should_keep(item):
+            if not item.protected and not should_keep(item):
                 print('Salvage:', item.name, dict(player.salvage_yield(item)))
                 player.salvage(item)
                 return  # Await command before making a dependent decision.

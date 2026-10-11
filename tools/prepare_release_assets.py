@@ -1,4 +1,4 @@
-"""Archive the final macOS app, LGPL kit and exact local tracked source snapshot.
+"""Archive the final macOS app, LGPL kit and exact maintained source snapshot.
 Run after acceptance/regression. Does not commit, tag or publish.
 """
 import argparse

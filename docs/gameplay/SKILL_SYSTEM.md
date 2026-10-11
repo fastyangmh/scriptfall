@@ -43,8 +43,8 @@ They take effect on a later tick; views are immutable detached facts. See the
 Saved builds persist validated learned ranks and exactly four slots. Loading
 resumes in town with transient combat mechanics reset.
 
-Level-20/30/40 budgets, catalog saturation and representative loadout costs are
-recorded in [progression rules](PROGRESSION.md). Four slots and rank 10 remain fixed.
+Earned budgets and rank-ten loadout costs are recorded in the
+[progression rules](PROGRESSION.md#skill-point-budget). Four slots and rank 10 remain fixed.
 
 Build inspection labels ranked nominal cost/cooldown as Base and current prepared
 cost/new-cast cooldown as Now. Remaining is the already-started countdown; changing

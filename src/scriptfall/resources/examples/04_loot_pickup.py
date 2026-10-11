@@ -6,11 +6,11 @@ def update():
     if len(player.inventory()) >= player.inventory_capacity:
         return
     candidates = [i for i in world.items() if i.rarity in {'Magic', 'Rare', 'Legendary'}]
-    item = min(candidates, key=lambda i: world.distance(player.position, i), default=None)
-    if item:
+    for item in sorted(candidates, key=lambda i: world.distance(player.position, i)):
         if world.distance(player.position, item) <= player.pickup_range and world.is_visible(*item.position):
             player.pickup(item)
-        else:
-            path = world.path_to(*item.position)
-            if path:
-                player.move_to(*path[-1])
+            return
+        path = world.path_to(*item.position)
+        if path:
+            player.move_to(*path[-1])
+            return

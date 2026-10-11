@@ -18,7 +18,11 @@ def test_asset_regeneration_preserves_complete_catalog(tmp_path, monkeypatch):
     canonical = json.loads(Path('src/scriptfall/assets/manifest.json').read_text())
     assert generated == canonical
     monkeypatch.setattr(build_release, 'ROOT', tmp_path)
-    assert build_release.validate_assets() == 150
+    assert build_release.validate_assets() == sum(len(canonical[category]) for category in ('sprites', 'sounds'))
+    referenced = set(generated['sprites'].values()) | set(generated['sounds'].values())
+    for root in (assets, Path('src/scriptfall/assets')):
+        assert {path.relative_to(root).as_posix() for path in root.rglob('*')
+                if path.suffix in ('.png', '.wav')} == referenced
     for relative in generated['sprites'].values():
         assert pygame.image.load(str(assets/relative)).get_width() > 0
 

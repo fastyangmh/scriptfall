@@ -76,7 +76,6 @@ Assets live inside the installable package at `src/scriptfall/assets/`:
 - `bosses/`: grave_warden, ash_tyrant atlases.
 - `tiles/`: theme_floor_N / theme_wall_N, doors, chests, shrines, portals.
 - `items/`: item_TYPE icons.
-- `effects/`: arrow, fireball, cold and enemy_fire sprites.
 - `ui/`: icon_SKILL sprites and shared/fallback icons for the skill roster.
 - `audio/`: short synthesized SFX and four placeholder ambient loops.
 - `manifest.json`: paths, dimensions, states, directions, clip timing and sounds.
@@ -85,6 +84,12 @@ Rebuild with `.venv/bin/python tools/generate_assets.py`. Generation does not ru
 in the game. Assets caches decoded images, cropped animation frames and sounds.
 Missing manifests, keys or files raise `AssetError` with an actionable name/path.
 The domain/headless runner never loads graphical or audio assets.
+
+Identical placeholder tiles, item icons and skill icons retain their semantic
+filenames so they can receive individual artwork without changing runtime keys.
+Class, monster and skill aliases in the manifest intentionally reuse existing
+files. Training targets, minions, event markers and combat VFX are drawn
+procedurally by the presentation layer.
 
 ## Animation conventions
 
@@ -98,11 +103,14 @@ Animation timing never gates a cast, hit, movement or death.
 
 ## VFX conventions
 
-Visuals represent already authoritative facts. Arrows have shaft/tip geometry;
-fire/cold bolts have a compact flame/pulse silhouette; lightning has angular
-links. Slash uses a short facing arc, Whirlwind a rotating ring, Charge/Dash
-trails, War Cry a warm pulse, Multishot a spread, Rain impact arrows, Fireball a
-bolt/explosion, Frost Nova a cold ring, Teleport two bursts, Chain Lightning links.
+Visuals represent already authoritative facts and are drawn procedurally by the
+presentation layer. Arrow, fire and cold attack feedback draws an immediate
+origin-to-impact trace for the first six ticks, plus a shrinking impact ring.
+These cues describe resolved hits; there is no travelling projectile or later
+projectile collision. Lightning uses angular links. Slash uses a short facing
+arc, Whirlwind a rotating ring, Charge/Dash trails, War Cry a warm pulse,
+Multishot a spread of immediate traces, Rain impact arrows, Fireball an immediate
+impact/explosion, Frost Nova a cold ring and Teleport two bursts.
 Gold secondary strikes identify actual Legendary damage events. Cast powers and
 active status timers show buffs/chain extensions without predicting damage.
 

@@ -9,9 +9,14 @@ def useful_for_fire_mage(item):
 
 
 def update():
-    item = next((item for item in world.items() if useful_for_fire_mage(item)), None)
-    if item and len(player.inventory()) < player.inventory_capacity:
+    if len(player.inventory()) >= player.inventory_capacity:
+        return
+    candidates = [item for item in world.items() if useful_for_fire_mage(item)]
+    for item in sorted(candidates, key=lambda i: world.distance(player.position, i)):
         if world.distance(player.position, item) <= player.pickup_range and world.is_visible(*item.position):
             player.pickup(item)
-        elif world.path_to(*item.position):
-            player.move_to(*item.position)
+            return
+        path = world.path_to(*item.position)
+        if path:
+            player.move_to(*path[-1])
+            return

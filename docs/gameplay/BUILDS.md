@@ -23,43 +23,46 @@ facts; learning never silently equips a new skill.
 
 ## Core active choices
 
-| Class | Active skill | Grant | Rank-one behavior |
+Free starter grants are already learned, but the listed usable level still
+applies. Entries without a later level are usable from level one.
+
+| Class | Active skill | Grant / usable level | Rank-one behavior |
 | --- | --- | --- | --- |
 | Warrior | Slash (`slash`) | free starter | single / range 18, area 0, 1x attack; cost 0, cooldown 0.6s. |
 | Warrior | Whirlwind (`whirlwind`) | free starter | around_player / range 0, area 45, 1.5x attack; cost 20, cooldown 3s. |
-| Warrior | Charge (`charge`) | free starter | single / range 80, area 0, 1.8x attack; cost 15, cooldown 5s. |
-| Warrior | War Cry (`war_cry`) | free starter | self / range 0, area 0, 0x attack; cost 20, cooldown 10s. |
+| Warrior | Charge (`charge`) | free starter; level 6 | single / range 80, area 0, 1.8x attack; cost 15, cooldown 5s. |
+| Warrior | War Cry (`war_cry`) | free starter; level 10 | self / range 0, area 0, 0x attack; cost 20, cooldown 10s. |
 | Warrior | Cleave (`cleave`) | learn 1 point | Wide melee sweep; successful casts generate Rage once, regardless of victim count. |
 | Warrior | Heavy Strike (`heavy_strike`) | learn 1 point | 35% more direct damage with a skill or environmental stat buff. Triggered legendary, mobility and passive effects are excluded. Rank 3/5 gain splash radius. |
 | Warrior | Bulwark (`bulwark`) | learn 1 point | Armor window; Retaliatory Guard punishes incoming visible attackers. |
 | Warrior | Rally (`rally`) | learn 1 point | Restore capped Rage and open a short attack-speed window. |
 | Ranger | Basic Shot (`basic_shot`) | free starter | single / range 160, area 0, 1x attack; cost 0, cooldown 0.6s. |
 | Ranger | Multishot (`multishot`) | free starter | direction / range 160, area 0, 0.8x attack; cost 20, cooldown 2s. |
-| Ranger | Dash (`dash`) | free starter | position / range 70, area 0, 0x attack; cost 10, cooldown 4s. |
-| Ranger | Rain of Arrows (`rain_of_arrows`) | free starter | position / range 160, area 48, 1.8x attack; cost 25, cooldown 6s. |
+| Ranger | Dash (`dash`) | free starter; level 6 | position / range 70, area 0, 0x attack; cost 10, cooldown 4s. |
+| Ranger | Rain of Arrows (`rain_of_arrows`) | free starter; level 10 | position / range 160, area 48, 1.8x attack; cost 25, cooldown 6s. |
 | Ranger | Aimed Shot (`aimed_shot`) | learn 1 point | Long-range burst rewards isolated targets through Lone Marksman. |
 | Ranger | Piercing Shot (`piercing_shot`) | learn 1 point | Narrow corridor volley; rank 3/5 add a hit per victim. |
 | Ranger | Binding Arrow (`binding_arrow`) | learn 1 point | Small slowing splash; rank 3/5 widen the control area. |
 | Ranger | Reposition (`reposition`) | learn 1 point | Move to clear discovered floor and open a brief firing window. |
 | Mage | Fireball (`fireball`) | free starter | single / range 160, area 12, 1x attack; cost 5, cooldown 0.6s. |
 | Mage | Frost Nova (`frost_nova`) | free starter | around_player / range 0, area 55, 0.8x attack; cost 25, cooldown 4s. |
-| Mage | Teleport (`teleport`) | free starter | position / range 80, area 0, 0x attack; cost 15, cooldown 5s. |
-| Mage | Chain Lightning (`chain_lightning`) | free starter | single / range 160, area 0, 1.5x attack; cost 20, cooldown 5s. |
+| Mage | Teleport (`teleport`) | free starter; level 6 | position / range 80, area 0, 0x attack; cost 15, cooldown 5s. |
+| Mage | Chain Lightning (`chain_lightning`) | free starter; level 10 | single / range 160, area 0, 1.5x attack; cost 20, cooldown 5s. |
 | Mage | Flame Wave (`flame_wave`) | learn 1 point | Cone ignition; one refreshable burn ticks each second without critical strikes. |
 | Mage | Ice Lance (`ice_lance`) | learn 1 point | 60% more direct damage against already slowed targets. |
 | Mage | Lightning Orb (`lightning_orb`) | learn 1 point | Repeated hits along a short chain; rank 3 adds a hit, rank 5 a bounce. |
 | Mage | Arcane Pulse (`arcane_pulse`) | learn 1 point | Close-range Mana generation requires a hit; rank 3/5 widen its area. |
 | Rogue | Quick Strike (`quick_strike`) | free starter | Successful hit generates one Combo Point (cap 3). |
 | Rogue | Fan of Knives (`fan_of_knives`) | free starter | Physical damage around the player. |
-| Rogue | Shadowstep (`shadowstep`) | free starter | Approach a visible target along clear discovered geometry. |
+| Rogue | Shadowstep (`shadowstep`) | free starter; level 6 | Approach a visible target along clear discovered geometry. |
 | Rogue | Finisher (`finisher`) | free starter | Requires and spends all Combo Points; +75% damage per point. |
 | Rogue | Poison Blade (`poison_blade`) | free starter | Single poison effect; ticks each second, refreshes duration without stacking. |
-| Rogue | Poison Trap (`poison_trap`) | free starter | Place on visible discovered floor; arms in 0.5s; finite ranked lifetime; maximum two traps. |
+| Rogue | Poison Trap (`poison_trap`) | free starter; level 6 | Place on visible discovered floor; arms in 0.5s; finite ranked lifetime; maximum two traps. |
 | Rogue | Crippling Cut (`crippling_cut`) | learn 1 point | Slow a target and generate Combo; rank 3 generates two points. |
 | Rogue | Venom Burst (`venom_burst`) | learn 1 point | Spend Combo Points on nearby targets and refresh poison; rank 3/5 widen the burst. |
 | Martial Artist | Jab (`jab`) | free starter | Successful hit generates Spirit; alternate techniques to gain Flow. |
 | Martial Artist | Roundhouse Kick (`roundhouse`) | free starter | Nearby enemies take physical damage; alternating hits build Flow. |
-| Martial Artist | Dash Strike (`dash_strike`) | free starter | Validated approach followed by a strike. |
+| Martial Artist | Dash Strike (`dash_strike`) | free starter; level 6 | Validated approach followed by a strike. |
 | Martial Artist | Counter (`counter`) | free starter | Next incoming hit within the window deals 35% damage; retaliate against a visible attacker. |
 | Martial Artist | Flurry (`flurry`) | free starter | Three resolved hits; Flow adds 8% damage per point. |
 | Martial Artist | Spirit Burst (`spirit_burst`) | free starter | Requires Flow; consumes all Flow for +35% damage per point. |
@@ -355,6 +358,8 @@ paths costing 1/1/2 points. Six points cannot complete both paths. Preview befor
 allocation or a free town reset. New presets capture Talents in both capture
 modes. See [Talent rules and observations](../../SCRIPTING.md#class-talents).
 
-Paragon unlocks at level 40, with 20 earned points and four bounded stat nodes.
-It is separate from the 39-point attribute budget and 80-point Skill budget.
-Presets preserve current Paragon. See [Paragon progression](PROGRESSION.md#paragon).
+Paragon unlocks at character level 40. Eligible XP then earns one point per
+Paragon level, up to 20 points across four bounded stat nodes; unlocking the
+system itself grants no points. It is separate from the 39-point attribute
+budget and 80-point Skill budget. Presets preserve current Paragon.
+See [Paragon progression](PROGRESSION.md#paragon).

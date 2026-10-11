@@ -1,4 +1,4 @@
-"""Read skill facts; make your own targeting/resource policy."""
+"""Read equipped skill facts; area/direct attacks with a basic-action fallback."""
 from scriptfall import player, world
 
 
@@ -6,14 +6,26 @@ def update():
     enemy = world.nearest_enemy()
     if not enemy:
         return
-    primary, secondary = player.skills()[:2]
+    # Slots may be empty, reordered or passive. Readiness excludes passives.
+    ready = [skill for skill in player.skills() if player.skill_ready(skill.id)]
     distance = world.distance(player.position, enemy)
-    if player.skill_ready(secondary.id) and len(world.enemies_in_range(secondary.definition.area_of_effect)) >= 2:
-        if secondary.definition.targeting == 'direction':
-            player.cast(secondary.id, enemy)
+    # Cones use range; nearby area skills use their radius. Reserve both for groups.
+    area = next((skill for skill in ready
+                 if skill.definition.targeting in ('around_player', 'direction')
+                 and len(world.enemies_in_range(skill.definition.area_of_effect or skill.definition.range)) >= 2
+                 and (skill.definition.targeting == 'around_player'
+                      or distance <= skill.definition.range)), None)
+    if area:
+        if area.definition.targeting == 'direction':
+            player.cast(area.id, enemy)
         else:
-            player.cast(secondary.id)
-    elif distance <= primary.definition.range and player.skill_ready(primary.id):
-        player.cast(primary.id, enemy)
+            player.cast(area.id)
+        return
+    direct = next((skill for skill in ready
+                   if skill.definition.targeting == 'single'
+                   and distance <= skill.definition.range), None)
+    if direct:
+        player.cast(direct.id, enemy)
     else:
+        # Self/position skills need your own policy; the basic action pursues.
         player.attack(enemy)

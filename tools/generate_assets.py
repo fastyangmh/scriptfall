@@ -17,7 +17,7 @@ SKILL_ALIASES = {'spirit_bolt': 'fireball', 'summon_guard': 'war_cry', 'summon_s
 def generate(root=ROOT):
     """Generate a complete asset tree only when explicitly invoked."""
     ROOT = Path(root)
-    for folder in ('characters', 'monsters', 'bosses', 'tiles', 'items', 'effects', 'ui', 'audio'):
+    for folder in ('characters', 'monsters', 'bosses', 'tiles', 'items', 'ui', 'audio'):
         (ROOT / folder).mkdir(parents=True, exist_ok=True)
     STATES = ('idle', 'walk', 'attack', 'cast', 'hit', 'death', 'dash', 'charge')
     DIRECTIONS = ('down', 'up', 'left', 'right')
@@ -172,18 +172,6 @@ def generate(root=ROOT):
         else:
             pygame.draw.polygon(s, (237, 149, 77), [(3, 13), (3, 8), (8, 2), (9, 7), (13, 10), (10, 14)])
         save('icon_' + name, s, 'ui')
-    for name, color in [('arrow', (229, 214, 170)), ('fireball', (246, 150, 65)), ('cold', (143, 218, 231)), ('enemy_fire', (236, 90, 59))]:
-        s = pygame.Surface((12, 8), pygame.SRCALPHA)
-        if name == 'arrow':
-            pygame.draw.line(s, color, (1, 4), (10, 4)); pygame.draw.lines(s, color, False, [(7, 1), (11, 4), (7, 7)])
-        elif name == 'cold':
-            pygame.draw.polygon(s, color, [(1, 4), (6, 0), (11, 4), (6, 7)], 1)
-            pygame.draw.line(s, (228, 243, 246), (6, 1), (6, 6))
-            pygame.draw.line(s, (228, 243, 246), (3, 4), (9, 4))
-        else:
-            pygame.draw.polygon(s, color, [(0, 4), (7, 0), (11, 2), (11, 6), (7, 7)])
-            pygame.draw.rect(s, (255, 231, 162), (7, 3, 3, 2))
-        save(name, s, 'effects')
     for name in ('sword', 'axe', 'bow', 'staff', 'wand', 'helmet', 'chest', 'gloves', 'boots', 'shield', 'focus', 'amulet', 'ring'):
         s = pygame.Surface((8, 8), pygame.SRCALPHA)
         color = (204, 194, 150)

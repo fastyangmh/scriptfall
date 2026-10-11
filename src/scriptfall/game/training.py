@@ -1,4 +1,4 @@
-"""Fixed 10-second factual measurement, using simulation durations only."""
+"""Timed or continuous factual training measurements in simulation seconds."""
 from dataclasses import dataclass, replace
 from contextlib import contextmanager
 

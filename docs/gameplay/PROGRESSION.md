@@ -131,11 +131,8 @@ elite_factor is 3 for elites and 1 otherwise, including bosses with their own ba
 Elite and boss levels use the upper endpoint; chest levels use the same upper
 endpoint. All four loot profiles share item-level variance ±1 (minimum 1).
 Normal tiers collectively reach monster levels 1–51 and item levels 1–52,
-with gaps between tier bands. Trials still require level 20 plus completed normal
-Tier 7 and unlock sequentially; completing tiers 8–10 does not replace Tier 7 history.
-Trial N adds `2 × N` to tier-7 source levels: ordinary monsters 36–66 collectively,
-elite/boss/chest sources 38–66, ordinary items 35–67, elite/boss/chest items 37–67.
-Thus the overall dungeon maximum is monster level 66 / item level 67.
+with gaps between tier bands. [Abyss Trials](#abyss-trials) extend the overall
+dungeon maximum to monster level 66 / item level 67.
 Merchant equipment remains item level 1; training's loot profile remains 1–12,
 and the permanent town dummy has no rewards. Legendary forging inherits the owned
 item's level; reroll/replacement/enhancement do not raise item level. No service
@@ -158,18 +155,20 @@ category-dependent ceiling. For item-level-40+ Rare/Legendary gear, +0→+5 cost
 3,600/4,800 Gold plus 30 Scrap and 3 Arcane Dust. See [economy rules](ECONOMY.md)
 for quotes, materials and transaction validation.
 
-Health Potions cost 15 Gold, stack to five and heal 30% of maximum HP with a
-30-second cooldown. Gear changes the same maximum-based amount. Merchant equipment
-stays item level one; forging, rerolling and enhancement retain the owned item's
-level. These services do not increase the source ceiling.
+Health Potions cost 15 Gold, stack to five and normally heal 30% of maximum HP
+with a 30-second cooldown. Thin Vials reduces the fraction to 24% in that Trial.
+Gear changes the same maximum-based amount; see [Potion rules](ECONOMY.md) and
+[Dungeon Mutators](DUNGEON_MUTATORS.md).
 
 ## Abyss Trials
 
 Trials require level 20 and a recorded normal Tier 7 completion. They unlock
 sequentially: Trial N requires completion of N−1. Normal tiers 8–10 do not replace
-Tier 7 history. Trial N uses tier-7 source levels plus `2 × N`; Trial 15 reaches
-monster level 66 and item level 67. Promoted ordinary elites keep placement levels;
-room elites, bosses and chests use the upper endpoint.
+Tier 7 history. Trial N uses tier-7 source levels plus `2 × N`: across Trials 1–15,
+ordinary monster levels span 36–66 and room elite/boss/chest source levels 38–66.
+With item variance ±1, their item-level envelopes are 35–67 and 37–67 respectively.
+Trial 15 therefore reaches monster level 66 and item level 67. Promoted ordinary
+elites keep placement levels; room elites, bosses and chests use the upper endpoint.
 
 Trial health/damage bonuses add through the shared stat system. They do not add
 new affix tiers, increase character caps or create infinite scaling. Density,

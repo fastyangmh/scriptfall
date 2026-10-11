@@ -21,8 +21,8 @@ on POSIX; a matching content digest alone does not prove this. Dirty/new maintai
 sources are supported. The tool creates:
 
 - `Scriptfall-macOS-<version>.zip`: the prepared application and current guides.
-- `Scriptfall-<version>-source.zip`: the current project source, including
-  uncommitted tracked changes and nonignored new files.
+- `Scriptfall-<version>-source.zip`: the maintained project source, including
+  changed and new maintained files regardless of Git ignore rules.
 - `Scriptfall-LGPL-Source-<version>.tar.gz`: the supplied dependency source kit
   with the current delivery and rebuilding instructions.
 - `SHA256SUMS.txt` and a project source-file hash list.

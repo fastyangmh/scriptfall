@@ -10,7 +10,6 @@ from scriptfall.game.equipment import compare_item, resolve_slot
 from scriptfall.game.inventory import ItemError
 from scriptfall.game.items.definitions import BASE_ITEMS
 from scriptfall.ui.input import drop_selected, equip_selected, unequip_selected
-from textwrap import wrap
 from scriptfall.ui.bindings import KEYMAP
 from scriptfall.ui.navigation import reject_action_repeat
 from scriptfall.ui.navigation import (Control, buttons, cycle_focus, draw_text_view, elide, focus_step,

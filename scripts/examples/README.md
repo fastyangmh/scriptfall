@@ -52,6 +52,20 @@ combat/loot strategy for compatibility; fresh characters use the minimal starter
 from `scriptfall.scripting.templates`. The maintained complete tutorial bot is
 `08_full_bot.py`. None of these repository files is a developer's local save script.
 
+Example 03 reads the currently equipped active skills and falls back to the basic
+attack when no supported ready cast is available. Example 08 and the legacy bot
+resolve their named skills by ID, so empty or reordered slots do not replace their
+combat policy. They do not allocate points or restore a player's loadout.
+
+The Loot Hunter template and examples 04/13 skip unreachable known items, require
+current visibility before pickup, and leave full inventories alone. Their filters
+still determine which items they consider; they do not open doors or fight enemies.
+
+Example 14 skips protected items before applying its keep/salvage policy.
+Example 16 can apply Twin Flame to successive eligible carried Legendaries, at
+most one per callback, spending one Legendary Essence for each successful change.
+Review the items and stop the example when your intended changes are complete.
+
 ## Summoner examples
 
 - `summoner_guard_starter`: level-one Spirit Bolt and Summon Guard equipped;

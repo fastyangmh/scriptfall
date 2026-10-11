@@ -7,7 +7,6 @@ import ctypes as C
 import gc
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
 import traceback
@@ -282,7 +281,7 @@ def _programming_events():
                      main_render_ms_mean=sum(main_render_times)/len(main_render_times),main_render_ms_max=max(main_render_times),
                      programming_render_ms_mean=sum(render_times)/len(render_times),programming_render_ms_max=max(render_times),
                      external_app_switch='Quartz system Cmd+Tab and native reactivation; typing verified afterward',
-                     multi_monitor='single display available',
+                     multi_monitor='not tested by this controller',
                      logs=list(game.logs))
         # Retain a valid edited script for a fresh-process Continue after Save.
         native('', 51)

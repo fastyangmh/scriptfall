@@ -185,6 +185,8 @@ def test_resolved_hit_effect_is_at_impact_on_first_frame(monkeypatch, kind):
     monkeypatch.setenv('SDL_VIDEODRIVER', 'dummy')
     pygame.font.init()
     visual = Presentation(audio=False)
+    monkeypatch.setattr(visual.assets, 'sprite', lambda name: pytest.fail(
+        f'Resolved-hit feedback must not load a raster effect sprite: {name}'))
     visual.spawn(kind, 0, (10, 30), (80, 30), color=(255, 0, 0))
     surface = pygame.Surface((100, 60))
     visual.draw_effects(surface, Simulation().snapshot(), pygame.font.Font(None, 12))

@@ -3,6 +3,11 @@ from math import dist
 from scriptfall import EquipmentSlot, ObjectView, player, world
 
 RUN_LIMIT = 3
+COMBAT_SKILLS = {
+    'Warrior': ('slash', 'whirlwind'),
+    'Ranger': ('basic_shot', 'multishot'),
+    'Mage': ('fireball', 'frost_nova'),
+}
 _starting_runs = None
 _last_enemy_position = None
 
@@ -98,8 +103,12 @@ def update() -> None:
             player.stop()
         return
     _last_enemy_position = enemy.position
-    primary, secondary = player.skills()[:2]
-    for skill in player.unlocked_skills()[2:]:
+    # Equipped observations omit empty slots and include passives. Resolve this
+    # example's named policy independently of where the player puts each skill.
+    skills = {skill.id: skill for skill in player.skills()}
+    primary_id, secondary_id = COMBAT_SKILLS.get(player.class_name, (None, None))
+    primary, secondary = skills.get(primary_id), skills.get(secondary_id)
+    for skill in player.unlocked_skills():
         if not player.skill_ready(skill.id):
             continue
         if skill.id == 'war_cry':
@@ -112,13 +121,13 @@ def update() -> None:
         if skill.id == 'rain_of_arrows' and dist(player.position, enemy.position) <= skill.definition.range:
             player.cast(skill.id, position=enemy.position)
             return
-    if dist(player.position, enemy.position) > primary.definition.range:
+    if primary is None or dist(player.position, enemy.position) > primary.definition.range:
         if world.in_dungeon() and not world.path_to(*enemy.position):
             dungeon_activity(item, has_space)
             return
-        player.attack(enemy)  # Shared basic action pursues until in range.
+        player.attack(enemy)  # Shared basic action pursues, even when unequipped.
         return
-    if player.skill_ready(secondary.id):
+    if secondary and player.skill_ready(secondary.id):
         radius = secondary.definition.area_of_effect or secondary.definition.range
         if len(world.enemies_in_range(radius)) >= 2:
             if secondary.definition.targeting == 'direction':

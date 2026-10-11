@@ -1,4 +1,4 @@
-"""Apply an already extracted Mage power once, through a normal town command."""
+"""Apply extracted Twin Flame to eligible carried Mage gear, one item per callback."""
 from scriptfall import player, world
 
 

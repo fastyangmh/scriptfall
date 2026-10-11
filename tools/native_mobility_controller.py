@@ -2,8 +2,6 @@
 import ctypes as C
 import gc
 import json
-import os
-from pathlib import Path
 import pygame
 from scriptfall.game.simulation import Simulation
 from scriptfall.game.models import Entity

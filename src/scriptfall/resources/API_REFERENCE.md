@@ -1318,7 +1318,7 @@ for item in player.inventory():
 
 ### `player.skills()`
 
-Frozen equipped skill views in slot order, including locked starter skills. definition, resource_cost and cooldown are ranked nominal values. effective_definition, effective_resource_cost and effective_cooldown describe current pre-target cast preparation; None with preview_reason means a mechanic requirement is inactive, or a passive has no cast preview. remaining_cooldown is the existing countdown. Berserk exposes active_remaining and recovery_remaining (countdown minus active window); its paired effect grants +25% attack power and +20% eligible incoming combat damage. Fury Strike generates ranked Fury on positive owner hits once per action, capped at 15. Effective values do not promise cast eligibility, target damage, refunds or future procs.
+Frozen equipped skill views in slot order, including locked starter skills. Empty slots are omitted, so the tuple can be empty; skill_slots() retains all four positions. definition, resource_cost and cooldown are ranked nominal values. effective_definition, effective_resource_cost and effective_cooldown describe current pre-target cast preparation; None with preview_reason means a mechanic requirement is inactive, or a passive has no cast preview. remaining_cooldown is the existing countdown. Berserk exposes active_remaining and recovery_remaining (countdown minus active window); its paired effect grants +25% attack power and +20% eligible incoming combat damage. Fury Strike generates ranked Fury on positive owner hits once per action, capped at 15. Effective values do not promise cast eligibility, target damage, refunds or future procs.
 
 Returns: `tuple[scriptfall.game.skills.SkillView, ...]`.
 
@@ -1613,7 +1613,7 @@ Remaining simulation seconds; unknown skill raises ValueError.
 Returns: `float`.
 
 ```python
-print(player.cooldown(player.skills()[0].id))
+for skill in player.skills(): print(skill.id, player.cooldown(skill.id))
 ```
 
 ### `player.skill_ready(skill_id: str)`

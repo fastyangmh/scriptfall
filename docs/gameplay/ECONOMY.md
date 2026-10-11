@@ -1,8 +1,10 @@
 # Town economy
 
-[Equipment Sets](SETS.md) use Rare enhancement costs, ordinary
-Rare salvage (2 Scrap + 1 Dust), and normal carried-item sale (8 × level Gold).
-Regular Merchant stock has no Sets. Set pieces cannot receive Legendary powers.
+[Equipment Sets](SETS.md#acquisition-and-services) use Rare enhancement costs,
+ordinary Rare salvage (2 Scrap + 1 Arcane Dust), and carried-item sale
+(8 × item level Gold). Membership survives stash transfers, enhancement and
+rerolls. Regular Merchant stock has no Sets; pieces cannot receive Legendary
+powers. There is no Set crafting, dedicated currency, vendor or collection reward.
 
 Gold is a nonnegative integer balance capped at `2**63 - 1`; new characters
 start at zero. Each defeated non-dummy monster drops a uniformly selected 1–3
@@ -100,8 +102,7 @@ use `(base + flat + primary AP bonus) × (1 + summed percentages)` with existing
 caps and conditional Set/Legendary mechanics. Character context determines the
 result; the preview's base values must not be read as total character power.
 
-Normal
-monsters have an independent seeded 25% chance to drop one Scrap; elites drop two
+Normal monsters have an independent seeded 25% chance to drop one Scrap; elites drop two
 Scrap and one Arcane Dust; bosses drop three Scrap and one Arcane Dust. Drops use
 ordinary ground loot, discovery, range, line of sight and pickup commands. They
 consume no equipment capacity, grant no XP and never enter equipment rarity or
@@ -110,8 +111,10 @@ views; `player.materials()` reports the existing persistent balances.
 
 Merchant: E nearby opens Equipment, Potions and Sell tabs. Click tabs or use
 [ / ]; Tab/Shift+Tab changes focus, arrows select, and Enter previews then confirms. Stable unlimited offers include Health Potion at 15 Gold.
-Potion facts live in `game/consumables.py`: ID `health_potion`, heals 30% maximum
-HP (capped at maximum), carries at most five, cooldown 30 simulation seconds.
+Potion facts live in `game/consumables.py`: ID `health_potion`, normally heals 30%
+maximum HP (capped at maximum), carries at most five, cooldown 30 simulation
+seconds. In an Abyss Trial with [Thin Vials](DUNGEON_MUTATORS.md), healing is 24%
+maximum HP; quantity, price and cooldown stay the same.
 The stack is separate from equipment slots. Potions are purchased one at a time,
 are not sold back, and have no monster drops. Full stacks reject purchases before
 Gold is spent. A living injured owner may use them in town, dungeon or combat.
@@ -146,8 +149,8 @@ the command revalidates it. `player.consumables()` includes `ready` and
 Protection blocks single/bulk sale and salvage only; dropping, equip/unequip,
 stash transfers, enhancement and reroll remain allowed. Owned items can be
 explicitly protected/unprotected while alive in town; stored items require chest
-access. Schema 16 retains the flag with the canonical item ID and defaults old
-items to false without rarity-based rewrites.
+access. Protection persists with the canonical item ID; migration defaults older
+items to unprotected without rarity-based rewrites.
 
 Merchant sale and Blacksmith salvage accept only 1–30 unique explicit carried
 IDs. Their current pricing/yields and Legendary extraction rules are unchanged.
@@ -163,13 +166,6 @@ requires another explicit action. One synchronous save commits aggregate rewards
 or restores the entire batch.
 Receipts acknowledge success only after persistence and failed replay grants
 nothing. See [the scripting contract](../../SCRIPTING.md#item-protection-and-bulk-salesalvage).
-
-
-All Sets use the class-filtered Set drop category and
-Rare service rules. Stable membership survives stash, enhancement and rerolls;
-protected pieces obey the same bulk-action exclusions. There is no Set crafting, dedicated currency, automatic assignment or collection
-reward. See [Sets](SETS.md).
-
 
 ## Ground Loot Filter and Auto-Loot
 
@@ -214,7 +210,3 @@ transaction. Displaced gear uses inventory first, then stash; capacity is checke
 against the complete final ownership map. Full bags do not block legal exchanges.
 No transfer changes protection or rolls, and missing items are never recreated.
 See [Build Presets](BUILDS.md) for capture and apply modes.
-
-There are eighteen Set identities, two per class. They use the same Rare-piece
-service rules and category probability; collecting a second Set identity does
-not require a separate vendor, currency or crafting system.

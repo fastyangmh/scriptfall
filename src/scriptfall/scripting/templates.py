@@ -17,12 +17,16 @@ TEMPLATES = {
 
 
 def update():
-    item = world.nearest_item()
-    if item:
-        if world.distance(player.position, item) <= player.pickup_range:
+    if len(player.inventory()) >= player.inventory_capacity:
+        return
+    for item in sorted(world.items(), key=lambda item: world.distance(player.position, item)):
+        if world.distance(player.position, item) <= player.pickup_range and world.is_visible(*item.position):
             player.pickup(item)
-        else:
-            player.move_to(*item.position)
+            return
+        path = world.path_to(*item.position)
+        if path:
+            player.move_to(*path[-1])
+            return
 ''',
     'Dungeon Explorer': '''from scriptfall import player, world
 

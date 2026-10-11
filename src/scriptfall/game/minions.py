@@ -1,4 +1,7 @@
-"""Transient friendly actors. No inventory, serialization, discovery or proc hooks."""
+"""Transient friendly actors with explicit combat and order hooks.
+
+Summons have no inventory, persistence or independent fog discovery.
+"""
 from dataclasses import dataclass
 from math import hypot
 from scriptfall.game.models import Entity

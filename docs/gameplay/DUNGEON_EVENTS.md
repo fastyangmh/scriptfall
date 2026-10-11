@@ -1,7 +1,8 @@
 # Dungeon events and risk/reward decisions
 
-Each normal dungeon or Trial has one or two simple optional events, selected and placed
-by seed in ordinary rooms. Events avoid doors, existing objects, monsters,
+Each normal dungeon or Trial attempts to place one or two simple optional events,
+selected by seed in ordinary rooms. A selected room with no legal free cell is
+omitted. Events avoid doors, existing objects, monsters,
 the entrance room, and the boss room. Event generation uses a separate random
 stream and preserves existing geometry, encounters, and ordinary loot rolls.
 
@@ -17,8 +18,9 @@ still act. Explicit **Leave** consumes the event without a cost or reward.
 | Cursed Cache | Spawn three guardians at the current dungeon/Trial level | Three elite loot rolls after every guardian dies |
 | Forgotten Wager | Pay 20 Gold per dungeon tier; 50% chance of losing the stake | A win pays three times the stake, for a net gain of twice the stake |
 
-Rewards use existing progression-adjusted loot tables and appear on the ground;
-rolls retain those tables' drop chances. Guardians also have ordinary monster
+Equipment rewards use existing progression-adjusted loot tables and appear on the
+ground; rolls retain those tables' drop chances. Forgotten Wager spends and credits
+Gold directly in the wallet. Guardians also have ordinary monster
 combat, XP, and drops. A cache does not unlock the exit: the normal dungeon objective (or Trial boss) does.
 The altar buff refreshes rather than stacking with another blood altar.
 

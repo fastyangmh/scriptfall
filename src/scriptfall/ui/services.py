@@ -1,8 +1,8 @@
 """One modal town-service host; Forge retains its existing presentation."""
 from dataclasses import dataclass, field
 import pygame
-from scriptfall.game.commands import BuyItem, SellItem
-from scriptfall.game.economy import OFFERS, sell_price, merchant_equipment
+from scriptfall.game.commands import BuyItem
+from scriptfall.game.economy import OFFERS, merchant_equipment
 from scriptfall.ui.forge import ForgePanel
 from scriptfall.ui.bindings import KEYMAP
 from scriptfall.ui.navigation import reject_action_repeat

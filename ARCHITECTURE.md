@@ -191,7 +191,10 @@ fitted in the current window; it does not use GameScreen. The detached window
 retains its independent native geometry.
 
 GameScreen owns the right sidebar, bottom vitals/skill/Potion/Evade controls and
-the interaction/runtime strip beneath the scene. `ui/game_info.py` supplies the
+the interaction/runtime strip beneath the scene. In town, active or recorded
+dummy measurements show DPS and elapsed time in a fixed panel beside the
+interaction prompt, independent of sidebar scrolling and new feedback.
+`ui/game_info.py` supplies the
 complete snapshot-derived information used by the scrollable sidebar and paused
 World details. Sidebar scrolling is live and read-only. World pointer conversion
 first inverts the complete presentation fit, then the scene rectangle offset and

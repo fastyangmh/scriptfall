@@ -270,11 +270,8 @@ are not available in the current runtime.
 F10 browses **player / world / events / items / skills / navigation** with names,
 live signatures, return types, descriptions and examples. The same catalog produces
 [API_REFERENCE.md](API_REFERENCE.md); it is checked against the source in tests.
-Regenerate with:
-
-```sh
-.venv/bin/python -m scriptfall.scripting.reference --write API_REFERENCE.md
-```
+The [regeneration instructions](#api-reference-source-and-regeneration) update both
+the repository and packaged references from that catalog.
 
 Player/entity views expose frozen IDs, position, health, effects, class/resource,
 progression and derived stats. Skill views include definitions (targeting, range,
@@ -562,9 +559,10 @@ explosion. Extra Rain/Whirlwind hits are immediate rather than persistent pulses
 The editor supports system clipboard copy/paste, undo/redo and conflict-safe saving.
 Undo/redo retains edit deltas, with at most 100 combined edits and 1 MiB of retained
 Python string storage; oldest history is discarded when either limit is reached.
-An oversized externally edited file can be opened for repair but cannot be saved
-or run until reduced below the source limit. Autocomplete, breakpoint debugging
-and isolated worker execution are not available.
+Opening or reloading an oversized file is refused and keeps the current buffer.
+Reduce the file externally, then reload with Cmd/Ctrl+R. See
+[source limits and invalid UTF-8 handling](#responsiveness-and-trust).
+Autocomplete, breakpoint debugging and isolated worker execution are not available.
 
 Use isolated user-data folders when testing scripts or native/frozen builds.
 Exercise typing, multiline paste, undo/redo, saved-file Run/Reload, external-edit
@@ -710,9 +708,10 @@ time, freezes with F7 and advances with F8. Results are transient across reload.
 DPS is measured damage per simulation second, never a build grade.
 `world.training_dummy()` returns the visible target even while it is idle;
 check `world.training_results().active` before choosing a training combat policy.
-Example `18_training.py` starts and reports one test. The offline balance command
-in README uses explicit equipment fixtures and measures six build policies;
-single-target measurements do not establish AoE effectiveness or survivability.
+Example `18_training.py` starts and reports one test. The
+[offline balance tool](tools/README.md#combat-fixtures-and-definition-measurements)
+uses explicit equipment fixtures and measures six build policies; single-target
+measurements do not establish AoE effectiveness or survivability.
 
 ## Rogue and Martial Artist facts
 
@@ -730,7 +729,11 @@ public strategies, timing rules and stacking policies.
 Warrior, Ranger, Mage, Rogue and Martial Artist each have nine active skills;
 Summoner, Knight, Barbarian and Assassin each have five. Nonstarter skills are
 unlearned until purchased for one skill point in town. Exactly four slots share
-active and passive skills.
+active and passive skills. `player.skills()` and `player.equipped_skills()` omit
+empty slots and can return an empty tuple; use stable skill IDs instead of assuming
+two entries or fixed positions. `player.skill_slots()` preserves all four positions,
+including `None` for empty slots. Ordinary `player.attack()` retains the class basic
+attack when that skill is unequipped.
 Ranks 2–5 cost one point each; ranks 6–10 cost 2/2/3/3/4 points,
 and free town respec restores the class starter build. New skills are never
 auto-equipped into an existing save. See [roster and rank milestones](docs/gameplay/BUILDS.md).
@@ -962,7 +965,8 @@ for manual controls and accounting.
 
 Paragon belongs to each character and unlocks at normal level 40. Normal level,
 Skill Point supply, skill costs, attribute budget, dungeon/Trial access and four
-skill slots are unchanged. Paragon levels 0–20 each earn one Paragon Point.
+skill slots are unchanged. Paragon starts at level 0 with no points; reaching each
+level from 1 through 20 earns one Paragon Point.
 Available points are level minus validated investments: 20 total points versus
 40 possible investments, so even a capped character chooses a profile.
 
