@@ -298,7 +298,7 @@ Dungeon event choices remain live. Readouts, previews and rendering never advanc
 | Merchant Buy / potions / Sell | Offer/item list | [ / ] modes; Tab focus; arrows select; Enter/button preview; Space selects bulk IDs | Named items, exact Gold cost/proceeds and unavailable reasons | Second Enter/confirm commits; Esc cancels preview first | Merchant list / gameplay | Simulation and automation paused |
 | Forge Salvage / Reroll / Powers / Enhance | Item list | [ / ] service; Tab focus; arrows select choices; buttons/key aliases preview | Exact target, resource cost and effect; protected items excluded | Separate confirm commits; Esc cancels then closes | Owning service / gameplay | Simulation and automation paused |
 | Stash carried / stored | Carried pane and stable item ID | Tab cycles carried/stored, details and actions; arrows/click select; Enter/Transfer moves item; sort/filter/search | Transfer validates capacity; selection reconciles after removal | Esc ends search before closing | Gameplay | Simulation and automation paused |
-| Training dummy | Nearby world object or selected target | Attack/cast; Interact resets existing measurements | DPS/hits remain visible; no XP/loot/Gold | Move away; no modal confirmation | Gameplay | Live |
+| Training dummy | Nearby world object or selected target | Attack/cast; E/Interact resets existing measurements | Town training DPS and elapsed time stay fixed on the right of the interaction strip below the scene; full hits/damage/crit remain in sidebar information and M World details; no XP/loot/Gold | Move away; no modal confirmation | Gameplay | Live |
 | Character Skills | Skill list | [ / ] character section; Tab focus; arrows select skill/slot; Enter learn; E equip; U unequip; R reset preview | Current/next rank, resources, slot state and town restrictions | Reset requires confirmation; Esc cancels first | Build / gameplay | Simulation and automation paused |
 | Character Attributes | Attribute list | Arrows select; allocation buttons/keyboard; reset preview | Point budget and projected result | Separate confirm; Esc cancels first | Build / gameplay | Simulation and automation paused |
 | Character Presets / name entry | Saved preset list | N save; F2 rename; Enter apply preview; O overwrite; Delete delete; pointer equivalents | Full name/difference/cost details; Unicode text owns keys | Separate confirm; Esc cancels naming or preview | Presets / Build | Simulation and automation paused |
@@ -349,6 +349,9 @@ on the selected legal target; H regroups. These commands never bypass class or d
 
 E interacts with the nearby named object or resets nearby training metrics; F collects
 nearby eligible equipment, Gold and materials. The Training Dummy grants no rewards.
+Once a town training measurement starts, `Dummy DPS ... / ...s` stays on the right of the
+interaction strip below the scene. Other status or objective updates do not replace it.
+Full hits, damage and critical-hit measurements remain in sidebar information and M World details.
 I opens Inventory and B opens Skills directly in the Character workspace. Esc first cancels
 inner state, then closes the workspace. Confirmations, naming and search must finish or cancel
 before switching sections; typed or confirming keys cannot select a different section.
@@ -412,8 +415,9 @@ Main gameplay has a 1280×720 presentation with native 16/18-pixel antialiased H
 The 360×210 pixel-art scene is enlarged into (16, 16, 936, 546); it carries necessary
 object labels, damage, loot and target/aim markers. Fixed controls and state text stay outside it.
 The right sidebar holds the minimap, target/boss or town options, scrolling status/objective
-information and Inventory/Skills/Code/Settings/World details buttons. Interaction hints,
-Gold and Python state sit below the scene. HP/resource bars, four skill cards, Potion
+information and Inventory/Skills/Code/Settings/World details buttons. The strip below the
+scene keeps interaction hints on the left and town training DPS/time on the right once
+a measurement starts. Gold and Python state sit below the scene. HP/resource bars, four skill cards, Potion
 and Evade occupy the bottom. All existing keyboard bindings remain available.
 A skill card keeps essential refusal conditions visible; long summaries show an ellipsis
 and the Skills key. Hover a card to read its full readiness reason, or open Skills for full details.

@@ -25,6 +25,7 @@ CLASS_STATUS = pygame.Rect(984, 154, 264, 62)
 INFO = pygame.Rect(984, 318, 264, 120)
 INFO_BODY = pygame.Rect(992, 344, 248, 70)
 MESSAGE = pygame.Rect(16, 570, 936, 26)
+TRAINING = pygame.Rect(576, 570, 376, 26)
 HEALTH = pygame.Rect(16, 602, 456, 27)
 RESOURCE = pygame.Rect(496, 602, 456, 27)
 SKILLS = tuple(pygame.Rect(16 + i * 236, 638, 228, 66) for i in range(4))
@@ -35,6 +36,14 @@ MUTED = (170, 186, 204)
 GOLD = (240, 210, 151)
 PANEL = (24, 31, 44)
 ACCENT = (139, 223, 207)
+
+
+def training_visible(state):
+    return state.map_kind == 'town' and bool(state.training.active or state.training.duration)
+
+
+def message_rect(state):
+    return pygame.Rect(MESSAGE.x, MESSAGE.y, TRAINING.x-MESSAGE.x-8, MESSAGE.height) if training_visible(state) else MESSAGE
 
 
 @dataclass(frozen=True)
@@ -84,7 +93,7 @@ class GameScreen:
         else:
             controls += [Control('target_next', KEYMAP.label('target_next')+' Next target', pygame.Rect(984, 278, 264, 28))]
         if interaction_line(state):
-            controls.append(Control('interact', KEYMAP.label('interact')+' Interact', MESSAGE))
+            controls.append(Control('interact', KEYMAP.label('interact')+' Interact', message_rect(state)))
         return tuple(controls)
 
     def action_at(self, state, position, window):
@@ -202,8 +211,14 @@ class GameScreen:
             self._text(surface, line, (INFO_BODY.x, INFO_BODY.y+index*self.small.get_linesize(), INFO_BODY.width, self.small.get_linesize()), font=self.small)
         self._text(surface, f'Wheel here {self.scroll+1}-{min(len(wrapped), self.scroll+count)}/{len(wrapped)} / {KEYMAP.label("world_info")} details',
                    (992, 415, 248, 20), font=self.small, color=MUTED)
-        # Interaction, navigation hints and money live beneath the scene.
-        self._box(surface, MESSAGE, hover=self.hover == 'interact')
+        # Keep dummy DPS visible when new feedback resets the sidebar scroll.
+        message = message_rect(state)
+        self._box(surface, message, hover=self.hover == 'interact')
+        if training_visible(state):
+            self._box(surface, TRAINING)
+            measurement = state.training
+            self._text(surface, f'Dummy DPS {measurement.dps:,.1f} / {measurement.duration:.1f}s',
+                       TRAINING.inflate(-16, -2), font=self.small, color=ACCENT)
         prompt = 'Save pending; retrying' if pending_save else interaction_line(state)
         if state.player.hp <= 0:
             prompt = KEYMAP.hint('YOU DIED / {restart} restart / {back} menu')
@@ -211,7 +226,7 @@ class GameScreen:
             prompt = KEYMAP.hint('WORLD PAUSED / {pause_simulation} resume / {step_simulation} one step')
         elif not prompt:
             prompt = KEYMAP.hint('Arrows move / {target_next} target / {basic_attack} attack / {pickup} loot / Shift+Enter inspect')
-        self._text(surface, prompt, MESSAGE.inflate(-16, -2), font=self.small, color=GOLD)
+        self._text(surface, prompt, message.inflate(-16, -2), font=self.small, color=GOLD)
         self._text(surface, f'Gold {state.gold}', (984, 568, 280, 20), font=self.small, color=GOLD)
         self._text(surface, f'{KEYMAP.label("run_script")} Run / {runtime_state}', (984, 588, 280, 20), font=self.small, color=MUTED)
         self.draw_vitals(surface, state)

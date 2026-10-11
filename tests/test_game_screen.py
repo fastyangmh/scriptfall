@@ -5,11 +5,12 @@ import pygame
 import pytest
 
 from scriptfall.game.classes import CLASSES
+from scriptfall.game.commands import Attack, EnterDungeon, Interact
 from scriptfall.game.dungeon.objectives import ObjectiveView
 from scriptfall.game.models import EntityView
 from scriptfall.game.simulation import Simulation
 from scriptfall.ui.display import DisplayTransform
-from scriptfall.ui.game_screen import GameScreen, WorldTransform, INFO, INFO_BODY, MINIMAP, SIZE, SKILLS, WORLD_RECT
+from scriptfall.ui.game_screen import GameScreen, WorldTransform, INFO, INFO_BODY, MESSAGE, MINIMAP, SIZE, SKILLS, TRAINING, WORLD_RECT, message_rect
 from scriptfall.ui.hud import slot_status
 from scriptfall.ui.navigation import wrapped_lines
 from scriptfall.ui.presentation import Presentation
@@ -143,6 +144,96 @@ def test_new_domain_rejection_returns_scrolled_information_to_visible_feedback(d
     screen.scroll = 10
     screen.draw(game.snapshot(), scene)
     assert screen.scroll == 10  # The same event cannot repeatedly steal scrolling.
+
+
+def measured_town_dummy():
+    game = Simulation('martial_artist', start='town')
+    dummy = next(enemy for enemy in game.enemies if enemy.monster_id == 'training_dummy')
+    game.player.x, game.player.y = dummy.x - 15, dummy.y
+    game.commands.submit(Attack(dummy.id, pursue=False))
+    for _ in range(60):
+        game.tick()
+    assert game.training.view.hits > 0 and game.training.view.damage > 0
+    assert game.training.view.active and game.training.view.duration > 0
+    return game
+
+
+def test_dummy_dps_stays_fixed_through_scrolling_feedback_and_new_rejections(display):
+    game = measured_town_dummy()
+    state = game.snapshot()
+    scene, screen = presentation(state), CheckedScreen()
+    expected = f'Dummy DPS {state.training.dps:,.1f} / {state.training.duration:.1f}s'
+
+    def check_visible(sample):
+        screen.text_calls.clear()
+        screen.draw(sample, scene)
+        visible = [(message, bounds) for message, bounds in screen.text_bounds if TRAINING.contains(bounds)]
+        assert [message for message, _ in visible] == [expected]
+        assert any(message == expected and not overflow for message, _, overflow in screen.text_calls)
+        assert not TRAINING.colliderect(message_rect(sample))
+        assert all(not TRAINING.colliderect(control.rect) for control in screen.controls(sample))
+        for message, bounds in screen.text_bounds:
+            assert not bounds.colliderect(WORLD_RECT), (message, bounds)
+            assert pygame.Rect((0, 0), SIZE).contains(bounds)
+            if not TRAINING.contains(bounds):
+                assert all(not bounds.colliderect(dps_bounds) for _, dps_bounds in visible), (message, bounds)
+
+    check_visible(state)
+    screen.scroll = 20
+    check_visible(state)
+    assert screen.scroll == 20
+    scene.input_feedback = (state.tick, 'The selected skill cannot reach this target because a closed stone gate blocks the line of sight')
+    check_visible(state)
+    assert screen.scroll == 0
+    screen.scroll = 20
+    game.events.emit('evade_rejected', game.ticks, message='Movement blocked or undiscovered')
+    check_visible(game.snapshot())
+    assert screen.scroll == 0
+    screen.scroll = 20
+    check_visible(replace(state, training=replace(state.training, active=False)))
+
+
+@pytest.mark.parametrize('window', [(1280, 720), (1100, 800), (251, 137)])
+def test_dummy_dps_clicks_do_not_reset_but_left_interaction_can_and_reset_stays_visible(display, window):
+    game = measured_town_dummy()
+    state = game.snapshot()
+    screen = GameScreen()
+    left = message_rect(state)
+    interact = next(control for control in screen.controls(state) if control.action == 'interact')
+    assert interact.rect == left and left.left == MESSAGE.left
+    for point in (TRAINING.center, TRAINING.topleft, (TRAINING.right - 1, TRAINING.bottom - 1)):
+        assert screen.action_at(state, physical(point, window), window) is None
+    assert screen.action_at(state, physical(left.center, window), window) == 'interact'
+
+    game.commands.submit(Interact('town:dummy'))
+    game.tick()
+    reset = game.snapshot()
+    assert reset.training.active and reset.training.damage == reset.training.hits == reset.training.dps == 0
+    assert reset.training.duration < state.training.duration
+    screen.draw(reset, presentation(reset))
+    visible = [message for message, bounds in screen.text_bounds if TRAINING.contains(bounds)]
+    assert visible == [f'Dummy DPS 0.0 / {reset.training.duration:.1f}s']
+
+
+def test_dummy_dps_is_hidden_before_measurement_and_outside_town(display):
+    initial = Simulation(start='town').snapshot()
+    screen = GameScreen()
+    screen.draw(initial, presentation(initial))
+    assert not any(message.startswith('Dummy DPS') for message, _ in screen.text_bounds)
+    assert message_rect(initial) == MESSAGE
+
+    game = measured_town_dummy()
+    measured = game.snapshot()
+    entrance = next(obj for obj in measured.objects if obj.kind == 'entrance')
+    game.player.x, game.player.y = entrance.position
+    game.commands.submit(EnterDungeon())
+    game.tick()
+    departed = game.snapshot()
+    assert departed.map_kind != 'town'
+    for state in (departed, replace(departed, training=measured.training)):
+        screen.draw(state, presentation(state))
+        assert not any(message.startswith('Dummy DPS') for message, _ in screen.text_bounds)
+        assert message_rect(state) == MESSAGE
 
 
 @pytest.mark.parametrize('window', [(1280, 720), (640, 360), (1920, 1080), (1100, 800), (251, 137)])
