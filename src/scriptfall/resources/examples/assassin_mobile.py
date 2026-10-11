@@ -20,11 +20,13 @@ def update():
             ex, ey = enemy.position
             length = max(1, distance)
             destination = (x + (x-ex)/length*30, y + (y-ey)/length*30)
-            if world.path_to(*destination):
+            # Measured Step needs clear direct geometry, even when a walking route exists.
+            if world.is_visible(*destination) and world.is_walkable(*destination):
                 player.cast('measured_step', position=destination)
                 return
         player.attack(enemy)
-        if player.hp_percent < 40 and player.potion_count():
+        if player.hp_percent < 40 and any(
+                p.definition.id == 'health_potion' and p.ready for p in player.consumables()):
             player.use_consumable()
         return
     navigate()

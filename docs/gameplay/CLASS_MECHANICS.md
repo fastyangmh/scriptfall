@@ -212,8 +212,11 @@ armor, excluding temporary buffs and combat procs. Let K = 1 + 0.08 × (rank −
 Guard HP = (45 + 0.45H) × K; attack = (3 + 0.45A) × K; armor = 6 + 0.35R.
 Spirit HP = (28 + 0.25H) × K; attack = (4 + 0.55A) × K; armor = 2 + 0.15R.
 Apply Bound Vigor to the resulting HP and Spirit Training to attack once.
-Owner elemental damage, critical, attack-speed and Legendary/Set combat hooks
-are owner-only; minions inherit only the three named permanent stat inputs.
+Minions inherit only the three named permanent owner stat inputs; owner elemental
+damage, critical chance, attack speed and temporary buffs are not copied.
+Directed Ward, minion-specific Legendary powers and equipped Set bonuses apply
+their explicit effects separately; see [dedicated powers](#dedicated-legendary-mechanics)
+and [Sets](SETS.md).
 Live gear, rank, attributes and Paragon changes refresh these values. Existing
 HP only clamps downward, never heals; temporary owner buffs never become summon
 stats. There are no minion proc chains, inventory or permanent companion levels.

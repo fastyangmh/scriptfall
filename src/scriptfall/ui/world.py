@@ -10,11 +10,6 @@ from scriptfall.game.dungeon.themes import DEFAULT_THEME, DUNGEON_THEMES
 VIEWPORT = (360, 210)
 
 
-def camera(state: Snapshot) -> tuple[int, int]:
-    return (int(max(0, min(state.width - VIEWPORT[0], state.player.position[0] - VIEWPORT[0] / 2))),
-            int(max(0, min(state.height - VIEWPORT[1], state.player.position[1] - VIEWPORT[1] / 2))))
-
-
 def draw_world(surface: pygame.Surface, state: Snapshot, font: pygame.font.Font, presentation=None,
                *, overlays: bool = True, labels: bool = True) -> None:
     """Draw the pixel scene, optionally retaining the legacy HUD and labels.

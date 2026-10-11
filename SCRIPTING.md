@@ -297,6 +297,9 @@ modifiers in the current effect context, not future power triggers.
 World observations respect fog. Enemies require current visibility; items and
 objects require discovered tiles. Historical positions are facts, not live hidden
 tracking. Paths reconstruct **known** terrain only; unknown tiles are walls.
+Routes can bend around walls; movement skills also require their own direct
+geometry and range checks. Use current visibility/walkability facts when choosing
+a destination, then let the ordinary cast command validate it.
 `world.distance(a, b)` accepts known views or two-coordinate tuples. Nearest
 chest/shrine/door helpers are factual and include used/open objects: filter state
 in your strategy. Tier selection happens only on normal validated entry commands.
@@ -616,24 +619,12 @@ the manual Forge confirms before execution, while scripts express their own poli
 Material maps, affix choices, power views and challenge/training facts are immutable.
 There is no engine item score or best-reroll recommendation. API 1.0 remains compatible.
 
-```python
-from scriptfall import player, world
-from scripts.loot_filter import should_keep  # Editable example, not an optimal policy.
-
-
-def update():
-    if not world.in_town():
-        return
-    print(dict(player.materials()))
-    for item in player.inventory():
-        if not should_keep(item):
-            print(item.name, dict(player.salvage_yield(item)))
-            player.salvage(item)
-            return  # Await deletion/material grant before using the balance.
-```
-
-Use example `14_salvage.py` only after reviewing its policy for your gear. Filters
-never hide or delete items as an engine rule. Items rejected by your script remain
+The complete controller is `14_salvage.py` in Programming → Examples. It approaches
+the Blacksmith, skips protected equipment, applies the bundled
+`scriptfall.resources.loot_filter.should_keep` policy and queues at most one carried
+item per callback. Review that policy for your gear before running; its maintained
+source is `scripts/loot_filter.py`. The [example guide](scripts/examples/README.md#shared-helpers-and-compatibility)
+explains the source/package relationship. Keep-policy decisions leave other items
 available until an explicit pickup/drop/salvage action.
 
 ```python
@@ -826,7 +817,9 @@ structured events (`gold_gained`, `gold_spent`, `item_bought`, `item_sold`);
 `world.material_drops()` and ordinary `player.pickup()` acquire Scrap/Arcane Dust
 without equipment filters. `player.consumables()`, `player.potion_count()` and
 `player.use_consumable("health_potion")` expose facts and queue the shared healing
-command. `item.enhancement_level`, enhanced `item.base_stats` and
+command. Use the matching `ConsumableView.ready` before requesting a potion;
+quantity alone does not include cooldown or health eligibility. Commands still
+revalidate when applied. `item.enhancement_level`, enhanced `item.base_stats` and
 `player.enhancement_cost(item)` are factual. The pure quote is for the next step,
 not the cumulative +0→+5 cost; its definition-derived pricing ceiling is currently
 1 for Common and 40 for other rarities/Sets, without changing stored item level.

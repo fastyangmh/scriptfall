@@ -1,6 +1,5 @@
 """Audit real historical saves through temporary copies; sources are read-only."""
 import argparse
-import hashlib
 import json
 from pathlib import Path
 import sqlite3
@@ -8,16 +7,13 @@ from tempfile import TemporaryDirectory
 from scriptfall.persistence.database import Database
 from scriptfall.persistence.repositories import SaveRepository
 from scriptfall.persistence.mappers import restore
-from tools.build_migration_smoke import audit, quote
+from tools.build_migration_smoke import audit, digest, quote, script_digests
 from scriptfall.persistence.migrations import CURRENT_VERSION
-
-
-def digest(path):return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def copied_audit(source):
     original=digest(source)
-    scripts={p:digest(p) for p in (source.parent/'scripts').rglob('*.py')}
+    scripts=script_digests(source)
     with sqlite3.connect(source.resolve().as_uri()+'?mode=ro',uri=True) as old:
         version=old.execute('SELECT version FROM schema_version').fetchone()[0]
         if version==5:
@@ -47,7 +43,7 @@ def copied_audit(source):
                 assert after.execute('PRAGMA quick_check').fetchone()[0]=='ok'
                 assert before=={t:sorted(after.execute(f'SELECT {",".join(map(quote,columns[t]))} FROM {quote(t)}').fetchall(),key=repr) for t in tables}
     assert digest(source)==original
-    assert all(digest(p)==expected for p,expected in scripts.items())
+    assert all(digest(p)==expected for p,expected in scripts.items()), 'Source script bytes changed'
     return dict(source=str(source),source_sha256=original,source_schema=version,result_schema=CURRENT_VERSION,characters=characters,
                 source_bytes_preserved=True,source_scripts_preserved=True,scripts_checked=len(scripts),all_original_named_fields_preserved=True)
 

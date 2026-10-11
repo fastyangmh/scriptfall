@@ -18,7 +18,8 @@ def update():
             elif player.skill_ready('judgment'):
                 player.cast('judgment', target=enemy)
         player.attack(enemy)
-        if player.hp_percent < 40 and player.potion_count():
+        if player.hp_percent < 40 and any(
+                p.definition.id == 'health_potion' and p.ready for p in player.consumables()):
             player.use_consumable()
         return
     for seal in world.seals():

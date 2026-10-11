@@ -15,7 +15,7 @@
   {
     "id": "02_health_and_survival",
     "title": "02 Health And Survival",
-    "purpose": "Example low-HP policy using discovered healing shrines; buy Health Potions in town for carried healing.",
+    "purpose": "Example low-HP policy using reachable healing shrines; buy Health Potions in town for carried healing.",
     "category": "Introduction",
     "classes": [],
     "kind": "snippet",

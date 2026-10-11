@@ -1468,7 +1468,7 @@ player.reset_paragon()
 
 ### `player.talent_points`
 
-Available Talent Points, derived from level minus weighted 1/1/2 node costs. Grants at levels 20,24,28,32,36,40; maximum six.
+Available Talent Points: earned milestone points minus weighted 1/1/2 node costs. One point granted at each of levels 20,24,28,32,36,40; maximum six earned points.
 
 Returns: `int`.
 
@@ -1750,7 +1750,7 @@ print(world.is_visible(100, 105))
 
 ### `world.path_to(x: float, y: float)`
 
-Path through known terrain only; closed-door goal approaches a neighboring tile.
+Path through known terrain only; closed-door goal approaches a neighboring tile. Routes may bend around walls; movement casts require their own direct geometry and range checks.
 
 Returns: `tuple[tuple[float, float], ...]`.
 

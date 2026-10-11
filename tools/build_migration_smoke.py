@@ -16,6 +16,16 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def script_digests(source):
+    """Record scripts beside a current DB or beside the legacy saves directory."""
+    source = Path(source).resolve()
+    roots = [source.parent / 'scripts']
+    if source.parent.name == 'saves':
+        roots.append(source.parent.parent / 'scripts')
+    return {path: digest(path) for root in roots for path in root.rglob('*.py')
+            if path.is_file()}
+
+
 def quote(name):
     return '"' + name.replace('"', '""') + '"'
 
@@ -23,7 +33,7 @@ def quote(name):
 def audit(source):
     source = source.resolve()
     original_digest = digest(source)
-    scripts = {p: digest(p) for p in (source.parent/'scripts').rglob('*.py')}
+    scripts = script_digests(source)
     with tempfile.TemporaryDirectory(prefix='scriptfall-build-migration-') as folder:
         copy = Path(folder)/'scriptfall.db'
         with sqlite3.connect(source.as_uri()+'?mode=ro', uri=True) as old:

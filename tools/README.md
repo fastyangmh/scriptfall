@@ -87,7 +87,7 @@ helpers, not independent CLI entry points. `metrics` normalizes process RSS unit
 
 | Entry | Purpose / required arguments |
 | --- | --- |
-| `save_audit SAVE...` | Audit temporary copies of supplied saves; originals stay read-only. |
+| `save_audit SAVE...` | Audit temporary copies of supplied saves; originals stay read-only. Hash-checks Python scripts beside the database and, for legacy `saves/` layouts, beside that directory. |
 | `build_migration_smoke --source SAVE --output FILE` | Copy-only legacy build migration audit; also used by `save_audit`. |
 | `save_layouts` | Representative equipment, editor and build layouts through save/reload. |
 | `economy_migrations` | v0.2.0 source-generated schema 6 and its synthetic schema-5 derivative; used by economy tests. |
@@ -102,7 +102,7 @@ helpers, not independent CLI entry points. `metrics` normalizes process RSS unit
 | `observation_profile --output DIR` | Sequential callback/observation profiling; any disabled reuse is a diagnostic process only. |
 | `session_save_profile --output DIR` | Bounded session/save cost and state growth; `--cycles N --samples N` controls scope. |
 | `native_performance` | Cocoa closed/idle-Programming comparison: 300 frames per mode, 30 warmup frames. Measures the active `app.draw`, `GameScreen.draw` or `CharacterWorkspace.draw` path, plus frame/secondary-window timing; restores instrumentation on exit. |
-| `native_density_performance --output FILE` | Source/frozen dense-room frame/runtime probe; optional `--executable APP` and `--tier 10`. Uses `native_density_performance_controller`. |
+| `native_density_performance --output FILE` | Source/frozen dense-room frame/runtime probe; optional `--executable APP` and `--tier 10`. Uses `native_density_performance_controller`; retains the observed SDL driver and callback budget before host shutdown. |
 
 `historical_save_fixture` is an isolated schema-fixture helper imported by save,
 stash, build and progression tests. Old-source migration tools require the actual

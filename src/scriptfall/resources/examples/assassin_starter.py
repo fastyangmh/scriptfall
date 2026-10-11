@@ -12,7 +12,8 @@ def update():
         if player.mark is None and world.distance(player.position, enemy) <= 100 and player.skill_ready('patient_mark'):
             player.cast('patient_mark', target=enemy)
         player.attack(enemy)
-        if player.hp_percent < 40 and player.potion_count():
+        if player.hp_percent < 40 and any(
+                p.definition.id == 'health_potion' and p.ready for p in player.consumables()):
             player.use_consumable()
         return
     navigate()

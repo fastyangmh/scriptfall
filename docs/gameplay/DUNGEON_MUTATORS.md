@@ -42,8 +42,11 @@ once-only kill authority. On a successful exit only, one extra XP grant is
 `floor(accumulated combat XP × (percent − 100) / 100)`. Optional combat kills and
 boss summons are included; explicit event payouts are excluded. The existing
 normal-level → Paragon overflow and caps handle the bonus. Failed runs receive no
-completion bonus. Gold, materials, loot count, rarity and explicit event rewards
-are unchanged. No bonus is applied per kill, and repeat exit commands cannot pay.
+completion bonus. This completion multiplier changes XP only; it does not multiply
+Gold, materials, equipment rolls or explicit event payouts. Enemies promoted by
+Elite Vanguard still use the existing Elite XP, Gold, material and equipment
+reward rules, so promotion can change a run's rewards. No completion bonus is
+applied per kill, and repeat exit commands cannot pay.
 
 The town Trial preview shows names, descriptions, challenge values and reward
 multiplier for the default next dungeon seed. Entry logs expose the actual roll

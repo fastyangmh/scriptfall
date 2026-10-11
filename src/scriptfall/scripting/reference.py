@@ -9,7 +9,7 @@ from scriptfall.scripting.api import EventsAPI, PlayerAPI, WorldAPI
 
 # Descriptions/examples belong here; signatures and return types come from Python.
 DETAILS = {
-    "player.talent_points": ("Available Talent Points, derived from level minus weighted 1/1/2 node costs. Grants at levels 20,24,28,32,36,40; maximum six.", "print(player.talent_points)"),
+    "player.talent_points": ("Available Talent Points: earned milestone points minus weighted 1/1/2 node costs. One point granted at each of levels 20,24,28,32,36,40; maximum six earned points.", "print(player.talent_points)"),
     "player.talents": ("Six immutable class nodes: stable IDs, paths, tiers, costs, prerequisites, exact effects/magnitudes/caps and allocated/available/locked state. Separate from Skill, Attribute and Paragon Points.", "print(player.talents())"),
     "player.preview_talent": ("Pure allocation preview: proposed recipe, weighted cost/spent/available Talent Points, active effect contracts and combined final Stats. Conditional effects remain factual contracts; no RNG or mutation.", "print(player.preview_talent(player.talents()[0].id))"),
     "player.allocate_talent": ("Queue one allocation through the same living-town command as manual input. Prerequisites and weighted budget are revalidated. One save; failure restores allocation, stats/vitals and tokens.", "player.allocate_talent(player.talents()[0].id)"),
@@ -446,7 +446,7 @@ DETAILS = {
         "door = world.nearest_door()\nif door: print(world.can_interact(door))",
     ),
     "world.path_to": (
-        "Path through known terrain only; closed-door goal approaches a neighboring tile.",
+        "Path through known terrain only; closed-door goal approaches a neighboring tile. Routes may bend around walls; movement casts require their own direct geometry and range checks.",
         "path = world.path_to(100, 105)",
     ),
     "world.available_dungeon_tiers": (

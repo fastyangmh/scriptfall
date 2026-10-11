@@ -37,7 +37,8 @@ Character pauses simulation and Python; F6 in Programming instead pauses scripts
 Python reads `skill_points`, `available_skills()`, `learned_skills()`,
 `equipped_skills()`, `skill_slots()` and `skill_rank(id)`. Writes use
 `learn_skill`, `upgrade_skill`, `equip_skill`, `unequip_skill`, `respec_skills`.
-They take effect on a later tick; views are immutable detached facts. See the
+These commands are queued, then validated and applied by a simulation tick or
+paused management processing. Views are immutable detached facts. See the
 [API reference](../../API_REFERENCE.md).
 
 Saved builds persist validated learned ranks and exactly four slots. Loading

@@ -423,7 +423,7 @@ class BuildPanel:
                     f'Cost {skill.resource_cost:g} / CD {skill.cooldown:g}s',
                     'Caps 3 total / 2 per type; live stats',
                     'Permanent owner HP/AP/armor + passives',
-                    'No temporary buffs, procs or free heals',
+                    'Owner buffs/procs are not inherited; refresh never heals',
                     'Unequip dismisses; resummon after death']
         return [f'Base damage {skill.damage_multiplier:g}x / {skill.hits} hits' + (f' / +{skill.status_bonus:.0%} {skill.required_status}' if skill.required_status else ''),
                 f'Base cost {skill.resource_cost:g} / cooldown {skill.cooldown:g}s',
@@ -443,7 +443,7 @@ class BuildPanel:
         pygame.draw.rect(surface, (21, 22, 30), (0, 222, 480, 31))
         hint = 'Tab/Shift+Tab focus: ' + self.focus + ' | [ ] pages | PgUp/PgDn details'
         if self.pending_skill:
-            hint = 'RESET all skill ranks / refund points / clear four slots; Enter confirms'
+            hint = 'Restore starter ranks/slots; refund spent points. Enter confirms'
         surface.blit(font.render(hint, False, (225, 212, 171)), (10, 223))
         controls = self.controls()
         self.action_index %= len(controls)

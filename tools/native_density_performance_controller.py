@@ -23,6 +23,8 @@ _callback_times=[]
 _runtime_errors=[]
 _tick_times=[]
 _last_flip=None
+_driver=None
+_script_deadline_seconds=None
 _game=None
 _placed=False
 _visible=[]
@@ -66,8 +68,9 @@ def measured_draw(original, legacy):
 
 
 def flip():
-    global _last_flip
+    global _last_flip,_driver
     result=_original_flip()
+    _driver=pygame.display.get_driver()
     now=perf_counter()
     if _placed and _last_flip is not None:_frame_times.append(now-_last_flip)
     _last_flip=now
@@ -75,6 +78,8 @@ def flip():
 
 
 def update(runtime,*args,**kwargs):
+    global _script_deadline_seconds
+    _script_deadline_seconds=runtime.seconds
     before=perf_counter();result=_original_update(runtime,*args,**kwargs)
     if _placed:_callback_times.append(perf_counter()-before)
     if runtime.last_error and runtime.last_error not in _runtime_errors:
@@ -112,7 +117,7 @@ def receipt():
         return dict(samples=len(values),mean_ms=sum(values)/len(values)*1000,
             p95_ms=values[int(.95*(len(values)-1))]*1000,
             p99_ms=values[int(.99*(len(values)-1))]*1000,max_ms=values[-1]*1000) if values else None
-    facts=dict(frozen=bool(getattr(sys,'frozen',False)),driver=pygame.display.get_driver() if pygame.display.get_init() else 'cocoa',
+    facts=dict(frozen=bool(getattr(sys,'frozen',False)),driver=_driver,
         placed=_placed,frame=stats(_frame_times),render=stats(_render_times),
         callback=stats(_callback_times),simulation=stats(_tick_times),
         peak_visible=max(_visible,default=0),dense_frames=sum(n>=3 for n in _visible),
@@ -120,7 +125,7 @@ def receipt():
         script_errors=_runtime_errors,
         minimum_hp=min(_health,default=0),maximum_hp=max(_health,default=0),
         peaks={k:max((row[i] for row in _counts),default=0) for i,k in enumerate(('enemies','hazards','events','logs'))},
-        script_deadline_seconds=.1,no_clear_claim=True)
+        script_deadline_seconds=_script_deadline_seconds,no_clear_claim=True)
     Path(os.environ['SCRIPTFALL_DENSITY_RESULT']).write_text(json.dumps(facts,indent=2)+'\n')
 atexit.register(receipt)
 
