@@ -139,14 +139,27 @@ def execute(args, output, report, started):
             merged.append(suite)
     verify_cases(cases, reported)
     ET.ElementTree(merged).write(output / 'full.xml', encoding='utf-8', xml_declaration=True)
-    failed = any(statuses) or any(totals[key] for key in ('failures', 'errors', 'skipped'))
-    report.update(status='failed' if failed else 'passed', workers=len(shards),
-        wall_seconds=time.perf_counter() - started, **totals, worker_exit_codes=statuses,
+    report.update(workers=len(shards), **totals, worker_exit_codes=statuses,
         every_collected_case_executed_once=True)
+    # A successful collection/run does not certify a checkout edited while the
+    # workers were executing. Retain the actual results alongside both content
+    # identities so the failure remains inspectable instead of relabeling tests.
+    final_identity = source_identity(ROOT)
+    initial_files = {entry['path']: entry['sha256'] for entry in report['source_identity']['files']}
+    final_files = {entry['path']: entry['sha256'] for entry in final_identity['files']}
+    changed = sorted(path for path in initial_files.keys() | final_files.keys()
+                     if initial_files.get(path) != final_files.get(path))
+    unchanged = final_identity == report['source_identity']
+    failed = not unchanged or any(statuses) or any(totals[key] for key in ('failures', 'errors', 'skipped'))
+    report.update(status='failed' if failed else 'passed',
+        wall_seconds=time.perf_counter() - started, final_source_identity=final_identity,
+        source_unchanged_since_start=unchanged, changed_source_files=changed)
+    if not unchanged:
+        report['error'] = 'Maintained source changed during test execution; rerun against unchanged source'
     (output / 'summary.json').write_text(json.dumps(report, indent=2) + '\n')
     print(json.dumps({key: value for key, value in report.items()
-        if key not in ('source_identity', 'environment')}), flush=True)
-    return int(any(statuses) or totals['failures'] > 0 or totals['errors'] > 0 or totals['skipped'] > 0)
+        if key not in ('source_identity', 'final_source_identity', 'environment')}), flush=True)
+    return int(failed)
 
 
 if __name__ == '__main__':

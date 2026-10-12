@@ -2,6 +2,7 @@
 from contextlib import contextmanager, redirect_stdout
 from enum import StrEnum
 import gc
+import inspect
 from io import TextIOBase
 from pathlib import Path
 import signal
@@ -148,7 +149,15 @@ class ScriptRuntime:
                         self.last_observation_ms = (monotonic() - observed_at) * 1000
                 with execution_budget(filename if filename is not None else str(self.path.resolve()),
                                       self.seconds, self.lines):
-                    return function()
+                    result = function()
+                    if inspect.isawaitable(result) or inspect.isgenerator(result) or inspect.isasyncgen(result):
+                        # A wrapper may hide the callback's lazy execution type.
+                        # Refuse it before committing commands and close ordinary
+                        # coroutines/generators without trying to run an event loop.
+                        if inspect.iscoroutine(result) or inspect.isgenerator(result):
+                            result.close()
+                        raise TypeError('update() must be synchronous; async and generator results are not supported')
+                    return result
         finally:
             console.flush()
             self.last_execution_ms = (monotonic() - started) * 1000
@@ -175,13 +184,23 @@ class ScriptRuntime:
             if stat.st_size > MAX_SOURCE_BYTES:
                 raise ValueError('Script exceeds 256 KiB')
             filename = str(self.path.resolve())
-            code = compile(self.path.read_text(encoding='utf-8'), filename, 'exec')
+            # Bound the actual read too: an external writer can grow or replace
+            # the file after the revision stat without honoring the editor limit.
+            with self.path.open('rb') as file:
+                source = file.read(MAX_SOURCE_BYTES + 1)
+            if len(source) > MAX_SOURCE_BYTES:
+                raise ValueError('Script exceeds 256 KiB')
+            code = compile(source.decode('utf-8'), filename, 'exec')
             module = ModuleType('_scriptfall_player')
             module.__file__ = filename
             def load():
                 exec(code, module.__dict__)
-                if not callable(getattr(module, 'update', None)):
+                update = getattr(module, 'update', None)
+                if not callable(update):
                     raise ValueError('Script must define update()')
+                if any(check(callback) for callback in (update, getattr(update, '__call__', None))
+                       for check in (inspect.iscoroutinefunction, inspect.isgeneratorfunction, inspect.isasyncgenfunction)):
+                    raise TypeError('update() must be synchronous; async and generator callbacks are not supported')
             self._execute(load, filename=filename)
             self._module = module
             self._module_filename = filename

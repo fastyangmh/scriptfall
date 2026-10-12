@@ -120,6 +120,38 @@ def test_resolving_blast_can_kill_source_via_counter_without_duplicate_death():
     assert game.events.count('boss_killed')==game.events.count('enemy_died')==1
 
 
+def test_counter_kill_during_blast_cancels_ready_ordinary_attack_in_same_update():
+    game,boss,brain=boss_fixture(class_id='martial_artist')
+    boss.hp=1
+    boss.cooldown=0
+    brain.state='attack'
+    brain.blast_position=game.player.x,game.player.y
+    brain.blast_remaining=1/60
+    game.player.effects.append(StatusEffect('counter_ready',2,0,2,1))
+    advance(game,1)
+    assert boss.hp==0
+    assert game.events.count('counter_triggered')==1
+    assert game.events.count('player_damaged')==1
+    assert boss.cooldown==0
+    assert brain.blast_position is None
+
+
+def test_counter_kill_during_warden_attack_cancels_due_summons_in_same_update():
+    game,boss,brain=boss_fixture('grave_warden',class_id='martial_artist')
+    boss.hp=1
+    boss.cooldown=0
+    # Isolate ordinary Phase-2 combat from transition/cleave preparation.
+    brain.phase=2
+    brain.phase_strike_timer=100
+    brain.summon_timer=0
+    game.player.effects.append(StatusEffect('counter_ready',2,0,2,1))
+    advance(game,1)
+    assert boss.hp==0 and game.events.count('counter_triggered')==1
+    assert brain.summons==0 and game.enemies==[boss]
+    assert not any(e.type=='boss_ability' and e.data.get('ability')=='summon'
+                   for e in game.events.views())
+
+
 def test_warden_lifetime_summon_cap_includes_dead_adds_and_source_death_stops_spawning():
     game,boss,brain=boss_fixture('grave_warden')
     # Test clocks independently of ordinary attacks by observing AI directly.

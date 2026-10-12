@@ -97,7 +97,7 @@ _PROGRAMMING = {'programming_window', 'run_script', 'pause_script', 'pause_simul
                 'step_simulation', 'stop_script', 'api_reference', 'template', 'events', 'console'}
 _FIXED = _PROGRAMMING | {'back', 'settings', 'move_up', 'move_down', 'move_left', 'move_right'}
 ACTION_REGISTRY = MappingProxyType({
-    action: Action(action, action.replace('_', ' ').title(),
+    action: Action(action, 'Skills' if action == 'build_panel' else action.replace('_', ' ').title(),
         'programming' if action in _PROGRAMMING else 'menu' if action in ('back', 'settings') else 'gameplay',
         keys, action not in _FIXED,
         ('keyboard', 'mouse') if action in _COMBAT else ('keyboard',),
@@ -401,7 +401,7 @@ def controls_lines(keymap=KEYMAP):
         'TOWN', f'{k("interact")} nearby interact / dummy reset | {k("pickup")} collect nearby loot',
         keymap.hint('{previous_tier} {next_tier} tier | {theme} theme | {trials} Trials'),
         f'{k("focus_minions")} minions focus target | {k("regroup_minions")} regroup',
-        'UI', f'{k("inventory")} Inventory | {k("build_panel")} Build | {k("settings")} Settings | Esc Back/Pause',
+        'UI', f'{k("inventory")} Inventory | {k("build_panel")} Skills | {k("settings")} Settings | Esc Back/Pause',
         f'{k("world_info")} World details / Map (pauses world and Python)',
         'Tab/Shift+Tab focus | [ / ] page | Arrows select | Enter act',
         keymap.hint('{loot_labels} show/hide loot labels (separate from Auto-Loot)'),

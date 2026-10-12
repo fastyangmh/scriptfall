@@ -6,10 +6,14 @@ from scriptfall.game.skills import DamageType
 
 
 def on_hit(game, enemy, event, target=None) -> None:
+    # A direct hit may synchronously trigger Counter/retaliation and kill the
+    # attacker. Its remaining affix procs cannot act after death cleanup.
     if event.dodged:
         return
     target = game.player if target is None else target
     for id in enemy.elite_modifiers:
+        if enemy.hp <= 0:
+            break
         modifier = ELITE_DEFINITIONS[id]
         if modifier.life_steal:
             heal(enemy, event.amount * modifier.life_steal)

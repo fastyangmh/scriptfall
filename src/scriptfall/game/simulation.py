@@ -177,6 +177,15 @@ class Simulation:
     def emit(self, type: str, source_id=None, target_id=None, **data) -> None:
         self.events.emit(type, self.ticks, source_id, target_id, **data)
 
+    def _entity_view(self, entity: Entity, visible_enemy_ids=None):
+        """Detach current facts without publishing hidden effect-owner IDs."""
+        if not entity.effects:
+            return entity.view()
+        if visible_enemy_ids is None:
+            visible_enemy_ids = {enemy.id for enemy in self._visible_enemies()}
+        sources = visible_enemy_ids | {self.player.id, *(m.actor.id for m in self.minions.owned)}
+        return entity.view(visible_source_ids=sources)
+
     def observe(self) -> None:
         """Publish discoveries only when the public observation rules allow them."""
         self.prune_enemy_bookkeeping()
@@ -185,9 +194,10 @@ class Simulation:
             if (enemy.id not in self._spotted and enemy.hp > 0
                     and self.world.visible((self.player.x, self.player.y), (enemy.x, enemy.y))):
                 self._spotted.add(enemy.id)
-                self.emit('enemy_spotted', target_id=enemy.id, enemy=enemy.view())
+                view = self._entity_view(enemy)
+                self.emit('enemy_spotted', target_id=enemy.id, enemy=view)
                 if enemy.is_boss:
-                    self.emit('boss_spawned', target_id=enemy.id, enemy=enemy.view())
+                    self.emit('boss_spawned', target_id=enemy.id, enemy=view)
         for ground in self.items.ground.values():
             if ground.item.id not in self._observed_items and self.world.known(ground.position):
                 self._observed_items.add(ground.item.id)
@@ -332,7 +342,8 @@ class Simulation:
             self.player.stats.equipment_modifiers + tuple(talent_effects) +
             self.player.stats.allocation_modifiers + self.player.stats.paragon_modifiers)
         from scriptfall.game.item_safety import available_services
-        return Snapshot(self.player.view(), tuple(e.view() for e in visible_enemies),
+        return Snapshot(self._entity_view(self.player, visible_enemy_ids),
+                        tuple(self._entity_view(e, visible_enemy_ids) for e in visible_enemies),
                         self.width, self.height, self.class_definition.name,
                         self.class_definition.resource_name, self.player.stats.resource,
                         self.player.stats.derived.max_resource, self.player.stats.derived,
@@ -593,7 +604,7 @@ class Simulation:
             self.logs.append(f'[Combat] {target.name} #{target.id} died')
             if target.id != self.player.id:
                 if visible:
-                    self.emit('enemy_died', event.source_id, target.id, enemy=target.view())
+                    self.emit('enemy_died', event.source_id, target.id, enemy=self._entity_view(target))
                 if self.world.kind == 'dungeon':
                     profile = 'elite' if target.elite else MONSTERS[target.monster_id].loot_profile
                     table, rolls = self.loot_profiles[profile]
@@ -611,7 +622,7 @@ class Simulation:
                         suffix = '; exit unlocked' if self.world.objective is None or self.world.objective.kind == 'boss_hunt' else ''
                         self.logs.append(f'[Boss] {MONSTERS[target.monster_id].name} defeated{suffix}')
                         if visible:
-                            self.emit('boss_killed', event.source_id, target.id, enemy=target.view())
+                            self.emit('boss_killed', event.source_id, target.id, enemy=self._entity_view(target))
                     from scriptfall.game.dungeon.objectives import enemy_died
                     enemy_died(self, target)
                 else:

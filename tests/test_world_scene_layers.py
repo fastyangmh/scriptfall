@@ -168,3 +168,59 @@ def test_native_labels_do_not_reveal_offscreen_dead_or_unobserved_targets(displa
     font = RecordingFont()
     assert draw_world_labels(pygame.Surface((1280, 720)), state, font, scene, (16, 16, 936, 546)) == ()
     assert not font.messages
+
+
+@pytest.mark.parametrize('status,expected', [
+    ('warden_warning', 'WARDEN ARMING'), ('warden_active', 'WARDEN GUARD'),
+    ('pursuer_warning', 'PURSUER WINDUP'), ('pursuer_active', 'PURSUER RUSH'),
+    ('boss_transition', 'PHASE CHANGE'), ('boss_phase_2', 'PHASE 2'),
+    ('ember_chant', 'CHANT'), ('ember_haste', 'HASTE'), ('keeper_cover', 'GUARDED'),
+])
+def test_native_combat_status_is_visible_without_selecting_enemy(display, status, expected):
+    game = Simulation(start='town')
+    state = replace(game.snapshot(), objects=(), enemies=(
+        EntityView(8, 'Visible', (160, 130), 10, 10,
+                   (StatusView(status, 2, 8, 1, 1),), 'crypt_keeper'),))
+    scene = Presentation(audio=False)
+    scene.update(state)
+    scene.offset = (0, 0)
+    font = RecordingFont()
+    before, rng = game.snapshot(), game.rng.getstate()
+    painted = draw_world_labels(pygame.Surface((1280, 720)), state, font, scene, (16, 16, 936, 546))
+    assert expected in font.messages and 'KEEPER' in font.messages
+    assert len(painted) == 2
+    assert game.snapshot() == before and game.rng.getstate() == rng
+
+
+@pytest.mark.parametrize('status', ['warden_warning', 'warden_active', 'pursuer_warning',
+                                  'pursuer_active', 'boss_transition', 'ember_chant', 'ember_haste'])
+def test_combat_warning_shapes_survive_suppressed_scene_text(display, status):
+    game = Simulation(start='town')
+    state = replace(game.snapshot(), objects=(), enemies=(EntityView(8, 'Visible', (220, 130), 10, 10),))
+    flagged = replace(state, enemies=(replace(state.enemies[0], effects=(StatusView(status, 2, 8, 1, 1),)),))
+    scene = Presentation(audio=False)
+    scene.update(state)
+    scene.offset = (0, 0)
+    plain, warning = pygame.Surface((360, 210)), pygame.Surface((360, 210))
+    font = RecordingFont(12)
+    draw_world(plain, state, font, scene, overlays=False, labels=False)
+    draw_world(warning, flagged, font, scene, overlays=False, labels=False)
+    assert font.messages == []
+    assert pygame.image.tobytes(plain, 'RGB') != pygame.image.tobytes(warning, 'RGB')
+
+
+def test_imminent_hazard_has_priority_over_dense_role_labels(display):
+    state = replace(Simulation(start='town').snapshot(), objects=(),
+        hazards=(HazardView((160, 100), 18, .5, DamageType.FIRE, label='SLAM'),),
+        enemies=tuple(EntityView(index, 'Visible', (160, 100), 10, 10,
+                      (StatusView('warden_warning', 2, index, 1, 1),), 'crypt_keeper')
+                      for index in range(1, 9)))
+    scene = Presentation(audio=False)
+    scene.update(state)
+    scene.offset = (0, 0)
+    font, surface = RecordingFont(), pygame.Surface((1280, 720))
+    rect = pygame.Rect(16, 16, 936, 546)
+    painted = draw_world_labels(surface, state, font, scene, rect)
+    assert font.messages[0] == 'SLAM' and painted
+    assert all(rect.contains(bounds) for bounds in painted)
+    assert all(not a.colliderect(b) for index, a in enumerate(painted) for b in painted[index+1:])

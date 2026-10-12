@@ -16,7 +16,7 @@ Source-controlled tools contain procedures and fixtures, not validation receipts
 
 | Entry | Purpose and retained dependency |
 | --- | --- |
-| `run_tests` | CI and local full-suite runner; verifies every collected case ran exactly once with no skips. Defaults to one worker and a unique `build/validation/tests-<UTC>-<nonce>/` directory; explicit `--output` must not exist. Invocation/summary retain source content identity and environment, including on failure/interruption. `--workers N` is an explicitly parallel diagnostic; `--timings previous.xml` balances shards without filtering cases. |
+| `run_tests` | CI and local full-suite runner; verifies every collected case ran exactly once with no skips. Defaults to one worker and a unique `build/validation/tests-<UTC>-<nonce>/` directory; explicit `--output` must not exist. Invocation/summary retain initial source identity and environment, including on failure/interruption. Completed worker results also record final source identity and changed paths; differing source bytes reject acceptance. `--workers N` is an explicitly parallel diagnostic; `--timings previous.xml` balances shards without filtering cases. |
 | `check_docs` | Check current Markdown links/anchors, Python snippets, generated API references, examples and required resources. Used by CI and packaging. |
 | `controls_docs` | Generate both Controls copies from the keymap and interaction contract; `--check` detects drift. |
 | `sync_examples` | Generate packaged examples from the canonical example catalog; `--check` detects drift. |
@@ -25,6 +25,11 @@ Source-controlled tools contain procedures and fixtures, not validation receipts
 
 Use focused pytest cases while editing, followed by the full runner for shared
 changes. Keep failures and their receipts; a passing retry is a separate result.
+The runner compares all maintained file hashes before collection and after worker
+completion. Added, edited or removed source files make the receipt fail even when
+all tests pass; their test totals, JUnit output and worker exit codes remain
+available alongside both identities and `changed_source_files`. Finish source
+edits before running the acceptance suite, then rerun if the content changed.
 
 ## Gameplay and progression
 

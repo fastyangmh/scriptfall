@@ -48,3 +48,46 @@ def test_worker_selects_exact_unicode_cases_from_file(tmp_path):
     assert result.returncode == 0, result.stdout + result.stderr
     assert {case.attrib['name'] for case in ET.parse(report).getroot().iter('testcase')} == {
         'test_value[space id]', 'test_value[中文]'}
+
+
+@pytest.mark.parametrize('mutation', ('unchanged', 'edit', 'add', 'remove'))
+def test_receipt_only_accepts_source_unchanged_through_test_execution(tmp_path, monkeypatch, mutation):
+    import json
+    from time import perf_counter
+    from types import SimpleNamespace
+    from tools import run_tests
+    from tools.source_identity import source_identity
+
+    source = tmp_path / 'src' / 'example.py'
+    source.parent.mkdir()
+    source.write_text('value = 1\n')
+    tests = tmp_path / 'tests'
+    tests.mkdir()
+    action = {
+        'unchanged': 'assert source.read_text() == "value = 1\\n"',
+        'edit': 'source.write_text("value = 2\\n")',
+        'add': 'source.with_name("added.py").write_text("new = True\\n")',
+        'remove': 'source.unlink()',
+    }[mutation]
+    (tests / 'test_source.py').write_text(
+        'from pathlib import Path\n'
+        'def test_source():\n'
+        '    source = Path(__file__).parents[1] / "src" / "example.py"\n'
+        f'    {action}\n')
+    output = tmp_path / 'build' / 'validation'
+    output.mkdir(parents=True)
+    report = {'status': 'running', 'source_identity': source_identity(tmp_path)}
+    monkeypatch.setattr(run_tests, 'ROOT', tmp_path)
+    status = run_tests.execute(SimpleNamespace(timings=None, workers=1), output, report, perf_counter())
+    receipt = json.loads((output / 'summary.json').read_text())
+    assert receipt['tests'] == 1 and receipt['failures'] == receipt['errors'] == 0
+    assert receipt['every_collected_case_executed_once']
+    assert receipt['final_source_identity'] == source_identity(tmp_path)
+    assert receipt['source_unchanged_since_start'] == (mutation == 'unchanged')
+    assert status == (0 if mutation == 'unchanged' else 1)
+    assert receipt['status'] == ('passed' if mutation == 'unchanged' else 'failed')
+    expected = [] if mutation == 'unchanged' else ['src/added.py' if mutation == 'add' else 'src/example.py']
+    assert receipt['changed_source_files'] == expected
+    if mutation != 'unchanged':
+        assert receipt['source_identity'] != receipt['final_source_identity']
+        assert 'source changed' in receipt['error'].lower()

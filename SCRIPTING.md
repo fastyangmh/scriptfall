@@ -54,7 +54,14 @@ def update():
 ```
 
 `update()` normally runs every six simulation ticks (10 Hz). Commands take effect
-on the next simulation tick. The host prepares one detached bound-game snapshot before
+on the next simulation tick. Define a synchronous function: `async def`, `yield`,
+and callbacks returning an awaitable or generator are not supported. The runtime
+reports these as Error and discards that execution's staged commands; it never
+silently treats deferred work as a completed update. Correct the function and
+use F5 to retry, or recover a previously healthy module through the normal
+[reload controls](#lifecycle-errors-and-reload).
+
+The host prepares one detached bound-game snapshot before
 timing the callback, then shares it for that callback's public reads. The default
 script budget remains 0.1 seconds/20,000 traced lines; sleeps/runaways and failed
 command batches retain their limits. Host snapshot preparation and bounded command

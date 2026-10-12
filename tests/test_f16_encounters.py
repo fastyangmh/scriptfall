@@ -68,6 +68,29 @@ def test_reject_duplicate_unbounded_or_boss_affixes(ids, kind):
         fixture(ids, kind)
 
 
+def test_counter_kill_cancels_remaining_ordinary_hit_affixes():
+    g,e,_=fixture(('fire_enchanted','frozen'),cls='martial_artist')
+    e.hp=1
+    e.cooldown=0
+    g.player.effects.append(StatusEffect('counter_ready',2,0,2,1))
+    step(g)
+    assert e.hp==0 and g.events.count('counter_triggered')==1
+    assert g.events.count('player_damaged')==1
+    assert not any(effect.id=='elite_frozen' for effect in g.player.effects)
+
+
+def test_living_vampiric_source_still_heals_from_a_lethal_hit():
+    g,e,_=fixture(('vampiric',))
+    e.hp=e.max_hp/2
+    e.cooldown=0
+    g.player.hp=1
+    before=e.hp
+    g._enemy_attack(e)
+    assert g.player.hp==0
+    expected=g.damage_events[-1].amount*ELITE_DEFINITIONS['vampiric'].life_steal
+    assert e.hp==pytest.approx(before+expected)
+
+
 def test_volatile_once_delayed_reward_and_no_brain_retention():
     g, e, b = fixture(('volatile',))
     g.player.x, g.player.y = e.x, e.y

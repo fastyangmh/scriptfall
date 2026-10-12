@@ -500,6 +500,21 @@ def test_active_catalog_and_presentation_mappings_correspond():
     assert set(SKILL_EFFECTS) == {s for c in CLASSES.values() for s in c.active_skills}
 
 
+def test_melee_sweep_uses_its_configured_reach(display, monkeypatch):
+    """A 35-unit Cleave must not be shown as the 18-unit ordinary Slash."""
+    from math import dist
+    scene = Presentation(audio=False)
+    scene.spawn('slash', 0, (100, 100), (150, 100), radius=35)
+    recorded = []
+    original = pygame.draw.lines
+    def draw(surface, color, closed, points, *args, **kwargs):
+        recorded.extend(points)
+        return original(surface, color, closed, points, *args, **kwargs)
+    monkeypatch.setattr(pygame.draw, 'lines', draw)
+    scene.draw_effects(pygame.Surface((360, 210)), Simulation().snapshot(), pygame.font.Font(None, 12))
+    assert recorded and all(abs(dist((100, 100), point)-35) < 1 for point in recorded)
+
+
 @pytest.mark.parametrize('class_id', CLASSES)
 def test_real_starter_skill_commits_and_renders(display, class_id):
     game = Simulation(class_id, 123, start='town' if class_id == 'summoner' else 'training')

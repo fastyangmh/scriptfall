@@ -256,7 +256,7 @@ class Presentation:
             if state.tick - event.tick > 60 or (changed and event.tick < state.tick):
                 continue
             if sounds < 8 and state.tick - event.tick < 18 and not paused:
-                self.audio.event(event); sounds += 1
+                sounds += bool(self.audio.event(event))
             if event.type == 'skill_cast':
                 if event.target_id is not None:
                     self.select_target(state, event.target_id)
@@ -379,7 +379,7 @@ class Presentation:
                     pygame.draw.rect(surface, color, (px - 2, py - 8, 4, 9), 1)
             elif effect.kind == 'slash':
                 angle = atan2(end[1] - y, end[0] - x)
-                points = [(round(x + cos(angle - .9 + i * .18) * 18), round(y + sin(angle - .9 + i * .18) * 18)) for i in range(11)]
+                points = [(round(x + cos(angle - .9 + i * .18) * effect.radius), round(y + sin(angle - .9 + i * .18) * effect.radius)) for i in range(11)]
                 pygame.draw.lines(surface, color, False, points, 2)
             elif effect.kind == 'rain':
                 pygame.draw.circle(surface, color, (x, y), round(effect.radius), 1)

@@ -11,7 +11,6 @@ import wave
 import pygame
 
 ROOT = Path(__file__).resolve().parents[1] / 'src/scriptfall/assets'
-CLASS_ALIASES = {'summoner': 'mage', 'knight': 'warrior', 'barbarian': 'warrior', 'assassin': 'rogue'}
 SKILL_ALIASES = {'spirit_bolt': 'fireball', 'summon_guard': 'war_cry', 'summon_spirit': 'chain_lightning', 'spirit_ward': 'war_cry', 'knight_strike': 'slash', 'shield_guard': 'counter', 'judgment': 'heavy_strike', 'sanctuary': 'bulwark', 'fury_strike': 'slash', 'heavy_swing': 'heavy_strike', 'ground_slam': 'bulwark', 'berserk': 'counter', 'assassin_cut': 'quick_strike', 'patient_mark': 'finisher', 'precision_strike': 'quick_strike', 'measured_step': 'shadowstep'}
 
 def generate(root=ROOT):
@@ -50,9 +49,21 @@ def generate(root=ROOT):
                     dark = tuple(max(0, c - 45) for c in color)
                     light = tuple(min(255, c + 30) for c in color)
                     if kind == 'hound':
-                        rect(INK, (1, 11, 14, 9)); rect(color, (2, 12, 12, 5))
-                        rect(light, (10, 10, 5, 4)); rect((250, 155, 70), (13, 12, 1, 1))
-                        rect(dark, (3, 17, 2, 4 - frame % 2)); rect(dark, (10, 17, 2, 3 + frame % 2))
+                        if direction in ('left', 'right'):
+                            rect(INK, (1, 11, 14, 9)); rect(color, (2, 12, 12, 5))
+                            rect(light, (10, 10, 5, 4)); rect((250, 155, 70), (13, 12, 1, 1))
+                            rect(dark, (3, 17, 2, 4 - frame % 2)); rect(dark, (10, 17, 2, 3 + frame % 2))
+                            if direction == 'left':
+                                s = pygame.transform.flip(s, True, False)
+                        else:
+                            rect(INK, (4, 8, 8, 13)); rect(color, (5, 9, 6, 10))
+                            head_y = 14 if direction == 'down' else 7
+                            rect(INK, (3, head_y, 10, 6)); rect(light, (4, head_y+1, 8, 4))
+                            rect(dark, (3, head_y-1, 2, 4)); rect(dark, (11, head_y-1, 2, 4))
+                            rect(dark, (3, 18, 2, 3-frame % 2)); rect(dark, (11, 18, 2, 2+frame % 2))
+                            if direction == 'down':
+                                rect((250, 155, 70), (5, 16, 1, 1)); rect((250, 155, 70), (10, 16, 1, 1))
+                                rect(INK, (7, 18, 2, 2))
                     else:
                         rect(INK, (3, 5, 10, 16)); rect(dark, (4, 10, 8, 9))
                         rect(color, (5, 10, 6, 7)); rect(light, (5, 10, 2, 5))
@@ -74,12 +85,94 @@ def generate(root=ROOT):
                         arm_x = 2 if direction == 'left' else 12
                         arm_y = 8 - frame if state in ('attack', 'cast') else 11
                         rect(face, (arm_x, arm_y, 2, 5))
-                        weapon = (110, 210, 225) if kind == 'robe' else (180, 180, 163)
-                        rect(INK, (arm_x, arm_y - 4, 2, 10)); rect(weapon, (arm_x, arm_y - 3, 1, 7))
-                        if kind == 'robe':
-                            rect((235, 185, 95), (arm_x - 1, arm_y - 4, 3, 3))
-                        if name in ('ranger', 'skeleton_archer'):
-                            pygame.draw.arc(s, (174, 135, 85), (10 + ox, 8 + oy + bob, 5, 10), -1.5, 1.5, 1)
+                        unarmed_or_bow = ('martial_artist', 'ranger', 'skeleton_archer', 'bone_skirmisher',
+                                          'rogue', 'assassin', 'barbarian', 'crypt_mauler', 'ossuary_brute')
+                        if name not in unarmed_or_bow:
+                            weapon = (110, 210, 225) if kind == 'robe' else (180, 180, 163)
+                            rect(INK, (arm_x, arm_y - 4, 2, 10)); rect(weapon, (arm_x, arm_y - 3, 1, 7))
+                            if kind == 'robe':
+                                rect((235, 185, 95), (arm_x - 1, arm_y - 4, 3, 3))
+                        if name in ('ranger', 'skeleton_archer', 'bone_skirmisher'):
+                            bow_x = 0 if direction == 'left' else 11
+                            pygame.draw.arc(s, (174, 135, 85), (bow_x + ox, arm_y-3 + oy + bob, 5, 11),
+                                            1.5 if direction == 'left' else -1.5,
+                                            4.7 if direction == 'left' else 1.5, 2)
+                            rect((218, 198, 150), (bow_x+2, arm_y-2, 1, 9))
+                        # Original equipment silhouettes identify the playable
+                        # role and tactical enemies even in monochrome. These
+                        # are artwork only; the simulation owns all equipment.
+                        if name == 'warrior':
+                            rect(INK, (2, 9, 4, 4)); rect(light, (3, 9, 3, 2))
+                            rect(light, (10, 10, 3, 2))
+                        elif name == 'ranger':
+                            rect(dark, (3, 3, 9, 4)); rect(color, (4, 2, 6, 3))
+                            rect((198, 179, 120), (2, 10, 2, 9)); rect(BONE, (1, 7, 1, 5))
+                        elif name == 'mage':
+                            rect(INK, (2, 3, 12, 3)); rect(light, (3, 3, 10, 1))
+                            rect(color, (6, 0, 4, 4)); rect(light, (7, 0, 2, 2))
+                        elif name in ('rogue', 'assassin'):
+                            rect(dark, (3, 3, 10, 4)); rect(color, (5, 2, 6, 3))
+                            rect(dark, (4, 8, 8, 2))
+                            rect(BONE, (1, arm_y+1, 1, 4)); rect(BONE, (14, arm_y-1, 1, 4))
+                            if name == 'rogue':
+                                rect(color, (2, 14, 2, 6)); rect(light, (4, 11, 2, 3))
+                            else:
+                                rect((213, 107, 129), (4, 9, 8, 2))
+                                rect((150, 60, 94), (1, 10, 3, 3)); rect((150, 60, 94), (0, 12, 2, 4))
+                                rect(light, (11, 4, 2, 2))
+                        elif name == 'martial_artist':
+                            rect((163, 55, 53), (3, 5, 10, 2)); rect((163, 55, 53), (1, 6, 3, 2))
+                            rect(face, (1, arm_y, 4, 5)); rect(face, (11, arm_y-1, 4, 5))
+                            rect(BONE, (1, arm_y+3, 4, 2)); rect(BONE, (11, arm_y+2, 4, 2))
+                            rect(INK, (4, 16, 8, 2)); rect(BONE, (7, 16, 2, 4))
+                        elif name == 'summoner':
+                            rect(dark, (2, 4, 12, 5)); rect(color, (4, 3, 8, 4))
+                            rect(BONE, (2, 0, 2, 6)); rect(BONE, (12, 0, 2, 6))
+                            rect(BONE, (3, 1, 3, 2)); rect(BONE, (10, 1, 3, 2))
+                            rect((135, 239, 196), (arm_x-1, arm_y-5, 3, 4))
+                            rect(BONE, (7, 12, 2, 2))
+                        elif name == 'knight':
+                            rect(INK, (3, 2, 10, 8)); rect(light, (4, 3, 8, 6))
+                            rect(INK, (5, 6, 6, 2)); rect((224, 180, 92), (7, 0, 2, 5))
+                            shield_x = 10 if direction == 'left' else 0
+                            rect(INK, (shield_x, 10, 6, 10)); rect(color, (shield_x+1, 11, 4, 7))
+                            rect((224, 180, 92), (shield_x+2, 11, 1, 7)); rect((224, 180, 92), (shield_x+1, 13, 4, 1))
+                            rect(INK, (shield_x+1, 19, 4, 2))
+                        elif name == 'barbarian':
+                            rect((148, 88, 56), (7, 0, 3, 6))
+                            rect(face, (1, 10, 5, 7)); rect(face, (10, 10, 5, 7))
+                            rect((114, 95, 77), (2, 9, 4, 3)); rect((114, 95, 77), (10, 9, 4, 3))
+                            rect(face, (6, 11, 4, 5)); rect((222, 198, 155), (3, 17, 10, 2))
+                            rect((98, 68, 45), (arm_x, arm_y-4, 2, 12))
+                            rect(INK, (max(0, arm_x-2), arm_y-4, 5, 6)); rect(BONE, (max(0, arm_x-2), arm_y-3, 4, 4))
+                        elif name == 'bone_skirmisher':
+                            rect((91, 181, 163), (3, 8, 10, 3)); rect((91, 181, 163), (1, 10, 3, 3))
+                            rect(BONE, (2, 4, 1, 4)); rect(BONE, (1, 5, 1, 4))
+                        elif name == 'ossuary_brute':
+                            rect(INK, (0, 9, 16, 9)); rect(color, (1, 10, 14, 6))
+                            rect(BONE, (1, 10, 3, 7)); rect(BONE, (12, 10, 3, 7))
+                            for rib_y in (11, 14):
+                                rect(BONE, (5, rib_y, 6, 1))
+                            rect(BONE, (7, 10, 2, 7)); rect(dark, (4, 18, 8, 3))
+                        elif name == 'crypt_mauler':
+                            rect(INK, (1, 9, 5, 7)); rect(light, (2, 10, 4, 5))
+                            rect((113, 77, 48), (12, arm_y-2, 2, 12))
+                            rect(INK, (9, arm_y-4, 7, 5)); rect((198, 176, 143), (10, arm_y-3, 6, 3))
+                            rect((198, 176, 143), (3, 3, 10, 3))
+                        elif name == 'cinder_hexer':
+                            rect(dark, (4, 1, 8, 5)); rect(light, (5, 1, 1, 3)); rect(light, (10, 1, 1, 3))
+                            rect((227, 144, 211), (arm_x-1, arm_y-7, 1, 5))
+                            rect((227, 144, 211), (min(15, arm_x+2), arm_y-7, 1, 5))
+                            rect((227, 144, 211), (arm_x, arm_y-3, 2, 1))
+                            rect(light, (2, 18, 12, 2))
+                        elif name == 'crypt_keeper':
+                            rect(BONE, (6, 0, 4, 5)); rect(BONE, (4, 2, 8, 1))
+                            rect(INK, (0, 9, 7, 12)); rect((119, 177, 198), (1, 10, 5, 10))
+                            rect(BONE, (3, 12, 1, 6)); rect(BONE, (2, 14, 3, 1))
+                        elif name == 'ember_cantor':
+                            rect((248, 192, 92), (2, 1, 12, 2)); rect((248, 192, 92), (1, 2, 2, 5))
+                            rect((248, 192, 92), (13, 2, 2, 5)); rect(light, (1, 18, 14, 3))
+                            rect((248, 192, 92), (7, 11, 2, 6))
                         if folder == 'bosses':
                             rect((215, 172, 90), (3, 1, 10, 3)); rect(INK, (3, 0, 2, 3)); rect(INK, (11, 0, 2, 3))
                     if state == 'hit':
@@ -96,13 +189,20 @@ def generate(root=ROOT):
         manifest['actors'][name] = {'size': list(size), 'states': list(STATES), 'directions': list(DIRECTIONS)}
 
 
-    for name, color, kind in [('warrior', (88, 156, 182), 'human'), ('ranger', (105, 153, 106), 'human'), ('mage', (133, 113, 188), 'robe'), ('rogue', (143, 106, 178), 'human'), ('martial_artist', (202, 148, 75), 'human')]:
+    for name, color, kind in [('warrior', (88, 156, 182), 'human'), ('ranger', (105, 153, 106), 'human'),
+        ('mage', (133, 113, 188), 'robe'), ('rogue', (143, 106, 178), 'human'),
+        ('martial_artist', (202, 148, 75), 'human'), ('summoner', (86, 162, 139), 'robe'),
+        ('knight', (158, 177, 191), 'human'), ('barbarian', (168, 114, 78), 'human'),
+        ('assassin', (86, 78, 113), 'human')]:
         actor(name, color, kind, 'characters')
     for name, color, kind in [('skeleton', (164, 170, 157), 'bone'), ('fallen', (161, 83, 77), 'imp'),
         ('zombie', (102, 123, 79), 'human'), ('skeleton_archer', (158, 137, 91), 'bone'),
         ('cultist', (115, 80, 143), 'robe'), ('imp', (185, 91, 54), 'imp'),
         ('hellhound', (161, 70, 50), 'hound'), ('pyromancer', (176, 100, 51), 'robe'),
-        ('bone_knight', (138, 152, 159), 'bone'), ('wraith', (106, 167, 187), 'robe')]:
+        ('bone_knight', (138, 152, 159), 'bone'), ('wraith', (106, 167, 187), 'robe'),
+        ('crypt_mauler', (142, 116, 89), 'human'), ('ember_cantor', (179, 110, 52), 'robe'),
+        ('bone_skirmisher', (126, 169, 148), 'bone'), ('ossuary_brute', (153, 132, 110), 'bone'),
+        ('cinder_hexer', (142, 84, 145), 'robe'), ('crypt_keeper', (113, 152, 172), 'bone')]:
         actor(name, color, kind)
     actor('grave_warden', (130, 115, 162), 'bone', 'bosses')
     actor('ash_tyrant', (176, 80, 49), 'imp', 'bosses')
@@ -205,17 +305,9 @@ def generate(root=ROOT):
             wav.writeframes(b''.join(struct.pack('<h', int(900 * math.sin(2 * math.pi * (55 + index * 11) * i / 22050)
                 + 350 * math.sin(2 * math.pi * (110 + index * 22) * i / 22050))) for i in range(44100)))
         manifest['sounds'][name] = path
-    # New normal roles reuse sheets; original runtime indicators distinguish them.
-    for name, base in (('crypt_mauler', 'zombie'), ('ember_cantor', 'pyromancer'), ('bone_skirmisher', 'skeleton_archer'), ('ossuary_brute', 'zombie'), ('cinder_hexer', 'cultist'), ('crypt_keeper', 'bone_knight')):
-        for category in ('sprites', 'actors'):
-            manifest[category][name] = manifest[category][base]
     # F19 reuses the established icon shapes; no generated art is overwritten here.
     for name, base in (('pressing_advance', 'charge'), ('spacing_shot', 'aimed_shot'), ('thermal_exchange', 'ice_lance'), ('venom_throw', 'poison_blade'), ('turning_sweep', 'roundhouse'), ('directed_ward', 'centering'), ('resolve_wave', 'cleave'), ('fury_surge', 'rally'), ('prepared_dart', 'basic_shot')):
         manifest['sprites']['icon_' + name] = manifest['sprites']['icon_' + base]
-    # Additional playable classes intentionally share the original five atlases.
-    for name, base in CLASS_ALIASES.items():
-        for category in ('sprites', 'actors'):
-            manifest[category][name] = manifest[category][base]
     for name, base in SKILL_ALIASES.items():
         manifest['sprites']['icon_' + name] = manifest['sprites']['icon_' + base]
     (ROOT / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')

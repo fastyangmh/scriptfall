@@ -83,8 +83,13 @@ class Entity:
     def speed(self) -> float:
         return self.stats.derived.movement_speed
 
-    def view(self) -> EntityView:
-        effects = tuple(StatusView(e.id, e.duration, e.source, e.remaining, e.movement_multiplier, e.stat_modifiers, e.tick_interval, e.tick_remaining, e.tick_damage, e.direction, e.position, e.radius, e.cone_cosine, e.resolve_generated)
+    def view(self, *, visible_source_ids: set[int] | None = None) -> EntityView:
+        # Internal views can retain ownership IDs. Public publishers supply the
+        # current visible/owned actor set so effects cannot reveal hidden sources.
+        effects = tuple(StatusView(e.id, e.duration,
+                        'unseen' if (visible_source_ids is not None and type(e.source) is int
+                                     and e.source != self.id and e.source not in visible_source_ids) else e.source,
+                        e.remaining, e.movement_multiplier, e.stat_modifiers, e.tick_interval, e.tick_remaining, e.tick_damage, e.direction, e.position, e.radius, e.cone_cosine, e.resolve_generated)
                         for e in self.effects)
         return EntityView(self.id, self.name, (self.x, self.y), self.hp, self.max_hp, effects, self.monster_id, self.elite, self.is_boss, self.level, self.elite_modifiers, self.reach, self.cooldown)
 
