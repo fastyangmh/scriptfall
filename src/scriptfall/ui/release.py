@@ -364,9 +364,9 @@ def title(paths, database_path, logger, *, frames=None, notice=None):
                     continue
                 if settings.open:
                     _, updated = settings.handle(event, preferences, transform)
-                    if updated != preferences:
+                    if updated != preferences or settings.preference_fields:
                         resize = (updated.ui_scale, updated.fullscreen) != (preferences.ui_scale, preferences.fullscreen)
-                        repository.save_preferences(updated)
+                        repository.save_preferences(updated, preference_fields=settings.preference_fields)
                         preferences = updated
                         if resize:
                             window = pygame.display.set_mode(game_window_size(preferences.ui_scale),

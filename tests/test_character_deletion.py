@@ -305,9 +305,9 @@ def test_deleted_session_halts_updates_and_never_retries_or_claims_save_success(
     attempts = []
     save = app.repository.save
 
-    def record(state):
+    def record(state, **kwargs):
         attempts.append(state.character_id)
-        return save(state)
+        return save(state, **kwargs)
 
     monkeypatch.setattr(app.repository, 'save', record)
     try:

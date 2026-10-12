@@ -122,7 +122,7 @@ class WorldActions:
         game, world = self.game, self.game.world
         if world.kind != 'dungeon':
             return
-        if any(e.hp > 0 and world.visible((game.player.x, game.player.y), (e.x, e.y)) for e in game.enemies):
+        if game._visible_enemies():
             game._exploring = False
             return
         if game._exploring and game._destination is not None:

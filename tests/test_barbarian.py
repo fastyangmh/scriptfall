@@ -271,8 +271,11 @@ def test_training_generator_no_rewards_and_exactly_once_hostile_rewards():
     assert g.training.view.resource_generated==10
     g=Simulation('barbarian',start='town',progression=Progression(40))
     entrance=next(o for o in g.world.object_views() if o.kind=='entrance');g.player.x,g.player.y=entrance.position
-    g._command(EnterDungeon(tier=1,seed=123));g.world.visible=lambda *a:True
+    g._command(EnterDungeon(tier=1,seed=123))
     enemy=g.enemies[0];g.player.x=enemy.x-1;g.player.y=enemy.y;enemy.hp=1
+    g.world.discover((g.player.x,g.player.y))
+    assert g.world.known((enemy.x,enemy.y))
+    assert g.world.visible((g.player.x,g.player.y),(enemy.x,enemy.y))
     g._cast(CastSkill('fury_strike',target_id=enemy.id))
     event=next(e for e in reversed(g.events.views()) if e.type=='enemy_damaged')
     xp=g.progression.xp;rewards=g.events.count('enemy_died')

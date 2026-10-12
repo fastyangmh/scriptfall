@@ -200,8 +200,9 @@ skill. Exactly four slots remain shared by active and passive skills.
 
 ## Visibility and level notices
 
-Skill range is theoretical. Enemy selections and hit candidates must be alive and
-visible. Terrain maps limit perception to 112 units and require line of sight;
+Skill range is theoretical. Enemy selections and hit candidates must be alive,
+on discovered terrain and currently visible. Terrain maps limit perception to
+112 units and require line of sight;
 training without terrain has no perception cap. Direction casts may succeed
 without hitting an unseen enemy; a position center and its visible victims remain
 separate facts. Inspection never reveals hidden enemy IDs or positions.

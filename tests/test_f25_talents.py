@@ -272,7 +272,7 @@ def test_pending_save_and_effect_rollback(tmp_path,monkeypatch):
     g.player.effects.append(StatusEffect('bulwark',4,0,4,1,(StatModifier('armor',flat=35),)))
     g.sync_effect_stats();old=asdict(g.player.stats);effects=tuple(g.player.effects)
     app._revision+=1;pending=app.pending_save
-    def failure(state):raise PersistenceError('injected')
+    def failure(state, **kwargs):raise PersistenceError('injected')
     monkeypatch.setattr(app.repository,'save',failure)
     g._command(ResetTalents())
     assert tuple(g.player.effects)==effects and asdict(g.player.stats)==old

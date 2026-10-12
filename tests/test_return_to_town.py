@@ -256,7 +256,7 @@ def test_return_autosaves_earned_build_and_failed_run_with_retry_and_reload(tmp_
 
     with monkeypatch.context() as saving:
         if save_fails:
-            def fail_save(state):
+            def fail_save(state, **kwargs):
                 raise PersistenceError('controlled return save failure')
             saving.setattr(application.repository, 'save', fail_save)
         game.commands.submit(ReturnToTown())

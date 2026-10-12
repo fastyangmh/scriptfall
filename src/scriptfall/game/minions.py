@@ -202,8 +202,7 @@ class Minions:
         visible = ({e.id for e in game._visible_enemies()}
                    if visible_enemy_ids is None else visible_enemy_ids)
         return tuple(MinionView(m.actor.id, m.type, m.owner_id, m.source_skill, m.actor.hp,
-                     m.actor.max_hp, (m.actor.x, m.actor.y) if game.world.visible(
-                         (game.player.x, game.player.y), (m.actor.x, m.actor.y)) else None,
+                     m.actor.max_hp, (m.actor.x, m.actor.y) if game._can_observe((m.actor.x, m.actor.y)) else None,
                      m.state, m.target_id if m.target_id in visible else None, self.order) for m in self.owned)
 
     def move(self, game, actor, dx, dy, dt):

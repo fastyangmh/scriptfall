@@ -135,7 +135,7 @@ def test_save_retry_fresh_reader_and_isolation(tmp_path,class_id):
     path=tmp_path/'save.db';app=Application.open(path,new=True,class_id=class_id,log=lambda _:None)
     g=app.simulation;g.grant_xp(sum(NORMAL_XP)+10001,'test')
     save=app.repository.save
-    def fail(state):raise PersistenceError('injected')
+    def fail(state, **kwargs):raise PersistenceError('injected')
     app.repository.save=fail;app.tick()
     assert app.pending_save and g.paragon.level==1 and g.paragon.xp==1
     g._command(AllocateParagon('armor'));assert g.paragon.allocations==ZERO
@@ -216,7 +216,7 @@ def test_stale_live_application_cannot_overwrite(tmp_path):
 def test_pending_save_preview_does_not_change_revision(tmp_path):
     app=Application.open(tmp_path/'save.db',new=True,log=lambda _:None)
     app.simulation.grant_xp(sum(NORMAL_XP)+10000,'test')
-    app.repository.save=lambda state: (_ for _ in ()).throw(PersistenceError('injected'))
+    app.repository.save=lambda state, **kwargs: (_ for _ in ()).throw(PersistenceError('injected'))
     app.tick();before=(app._revision,app._persisted_revision,app._retry_at,app.simulation.paragon.view())
     preview_snapshot(app.simulation.snapshot(),'max_health')
     assert before==(app._revision,app._persisted_revision,app._retry_at,app.simulation.paragon.view())

@@ -206,7 +206,7 @@ def test_atomic_failure_preserves_pending_save_and_never_replays(app, monkeypatc
     app._revision += 1
     app.preferences = replace(app.preferences, show_log=not app.preferences.show_log)
     original = app.repository.save
-    def fail(state):
+    def fail(state, **kwargs):
         raise PersistenceError('injected')
     hook = None
     if failure == 'return_false':

@@ -1,6 +1,7 @@
 """One small repository: exact rows in, validated detached save data out."""
 from scriptfall.persistence.models import BuildPresetRow
 from scriptfall.game.presets import BuildPreset
+from collections.abc import Iterable
 import json
 from dataclasses import dataclass, fields
 from sqlalchemy import Integer, select, type_coerce
@@ -19,6 +20,18 @@ def _unique_object(pairs):
     if len(result) != len(pairs):
         raise ValueError('Duplicate saved JSON key')
     return result
+
+
+def _preference_fields(selected: Iterable[str] | None) -> frozenset[str]:
+    """Validate an explicit write set; omitted selection means all preferences."""
+    available = frozenset(field.name for field in fields(Preferences))
+    try:
+        requested = available if selected is None else frozenset(selected)
+        if not requested <= available:
+            raise ValueError('Unknown preference field')
+        return requested
+    except (TypeError, ValueError) as error:
+        raise PersistenceError('Invalid preference field selection') from error
 
 
 @dataclass(frozen=True)
@@ -42,17 +55,19 @@ class SaveRepository:
         self._committed_runs = None
         self._validated_history = None
 
-    def save_preferences(self, preferences):
+    def save_preferences(self, preferences, *, preference_fields: Iterable[str] | None = None):
         # Validate through a detached temporary state; no character is created.
         from scriptfall.persistence.mappers import now
         from uuid import uuid4
         stamp = now()
         validate(SaveState(str(uuid4()), 'Preferences', 'warrior', stamp, stamp,
                            0, 0, 0, (), (), preferences=preferences))
+        selected = _preference_fields(preference_fields)
         try:
             with self.database.sessions.begin() as session:
                 for field in fields(Preferences):
-                    session.merge(Setting(key=field.name, value_json=json.dumps(getattr(preferences, field.name))))
+                    if field.name in selected:
+                        session.merge(Setting(key=field.name, value_json=json.dumps(getattr(preferences, field.name))))
         except SQLAlchemyError as error:
             raise PersistenceError(f'Cannot save preferences: {error}') from error
 
@@ -238,8 +253,10 @@ class SaveRepository:
         except (SQLAlchemyError, ValueError, KeyError, TypeError, OverflowError) as error:
             raise PersistenceError(f'Cannot load save: {error}') from error
 
-    def save(self, state: SaveState) -> None:
+    def save(self, state: SaveState, *, preference_fields: Iterable[str] | None = None) -> None:
+        """Commit character state and the explicitly selected global preferences."""
         validate(state, _history=self._validated_history)
+        selected = _preference_fields(preference_fields)
         try:
             with self.database.sessions.begin() as session:
                 existing = session.get(Character, state.character_id)
@@ -288,8 +305,15 @@ class SaveRepository:
                     character_id=state.character_id, material_id=id, quantity=q) for id, q in state.materials])
                 self._sync_rows(session, LegendaryUnlock, owned(LegendaryUnlock), [dict(
                     character_id=state.character_id, legendary_power_id=id) for id in state.legendary_library])
+                if existing is None:
+                    # New saves keep explicit default rows, but creating another
+                    # character must not overwrite settings changed since startup.
+                    # The character write above already owns the SQLite write lock.
+                    present = set(session.scalars(select(Setting.key)))
+                    selected |= {field.name for field in fields(Preferences) if field.name not in present}
                 values = [('active_character', state.character_id)] + [
-                    (field.name, getattr(state.preferences, field.name)) for field in fields(Preferences)]
+                    (field.name, getattr(state.preferences, field.name)) for field in fields(Preferences)
+                    if field.name in selected]
                 self._sync_rows(session, Setting, select(Setting).where(Setting.key.in_([key for key, _ in values])),
                     [dict(key=key, value_json=json.dumps(value)) for key, value in values])
                 session.flush()

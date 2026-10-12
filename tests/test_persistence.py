@@ -364,9 +364,9 @@ def test_autosave_is_conservative_and_tracks_settings(tmp_path, monkeypatch):
     app = Application.open(tmp_path / 'save.db')
     saves = []
     real = app.repository.save
-    def record(state):
+    def record(state, **kwargs):
         saves.append(state)
-        real(state)
+        real(state, **kwargs)
     monkeypatch.setattr(app.repository, 'save', record)
     for _ in range(120):
         app.tick()

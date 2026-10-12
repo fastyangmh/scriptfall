@@ -351,9 +351,11 @@ then selected target, then last facing provides direction; ground skills use the
 or the facing aim point; - / = changes distance by 16 units within 16–112 and skill range. Shift requests world
 pointer aiming where supported. Evade follows current movement, then last facing.
 Pointer resting on HUD, outside the window or in Programming never disables keyboard combat.
-Mouse 2/3 bindings for Attack, Evade, Focus and Regroup require a click inside the world;
-they retain keyboard selected-target / nearest-target and movement / facing semantics.
-Mouse-bound skills retain explicit pointer aim. Sidebar, editor and letterbox clicks never supply world actions.
+Every Mouse 2/3 gameplay binding requires a click inside the world, including interaction,
+pickup, potions and target/aim controls. Attack, Evade, Focus and Regroup retain keyboard
+selected-target / nearest-target and movement / facing semantics; mouse-bound skills use explicit pointer aim.
+Sidebar, lower HUD, editor and letterbox clicks never supply world actions. An outside press
+must be released before a fresh press inside the world can act; moving a held button inward cannot trigger it.
 All range, sight, collision, resource, cooldown and skill displacement rules remain authoritative.
 Manual inputs temporarily suspend automation callbacks while arrows are held or a manual
 command executes. The next eligible callback resumes without catch-up.
@@ -391,6 +393,12 @@ Unknown IDs are ignored. The title/Controls notice and game log explain repaired
 Persisted normalized overrides load identically in a new process; reset uses the same defaults.
 
 ## Reading, settings and editor conventions
+
+Settings are shared across game instances. Each adjustment saves only the setting you
+operated; unrelated values changed by another instance are retained. Explicit On/Off,
+a capped volume/size adjustment and confirmed control resets still save that intended
+value when it matches this window. Selection, capture, cancellation and closing do not.
+Existing windows keep their local display; reopening loads the combined saved settings.
 
 Full long text wraps and scrolls: PageUp/PageDown or wheel in detail/information regions.
 Title lists use Home/End for first/last and PageUp/PageDown for one visible page when

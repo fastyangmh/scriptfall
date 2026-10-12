@@ -142,6 +142,13 @@ resume in town. Normal Quit and Return to Title save the character and prompt fo
 unsaved editor changes. Back up the data folder before updating or recovery.
 There are no accounts, telemetry, uploads or automatic updates.
 
+Settings and control bindings are shared by characters in the same database.
+Ordinary character saves preserve settings changed by another open session.
+An explicit Settings action saves only its selected field; applying Controls
+saves the control map. Unrelated saved preferences remain intact. Other running
+sessions retain their loaded settings until reopened; this is durable storage,
+not live synchronization between windows.
+
 To delete a saved character, open **Characters → Delete Character**, choose the
 character, then confirm **Delete Character**. Cancel is selected by default.
 Deletion permanently removes that character's progress and items; script files

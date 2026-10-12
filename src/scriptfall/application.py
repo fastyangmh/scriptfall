@@ -1,5 +1,6 @@
 """Application lifecycle: safe tick-boundary saves, preferences and run history."""
-from dataclasses import replace
+from collections.abc import Iterable
+from dataclasses import fields, replace
 from pathlib import Path
 from time import monotonic
 from uuid import uuid4
@@ -8,7 +9,7 @@ from scriptfall.game.simulation import Simulation
 from scriptfall.persistence import MissingCharacterError, PersistenceError
 from scriptfall.persistence.database import DEFAULT_DATABASE, Database
 from scriptfall.persistence.mappers import Preferences, RunRecord, SaveState, now, restore
-from scriptfall.persistence.repositories import SaveRepository
+from scriptfall.persistence.repositories import SaveRepository, _preference_fields
 
 
 class Application:
@@ -31,6 +32,7 @@ class Application:
         self._retry_time = 0.0
         self._last_save_error = None
         self._invalidation_reason = None
+        self._pending_preference_fields: set[str] = set()
 
     def _restore_simulation(self) -> Simulation:
         """Restore the character and attach application-owned persistence services."""
@@ -95,7 +97,7 @@ class Application:
                 app = cls(database, state)
                 state = app.capture()
                 app.state = state
-                app.repository.save(state)
+                app.repository.save(state, preference_fields=())
                 app.simulation.logs.append(f'[Save] Created {state.class_id} character')
             else:
                 if class_id is not None and class_id != state.class_id:
@@ -166,8 +168,12 @@ class Application:
             self._revision += 1
         try:
             state = self.capture()
-            self.repository.save(state)
+            selected = self._pending_preference_fields | {
+                field.name for field in fields(Preferences)
+                if getattr(self.preferences, field.name) != getattr(self.state.preferences, field.name)}
+            self.repository.save(state, preference_fields=selected)
             self.state = state
+            self._pending_preference_fields.clear()
             self._observed_ownership = self._ownership()
             self._observed_progression = (self.simulation.progression.level, self.simulation.progression.xp)
             self._persisted_revision = self._revision
@@ -224,12 +230,19 @@ class Application:
 
     def set_preferences(self, *, automation: bool | None = None, show_log: bool | None = None,
                         editor_visible: bool | None = None, console_visible: bool | None = None,
-                        presentation: Preferences | None = None) -> None:
+                        presentation: Preferences | None = None,
+                        preference_fields: Iterable[str] = ()) -> None:
+        """Save local setting changes, including explicitly reaffirmed field values."""
         if self.invalidated:
             return
-        self.preferences = replace(presentation or self.preferences,
-            **{name: value for name, value in dict(automation=automation, show_log=show_log,
-                editor_visible=editor_visible, console_visible=console_visible).items() if value is not None})
+        explicit = {name: value for name, value in dict(automation=automation, show_log=show_log,
+                    editor_visible=editor_visible, console_visible=console_visible).items() if value is not None}
+        updated = replace(presentation or self.preferences, **explicit)
+        selected = _preference_fields(preference_fields) | explicit.keys() | {
+            field.name for field in fields(Preferences)
+            if getattr(updated, field.name) != getattr(self.preferences, field.name)}
+        self.preferences = updated
+        self._pending_preference_fields.update(selected)
         self.simulation.configure_loot(self.preferences)
         self.save()
 

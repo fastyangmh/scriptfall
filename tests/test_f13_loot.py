@@ -189,7 +189,7 @@ def test_failed_deferred_save_retains_once_only_live_ownership(tmp_path, monkeyp
     app = Application.open(tmp_path/'isolated.db', log=lambda _: None)
     app.set_preferences(presentation=replace(app.preferences, auto_loot=True))
     original = app.repository.save
-    def fail(*args):
+    def fail(*args, **kwargs):
         raise PersistenceError('fixture save failure')
     monkeypatch.setattr(app.repository, 'save', fail)
     place(app.simulation, Gold('gold', 11))

@@ -51,6 +51,12 @@ Sidebar, bottom controls and letterboxing cannot become world coordinates.
 Detached coding uses its own native coordinates. HUD text remains outside camera
 shake.
 
+Mouse 2/3 gameplay bindings also require a press inside the scene, including
+interaction, pickup, potions and target/aim controls. A press on the sidebar,
+lower HUD, embedded editor or letterboxing cannot trigger a world action.
+Dragging that held button into the scene still requires a release and fresh
+press; Mouse 1 keeps the displayed HUD buttons and pointer selection.
+
 ## Palette and silhouettes
 
 Shared near-black outlines and subdued backgrounds support brighter characters,

@@ -9,6 +9,22 @@ check. Opening a door immediately changes the applicable geometry check. Terrain
 discovery and current actor visibility remain separate; a discovered tile does
 not guarantee that its occupant is currently visible or targetable.
 
+Player enemy observations and target candidates require the enemy's tile to be
+discovered, a distance of at most 112 units and clear current sight. Explore uses
+that same enemy list for interruption. An enemy on an undiscovered boundary tile
+therefore cannot stop exploration before ordinary movement reveals its floor.
+Enemy discovery and Boss events apply the same rule when emitted; previously
+observed events remain detached history. A visible enemy does not guarantee a
+reachable route through known terrain.
+
+Warnings are disclosed according to their own position, so a hazard on visible,
+known floor remains readable even when its source is hidden. Hidden sources do
+not disclose their identity through damage, death, Counter or reward feedback;
+reward records use `Unseen enemy` when necessary. Owned minions retain readable
+health while their position and enemy target follow observation rules. These
+disclosure rules do not change monster perception, committed damage, Counter,
+Guard, reward amounts or random rolls.
+
 ## Ordinary roles and bosses
 
 | Monster ID | Theme | Role | Behavior and counterplay | Combat cues |
@@ -212,6 +228,13 @@ The boss cannot move its committed center. It resumes ordinary behavior during
 **6s** of cleave recovery, then may prepare again. Death during transition/warning
 cancels that pending strike. Existing adds survive boss death as before. There is
 no active fight persistence or schema change.
+
+Once started, both the transition and cleave countdown continue on simulation
+time if the player leaves detection range, including a phase that began before
+the boss's ordinary idle state changed. Returning to the circle does not postpone
+its original deadline. An escaped target takes no damage outside the circle or
+through blocked geometry; a completed countdown does not grant perception for
+a fresh cleave or advance the paused summon clock.
 
 Evade's existing .2s direct-hit window can avoid the cleave. Ground hazards remain
 hazardous during Evade; Evade does not remove zones or interrupt any timer. Frontal

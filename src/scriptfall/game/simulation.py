@@ -192,8 +192,7 @@ class Simulation:
         self.prune_enemy_bookkeeping()
         self._spotted.intersection_update(enemy.id for enemy in self.enemies)
         for enemy in self.enemies:
-            if (enemy.id not in self._spotted and enemy.hp > 0
-                    and self.world.visible((self.player.x, self.player.y), (enemy.x, enemy.y))):
+            if enemy.id not in self._spotted and enemy.hp > 0 and self._can_observe((enemy.x, enemy.y)):
                 self._spotted.add(enemy.id)
                 view = self._entity_view(enemy)
                 self.emit('enemy_spotted', target_id=enemy.id, enemy=view)
@@ -314,8 +313,15 @@ class Simulation:
                 enemy.effects[:] = [e for e in enemy.effects if e.id != 'concord_guard']
         self.sync_effect_stats()
 
+    def _can_observe(self, position: tuple[float, float]) -> bool:
+        """Player disclosure needs discovered terrain as well as current sight.
+
+        Physical sight remains independent for AI and damage resolution.
+        """
+        return self.world.known(position) and self.world.visible((self.player.x, self.player.y), position)
+
     def _visible_enemies(self) -> list[Entity]:
-        return [e for e in self.enemies if e.hp > 0 and self.world.visible((self.player.x, self.player.y), (e.x, e.y))]
+        return [e for e in self.enemies if e.hp > 0 and self._can_observe((e.x, e.y))]
 
     def _challenge_views(self):
         signature = (self.progression.level, frozenset(self.world.normal_completed), frozenset(self.world.challenges_completed))
@@ -504,8 +510,7 @@ class Simulation:
         source = None
         if damage is not None:
             attacker = next((e for e in self.enemies if e.id == damage.source_id), None)
-            if damage.source_id == self.player.id or (attacker and self.world.visible(
-                    (self.player.x, self.player.y), (attacker.x, attacker.y))):
+            if damage.source_id == self.player.id or (attacker and self._can_observe((attacker.x, attacker.y))):
                 source = damage.source_id
         if damage is not None:
             self.logs.append(f'[Combat] {self.player.name} #{self.player.id} died')
@@ -581,7 +586,7 @@ class Simulation:
             return
         minion = next((m for m in self.minions.owned if m.actor.id == event.target_id), None)
         if minion is not None:
-            visible = self.world.visible((self.player.x, self.player.y), (minion.actor.x, minion.actor.y))
+            visible = self._can_observe((minion.actor.x, minion.actor.y))
             if visible:
                 attacker = next((e for e in self._visible_enemies() if e.id == event.source_id), None)
                 self.emit('minion_damaged', attacker.id if attacker else None, minion.actor.id, amount=event.amount)
@@ -593,13 +598,14 @@ class Simulation:
         if target is None:
             return
         critical = ' CRITICAL' if event.critical else ''
-        self.logs.append(f'[Combat] {target.name} #{target.id} takes {event.amount:.1f} {event.damage_type}{critical}')
-        visible = target.id == 0 or self.world.visible((self.player.x, self.player.y), (target.x, target.y))
+        visible = target.id == 0 or self._can_observe((target.x, target.y))
+        target_label = f'{target.name} #{target.id}' if visible else 'Unseen enemy'
+        self.logs.append(f'[Combat] {target_label} takes {event.amount:.1f} {event.damage_type}{critical}')
         if visible:
             # Incoming damage may originate outside sight. Do not reveal its ID.
             attacker = next((enemy for enemy in self.enemies if enemy.id == event.source_id), None)
             source = event.source_id if event.source_id == 0 or any(m.actor.id == event.source_id for m in self.minions.owned) or (attacker is not None and
-                self.world.visible((self.player.x, self.player.y), (attacker.x, attacker.y))) else None
+                self._can_observe((attacker.x, attacker.y))) else None
             self.emit('player_damaged' if target.id == 0 else 'enemy_damaged', source, target.id,
                       amount=event.amount, critical=event.critical, damage_type=str(event.damage_type), position=(target.x, target.y),
                       legendary_power_id=event.legendary_power_id)
@@ -611,32 +617,34 @@ class Simulation:
             if target.id != self.player.id:
                 self._processed_deaths.add(target.id)
             self.ai.enemy_died(self, target)
-            self.logs.append(f'[Combat] {target.name} #{target.id} died')
+            self.logs.append(f'[Combat] {target_label} died')
             if target.id != self.player.id:
                 if visible:
-                    self.emit('enemy_died', event.source_id, target.id, enemy=self._entity_view(target))
+                    self.emit('enemy_died', source, target.id, enemy=self._entity_view(target))
+                reward_source = target.name if visible else 'Unseen enemy'
                 if self.world.kind == 'dungeon':
                     profile = 'elite' if target.elite else MONSTERS[target.monster_id].loot_profile
                     table, rolls = self.loot_profiles[profile]
-                    self.items.monster_died(target, progression_loot(table, target.level), rolls)
+                    self.items.monster_died(target, progression_loot(table, target.level), rolls, source=reward_source)
                     if target.id not in self._rewarded_monsters:
                         self._rewarded_monsters.add(target.id)
                         amount = xp_reward(MONSTERS[target.monster_id].xp, target.level, target.dungeon_tier, bool(target.elite))
                         self.world.mutator_base_xp += amount
-                        self.grant_xp(amount, target.name)
+                        self.grant_xp(amount, reward_source)
                     if target.is_boss:
                         self.world.boss_defeated_run = self.world.run
                         portal = next(o for o in self.world.objects.values() if o.kind == 'exit')
                         if self.world.objective is None:
                             portal.state = 'active'
                         suffix = '; exit unlocked' if self.world.objective is None or self.world.objective.kind == 'boss_hunt' else ''
-                        self.logs.append(f'[Boss] {MONSTERS[target.monster_id].name} defeated{suffix}')
+                        boss_label = MONSTERS[target.monster_id].name if visible else 'Unseen boss'
+                        self.logs.append(f'[Boss] {boss_label} defeated{suffix}')
                         if visible:
-                            self.emit('boss_killed', event.source_id, target.id, enemy=self._entity_view(target))
+                            self.emit('boss_killed', source, target.id, enemy=self._entity_view(target))
                     from scriptfall.game.dungeon.objectives import enemy_died
                     enemy_died(self, target)
                 else:
-                    self.items.monster_died(target)
+                    self.items.monster_died(target, source=reward_source)
 
     def _cast(self, command: CastSkill, report_failure: bool = True, basic_attack: bool = False) -> None:
         # Damage recording confirms dummy contact after resource/mechanic hooks.
@@ -701,7 +709,7 @@ class Simulation:
         # Membership identifies an authoritative hostile source; visibility only redacts feedback.
         if (direct and self.player.hp > 0 and self.evade.active and enemy.hp > 0
                 and enemy.id != self.player.id and any(e is enemy for e in self.enemies)):
-            visible = self.world.visible((self.player.x, self.player.y), (enemy.x, enemy.y))
+            visible = self._can_observe((enemy.x, enemy.y))
             event = DamageEvent(enemy.id, self.player.id, damage_type, 0.0, False, dodged=True)
             self.emit('evade_dodged', enemy.id if visible else None, self.player.id,
                       damage_type=str(damage_type))
@@ -757,7 +765,8 @@ class Simulation:
                 self.skills.mechanics.talent_counter_remaining = 3
             visible = self.world.visible((self.player.x, self.player.y), (enemy.x, enemy.y))
             self.skills.mechanics.fact('counter_triggered', 'counters_triggered',
-                target_id=enemy.id if visible else None, position=(self.player.x, self.player.y))
+                target_id=enemy.id if self._can_observe((enemy.x, enemy.y)) else None,
+                position=(self.player.x, self.player.y))
             if visible and enemy.hp > 0:
                 rank = self.skills.ranks.get('counter', 1)
                 factor = (1 + .1 * (rank - 1)) * (1 + .25 * self.skills.mechanics.flow +
@@ -776,7 +785,8 @@ class Simulation:
             response = apply_damage(DamageRequest(0, enemy.id, DamageType.PHYSICAL, 0, retaliation),
                                     self.player, enemy, self.rng)
             self._record_damage(response)
-            self.skills.mechanics.fact('retaliation_triggered', 'retaliations', target_id=enemy.id)
+            self.skills.mechanics.fact('retaliation_triggered', 'retaliations',
+                target_id=enemy.id if self._can_observe((enemy.x, enemy.y)) else None)
             self.training.mechanic('passive_triggers')
         return event
 

@@ -185,7 +185,7 @@ class MonsterAI:
             brain.phase_remaining = 1.2
             self.effect(enemy, 'boss_transition', 1.2)
             self.effect(enemy, 'boss_phase_2', float('inf'))
-            if game.world.visible((game.player.x, game.player.y), (enemy.x, enemy.y)):
+            if game._can_observe((enemy.x, enemy.y)):
                 game.emit('boss_ability', enemy.id, ability='phase_2', position=(enemy.x, enemy.y))
             # Preparation stops movement; speed changes alone do not invalidate routes.
             game.navigator.clear(enemy.id)
@@ -221,22 +221,22 @@ class MonsterAI:
         blasts = tuple(HazardView(brain.blast_position, MONSTERS[enemy.monster_id].ground_radius,
             brain.blast_remaining, DamageType.FIRE) for enemy in game.enemies
             if enemy.hp > 0 and enemy.id in self.brains for brain in (self.brains[enemy.id],)
-            if brain.blast_position is not None and game.world.visible((game.player.x, game.player.y), brain.blast_position))
+            if brain.blast_position is not None and game._can_observe(brain.blast_position))
         slams = tuple(HazardView(brain.special_position, enemy.reach, brain.special_remaining,
             enemy.damage_type, SLAM_WARNING, 'SLAM') for enemy in game.enemies if enemy.hp > 0 and enemy.id in self.brains
             for brain in (self.brains[enemy.id],) if (MONSTERS[enemy.monster_id].slam_period or MONSTERS[enemy.monster_id].archetype == 'brute')
             and brain.special_position is not None
-            and game.world.visible((game.player.x, game.player.y), brain.special_position))
+            and game._can_observe(brain.special_position))
         ground = tuple(HazardView(z.position, z.radius,
             z.warning if z.warning > 1e-9 else z.active, DamageType.FIRE,
             1.2 if z.warning > 1e-9 else 3, z.label if z.warning > 1e-9 else ('HEX ACTIVE' if z.label == 'HEX WARNING' else 'ARCANE ACTIVE'))
             for z in self.ground_effects.values()
-            if game.world.visible((game.player.x, game.player.y), z.position))
+            if game._can_observe(z.position))
         strikes = tuple(HazardView(b.phase_strike_position, 36, b.phase_strike_remaining,
             DamageType.PHYSICAL, 1.2, 'WARDEN CLEAVE') for enemy in game.enemies
             if enemy.hp > 0 and enemy.id in self.brains for b in (self.brains[enemy.id],)
             if b.phase_strike_position is not None
-            and game.world.visible((game.player.x, game.player.y), b.phase_strike_position))
+            and game._can_observe(b.phase_strike_position))
         return blasts + slams + ground + strikes
 
     def special(self, game, enemy, brain, definition, dt, clear, distance):
@@ -340,8 +340,11 @@ class MonsterAI:
             target = game.player if definition.slam_period or definition.support_period or definition.ground_period else game.enemy_target(enemy)
             distance = enemy.distance(target)
             if (not (definition.slam_period or definition.support_period)
-                    and distance > enemy.detection_range and brain.state == 'idle'):
+                    and distance > enemy.detection_range and brain.state == 'idle'
+                    and brain.phase_remaining <= 1e-9 and brain.phase_strike_position is None):
                 continue
+            # A phase can commit before ordinary behavior leaves idle. Keep
+            # its clock running after escape; boss_phase still gates new aims.
             clear = terrain.line_clear(terrain.cell(enemy.x, enemy.y), terrain.cell(target.x, target.y), game.world.closed_doors)
             if enemy.elite_modifiers:
                 self.affixes(game, enemy, brain, dt, clear, distance)
@@ -380,7 +383,7 @@ class MonsterAI:
                 if brain.ground_timer <= 1e-9 and clear:
                     brain.blast_position = game.player.x, game.player.y
                     brain.blast_remaining = 1
-                    if game.world.visible((game.player.x, game.player.y), (enemy.x, enemy.y)):
+                    if game._can_observe((enemy.x, enemy.y)):
                         game.emit('boss_ability', enemy.id, ability='ground_blast',
                                   position=(enemy.x, enemy.y), aim=brain.blast_position)
                     brain.ground_timer = definition.ground_period
@@ -416,6 +419,6 @@ class MonsterAI:
                             game.enemies.append(summoned)
                             brain.summons += 1
                     if brain.summons > before:
-                        if game.world.visible((game.player.x, game.player.y), (enemy.x, enemy.y)):
+                        if game._can_observe((enemy.x, enemy.y)):
                             game.emit('boss_ability', enemy.id, ability='summon', position=(enemy.x, enemy.y))
-                        game.logs.append(f'[Boss] {definition.name} summons {MONSTERS[definition.summon_id].name}s')
+                            game.logs.append(f'[Boss] {definition.name} summons {MONSTERS[definition.summon_id].name}s')

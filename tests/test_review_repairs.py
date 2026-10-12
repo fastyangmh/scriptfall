@@ -63,7 +63,7 @@ def test_pending_save_retries_latest_state_while_management_freezes_ticks(tmp_pa
     app = Application.open(tmp_path / 'save.db', new=True, log=lambda _: None)
     save = app.repository.save
     attempts = []
-    def failing_save(state):
+    def failing_save(state, **kwargs):
         attempts.append(state)
         raise PersistenceError('injected save failure')
     monkeypatch.setattr(app.repository, 'save', failing_save)

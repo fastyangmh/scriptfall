@@ -207,7 +207,7 @@ def test_persistence_failure_preserves_unrelated_pending_retry(tmp_path, monkeyp
     game.grant_xp(sum(XP_TABLE[:3]), 'fixture')
     app._revision += 1
     save = app.repository.save
-    def fail(state):
+    def fail(state, **kwargs):
         raise PersistenceError('injected failure')
     monkeypatch.setattr(app.repository, 'save', fail)
     game._command(AllocateAttribute('strength'))

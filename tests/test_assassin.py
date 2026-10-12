@@ -230,8 +230,10 @@ def test_rewards_purge_and_paragon_exactly_once():
     g=Simulation('assassin',start='town',progression=Progression(40))
     entrance=next(o for o in g.world.object_views() if o.kind=='entrance')
     g.player.x,g.player.y=entrance.position;g._command(EnterDungeon(tier=1,seed=123))
-    g.world.visible=lambda *a:True
     enemy=g.enemies[0];g.player.x=enemy.x-1;g.player.y=enemy.y
+    g.world.discover((g.player.x,g.player.y))
+    assert g.world.known((enemy.x,enemy.y))
+    assert g.world.visible((g.player.x,g.player.y),(enemy.x,enemy.y))
     g._cast(CastSkill('patient_mark',target_id=enemy.id));g.skills.mechanics.advance(1,g)
     assert g.world.objective.kind=='purge' and g.world.objective.progress==0
     enemy.hp=1;g._cast(CastSkill('assassin_cut',target_id=enemy.id))

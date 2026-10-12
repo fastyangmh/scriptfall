@@ -17,11 +17,11 @@ def test_entry_failure_retries_without_ownership_change(tmp_path, monkeypatch):
     app = Application.open(tmp_path / 'save.db', log=lambda _: None)
     writer = app.repository.save
     calls = []
-    def fail_once(state):
+    def fail_once(state, **kwargs):
         calls.append(state)
         if len(calls) == 1:
             raise PersistenceError('injected')
-        writer(state)
+        writer(state, **kwargs)
     monkeypatch.setattr(app.repository, 'save', fail_once)
     app.simulation.commands.submit(EnterDungeon())
     app.tick()
@@ -72,11 +72,11 @@ def test_pending_level_new_state_and_idle(tmp_path, monkeypatch, failures):
     app = Application.open(tmp_path / 'save.db', log=lambda _: None)
     writer = app.repository.save
     calls = []
-    def failing(state):
+    def failing(state, **kwargs):
         calls.append(state)
         if len(calls) <= failures:
             raise PersistenceError('injected')
-        writer(state)
+        writer(state, **kwargs)
     monkeypatch.setattr(app.repository, 'save', failing)
     app.simulation.grant_xp(100, 'fixture')
     app.tick()
@@ -106,7 +106,7 @@ def test_rollback_does_not_queue_purchase(tmp_path, monkeypatch, normal_pending)
     game.economy.wallet.gain(100)
     assert app.save()
     writer = app.repository.save
-    def fail(state): raise PersistenceError('injected transaction')
+    def fail(state, **kwargs): raise PersistenceError('injected transaction')
     monkeypatch.setattr(app.repository, 'save', fail)
     if normal_pending:
         game.grant_xp(100, 'fixture')
@@ -251,7 +251,7 @@ def test_run_history_retry(tmp_path, monkeypatch, outcome):
     app = Application.open(tmp_path / 'save.db', log=lambda _: None)
     app.simulation.commands.submit(EnterDungeon()); app.tick()
     writer = app.repository.save
-    def fail(state): raise PersistenceError('injected history')
+    def fail(state, **kwargs): raise PersistenceError('injected history')
     monkeypatch.setattr(app.repository, 'save', fail)
     if outcome == 'failed':
         app.simulation.player.hp = 0

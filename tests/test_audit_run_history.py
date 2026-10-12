@@ -62,7 +62,7 @@ def test_exit_and_reentry_preserve_completed_run_and_reload_unlocks(
 
         with monkeypatch.context() as saving:
             if save_fails:
-                def fail_save(state):
+                def fail_save(state, **kwargs):
                     raise PersistenceError('controlled completion save failure')
                 saving.setattr(application.repository, 'save', fail_save)
             application.tick()

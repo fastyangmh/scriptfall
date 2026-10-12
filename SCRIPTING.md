@@ -320,12 +320,25 @@ class_id. Old migrated Legendaries may be powerless. Powers activate only for
 their class; duplicate IDs do not stack. `compare()` evaluates ordinary stat
 modifiers in the current effect context, not future power triggers.
 
-World observations respect fog. Enemies require current visibility; items and
-objects require discovered tiles. Historical positions are facts, not live hidden
-tracking. Paths reconstruct **known** terrain only; unknown tiles are walls.
-Routes can bend around walls; movement skills also require their own direct
-geometry and range checks. Use current visibility/walkability facts when choosing
-a destination, then let the ordinary cast command validate it.
+World observations respect fog. In dungeons, an enemy is observable only when its
+tile is discovered and its position is within 112 world units with unobstructed
+line of sight. `world.enemies()`, first-discovery events and the enemies that
+interrupt `player.explore()` use this same rule. Reading an observation does not
+discover tiles or publish discoveries. Town retains its open visibility.
+Items and objects require discovered tiles; discovered terrain alone does not
+make a distant or obstructed enemy observable. Ground warnings use their own
+position for discovery and current sight, so a warning can remain observable
+even when its caster is hidden. These disclosure rules do not change enemy AI,
+damage, Guard or Counter eligibility; hidden identities are omitted from feedback.
+
+Historical positions are facts, not live hidden tracking. `world.is_visible()`
+checks sight within 112 world units through **known** geometry. Paths reconstruct
+known terrain only; unknown tiles are walls. Discovery, current sight and a
+reachable route are separate facts: seeing an enemy does not guarantee that
+`world.path_to()` can reach it. Routes can bend around walls; movement skills
+also require their own direct geometry and range checks. Use current
+visibility/walkability facts when choosing a destination, then let the ordinary
+cast command validate it.
 `world.distance(a, b)` accepts known views or two-coordinate tuples. Nearest
 chest/shrine/door helpers are factual and include used/open objects: filter state
 in your strategy. Tier selection happens only on normal validated entry commands.
@@ -393,12 +406,12 @@ inventory, dictionary or list leaks through the payloads.
 
 | Event types | Payload facts |
 | --- | --- |
-| enemy_spotted, boss_spawned | target ID, frozen enemy view; boss_spawned is published at first visible discovery, never at hidden generation |
+| enemy_spotted, boss_spawned | target ID, frozen enemy view; first discovery requires a discovered tile and current sight, never hidden generation |
 | enemy_damaged, player_damaged | amount, critical, damage_type, observed impact position, nullable legendary_power_id; an unseen incoming source has ID None |
 | evade_started | player source ID, resulting position, actual distance and remaining charges |
 | evade_rejected | player source ID and factual message; repeated identical rejection is suppressed |
 | evade_dodged | player target ID, damage_type, source ID only if currently visible; no successful-hit damage event or proc |
-| enemy_died, boss_killed | target ID, frozen dead enemy view |
+| enemy_died, boss_killed | observable target ID and frozen dead enemy view; an unobservable hostile source has ID None |
 | player_died, run_failed | preceding run, map_kind, position; seed/tier/theme/challenge when a layout exists; death damage_type only when known, unseen/unknown source ID None; run_failed covers dungeon death and voluntary return, with `reason='returned_to_town'` on return and no player_died event |
 | player_healed | amount; source shrine/exit ID, or player ID on voluntary return to town |
 | item_dropped | target ID and frozen ground item at first discovery |
@@ -406,7 +419,7 @@ inventory, dictionary or list leaks through the payloads.
 | item_picked_up, item_equipped, item_unequipped | source player ID, target ID, item; equipment changes also carry slot |
 | pickup_rejected | source player ID, target requested item ID, `data.message`; includes blocked visibility, range and capacity failures |
 | crafting_rejected | source player ID, target requested item ID, `data.action` and `data.message`; failed crafting leaves ownership and materials unchanged |
-| xp_gained | amount and source display name |
+| xp_gained | amount and source display name; an unobservable defeated enemy is reported as Unseen enemy |
 | level_up, dungeon_tier_unlocked | level / tier |
 | skill_unlocked | skill_id, learned (`False` means available to learn, not automatically learned/equipped) |
 | dungeon_entered | seed, tier, theme, map_name |
@@ -422,6 +435,10 @@ share ticks, so `events.after(id)` is recommended for deduplication. IDs increas
 within a simulation session and reset on restart/load. Slow consumers can miss
 evicted events; use snapshots as the source of current truth. Historical events
 may remain after map changes; their frozen payloads never track hidden movement.
+Disclosure is checked when a fact is published. A retained fact is not removed
+merely because its previously observed actor leaves sight. Combat and reward
+logs use the same identity boundary: hidden enemy names and IDs are replaced by
+`Unseen enemy` (or `Unseen boss` for the boss-defeat message).
 
 ```python
 from scriptfall import events
@@ -1074,7 +1091,9 @@ character. Paragon does not reconstruct discarded XP from an earlier capped save
 
 `player.minions()` returns immutable factual records with `id`, `type`, `owner_id`,
 `source_skill`, `hp`, `max_hp`, `position`, `state`, `target_id` and `order`.
-Positions and target IDs are omitted outside owner visibility. Friendly minions
+Positions require discovered tiles and current owner sight; target IDs must also
+belong to the current `world.enemies()` observations. Owned health, identity and
+orders remain readable even when a minion's position is hidden. Friendly minions
 never appear in `world.enemies()`. They do not discover rooms or expose hidden
 map targets through events. Maximum three total and two per type are fixed.
 

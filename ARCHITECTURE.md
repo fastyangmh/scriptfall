@@ -74,6 +74,24 @@ Ordinary enemy hits revalidate living source/target, range, cooldown and current
 geometry in `Simulation._enemy_attack()` after AI movement. A newly blocked ray
 does not consume attack RNG or recovery and cannot trigger damage or on-hit effects.
 
+`World.visible()` remains a physical range/line-of-sight query independent of
+player fog. For dungeon disclosure, `Simulation._can_observe(position)` also
+requires the position's tile to be discovered; current sight is limited to 112
+world units. Enemy views, first-discovery events, Explore interruption and
+identity-bearing combat/reward feedback share this boundary. Hazard views check
+the warning's position, not the caster's visibility, so a visible warning from a
+hidden caster remains available to the HUD and scripts. Minion positions use the
+same disclosure check, while owned health and identity remain readable. The
+helper does not discover terrain. Event/log redaction does not decide AI,
+incoming damage, Guard, Counter or retaliation eligibility. Historical frozen
+events retain the facts observable when they were published.
+
+Known terrain, current sight and reachability are distinct. The scripting
+`world.is_visible()` query checks the known map's geometry within the same
+112-unit distance limit; `world.path_to()` uses known walkable terrain. An
+observable enemy is not a promise of a navigable route to its position. Reads
+never extend discovery to manufacture a path or emit a first-discovery event.
+
 Navigation uses deterministic four-neighbor Manhattan A* with heap ties ordered
 by cost and cell coordinates. Each simulation Navigator retains one route or
 failed request per entity ID. World/terrain identity and run changes clear its
@@ -142,6 +160,19 @@ destination database is published.
 
 Title/character selection creates a fresh simulation/runtime on each selection.
 Named UUID characters own separate strategies and progression; settings are global.
+Character autosaves, transactional gameplay, restart and close write only preference
+fields changed locally or explicitly selected by the host. An unrelated save from
+another character cannot replace the last committed value of an untouched field.
+Settings and Controls carry their actual field selection even when the chosen
+value equals the current session's value. Different fields merge; the latest
+successful explicit write to the same field wins. Failed commits retain pending
+field intentions for retry with the latest local values, alongside the existing
+character rollback and stale-reader checks. Creating a character initializes only
+missing preference rows and preserves existing global values. A repository caller
+that omits `preference_fields` retains the explicit whole-preferences write API.
+Running hosts retain their local presentation and loot settings; this is durable
+field merging, not live synchronization between windows. Reopening reads the merged
+global preferences, and ordinary saves do not add a global-preferences refresh.
 `paths.py` resolves package resources and external writable player data. Existing
 scripts are preserved; packaged apps never write user state inside the bundle.
 An explicit character ID without `new=True` always loads an existing character,

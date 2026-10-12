@@ -155,10 +155,14 @@ def test_persistence_failure_rolls_back_inventory_gold_sequence(tmp_path, monkey
     game = app.simulation; game.player.x, game.player.y = NPCS['town:merchant'].position
     game.economy.wallet.gain(100); assert app.save()
     before = fingerprint(game); disk = app.repository.load()
-    def fail(state): raise PersistenceError('forced transaction failure')
+    save_attempts = []
+    def fail(state, **kwargs):
+        save_attempts.append(state)
+        raise PersistenceError('forced transaction failure')
     with monkeypatch.context() as patch:
         patch.setattr(app.repository, 'save', fail)
         execute(game, BuyItem(OFFERS[0].id, 0))
+    assert len(save_attempts) == 1
     assert fingerprint(game) == before
     assert app.repository.load() == disk
     execute(game, BuyItem(OFFERS[0].id, 0))

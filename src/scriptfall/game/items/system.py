@@ -111,13 +111,15 @@ class ItemSystem:
         self.pickup_schedule[item.id] = None
         self._next_ground_id += 1
 
-    def monster_died(self, monster: Entity, table: LootTable | None = None, rolls: int = 1) -> None:
+    def monster_died(self, monster: Entity, table: LootTable | None = None, rolls: int = 1,
+                     *, source: str | None = None) -> None:
         if monster.id in self._looted_monsters:
             return
         if monster.monster_id == 'training_dummy':
             return
         self._looted_monsters.add(monster.id)
-        self.drop_from_table(table or self.loot_table, rolls, (monster.x, monster.y), monster.name)
+        self.drop_from_table(table or self.loot_table, rolls, (monster.x, monster.y),
+                            monster.name if source is None else source)
         if monster.monster_id != 'training_dummy':
             from hashlib import sha256
             from scriptfall.game.items.currency import Gold

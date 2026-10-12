@@ -82,7 +82,7 @@ player.evade((1, -1))
 
 ### `player.minions()`
 
-Immutable owned minion ID/type, owner identity, source skill, health, state and order. Position and target IDs are omitted when not visible to the owner. Three total, two per type; transient and never restored from saves.
+Immutable owned minion ID/type, owner identity, source skill, health, state and order. Position requires a discovered tile and current owner sight; target IDs must also occur in world.enemies(). Owned health and identity remain readable when position is hidden. Three total, two per type; transient and never restored from saves.
 
 Returns: `tuple`.
 
@@ -549,7 +549,7 @@ player.choose_event("run1:event:20", "leave")
 
 ### `world.enemies()`
 
-Currently visible living enemies only.
+Living enemies on discovered tiles within 112 world units and unobstructed current sight in dungeons. Town retains open visibility. Reading does not discover terrain. The same roster controls Explore interruption and first-discovery events.
 
 Returns: `tuple[scriptfall.game.models.EntityView, ...]`.
 
@@ -559,7 +559,7 @@ for enemy in world.enemies(): print(enemy.name)
 
 ### `world.nearest_enemy()`
 
-Nearest visible living enemy or None.
+Nearest enemy from world.enemies(), or None.
 
 Returns: `scriptfall.game.models.EntityView | None`.
 
@@ -569,7 +569,7 @@ enemy = world.nearest_enemy()
 
 ### `world.enemies_in_range(radius: float)`
 
-Visible living enemies within a Euclidean radius.
+Enemies from world.enemies() within a Euclidean radius.
 
 Returns: `tuple[scriptfall.game.models.EntityView, ...]`.
 
@@ -840,7 +840,7 @@ print(world.available_dungeon_themes())
 
 ### `world.hazards()`
 
-Visible warnings and active ground hazards: frozen position, radius, remaining simulation seconds, damage type, duration and label (BLAST/SLAM/VOLATILE/ARCANE WARNING/ARCANE ACTIVE/HEX WARNING/HEX ACTIVE/WARDEN CLEAVE). Warning expiry resolves a mechanic; an active zone remains hazardous. No hidden enemy state.
+Warnings and active ground hazards whose own position is on a discovered tile within 112 world units and current sight in dungeons; the caster may be hidden. Frozen position, radius, remaining simulation seconds, damage type, duration and label (BLAST/SLAM/VOLATILE/ARCANE WARNING/ARCANE ACTIVE/HEX WARNING/HEX ACTIVE/WARDEN CLEAVE). Warning expiry resolves a mechanic; an active zone remains hazardous. No hidden enemy state.
 
 Returns: `tuple[scriptfall.game.models.HazardView, ...]`.
 
@@ -1043,7 +1043,7 @@ print(events.tick)
 
 ### `events.recent(limit: int = 50)`
 
-Newest retained events in chronological order; default 50, maximum history 512.
+Newest retained events in chronological order; default 50, maximum history 512. Enemy identities follow discovered-tile/current-sight disclosure when published; frozen history remains after an observed actor leaves sight.
 
 Returns: `tuple[scriptfall.game.events.EventView, ...]`.
 
@@ -1710,7 +1710,7 @@ player.stop()
 
 ### `player.explore()`
 
-Queue exploration of discovered frontiers. Visible enemies interrupt it.
+Queue exploration of discovered frontiers. Enemies observable through world.enemies() interrupt it; a physically visible enemy on an undiscovered tile does not block exploration.
 
 Returns: `None`.
 
@@ -1750,7 +1750,7 @@ print(world.is_walkable(100, 105))
 
 ### `world.is_visible(x: float, y: float)`
 
-Whether known geometry permits current sight.
+Whether known geometry permits current sight within 112 world units. Unknown tiles block this read-only query; it does not discover terrain. Town returns True.
 
 Returns: `bool`.
 
@@ -1760,7 +1760,7 @@ print(world.is_visible(100, 105))
 
 ### `world.path_to(x: float, y: float)`
 
-Path through known terrain only; closed-door goal approaches a neighboring tile. Routes may bend around walls; movement casts require their own direct geometry and range checks.
+Path through known terrain only; closed-door goal approaches a neighboring tile. Discovery or current sight does not guarantee reachability. Routes may bend around walls; movement casts require their own direct geometry and range checks.
 
 Returns: `tuple[tuple[float, float], ...]`.
 

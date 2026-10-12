@@ -60,9 +60,9 @@ def run_host(monkeypatch, paths, schedule, *, remaining=False):
         shells.append(value)
         return value
 
-    def save(repository, state):
+    def save(repository, state, **kwargs):
         attempts.append(state.character_id)
-        return real_save(repository, state)
+        return real_save(repository, state, **kwargs)
 
     def draw(menu, surface, font):
         menus.append((menu.title, menu.options, menu.lines))
@@ -210,7 +210,7 @@ def test_transient_save_failure_keeps_exit_gate_then_recovers(monkeypatch, tmp_p
     paths = UserPaths(tmp_path)
     def request(application, shell, identity):
         original = application.repository.save
-        def fail_once(state):
+        def fail_once(state, **kwargs):
             application.repository.save = original
             raise PersistenceError('controlled temporary write error')
         application.repository.save = fail_once

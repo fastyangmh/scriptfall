@@ -297,7 +297,7 @@ def _launch(paths, logger, force_title=False) -> bool:
         from dataclasses import replace
         preferences = replace(preferences, fullscreen=args.fullscreen)
         if application:
-            application.set_preferences(presentation=preferences)
+            application.set_preferences(presentation=preferences, preference_fields=('fullscreen',))
     try:
         args.script = args.script or (paths.prepare_script(application.state.character_id,
             legacy=legacy_root / 'scripts' / 'player.py' if legacy_root and not args.new else None) if application else paths.root / 'scripts' / 'training.py')
@@ -309,7 +309,7 @@ def _launch(paths, logger, force_title=False) -> bool:
         from dataclasses import replace
         preferences = replace(preferences, ui_scale=args.scale)
         if application:
-            application.set_preferences(presentation=preferences)
+            application.set_preferences(presentation=preferences, preference_fields=('ui_scale',))
     try:
         # Graphics host only: domain/headless runner never initialize SDL.
         pygame.display.init()
@@ -630,6 +630,7 @@ def _launch(paths, logger, force_title=False) -> bool:
                     release_manual()
                 elif settings.open or action_name == 'settings':
                     was_open = settings.open
+                    preference_fields = ()
                     if application:
                         preferences = application.preferences
                     if not was_open and event.type == pygame.MOUSEBUTTONDOWN:
@@ -637,7 +638,8 @@ def _launch(paths, logger, force_title=False) -> bool:
                         updated = preferences
                     else:
                         _, updated = settings.handle(event, preferences, transform)
-                    if updated != preferences:
+                        preference_fields = settings.preference_fields
+                    if updated != preferences or preference_fields:
                         old_scale = preferences.ui_scale
                         old_fullscreen = args.fullscreen
                         preferences = updated
@@ -647,7 +649,7 @@ def _launch(paths, logger, force_title=False) -> bool:
                         flags = pygame.FULLSCREEN if args.fullscreen else pygame.RESIZABLE
                         presentation.configure(preferences)
                         if application:
-                            application.set_preferences(presentation=preferences)
+                            application.set_preferences(presentation=preferences, preference_fields=preference_fields)
                         if args.fullscreen != old_fullscreen or (not args.fullscreen and preferences.ui_scale != old_scale):
                             window = pygame.display.set_mode((0, 0) if args.fullscreen else game_window_size(preferences.ui_scale), flags)
                             programming_window.refresh_main()
@@ -676,7 +678,11 @@ def _launch(paths, logger, force_title=False) -> bool:
                         application.set_preferences(automation=automation)
                 elif event.type == pygame.KEYDOWN or (event.type == pygame.MOUSEBUTTONDOWN and action_name not in (None, 'pointer_primary')):
                     if (event.type == pygame.MOUSEBUTTONDOWN and event.button != 1
-                            and action_name in ('basic_attack', 'evade', 'focus_minions', 'regroup_minions')):
+                            and not (action_name or '').startswith('skill_slot_')):
+                        # Every mouse-bound gameplay action belongs to the scene,
+                        # including pickup, interaction, potions and target/aim
+                        # controls. The HUD/editor/letterbox never supplies one.
+                        # Skills validate the same scene below with aim feedback.
                         world_transform = transform if programming.expanded and not programming.detached else game_screen.world_transform(window.get_size())
                         point = world_transform.point(event.pos)
                         if point is None or not (0 <= point[0] < VIEWPORT[0] and 0 <= point[1] < VIEWPORT[1]):

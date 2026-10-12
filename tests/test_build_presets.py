@@ -266,7 +266,7 @@ def test_rollback_clamped_vitals_and_unrelated_autosave(tmp_path,monkeypatch):
     app._revision += 1
     old = active(game), game.presets.records, game.player.hp, game.player.stats.resource
     save_state=app.repository.save
-    def fail(state): raise PersistenceError('injected failure')
+    def fail(state, **kwargs): raise PersistenceError('injected failure')
     monkeypatch.setattr(app.repository,'save',fail)
     game._command(ApplyBuildPreset(a.id))
     assert (active(game),game.presets.records,game.player.hp,game.player.stats.resource)==old

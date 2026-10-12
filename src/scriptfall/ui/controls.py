@@ -14,6 +14,7 @@ class ControlsPanel:
         self.focus = 0
         self.confirm_selected = 0
         self.hover = None
+        self.preference_fields = ()
 
     @property
     def action(self):
@@ -57,6 +58,7 @@ class ControlsPanel:
                 DEFAULT_BINDINGS[self.action] if self.mode == 'reset_one' else self.proposed)
             preferences = replace(preferences, control_bindings=stored)
             KEYMAP.configure(stored)
+            self.preference_fields = ('control_bindings',)
             self.message = 'Saved controls'; self.mode = 'list'; self.proposed = None; self.focus = 0
         except ValueError as error:
             self.message = f'Conflict: {error}. Reset all restores defaults.'
@@ -64,6 +66,7 @@ class ControlsPanel:
 
     def handle(self, event, preferences):
         """Return close request and preferences; an initiating click cannot confirm."""
+        self.preference_fields = ()
         if event.type == pygame.MOUSEMOTION:
             self.hover = event.pos
         if event.type == pygame.MOUSEWHEEL and self.mode == 'list':

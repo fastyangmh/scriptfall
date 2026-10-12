@@ -26,6 +26,7 @@ class SettingsPanel:
         self.controls_open = False
         self._controls_return_to_settings = False
         self.hover = None
+        self.preference_fields = ()
 
     def show_controls(self, preferences, *, return_to_settings=False):
         """Remember whether Controls was opened from Settings or an outer menu."""
@@ -61,6 +62,10 @@ class SettingsPanel:
         if name == 'controls':
             self.show_controls(preferences, return_to_settings=True)
             return preferences
+        # An explicit On/Off or capped adjustment remains an edit even when the
+        # value equals this window's cached preference. Another session may have
+        # changed that field; navigation alone must never write cached values.
+        self.preference_fields = (name,)
         value = getattr(preferences, name)
         if type(value) is bool:
             value = not value if toggle else delta > 0
@@ -71,6 +76,7 @@ class SettingsPanel:
         return replace(preferences, **{name: value})
 
     def handle(self, event, preferences, transform=None):
+        self.preference_fields = ()
         if transform and hasattr(event, 'pos'):
             point = transform.point(event.pos)
             if point is None:
@@ -78,6 +84,7 @@ class SettingsPanel:
             event = pygame.event.Event(event.type, {**event.dict, 'pos': point})
         if self.open and self.controls_open:
             close, preferences = self.controls.handle(event, preferences)
+            self.preference_fields = self.controls.preference_fields
             if close:
                 self.controls_open = False
                 self.open = self._controls_return_to_settings

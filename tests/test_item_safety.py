@@ -125,7 +125,7 @@ def test_failed_persist_restores_all_and_pending_autosave(tmp_path, action):
     quote = preview_batch(game.snapshot(),action,tuple(i.id for i in items))
     before = (game.items.inventory.slots(),game.economy.wallet.gold,dict(game.crafting.balances),set(game.crafting.unlocked),game.economy.sequence,game.crafting.sequence,game.rng.getstate())
     original = app.repository.save
-    def fail(state): raise PersistenceError('forced failure')
+    def fail(state, **kwargs): raise PersistenceError('forced failure')
     app.repository.save=fail
     assert not execute_batch(game,ExecuteItemBatch(quote)).success
     assert before == (game.items.inventory.slots(),game.economy.wallet.gold,dict(game.crafting.balances),set(game.crafting.unlocked),game.economy.sequence,game.crafting.sequence,game.rng.getstate())

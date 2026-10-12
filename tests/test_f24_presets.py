@@ -357,7 +357,7 @@ def test_persistence_failure_keeps_pending_save_and_disk_ownership(tmp_path, mon
     equip(g, item(seed=7), 'ring_1'); assert app.save()
     app._revision += 1
     before = state(g); pending = app._revision, app._persisted_revision
-    def fail(_): raise PersistenceError('forced F24 write failure')
+    def fail(_, **kwargs): raise PersistenceError('forced F24 write failure')
     monkeypatch.setattr(app.repository, 'save', fail)
     g._command(ApplyBuildPreset(p.id))
     assert state(g) == before and pending == (app._revision, app._persisted_revision) and app.pending_save

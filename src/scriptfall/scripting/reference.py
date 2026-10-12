@@ -51,7 +51,7 @@ DETAILS = {
         "if player.stash(): player.withdraw(player.stash()[0].id)",
     ),
     "player.minions": (
-        "Immutable owned minion ID/type, owner identity, source skill, health, state and order. Position and target IDs are omitted when not visible to the owner. Three total, two per type; transient and never restored from saves.",
+        "Immutable owned minion ID/type, owner identity, source skill, health, state and order. Position requires a discovered tile and current owner sight; target IDs must also occur in world.enemies(). Owned health and identity remain readable when position is hidden. Three total, two per type; transient and never restored from saves.",
         "print(player.minions())",
     ),
     "player.focus_minions": (
@@ -329,15 +329,15 @@ DETAILS = {
         "door = world.nearest_door()\nif door and world.can_interact(door): player.interact(door)",
     ),
     "player.explore": (
-        "Queue exploration of discovered frontiers. Visible enemies interrupt it.",
+        "Queue exploration of discovered frontiers. Enemies observable through world.enemies() interrupt it; a physically visible enemy on an undiscovered tile does not block exploration.",
         "player.explore()",
     ),
     "world.enemies": (
-        "Currently visible living enemies only.",
+        "Living enemies on discovered tiles within 112 world units and unobstructed current sight in dungeons. Town retains open visibility. Reading does not discover terrain. The same roster controls Explore interruption and first-discovery events.",
         "for enemy in world.enemies(): print(enemy.name)",
     ),
     "world.nearest_enemy": (
-        "Nearest visible living enemy or None.",
+        "Nearest enemy from world.enemies(), or None.",
         "enemy = world.nearest_enemy()",
     ),
     "world.nearest_material": (
@@ -349,7 +349,7 @@ DETAILS = {
         "gold = world.nearest_gold()",
     ),
     "world.enemies_in_range": (
-        "Visible living enemies within a Euclidean radius.",
+        "Enemies from world.enemies() within a Euclidean radius.",
         "nearby = world.enemies_in_range(40)",
     ),
     "world.items": (
@@ -438,7 +438,7 @@ DETAILS = {
         "print(world.is_walkable(100, 105))",
     ),
     "world.is_visible": (
-        "Whether known geometry permits current sight.",
+        "Whether known geometry permits current sight within 112 world units. Unknown tiles block this read-only query; it does not discover terrain. Town returns True.",
         "print(world.is_visible(100, 105))",
     ),
     "world.can_interact": (
@@ -446,7 +446,7 @@ DETAILS = {
         "door = world.nearest_door()\nif door: print(world.can_interact(door))",
     ),
     "world.path_to": (
-        "Path through known terrain only; closed-door goal approaches a neighboring tile. Routes may bend around walls; movement casts require their own direct geometry and range checks.",
+        "Path through known terrain only; closed-door goal approaches a neighboring tile. Discovery or current sight does not guarantee reachability. Routes may bend around walls; movement casts require their own direct geometry and range checks.",
         "path = world.path_to(100, 105)",
     ),
     "world.available_dungeon_tiers": (
@@ -466,7 +466,7 @@ DETAILS = {
         "print(world.current_dungeon_theme())",
     ),
     "world.hazards": (
-        "Visible warnings and active ground hazards: frozen position, radius, remaining simulation seconds, damage type, duration and label (BLAST/SLAM/VOLATILE/ARCANE WARNING/ARCANE ACTIVE/HEX WARNING/HEX ACTIVE/WARDEN CLEAVE). Warning expiry resolves a mechanic; an active zone remains hazardous. No hidden enemy state.",
+        "Warnings and active ground hazards whose own position is on a discovered tile within 112 world units and current sight in dungeons; the caster may be hidden. Frozen position, radius, remaining simulation seconds, damage type, duration and label (BLAST/SLAM/VOLATILE/ARCANE WARNING/ARCANE ACTIVE/HEX WARNING/HEX ACTIVE/WARDEN CLEAVE). Warning expiry resolves a mechanic; an active zone remains hazardous. No hidden enemy state.",
         "for hazard in world.hazards(): print(hazard.position, hazard.radius, hazard.remaining)",
     ),
     "world.enter_dungeon": (
@@ -483,7 +483,7 @@ DETAILS = {
     ),
     "events.tick": ("Current simulation tick.", "print(events.tick)"),
     "events.recent": (
-        "Newest retained events in chronological order; default 50, maximum history 512.",
+        "Newest retained events in chronological order; default 50, maximum history 512. Enemy identities follow discovered-tile/current-sight disclosure when published; frozen history remains after an observed actor leaves sight.",
         "for event in events.recent(): print(event.type)",
     ),
     "events.since": (
