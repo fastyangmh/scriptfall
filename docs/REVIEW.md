@@ -1,355 +1,269 @@
 # Scriptfall review and remediation
 
-Review date: **2026-10-12**. Reviewed baseline:
-[`9fb729268c612605d6e4cdaf1b9704bf82ebaea8`](https://github.com/fastyangmh/scriptfall/commit/9fb729268c612605d6e4cdaf1b9704bf82ebaea8).
+Review date: **2026-10-12 (Asia/Taipei)**. Reviewed baseline:
+[`a3788442549079438be9ca7d09d13ad9b12a453b`](https://github.com/fastyangmh/scriptfall/commit/a3788442549079438be9ca7d09d13ad9b12a453b).
+Application **0.4.0**, scripting API **1.0**, save schema **16**.
 
-This review examines the current offline ARPG, its trusted local Python
-controller, player experience, assets, persistence, tests and maintained guides.
-Evidence includes exact-baseline reproductions, actual UI hosts and independent
-database connections, real simulation commands, deterministic combat fixtures,
-earned progression, source inspection and rendered UI inspection. Findings from
-previous reviews remain covered by their tests and are not counted again.
+The review covers the offline ARPG, all current interface owners, nine classes,
+finite endgame, monsters, visual/audio feedback, persistence, the trusted local
+Python runtime, tests, tooling and maintained documentation. The remote baseline
+and independent local checkout had the same complete Git tree. Earlier repairs
+were retained and checked through their existing regressions.
 
-**All four confirmed findings are corrected and regression-verified.** Final
-delivery requires the complete acceptance gates and the pushed commit's own CI
-result described below. Native and subjective verification limits are stated
-separately; they are not represented as completed tests.
+**All four confirmed findings below are corrected.** Three are observable
+behavior or integrity defects; one is a current-documentation inconsistency.
+Every behavior correction has an exact-baseline reproduction and passing controls.
+The changes reuse existing ownership boundaries. No speculative class rebalance,
+new content system or broad architectural rewrite was needed to resolve them.
 
-## Findings and correction status
+## Findings and before/after behavior
 
-P1 denotes loss of valid character progress. P2 denotes an observable gameplay,
-input, observation or persistence contract violation. P3 denotes a bounded
-maintenance inconsistency. Severity is based on demonstrated impact.
+P2 means a demonstrated gameplay, input or persistence contract violation. P3
+means a bounded maintained-documentation inconsistency. Exposure and impact, rather
+than the number of changed lines, determine severity.
 
-| ID | Severity | Finding | Status |
-| --- | --- | --- | --- |
-| T4-01 | P2 | An unrelated character save silently overwrites another session's shared preferences | Fixed; regression verified |
-| U4-01 | P2 | Mouse 2/3 gameplay bindings submit commands from outside the game scene | Fixed; regression verified |
-| G4-01 | P2 | Committed Grave Warden phase and cleave countdowns pause outside detection | Fixed; regression verified |
-| G4-02 | P2 | A visible enemy on undiscovered terrain can prevent exploration from progressing | Fixed; regression verified |
+| ID | Severity | Before | Corrected behavior | Status |
+| --- | --- | --- | --- | --- |
+| U5-01 | P2 | I on Overview or B on another Build section closes Character and resumes the world/Python | The shortcut selects its exact Inventory/Skills destination while remaining paused; a fresh press in that destination closes it | Fixed; regression verified |
+| T5-01 | P2 | A failed repository refresh acknowledges newer state that never reaches its caller; a subsequent stale save can erase the newer preset and run history | Load acknowledgments change only after successful transaction completion; the stale save remains rejected | Fixed; regression verified |
+| G5-01 | P2 | An engaged Ash Tyrant acquires a fresh ground-blast aim at an escaped player outside its 112-unit detection range | Fresh aims require current detection and clear sight; already committed warnings retain their original deadlines | Fixed; regression verified |
+| D5-01 | P3 | Gameplay guides describe several independent actor atlases as older sprite aliases | Guides describe the actual independent actors and retain the distinction between actor atlases and intentional skill-icon aliases | Fixed; assets and documentation checked |
 
-### T4-01: persist the fields the user actually changed
+### U5-01: direct shortcuts select visible sections
 
-Two characters can load the same database while its master volume is 0.7. After
-character A explicitly saves 0.25, character B's ordinary XP autosave writes its
-stale 0.7 snapshot back into the shared Settings row. A third database connection
-confirms the loss before a later tick or shutdown can mask it. The same stale
-whole-preference write occurs through several character lifecycle and transaction
-paths. Title and game Settings also lose explicit intent when the selected value
-is already equal to that window's loaded value.
+The Character workspace has seven sections, backed by ItemPanel and BuildPanel.
+The host previously toggled the underlying controller's `open` flag. Consequently,
+Overview was treated as Inventory, and Attributes, Presets, Paragon and Talents
+were treated as Skills. Pressing the documented destination shortcut from these
+sections unexpectedly closed the workspace and resumed live gameplay.
 
-`Application` now tracks pending preference fields and passes a validated write
-selection to `SaveRepository`. Ordinary character saves preserve unrelated shared
-settings. An explicit setting saves its selected field; applying Controls saves
-the control map. Selecting the same local value still counts as explicit intent.
-Settings and Controls expose only the current successful event's fields;
-navigation, key capture, conflicts, cancellation and release do not repeat an old
-write. The title, game and explicit launch options use the same boundary.
+The host now compares the requested destination with `CharacterWorkspace.page()`
+before clearing the old panel flags, then selects it through the existing
+`CharacterWorkspace.select()` boundary. Switching keeps exactly one owner and
+preserves the management pause. Closing still requires a fresh shortcut press
+while already viewing that shortcut's destination. Remapped keys resolve through
+the existing action map.
 
-New-character creation initializes missing preference rows without replacing
-existing values. A failed database commit keeps the intended fields available for
-retry; successful persistence clears them. Existing repository callers that omit
-the selection retain their documented complete-preference write behavior. Direct
-Application preference replacement remains supported through comparison with the
-last successful local state. No database migration or save-format change is
-required.
+Search, preset naming, pending build/service confirmations, Settings, Pause,
+World details and Programming retain their earlier input-routing priority. The
+change does not bypass an unfinished decision. Physical key release/repeat
+bookkeeping still prevents a held press from immediately closing the new section.
 
-Independent-connection regressions cover new, restarted and reopened sessions;
-XP, transactions, explicit saves and close; different-field merging; same-value
-intent; creation races; actual commit rollback and retry; title/game event
-propagation; and invalid field rejection before mutation. Existing failure
-injection wrappers accept and forward the new optional keyword while preserving
-their original assertions.
+The 24 new actual-host cases cover every other section to Inventory and Skills,
+default and remapped keys, duplicate/repeated presses, world ticks, Python callback
+counts and fresh-press closing without accumulated simulation time. Assertions
+also run after the host returns, so its recovery path cannot hide a failed
+expectation. See `tests/test_review5_experience.py`, the [controls reference](controls/CONTROLS.md),
+[project guide](../README.md), [architecture](../ARCHITECTURE.md) and
+[interaction guidance](../ART_DIRECTION.md).
 
-This is durable shared storage. Another running session retains the settings it
-already loaded until reopened; the change does not introduce live window
-synchronization. See `tests/test_review4_integrity.py`,
-`tests/test_review4_experience.py`, [architecture](../ARCHITECTURE.md),
-[controls](controls/CONTROLS.md) and the [project guide](../README.md).
+### T5-01: acknowledge a loaded state only after successful completion
 
-### U4-01: apply scene ownership to every mouse gameplay action
+Two Application sessions load the same character. The writer uses ordinary
+`SaveBuildPreset`, `EnterDungeon` and `ReturnToTown` commands to persist a named
+build and an abandoned run. An independent Database connection confirms the
+preset, one entered run and one run-history record.
 
-The actual host previously checked scene coordinates for mouse Attack, Evade,
-Focus and Regroup, but omitted other valid mouse-bound gameplay actions. Binding
-Mouse 2 or Mouse 3 to Interact, Pickup or Potion therefore allows a sidebar click
-to open a shop, collect an item or consume a potion. Both GameScreen and embedded
-Programming layouts reproduce the defect.
+The stale repository then reads that newer state, but its read transaction fails
+at commit. Previously, `load()` had already updated its loaded timestamp, known
+character identities, committed runs and validated-history checkpoint inside the
+transaction. It raised `PersistenceError` without returning the new SaveState,
+while retaining those premature acknowledgments. The stale Application's ordinary
+save consequently passed the stale-reader check.
 
-The existing world-coordinate guard now covers every non-skill mouse gameplay
-action. Skills retain their existing explicit pointer-aim validation. Twelve
-actual-host cases exercise three actions, two buttons and both layouts, including
-sidebar, lower HUD/editor and letterbox positions. A press begun outside the
-scene cannot become a gameplay press merely by dragging inward; release and a
-fresh press inside the scene execute exactly one ordinary command.
+On the baseline, a third independent reader confirmed actual committed loss:
+`Newer saved build` disappeared, entered runs fell from one to zero, and the run
+history became empty. This is a repository refresh-and-retry path. Normal
+`Application.open()` discards a repository after a failing load; the finding does
+not imply that an ordinary startup failure alone causes that loss.
 
-The authoritative interaction, pickup and potion rules remain unchanged. Both
-Controls references were regenerated from `tools/controls_docs.py`. See
-`tests/test_review4_experience.py`, [controls](controls/CONTROLS.md) and
-[art and interaction guidance](../ART_DIRECTION.md).
+All four acknowledgments now occur after the read transaction exits successfully.
+Failure preserves the prior checkpoints, so the subsequent stale save is rejected
+and the newer committed progress remains intact. Successful refresh and retry
+still return and acknowledge a state that the caller can legitimately save.
+No migration or save-format change is required.
 
-### G4-01: keep committed Boss warnings on their original deadline
+Seven new cases use independent committed reads and cover explicit/implicit
+character selection, failed refresh with and without a concurrent write,
+successful refresh, successful retry and failed first-load cache retention. The
+fault listener is removed before the attempted save, proving that rejection comes
+from stale-reader validation rather than the injected failure. See
+`tests/test_review5_integrity.py` and [persistence architecture](../ARCHITECTURE.md).
 
-Grave Warden can begin its half-health transition before ordinary AI has changed
-its Brain from `idle`. The transition and first cleave preparation retain that
-state. Leaving the 112-unit detection range then reaches the generic idle return
-before `boss_phase()` advances its committed timer. The visual transition can
-expire while the private countdown remains at 1.2 seconds; re-entry incorrectly
-postpones a previously announced cleave.
+### G5-01: separate fresh acquisition from committed Boss warnings
 
-The generic idle gate now allows an already committed phase transition or cleave
-to reach the existing phase handler. That handler still owns the timer, current
-circle/line-of-sight hit validation, death cleanup and eligibility for a new
-warning. Once the commitment completes outside perception, ordinary idle behavior
-resumes. No new pursuit, summon, detection range, damage coefficient or RNG draw
-was introduced.
+Ash Tyrant's detection range is 112 units; its existing engaged pursuit can
+continue until the 240-unit return boundary. After engagement, the ground-blast
+branch checked clear terrain but omitted the detection-distance condition.
+Ordinary Teleport or Evade could therefore carry the player outside perception
+while the Boss still began a new aim at the player's current hidden position.
+This contradicted the documented counterplay and acquisition rule.
 
-Regressions use actual ticks and public Teleport/Evade commands at normal Tier 1,
-Tier 10 and Trial 15 scaling. They cover escape, original-deadline re-entry,
-source death and one reward, real Counter retaliation, open/closed doors,
-owned-minion damage with distant-owner feedback redaction, and an uncommitted
-distant Boss remaining idle. These are scaled encounter fixtures, not earned
-Trial-15 completions. See `tests/test_review4_gameplay.py` and
-[monster counterplay](gameplay/MONSTERS.md).
+The fresh acquisition condition now requires `distance <= detection_range` as
+well as clear sight. The existing target for this ground ability remains the
+player: a nearby owned minion cannot authorize an aim at its distant owner.
+Already committed BLAST circles still count down on simulation time, remain
+fixed at their acquired positions, and resolve on their original deadlines.
+Existing pursuit, reposition, damage, scaling and random draws are preserved.
 
-### G4-02: keep player observation consistent with discovered terrain
+Seventeen cases cover ordinary Teleport/Evade escape and walking re-entry,
+inclusive 112-unit boundaries, walls, a real closed-door/open-door interaction,
+existing warning deadlines, the nearby-minion case and an unengaged distant
+control. Boss source fixtures use normal Tier 1, Tier 10 and Trial 15 scaling;
+they are declared encounter fixtures, not earned Trial-15 completions. See
+`tests/test_review5_gameplay.py` and [monster counterplay](gameplay/MONSTERS.md).
 
-The first nine-class natural campaign exposed a reproducible Warrior stop at
-level 17, tick 35,323, in its fifth dungeon. Campaign seed 27005 generated that
-Tier 4 run with seed 27009. At `(825.8, 344)`, the controller repeatedly observes
-a Crypt Keeper near `(928.3, 360)` through physical visibility, while the
-Keeper's tile is outside discovered map geometry. `path_to()` consequently
-returns an empty route, and the controller submits Explore, which is interrupted
-by the same enemy. The Keeper alternates between pursuit and return at a line-of-
-sight boundary. Sampling after a tick can show no visible enemy even though every
-controller callback encounters it.
+### D5-01: current artwork descriptions match actual assets
 
-A separate run added observation-only tracing. It reproduced the original stop,
-run outcomes, callback count, final serialized state and save roundtrip without
-changing the strategy, seed, execution budget or progress watchdog. This identifies
-an observation/exploration interaction; waypoint movement does not overshoot.
+The monster guide still said Skirmisher, Brute, Hexer and Keeper aliased earlier
+monster sheets. The class guide similarly described Summoner as using Mage art
+and Assassin as using Rogue art. The maintained manifest and asset generator
+actually contain independent atlases with their own silhouettes: bow/scarf,
+broad ribs/fists, forked staff, tower shield, bone headdress and mask/scarf.
 
-`Simulation._can_observe(position)` now combines discovered terrain with current
-physical visibility. Enemy observations, first-discovery events, Explore,
-identity-bearing combat/reward feedback and displayed logs use this boundary.
-Owned minion health and identity remain available while unknown positions and
-targets are omitted. Warning views evaluate the warning's position, so danger on
-known visible floor remains visible even when its caster is hidden.
+The two gameplay guides now describe those actual assets. Shared animation timing
+and intentional skill-icon aliases remain documented. This avoids directing
+future artwork changes toward the wrong source sheet and reconciles the gameplay
+guides with [art direction](../ART_DIRECTION.md). It is a documentation correction;
+the established artwork is preserved.
 
-The predicate is read-only: it does not discover terrain, advance the simulation
-or consume RNG. Physical AI, incoming damage, Guard, Counter, retaliation, status
-ownership, warning countdowns
-and reward/RNG authority retain their existing rules. Frozen historical events
-keep facts that were observable when they were published. The normal perception
-radius, discovery shape/cache, navigation, campaign policy and stop conditions
-are unchanged.
+All 27 character/monster/Boss atlas files have distinct content hashes. Their four
+idle directions were rendered together and inspected. Existing asset regressions
+exercise every declared animation state and direction. A prose-only correction
+does not need a new test that merely repeats its wording.
 
-Nineteen regressions cover actual navigation in the generated seed-27009 layout;
-read-only observations; first enemy/Boss discovery and retained history; doors;
-AI perception on unknown floor; all four hazard families; Boss phase/blast/summon
-feedback; real Counter damage and identical rewards/RNG; Evade/death sources;
-owned minion health; actual Frozen on-hit ownership and redacted effect views;
-and training without terrain. The bounded layout fixture advances with ordinary
-movement and then still stops when the enemy becomes observable. It reconstructs
-the earlier visited route with 497 known cells instead of the full failure's 496;
-the relevant boundary, frontier and actor coordinates are retained. The separate
-full campaign trace establishes the exact original reproduction. Known terrain,
-current visibility and a reachable route remain distinct facts. See
-`tests/test_review4_navigation.py`, [scripting observations](../SCRIPTING.md),
-[architecture](../ARCHITECTURE.md) and the generated [API reference](../API_REFERENCE.md).
+## Review coverage and disposition
 
-## Review coverage
-
-| Review area | Evidence and disposition |
+| Area | Evidence and outcome |
 | --- | --- |
-| UI/UX and controls | Actual title/game hosts, modal ownership, Settings/Controls intent, remapped mouse input, fitted coordinates, physical press ownership and keyboard/pointer alternatives; T4-01 and U4-01 corrected |
-| Gameplay and play experience | Ordinary command authority, manual/Python parity, skill readiness, four shared active/passive slots, build changes, class resources, equipment and earned progression; G4-01 and G4-02 addressed |
-| Endgame content | Normal Tier 1–10, finite Trial 1–15 access/scaling/density contracts, Paragon cap/overflow, rewards and optional objectives; earned campaign scope is stated separately below |
-| Monster design | Detection, line of sight, doors, pursuit, tactical/support/elite roles, Boss commitment, summon ownership and death cleanup; committed phase deadlines corrected |
-| Character appearance | Nine-class identity/facing, actor outlines and selection, current sprite/animation contracts, GameScreen and Character workspace fixtures; no additional identity/layout defect reproduced |
-| Hit feedback and presentation | Tick-based VFX, damage feedback, warnings, source visibility, scene cleanup, immutable snapshots and nondrawing RNG; current presentation boundaries checked |
-| Audio | Event-to-cue selection, playback limits, optional clip/device failures, ambience channel isolation, scene transitions and actual PCM integrity; no additional audio defect established |
-| Persistence and lifecycle | Independent-connection writes, restoration, restart, close, rollback/retry, item ownership, deletion/concurrency guards and historical migration coverage; T4-01 corrected without changing schema 16 |
-| Code and architecture | Shared simulation, damage/reward, transaction and observation boundaries; focused changes reuse those owners, preserve trusted-local scripting and API 1.0, and avoid speculative redesign |
-| Unit tests and tooling | Exact-baseline failure/control accounting, actual-host and public-command regressions, complete serial collection, unchanged-source identity, retained natural-campaign failure and same-seed correction |
-| Documentation and maintenance | Current behavior in architecture, monster, scripting and controls guides; generated API/Controls copies, packaged examples, links, code snippets and intentional duplicate sources |
+| Title and lifecycle interfaces | Title, Continue, character create/select/delete, recovery, Pause, save/exit decisions and invalidated sessions; existing host and ownership coverage retained |
+| Character workspace | All seven sections, overview gear/stats/four skills, detail scrolling, focus, search, naming and confirmations; U5-01 corrected |
+| Items and town services | Inventory, stash, protection, sorting/filtering, merchant/potions, bulk sale/salvage, reroll, Legendary application and enhancement; ordinary authority and confirmation boundaries checked |
+| Settings and Controls | Default/remapped bindings, conflict capture, reset/apply, field intent, focus and physical press ownership; prior preference and mouse-scene fixes retained |
+| Programming interfaces | Embedded/detached Editor, Console, API, Events, Examples, toolbar, runtime controls, example loading, dirty dialogs and focus/clipboard handling inspected and tested |
+| Live gameplay information | Main HUD, world labels, targets, loot inspection, minimap, sidebar details, World details and live dungeon-event choices; render/hit-testing and pause distinctions retained |
+| Gameplay and builds | Nine classes, four shared active/passive slots, ranked skills, resources, attributes, talents, presets, Sets, Legendary powers, manual/Python command parity and reward ownership |
+| Endgame and replayability | Normal Tiers 1–10, sequential Trials 1–15, Paragon caps/overflow, scaling/density, objectives, optional encounters, progression and save roundtrips; finite scope remains explicit |
+| Monsters and Bosses | Ordinary/tactical/support roles, elites, perception/LOS/doors, pursuit, commitment, death/reaction cleanup and summons; G5-01 corrected |
+| Appearance, hit feedback and audio | Independent actor atlases, directions, bounded tick-based animations/VFX, actual damage facts, warning/loot readability, scene cleanup, comfort settings, cue selection, channel limits and optional audio failures |
+| Persistence and architecture | Detached saves/observations, validated ownership, migrations, independent connections, stale/deleted-session guards, rollback/retry and shared preferences; T5-01 corrected at the existing repository boundary |
+| Tests and maintenance | Exact-baseline failures and controls, unchanged production budgets, deterministic/real-command fixtures, generated references, packaged examples, current links, asset identities and intentional duplicates |
 
-A reviewed area does not automatically require a redesign. Current original
-placeholder art and synthesized audio have been examined against their documented
-scope; this review does not label them finished production artwork or certify
-subjective enjoyment. Existing finite progression limits remain explicit in
-[progression](gameplay/PROGRESSION.md) and the [roadmap](../ROADMAP.md).
+The review did not establish another current defect requiring a redesign in these
+areas. A reviewed category does not automatically generate a change. Placeholder
+art/audio, a finite endgame and proposed additional classes are documented product
+scope; they are not represented as newly discovered defects or completed
+production polish.
 
 ## Regression accounting
 
-| Test file | New cases | Exact baseline evidence | Corrected result |
+| New test file | Cases | Exact baseline | Corrected result |
 | --- | ---: | --- | --- |
-| `tests/test_review4_integrity.py` | 22 | 16 existing-API behavior cases fail; six cases exercise the new selection interface | 22 pass |
-| `tests/test_review4_experience.py` | 27 | 18 behavior cases fail; nine additional failures indicate the new intent interface is absent | 27 pass |
-| `tests/test_review4_gameplay.py` | 14 | Seven countdown cases fail; seven controls pass | 14 pass |
-| `tests/test_review4_navigation.py` | 19 | 16 behavior cases fail; three controls pass | 19 pass |
+| `tests/test_review5_experience.py` | 24 | 10 fail, 14 pass | 24 pass |
+| `tests/test_review5_integrity.py` | 7 | 3 fail, 4 pass | 7 pass |
+| `tests/test_review5_gameplay.py` | 17 | 9 fail, 8 pass | 17 pass |
+| **Total** | **48** | **22 fail, 26 pass** | **48 pass** |
 
-Initial focused persistence, UI/audio and gameplay groups passed **405**, **565**
-and **805** cases respectively. Those groups overlap the new tests and complete
-suite; their counts are not additional unique coverage. Twenty-one existing test
-wrapper signatures in sixteen files were adapted to accept the optional preference
-selection and, when delegating, forward it unchanged. Their original assertions
-remain in place; these changes are not counted as new test cases.
+The complete collection increases from **6,602 to 6,650 cases**. The new tests
+exercise observed behavior and meaningful controls. Existing assertions, runtime
+budgets and coverage remain in place; no failing case is removed or excluded.
+The documentation-only asset correction is checked by existing resource and
+current-documentation validation.
 
-The navigation/observation correction passed a further **375-case** focused group,
-including its 19 new cases, the 14 new Warden cases, existing dungeon,
-observation-lifecycle, monster, Boss, Evade and Summoner coverage. This also
-overlaps the complete suite. The final collection contains **6,602 cases**,
-including **82 new regressions** over the baseline's 6,520 cases. No execution
-budget was relaxed and no failing case was excluded to obtain these results.
+Focused groups include 733 distinct UI cases, 409 persistence/runtime cases,
+1,484 existing gameplay cases, and 207 audiovisual/resource cases. These groups
+and the new cases overlap the complete suite; they must not be added together as
+independent total coverage. The UI and persistence corrections also received
+independent cross-review of routing/transaction ownership and their regressions.
 
-The first complete serial integration run retained **6,573 passes and 29 failures**,
-with zero errors/skips, every collected case executed once and unchanged source.
-Twenty-seven failures came from one test-only save-monitor wrapper that had not
-yet accepted the new keyword. Two reward fixtures moved the player to a distant
-monster and forced physical visibility without discovering that floor. The
-wrapper now forwards the keyword, and the two fixtures use ordinary `discover()`
-and assert real known/visible terrain before combat; all original reward,
-Paragon, objective and exactly-once assertions remain. A separate economy rollback
-fixture now also checks that its intended failing save function actually ran,
-avoiding a passing assertion caused by an unrelated signature error. The targeted
-**30-case** integration recheck passed. The complete serial acceptance gate below
-is then repeated against the final unchanged files. These integration corrections
-change test setup and interception only; the production code used for the
-successful natural campaigns and 51 examples is unchanged.
+The maintained full-suite runner checks that every collected case executes
+exactly once, with no skipped cases, and rejects acceptance if any maintained
+source bytes change during execution. The report and all maintained edits are
+frozen before that gate, with the complete staged tree checked against the tested
+bytes. The delivery commit records the final result and tested source content
+identity; execution-specific receipts stay outside maintained guides.
 
-## Earned progression through endgame
+## Natural progression acceptance
 
-The maintained `tools.natural_progression` driver starts each campaign with a
-fresh level-1 character and uses ordinary public commands, naturally earned items,
-XP and currency under production script budgets. The selected general policy uses
-the original fixed seed for each class. All nine campaigns are run serially with
-`--max-ticks 120000 --require-endgame`. There is no initialization of character
-levels, gear, completions, history or rewards to skip progression.
+The final candidate is exercised with `tools.natural_progression`, one worker,
+the maintained class-specific seeds and general policy, `--max-ticks 120000` and
+`--require-endgame`. Each campaign begins at level 1 and obtains XP, gear and
+currency through ordinary commands and rewards. It must reach level 40, complete
+four further runs and return to town, with successful save/reload reconciliation.
 
-The corrected matrix passed for **all nine classes**, completing **123 of 123
-entered dungeons** over **497,259 simulation ticks**. Every class completed normal
-Tiers 1–10 and completed Trial 1 twice. All nine save/reload roundtrips passed;
-there were no runtime errors, command rejections, watchdog stops or failed run
-outcomes. Maintained source content stayed unchanged throughout this matrix.
+All nine campaigns passed: **123 completed dungeon runs**, **497,259 simulation
+ticks**, nine level-40 characters and nine successful save/reload roundtrips.
+There were no execution errors, bounded stops or rejected commands. Every class
+completed normal Tiers 1–10 and two Trial-1 runs, unlocking Trial 2. All 123 run
+outcomes were completed, with no deaths or abandoned runs in this matrix.
 
-| Class | Seed | Simulation ticks | Completed / entered runs | Final level |
-| --- | ---: | ---: | ---: | ---: |
-| `warrior` | 27005 | 52,783 | 14 / 14 | 40 |
-| `ranger` | 27006 | 52,957 | 13 / 13 | 40 |
-| `mage` | 27007 | 65,035 | 13 / 13 | 40 |
-| `rogue` | 27008 | 52,657 | 13 / 13 | 40 |
-| `martial_artist` | 27009 | 57,775 | 14 / 14 | 40 |
-| `summoner` | 27004 | 62,395 | 15 / 15 | 40 |
-| `knight` | 27003 | 55,057 | 14 / 14 | 40 |
-| `barbarian` | 27002 | 48,433 | 14 / 14 | 40 |
-| `assassin` | 27001 | 50,167 | 13 / 13 | 40 |
+| Class | Maintained seed | Completed runs | Simulation ticks |
+| --- | ---: | ---: | ---: |
+| Warrior | 27005 | 14 | 52,783 |
+| Ranger | 27006 | 13 | 52,957 |
+| Mage | 27007 | 13 | 65,035 |
+| Rogue | 27008 | 13 | 52,657 |
+| Martial Artist | 27009 | 14 | 57,775 |
+| Summoner | 27004 | 15 | 62,395 |
+| Knight | 27003 | 14 | 55,057 |
+| Barbarian | 27002 | 14 | 48,433 |
+| Assassin | 27001 | 13 | 50,167 |
+| **Total** | | **123** | **497,259** |
 
-The initial Warrior failure remains part of the evidence. With G4-02 corrected,
-the same Warrior seed, policy and limits completed all 14 runs in 52,783 ticks,
-including the previously blocked seed-27009 dungeon. No easier seed, relaxed
-budget, different strategy or initialized progression replaced the failed run.
+The run took 538.29 seconds with one worker. The production Python digest and
+campaign-tool digest still matched the invocation manifest after completion.
+Seeds, runtime budgets, reward rules and public-command policies were unchanged.
+This is natural progression through the first Trial and its replay; it does not
+claim earned Trial-15 completion or exhaustive balance across all builds/seeds.
 
-The gate includes reaching level 40 and completing four further runs before
-returning to town. Receipts retain actual run histories, resource samples, item
-identities, command rejections and progression ledgers. Save/reload checks cover
-currency, materials, equipment, skill points, attributes and talents. Accelerated
-execution seconds are not human playtime. A fixed policy and one seed per class
-provide cross-class functional evidence, not an exhaustive comparative balance
-study or complete human Trial-15 playthroughs.
+## Presentation, resources and documentation
 
-## Presentation, resources and documentation checks
+The primary render fixtures contain 15 GameScreen images, 18 Character workspace
+images and 55 component-panel images plus an atlas. Component inspection exercised
+all nine classes and 130 complete skill details. Representative Boss/objective
+HUD, small-window GameScreen, Overview, Skills and the management atlas were
+visually inspected, alongside the 27-actor/four-direction atlas. These are
+headless render fixtures, not observations from a native macOS gaming session.
 
-Render generators produced **15 GameScreen images**, **18 Character workspace
-images**, and **55 management-panel images plus one atlas**, including **130**
-skill-detail inspections. Representative Boss/objective HUD, resized GameScreen,
-Warrior Overview and panel atlas were visually inspected. The generators also
-check snapshot/RNG immutability and relevant layout bounds. Image counts do not
-imply that every image received a separate visual review.
+All 16 WAV clips decode as mono 16-bit PCM at 22,050 Hz. Sample inspection found
+no clipped samples; the greatest absolute sample was 7,477 on the signed 16-bit
+scale. Event/clip selection, optional missing/corrupt audio, device failure,
+ambience isolation and the bounded effect pool also passed existing regressions.
+These checks establish data and playback contracts, not perceived mix quality.
 
-The manifest contains **130 sprite entries and 16 sounds**. All 16 WAV files
-fully decode as 22,050 Hz, 16-bit, mono PCM. None is empty, all-silent, invalid or
-truncated. The 12 effects span approximately 0.035–0.300 seconds; the four ambience
-loops are two seconds each. No original PCM sample reaches a signed 16-bit full-
-scale rail; the highest original-file peak is about -12.83 dBFS. This does not
-measure clipping after simultaneous mixing, physical speakers or subjective
-sound quality. Event/cue and device-failure behavior is covered by audio tests.
+No byte-identical files were found within `docs/` or within `tools/`. Intentional
+duplicates elsewhere retain their consumers: generated repository/packaged API and Controls
+references, packaged player examples, the compatible player strategy entry point,
+empty package initializers and semantically named placeholder icons/tiles. Removing
+these without updating their contracts would reduce compatibility or resource
+reliability. The stale artwork claims are corrected in their current guides;
+this report replaces the superseded review instead of creating another maintained
+historical report. Earlier versions remain in Git history.
 
-All **51 matching-class public-runtime examples passed** without script errors.
-The canonical and packaged examples correspond byte for byte. The maintained
-documentation check passed local-link validation across **32 Markdown files**,
-both generated API references, **51** example syntax/API checks, **368** Python
-snippets, current schema/example claims and required license resources. Both
-Controls references also pass their generator's synchronization check.
+Final gates include local Markdown links and snippets, both generated API and
+Controls references, all canonical/packaged examples, and macOS release-input
+validation. `build_release.py --platform macos --validate-only` checks maintained
+inputs for version 0.4.0; it does not build or validate a native executable.
 
-The macOS `--validate-only` packaging check passed with **146 resources** and the
-existing version 0.4.0. It validates the release inputs and command; it is not an
-executed macOS build or native application test. The final report is included in
-the complete-suite source identity and the final documentation checks.
+## Evidence, delivery and limits
 
-## Redundant code and documentation
+Retained execution evidence belongs under ignored `build/validation/review5-*`:
+per-area exact-baseline/corrected receipts, the natural campaign, integrated
+regressions, render fixtures, PCM inspection, documentation/resource checks and
+the final serial-suite summary. Receipt directories are not part of packaged
+player guides. The final commit contains the meaningful corrections, their tests
+and consistent maintained documentation.
 
-The source/documentation/configuration scan found 57 groups of exactly equal text
-files, all with an identified packaging, synchronization or compatibility purpose:
+After validation, delivery updates `main` from the reviewed parent with a normal
+fast-forward and verifies the remote commit/tree and that commit's source CI.
+An intervening remote change must be inspected and integrated before updating
+the branch; older tested content must not overwrite it.
 
-| Intentional duplicate | Groups | Maintained reason |
-| --- | ---: | --- |
-| Canonical and packaged example strategies | 51 | The external strategies and built-in browser expose the same examples; the full-bot group also preserves the legacy `scripts/player.py` entry |
-| Example catalog | 1 | Both environments enumerate the same examples |
-| Strategy and loot-filter helpers | 2 | Copyable strategies and packaged resources use the same policies |
-| API and Controls references | 2 | Canonical generated references and their packaged copies |
-| Empty package markers | 1 | Three independent packages retain their regular-package markers |
-
-The required copies match byte for byte and have maintained generators or
-synchronizers. Identical placeholder sprites also retain distinct manifest keys
-so individual assets can later be replaced. Their purpose is documented in
-[Contributing](../CONTRIBUTING.md).
-
-After excluding intentional resource mirrors, an exact-block scan of 129
-production Python modules found no repeated block of 30 consecutive nonblank,
-noncomment lines with indentation removed. These checks do not
-prove the absence of shorter patterns or semantically similar implementations.
-No removable duplicate production module or unnecessary whole guide was
-established. This report replaces the prior maintained review in place; obsolete
-local review attachments are not restored.
-
-## Final acceptance gates
-
-Finish source and documentation changes before the complete serial gate:
-
-```sh
-PYTHONPATH=src SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy \
-  .venv/bin/python -m tools.run_tests --workers 1 \
-  --output build/validation/audit4-full-final-2
-PYTHONPATH=src .venv/bin/python tools/check_docs.py
-PYTHONPATH=src .venv/bin/python -m tools.controls_docs --check
-PYTHONPATH=src .venv/bin/python -m tools.sync_examples --check
-PYTHONPATH=src .venv/bin/python tools/build_release.py --platform macos --validate-only
-git diff --cached --check
-```
-
-The full-suite runner checks that every collected case executes exactly once,
-with no failures, errors or skips, and compares maintained source content before
-and after execution. Its receipt includes the environment, file hashes, per-case
-accounting and outcome. The correction set is delivered only after this gate and
-the pushed commit's own main-branch
-[Source validation workflow](https://github.com/fastyangmh/scriptfall/actions/workflows/ci.yml)
-succeed. A passing workflow for the reviewed baseline is not acceptance of the
-new commit. Source validation and `--validate-only` do not build, launch, notarize
-or publish a native macOS release.
-
-Generated evidence belongs under ignored `build/validation/audit4-*`: the per-area
-before/after receipts, retained original and corrected natural campaigns, render
-fixtures, resource scans, documentation/example checks and final full-suite
-summary. This report retains the current findings, decisions and evidence scope;
-the receipts retain execution-specific details and tested content identity.
-
-## Validation limits
-
-Headless SDL rendering, injected host events and simulated commands establish
-the tested layout, input, feedback and gameplay contracts. They do not establish
-native macOS keyboard/IME, multi-monitor, actual speaker/headphone quality or
-long-session human enjoyment. The original placeholder art and synthesized sounds
-remain within [art direction](../ART_DIRECTION.md). Native and human procedures
-are documented in the [tool guide](../tools/README.md); this review does not mark
-those unexecuted procedures as passed or treat future product scope as a repaired
-software defect.
+Headless SDL, injected host events and simulated commands establish the tested
+layout, input and gameplay contracts. Native macOS keyboard/IME, multi-monitor
+behavior, actual speaker/headphone quality and long-session human enjoyment were
+not exercised here. The current original sprites and synthesized ambience remain
+within the documented placeholder art scope. Natural campaigns and scaled Boss
+fixtures do not prove exhaustive build balance, every random seed or complete
+human Trial-15 playthroughs. Native/human procedures remain in the
+[tool guide](../tools/README.md).

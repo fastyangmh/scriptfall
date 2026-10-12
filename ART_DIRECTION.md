@@ -161,7 +161,9 @@ retains its failure context and one death cue.
 
 The Character workspace exposes Overview, Inventory, Skills, Attributes, Presets,
 Paragon and Talents as one row of directly accessible sections. I opens Inventory;
-B opens Skills. Overview keeps equipment, stats and skill slots visible together;
+B opens Skills. From another section, either shortcut selects its destination
+without resuming world or Python; the same shortcut closes its own section.
+Overview keeps equipment, stats and skill slots visible together;
 selecting any row updates full details on that same page. Nine gear slots show
 empty/occupied/selected states. C compares candidate and
 current item with the exact shared final-stat calculation; J/K choose ring slots.

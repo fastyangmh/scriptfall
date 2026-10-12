@@ -243,11 +243,14 @@ class SaveRepository:
                                   tuple(sorted(build['ranks'].items())) if build is not None else (),
                                   tuple(build['slots']) if build is not None else (), character.gold, character.economy_sequence, stacks, allocations, tuple(presets), paragon['level'], paragon['xp'], tuple((id, paragon['allocations'][id]) for id in NODES), stash, tuple(sorted(talents.items())))
                 validate(state)
-                self._loaded_timestamps[state.character_id] = state.last_played_at
-                self._known_characters.add(state.character_id)
-                self._committed_runs = (state.character_id, state.last_played_at, state.runs)
-                self._validated_history = _ValidatedRunHistory.from_state(state)
-                return state
+            # The caller keeps its previous state if the read transaction fails
+            # to commit. Do not acknowledge newer timestamps or history until
+            # that boundary succeeds, or a later stale save could overwrite it.
+            self._loaded_timestamps[state.character_id] = state.last_played_at
+            self._known_characters.add(state.character_id)
+            self._committed_runs = (state.character_id, state.last_played_at, state.runs)
+            self._validated_history = _ValidatedRunHistory.from_state(state)
+            return state
         except MissingCharacterError as error:
             raise MissingCharacterError(error.character_id, f'Cannot load save: {error}') from error
         except (SQLAlchemyError, ValueError, KeyError, TypeError, OverflowError) as error:

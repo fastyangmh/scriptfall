@@ -84,6 +84,8 @@ Python state, HP/resources, four skill cards, Potion and Evade sit outside the s
 
 **Character** has seven directly accessible sections: **Overview, Inventory,
 Skills, Attributes, Presets, Paragon and Talents**. I opens Inventory; B opens Skills.
+From another Character section, these shortcuts switch directly while the world
+and Python remain paused. Press the same shortcut in its own section to close.
 Overview shows all nine equipment slots, complete grouped final stats and four
 skills together. Selecting a row updates the shared scrolling detail area.
 Inventory and Skills retain character summaries alongside their management controls.

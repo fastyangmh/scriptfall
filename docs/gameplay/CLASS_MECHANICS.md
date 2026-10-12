@@ -257,8 +257,9 @@ Summoner has two dedicated Legendary powers, Bound Concord and Regrouping
 Stride. Current Sets are Concordant Host and Wardcaller. Natural Legendary drops attach eligible
 Summoner powers by equipment type and level; unsupported restricted tables use Rare.
 Town summons can attack the immortal training dummy, never service NPCs or award
-progression. Rendering uses original geometric minion markers and existing licensed
-Mage/icon placeholders, declared in the asset manifest.
+progression. Rendering uses original geometric minion markers and an independent
+Summoner atlas with a bone headdress. Selected skill icons reuse existing shapes
+through explicit asset-manifest aliases; the player sprite is distinct from Mage.
 
 ## Knight
 
@@ -560,7 +561,8 @@ systems. Assassin has two dedicated Legendary powers, Patient Followthrough
 and Measured Reserves. Current Sets are Wayfarer's Measure and Patient Edge. Natural
 Assassin Legendary drops use eligible class/type/level powers; unsupported
 restricted tables fall back to Rare. Rogue content is not reassigned.
-Existing licensed Rogue art/icons are aliases. No stealth, invulnerability,
+The independent Assassin atlas uses a mask and scarf; selected skill icons reuse
+Rogue and mobility shapes through asset-manifest aliases. No stealth, invulnerability,
 dual wield, facing rules, new damage types or content/cap expansion is included.
 
 ## Dedicated Legendary mechanics

@@ -56,8 +56,8 @@ F6 resumes the retained script state. The API leaves automation under script con
 | `use_health_potion` | Use Health Potion | Q | gameplay | Single press | Yes | HP, potion count and cooldown update or unavailable reason. | Retained: existing purpose and authoritative command validation. |
 | `interact` | Interact | E | gameplay | Single press | Yes | Named nearby object opens/activates; unavailable reason. | Retained: existing purpose and authoritative command validation. |
 | `pickup` | Pickup | F | gameplay | Single press | Yes | Nearby visible eligible loot is collected; capacity/range feedback. | Retained: existing purpose and authoritative command validation. |
-| `inventory` | Inventory | I | gameplay | Single press | Yes | Open/toggle Inventory in the single Character workspace; persistent stats and skills stay visible. | Adjusted: direct sections in one character workspace, avoiding stacked management windows. |
-| `build_panel` | Skills | B | gameplay | Single press | Yes | Open Skills directly in Character; equipment stays visible beside management controls. | Adjusted: direct sections in one character workspace, avoiding stacked management windows. |
+| `inventory` | Inventory | I | gameplay | Single press | Yes | Open Inventory from any other Character section; press again in Inventory to close. Section changes remain paused. | Adjusted: direct sections in one character workspace, avoiding stacked management windows. |
+| `build_panel` | Skills | B | gameplay | Single press | Yes | Open Skills from any other Character section; press again in Skills to close. Section changes remain paused. | Adjusted: direct sections in one character workspace, avoiding stacked management windows. |
 | `world_info` | World Info | M | gameplay | Single press | Yes | Either saved binding toggles complete world/target/effect/objective facts and map; freezes world and Python while open. | Added: full read-only details preserve information abbreviated in the combat HUD. |
 | `programming_window` | Programming Window | F4 | programming | Single press | Fixed | Named panel or runtime state updates; focused owner handles the event. | Retained: existing purpose and authoritative command validation. |
 | `settings` | Settings | F3 | menu | Single press | Fixed | Named panel or runtime state updates; focused owner handles the event. | Retained: existing purpose and authoritative command validation. |
@@ -372,7 +372,9 @@ nearby eligible equipment, Gold and materials. The Training Dummy grants no rewa
 Once a town training measurement starts, `Dummy DPS ... / ...s` stays on the right of the
 interaction strip below the scene. Other status or objective updates do not replace it.
 Full hits, damage and critical-hit measurements remain in sidebar information and M World details.
-I opens Inventory and B opens Skills directly in the Character workspace. Esc first cancels
+I opens Inventory and B opens Skills directly in the Character workspace. From another
+Character section, these shortcuts switch sections while world and Python remain paused.
+Press the same shortcut again in its own section to close. Esc first cancels
 inner state, then closes the workspace. Confirmations, naming and search must finish or cancel
 before switching sections; typed or confirming keys cannot select a different section.
 

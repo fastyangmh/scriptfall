@@ -5,8 +5,8 @@ from scriptfall.ui.bindings import CONTEXT_BINDINGS, ACTION_REGISTRY, Keymap
 
 
 FEEDBACK = {
-    'inventory': 'Open/toggle Inventory in the single Character workspace; persistent stats and skills stay visible.',
-    'build_panel': 'Open Skills directly in Character; equipment stays visible beside management controls.',
+    'inventory': 'Open Inventory from any other Character section; press again in Inventory to close. Section changes remain paused.',
+    'build_panel': 'Open Skills from any other Character section; press again in Skills to close. Section changes remain paused.',
     'world_info': 'Either saved binding toggles complete world/target/effect/objective facts and map; freezes world and Python while open.',
     'basic_attack': 'Selected target receives an in-range attack; failure explains range/visibility.',
     'evade': 'Movement/facing direction; charge and cooldown update or blocked reason.',
@@ -208,7 +208,9 @@ def markdown():
         'Once a town training measurement starts, `Dummy DPS ... / ...s` stays on the right of the',
         'interaction strip below the scene. Other status or objective updates do not replace it.',
         'Full hits, damage and critical-hit measurements remain in sidebar information and M World details.',
-        'I opens Inventory and B opens Skills directly in the Character workspace. Esc first cancels',
+        'I opens Inventory and B opens Skills directly in the Character workspace. From another',
+        'Character section, these shortcuts switch sections while world and Python remain paused.',
+        'Press the same shortcut again in its own section to close. Esc first cancels',
         'inner state, then closes the workspace. Confirmations, naming and search must finish or cancel',
         'before switching sections; typed or confirming keys cannot select a different section.', '',
         '## Rebinding and upgrade repair', '',

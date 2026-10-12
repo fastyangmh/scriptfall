@@ -380,7 +380,9 @@ class MonsterAI:
                     clear = terrain.line_clear(terrain.cell(enemy.x, enemy.y), terrain.cell(target.x, target.y), game.world.closed_doors)
             if definition.ground_period and not had_blast:
                 brain.ground_timer -= dt
-                if brain.ground_timer <= 1e-9 and clear:
+                # Existing pursuit may outlast detection; only a perceived
+                # player can start a fresh aim. Committed blasts advance above.
+                if brain.ground_timer <= 1e-9 and clear and distance <= enemy.detection_range:
                     brain.blast_position = game.player.x, game.player.y
                     brain.blast_remaining = 1
                     if game._can_observe((enemy.x, enemy.y)):

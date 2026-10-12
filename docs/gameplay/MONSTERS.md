@@ -128,10 +128,11 @@ can reposition out of a zone but confers no hazard immunity; Guard generates no
 Resolve from hazards or avoided hits. Barbarian drawback, Assassin Mark/Measured
 Step, Guard/Spirit targeting and owner XP/Paragon/loot attribution remain normal.
 
-The four sheets alias Skeleton Archer, Zombie, Cultist and Bone Knight,
-respectively, with complete existing idle/walk/attack/cast/hit/death metadata.
+The four actors have independent atlases and directional silhouettes: Skirmisher
+has a bow/scarf, Brute broad ribs/fists, Hexer a forked staff and Keeper a tower
+shield. They share the existing idle/walk/attack/cast/hit/death timing metadata.
 Runtime role labels, cover rings and existing warning circles add factual cues.
-These are placeholder art variants; role labels and warning shapes remain
+These are original placeholder sprites; role labels and warning shapes remain
 necessary cues beside their sprites.
 ## Boss mechanics and counterplay
 
@@ -160,8 +161,10 @@ Defeat the source to stop future waves; kill or kite threatening adds when their
 pressure warrants delaying source damage. Killing adds does not reset the cap.
 Existing adds survive source death until killed or the run ends.
 
-**Ash Tyrant** starts a ground warning after **3 active AI seconds** when sight
-is clear. Its center is the player's position at acquisition, fixed for the
+**Ash Tyrant** starts a ground warning after **3 active AI seconds** when the
+player is within its inclusive **112-unit detection range** with clear sight.
+Ongoing pursuit beyond detection does not authorize a new ground aim. Its center
+is the player's position at acquisition, fixed for the
 entire **1-second** BLAST warning, with **32-unit** radius. At expiry it resolves
 once for **2× attack power** as fire damage before resistance/defensive effects,
 only when the player is inside or on the circle and center-to-player sight is

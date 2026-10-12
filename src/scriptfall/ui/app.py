@@ -585,14 +585,14 @@ def _launch(paths, logger, force_title=False) -> bool:
                 elif pause is None and not settings.open and not programming.captures_keyboard and action_name in ('inventory', 'build_panel'):
                     # Major panels switch directly; services never remain underneath.
                     builds.cancel_pending()
-                    target = panel if action_name == 'inventory' else builds
-                    opened = not target.open
+                    requested_page = 1 if action_name == 'inventory' else 2
+                    opened = not (workspace.active(panel, builds)
+                                  and workspace.page(panel, builds) == requested_page)
                     panel.open = builds.open = False
                     forge.close()
-                    target.open = opened
                     workspace.overview = False
-                    if target is builds and opened:
-                        builds.select_tab(0)
+                    if opened:
+                        workspace.select(requested_page, panel, builds)
                     release_manual()
                     presentation.audio.play('menu', 'ui')
                 elif pause is not None:

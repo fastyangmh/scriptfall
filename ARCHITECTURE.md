@@ -306,7 +306,10 @@ and hit testing use the same controls and current keymap labels.
 
 `ui/character_workspace.py` owns one 1280×720 character surface and the seven
 sections Overview, Inventory, Skills, Attributes, Presets, Paragon and Talents.
-I selects Inventory and B selects Skills. [ / ] cycles that outer section list;
+I selects Inventory and B selects Skills, even when another section uses the same
+underlying ItemPanel or BuildPanel controller. Only a fresh press in the requested
+section closes Character; switching sections keeps world and Python paused.
+[ / ] cycles that outer section list;
 Tab/Shift+Tab stays within the selected section. Searches, names and pending
 management confirmations own events before section navigation and cannot be
 abandoned by a header click. The workspace shares the existing management pause
@@ -465,7 +468,11 @@ Repository saves batch owned affix reads and retain unchanged rows. Unique slot
 and preset constraints are released before replacement inside the transaction.
 A one-character committed history checkpoint, checked against the database
 character timestamp, avoids unchanged-history queries; changed IDs use bounded
-batches. Successful load/commit acknowledges checkpoints; rollback does not.
+batches. A load acknowledges the character timestamp, known identity, committed
+runs and validated history only after its read transaction exits successfully.
+A failed read commit preserves all prior acknowledgments, so retrying an older
+state cannot overwrite another session's newer progress. Successful save commits
+advance their checkpoints; rollback does not.
 
 Run validation reuses only identical immutable records from the acknowledged
 character/class checkpoint when the entered-run bound has not decreased. Changed
