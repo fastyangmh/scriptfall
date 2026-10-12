@@ -184,7 +184,7 @@ def draw(surface: pygame.Surface, simulation: Simulation, font: pygame.font.Font
             pygame.draw.rect(surface, (38, 40, 51), (x, y, 112, 30))
             pygame.draw.rect(surface, (65, 65, 76), (x, y, 112, 30), 1)
             text(KEYMAP.label(f'skill_slot_{index+1}') + ' Empty', x+4, y+3)
-            text('Equip in Build', x+4, y+16, (150, 154, 163))
+            text('Equip in Skills', x+4, y+16, (150, 154, 163))
             continue
         pygame.draw.rect(surface, (38, 40, 51), (x, y, 112, 30))
         color = (206, 209, 194) if skill.unlocked else (115, 117, 130)
@@ -799,7 +799,7 @@ def _launch(paths, logger, force_title=False) -> bool:
                             pointer_aim = (pointer[0] + ox, pointer[1] + oy)
                         command = combat.skill(simulation.snapshot(), slot, pointer=pointer_aim)
                         if command is None:
-                            simulation.logs.append('[Input] This slot is empty or passive. Open Build to equip an active skill.')
+                            simulation.logs.append('[Input] This slot is empty or passive. Open Skills to equip an active skill.')
                         submit_player_command(simulation, presentation, command)
                     elif action_name == 'basic_attack':
                         command = combat.attack(simulation.snapshot())

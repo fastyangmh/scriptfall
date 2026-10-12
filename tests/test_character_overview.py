@@ -239,7 +239,7 @@ def test_all_four_skill_slot_states_are_identifiable_in_the_same_frame():
     panel.draw(pygame.Surface(LOGICAL_SIZE), state, RecordingFont())
     text = '\n'.join(labels)
     assert 'Cooldown 4.2s' in text and 'Passive R1' in text
-    assert 'Empty - equip in Build' in text and 'Need ' in text
+    assert 'Empty - equip in Skills' in text and 'Need ' in text
 
 
 def test_level_one_overview_shows_charge_and_war_cry_locked_like_game_hud():

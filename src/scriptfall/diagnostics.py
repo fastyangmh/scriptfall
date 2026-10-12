@@ -1,4 +1,5 @@
 """Bounded local diagnostics; never collect script source or upload anything."""
+from contextlib import closing
 import logging
 from logging.handlers import RotatingFileHandler
 import platform
@@ -42,7 +43,7 @@ def diagnostics(paths, application=None, *, renderer='uninitialized', audio=Fals
         import json
         import sqlite3
         try:
-            with sqlite3.connect(path.resolve().as_uri() + '?mode=ro', uri=True) as database:
+            with closing(sqlite3.connect(path.resolve().as_uri() + '?mode=ro', uri=True)) as database:
                 schema = database.execute('SELECT version FROM schema_version WHERE id=1').fetchone()[0]
                 active = database.execute("SELECT value_json FROM settings WHERE key='active_character'").fetchone()
                 if active:

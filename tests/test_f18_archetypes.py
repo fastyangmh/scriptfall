@@ -174,6 +174,59 @@ def test_keeper_mitigation_composes_with_warden_without_mutating_stats():
     assert not any(s.id=='keeper_cover' for s in ally.effects)
 
 
+def keeper_fog_fixture():
+    from test_dungeon import arena, terrain
+    g=arena()
+    g.world.terrain=terrain(('############','#..........#','#..........#','#..........#','############'))
+    g.player.x,g.player.y=g.world.terrain.center((4,2))
+    g.world.discovered={(x,y) for y in range(5) for x in range(12)}
+    keeper=add(g,'crypt_keeper',(10,2))
+    ally=add(g,cell=(7,2))
+    step(g)
+    assert any(effect.source==keeper.id for effect in ally.effects)
+    return g,keeper,ally
+
+
+def test_effect_source_views_follow_visibility_without_mutating_ownership():
+    from dataclasses import FrozenInstanceError
+    g,keeper,ally=keeper_fog_fixture()
+    g.player.effects.append(StatusEffect('elite_frozen',2,keeper.id,2,.5))
+    observed=[]
+    for cell,expected in (((1,2),'unseen'),((4,2),keeper.id),((1,2),'unseen')):
+        g.player.x,g.player.y=g.world.terrain.center(cell)
+        state=g.snapshot()
+        victim=next(enemy for enemy in state.enemies if enemy.id==ally.id)
+        cover=next(effect for effect in victim.effects if effect.id=='keeper_cover')
+        assert cover.source==expected
+        assert state.player.effects[0].source==expected
+        observed.append(cover)
+    assert [effect.source for effect in observed]==['unseen',keeper.id,'unseen']
+    with pytest.raises(FrozenInstanceError):
+        observed[0].source=keeper.id
+    assert next(effect for effect in ally.effects if effect.id=='keeper_cover').source==keeper.id
+    assert g.player.effects[0].source==keeper.id
+    kill(g,keeper)
+    assert not any(effect.id=='keeper_cover' for effect in ally.effects)
+
+
+def test_discovery_and_death_events_do_not_expose_hidden_keeper_source():
+    g,keeper,ally=keeper_fog_fixture()
+    g.player.x,g.player.y=g.world.terrain.center((1,2))
+    g.observe()
+    spotted=next(event for event in g.events.views()
+                 if event.type=='enemy_spotted' and event.target_id==ally.id)
+    assert all(effect.source!=keeper.id for effect in spotted.data['enemy'].effects)
+    assert next(effect for effect in spotted.data['enemy'].effects
+                if effect.id=='keeper_cover').source=='unseen'
+    kill(g,ally)
+    died=next(event for event in g.events.views()
+              if event.type=='enemy_died' and event.target_id==ally.id)
+    assert next(effect for effect in died.data['enemy'].effects
+                if effect.id=='keeper_cover').source=='unseen'
+    assert not any(event.target_id==keeper.id for event in g.events.views()
+                   if event.type=='enemy_spotted')
+
+
 @pytest.mark.parametrize('kind', IDS)
 @pytest.mark.parametrize('affix', AFFIXES)
 def test_elite_generic_once_rewards_and_lifecycle(kind,affix):

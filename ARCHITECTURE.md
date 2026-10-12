@@ -117,7 +117,11 @@ timestamps and Gold for read-only selection; the existing four-field
 
 `scripting/api.py` exposes immutable snapshot reads and ordinary queued writes.
 `scripting/runtime.py` loads trusted local Python and calls `update()` normally at
-10 Hz. States are Stopped, Running, Paused and Error. Successful callbacks commit
+10 Hz. Callbacks must be synchronous: async/generator functions and deferred
+results are rejected within the command transaction instead of being reported as
+successful work. Source reads enforce the byte limit even if an external writer
+changes the file after its revision was inspected.
+States are Stopped, Running, Paused and Error. Successful callbacks commit
 command batches; failures discard them. Failed reloads retain the healthy module
 for explicit recovery, while errors suspend execution. Simulation pause and script
 pause are separate controls.

@@ -364,6 +364,11 @@ class MonsterAI:
                                 and terrain.line_clear(terrain.cell(*blast), terrain.cell(game.player.x, game.player.y), game.world.closed_doors)):
                             game.enemy_damage(enemy, DamageType.FIRE, 2, direct=False)
                         brain.blast_position = None
+                        # Counter/retaliation resolves synchronously and may kill
+                        # the source. Its committed blast must not be followed
+                        # by movement or an ordinary attack from the corpse.
+                        if enemy.hp <= 0 or game.player.hp <= 0:
+                            continue
                 else:
                     brain.ground_timer -= dt
                     if brain.ground_timer <= 1e-9 and clear:
@@ -384,6 +389,10 @@ class MonsterAI:
                 brain.state = 'attack'
             if clear and enemy.distance(target) <= enemy.reach and not definition.slam_period:
                 game._enemy_attack(enemy, target)
+            # The ordinary hit can also kill its own source through a reaction.
+            # Death cleanup owns all subsequent abilities, including summons.
+            if enemy.hp <= 0 or game.player.hp <= 0:
+                continue
             if definition.summon_id:
                 brain.summon_timer -= dt
                 if brain.summon_timer <= 1e-9 and brain.summons < 6:

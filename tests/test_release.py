@@ -284,7 +284,7 @@ def test_build_configuration_has_native_entry_docs_and_no_player_script():
     manifest = json.loads(Path('src/scriptfall/assets/manifest.json').read_text())
     assert module.validate_assets() == sum(len(manifest[category]) for category in ('sprites', 'sounds'))
     for role, base in (('crypt_mauler', 'zombie'), ('ember_cantor', 'pyromancer')):
-        assert manifest['sprites'][role] == manifest['sprites'][base]
+        assert manifest['sprites'][role] != manifest['sprites'][base]
         assert manifest['actors'][role] == manifest['actors'][base]
     for target in ('macos','windows'):
         output,command=module.configuration(target)

@@ -5,6 +5,10 @@
     "mage": "characters/mage.png",
     "rogue": "characters/rogue.png",
     "martial_artist": "characters/martial_artist.png",
+    "summoner": "characters/summoner.png",
+    "knight": "characters/knight.png",
+    "barbarian": "characters/barbarian.png",
+    "assassin": "characters/assassin.png",
     "skeleton": "monsters/skeleton.png",
     "fallen": "monsters/fallen.png",
     "zombie": "monsters/zombie.png",
@@ -15,6 +19,12 @@
     "pyromancer": "monsters/pyromancer.png",
     "bone_knight": "monsters/bone_knight.png",
     "wraith": "monsters/wraith.png",
+    "crypt_mauler": "monsters/crypt_mauler.png",
+    "ember_cantor": "monsters/ember_cantor.png",
+    "bone_skirmisher": "monsters/bone_skirmisher.png",
+    "ossuary_brute": "monsters/ossuary_brute.png",
+    "cinder_hexer": "monsters/cinder_hexer.png",
+    "crypt_keeper": "monsters/crypt_keeper.png",
     "grave_warden": "bosses/grave_warden.png",
     "ash_tyrant": "bosses/ash_tyrant.png",
     "ashen_catacombs_floor_0": "tiles/ashen_catacombs_floor_0.png",
@@ -95,32 +105,6 @@
     "item_focus": "items/item_focus.png",
     "item_amulet": "items/item_amulet.png",
     "item_ring": "items/item_ring.png",
-    "crypt_mauler": "monsters/zombie.png",
-    "ember_cantor": "monsters/pyromancer.png",
-    "summoner": "characters/mage.png",
-    "icon_spirit_bolt": "ui/icon_fireball.png",
-    "icon_summon_guard": "ui/icon_war_cry.png",
-    "icon_summon_spirit": "ui/icon_chain_lightning.png",
-    "icon_spirit_ward": "ui/icon_war_cry.png",
-    "icon_knight_strike": "ui/icon_slash.png",
-    "icon_shield_guard": "ui/icon_counter.png",
-    "icon_judgment": "ui/icon_heavy_strike.png",
-    "icon_sanctuary": "ui/icon_bulwark.png",
-    "knight": "characters/warrior.png",
-    "barbarian": "characters/warrior.png",
-    "icon_fury_strike": "ui/icon_slash.png",
-    "icon_heavy_swing": "ui/icon_heavy_strike.png",
-    "icon_ground_slam": "ui/icon_bulwark.png",
-    "icon_berserk": "ui/icon_counter.png",
-    "assassin": "characters/rogue.png",
-    "icon_assassin_cut": "ui/icon_quick_strike.png",
-    "icon_patient_mark": "ui/icon_finisher.png",
-    "icon_precision_strike": "ui/icon_quick_strike.png",
-    "icon_measured_step": "ui/icon_shadowstep.png",
-    "bone_skirmisher": "monsters/skeleton_archer.png",
-    "ossuary_brute": "monsters/zombie.png",
-    "cinder_hexer": "monsters/cultist.png",
-    "crypt_keeper": "monsters/bone_knight.png",
     "icon_pressing_advance": "ui/icon_charge.png",
     "icon_spacing_shot": "ui/icon_aimed_shot.png",
     "icon_thermal_exchange": "ui/icon_ice_lance.png",
@@ -129,7 +113,23 @@
     "icon_directed_ward": "ui/icon_centering.png",
     "icon_resolve_wave": "ui/icon_cleave.png",
     "icon_fury_surge": "ui/icon_rally.png",
-    "icon_prepared_dart": "ui/icon_basic_shot.png"
+    "icon_prepared_dart": "ui/icon_basic_shot.png",
+    "icon_spirit_bolt": "ui/icon_fireball.png",
+    "icon_summon_guard": "ui/icon_war_cry.png",
+    "icon_summon_spirit": "ui/icon_chain_lightning.png",
+    "icon_spirit_ward": "ui/icon_war_cry.png",
+    "icon_knight_strike": "ui/icon_slash.png",
+    "icon_shield_guard": "ui/icon_counter.png",
+    "icon_judgment": "ui/icon_heavy_strike.png",
+    "icon_sanctuary": "ui/icon_bulwark.png",
+    "icon_fury_strike": "ui/icon_slash.png",
+    "icon_heavy_swing": "ui/icon_heavy_strike.png",
+    "icon_ground_slam": "ui/icon_bulwark.png",
+    "icon_berserk": "ui/icon_counter.png",
+    "icon_assassin_cut": "ui/icon_quick_strike.png",
+    "icon_patient_mark": "ui/icon_finisher.png",
+    "icon_precision_strike": "ui/icon_quick_strike.png",
+    "icon_measured_step": "ui/icon_shadowstep.png"
   },
   "actors": {
     "warrior": {
@@ -221,6 +221,94 @@
       ]
     },
     "martial_artist": {
+      "size": [
+        16,
+        24
+      ],
+      "states": [
+        "idle",
+        "walk",
+        "attack",
+        "cast",
+        "hit",
+        "death",
+        "dash",
+        "charge"
+      ],
+      "directions": [
+        "down",
+        "up",
+        "left",
+        "right"
+      ]
+    },
+    "summoner": {
+      "size": [
+        16,
+        24
+      ],
+      "states": [
+        "idle",
+        "walk",
+        "attack",
+        "cast",
+        "hit",
+        "death",
+        "dash",
+        "charge"
+      ],
+      "directions": [
+        "down",
+        "up",
+        "left",
+        "right"
+      ]
+    },
+    "knight": {
+      "size": [
+        16,
+        24
+      ],
+      "states": [
+        "idle",
+        "walk",
+        "attack",
+        "cast",
+        "hit",
+        "death",
+        "dash",
+        "charge"
+      ],
+      "directions": [
+        "down",
+        "up",
+        "left",
+        "right"
+      ]
+    },
+    "barbarian": {
+      "size": [
+        16,
+        24
+      ],
+      "states": [
+        "idle",
+        "walk",
+        "attack",
+        "cast",
+        "hit",
+        "death",
+        "dash",
+        "charge"
+      ],
+      "directions": [
+        "down",
+        "up",
+        "left",
+        "right"
+      ]
+    },
+    "assassin": {
       "size": [
         16,
         24
@@ -462,50 +550,6 @@
         "right"
       ]
     },
-    "grave_warden": {
-      "size": [
-        24,
-        32
-      ],
-      "states": [
-        "idle",
-        "walk",
-        "attack",
-        "cast",
-        "hit",
-        "death",
-        "dash",
-        "charge"
-      ],
-      "directions": [
-        "down",
-        "up",
-        "left",
-        "right"
-      ]
-    },
-    "ash_tyrant": {
-      "size": [
-        24,
-        32
-      ],
-      "states": [
-        "idle",
-        "walk",
-        "attack",
-        "cast",
-        "hit",
-        "death",
-        "dash",
-        "charge"
-      ],
-      "directions": [
-        "down",
-        "up",
-        "left",
-        "right"
-      ]
-    },
     "crypt_mauler": {
       "size": [
         16,
@@ -529,94 +573,6 @@
       ]
     },
     "ember_cantor": {
-      "size": [
-        16,
-        24
-      ],
-      "states": [
-        "idle",
-        "walk",
-        "attack",
-        "cast",
-        "hit",
-        "death",
-        "dash",
-        "charge"
-      ],
-      "directions": [
-        "down",
-        "up",
-        "left",
-        "right"
-      ]
-    },
-    "knight": {
-      "size": [
-        16,
-        24
-      ],
-      "states": [
-        "idle",
-        "walk",
-        "attack",
-        "cast",
-        "hit",
-        "death",
-        "dash",
-        "charge"
-      ],
-      "directions": [
-        "down",
-        "up",
-        "left",
-        "right"
-      ]
-    },
-    "barbarian": {
-      "size": [
-        16,
-        24
-      ],
-      "states": [
-        "idle",
-        "walk",
-        "attack",
-        "cast",
-        "hit",
-        "death",
-        "dash",
-        "charge"
-      ],
-      "directions": [
-        "down",
-        "up",
-        "left",
-        "right"
-      ]
-    },
-    "assassin": {
-      "size": [
-        16,
-        24
-      ],
-      "states": [
-        "idle",
-        "walk",
-        "attack",
-        "cast",
-        "hit",
-        "death",
-        "dash",
-        "charge"
-      ],
-      "directions": [
-        "down",
-        "up",
-        "left",
-        "right"
-      ]
-    },
-    "summoner": {
       "size": [
         16,
         24
@@ -708,6 +664,50 @@
       "size": [
         16,
         24
+      ],
+      "states": [
+        "idle",
+        "walk",
+        "attack",
+        "cast",
+        "hit",
+        "death",
+        "dash",
+        "charge"
+      ],
+      "directions": [
+        "down",
+        "up",
+        "left",
+        "right"
+      ]
+    },
+    "grave_warden": {
+      "size": [
+        24,
+        32
+      ],
+      "states": [
+        "idle",
+        "walk",
+        "attack",
+        "cast",
+        "hit",
+        "death",
+        "dash",
+        "charge"
+      ],
+      "directions": [
+        "down",
+        "up",
+        "left",
+        "right"
+      ]
+    },
+    "ash_tyrant": {
+      "size": [
+        24,
+        32
       ],
       "states": [
         "idle",

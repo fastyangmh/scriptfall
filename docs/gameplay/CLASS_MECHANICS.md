@@ -428,7 +428,7 @@ four-second post-window recovery. `SkillView.active_remaining` and
 `recovery_remaining` expose the active time and remaining countdown minus active
 time separately; both are zero for other skills. `remaining_cooldown` still
 reports total time until readiness. Current effective values come from the same
-preparation used by casts. The Build panel and HUD show these facts, drawback and
+preparation used by casts. The Skills section and HUD show these facts, drawback and
 rejections. Manual slots and Python `cast`/`attack` share authoritative commands;
 queries remain detached/pure and use existing callback snapshot reuse.
 

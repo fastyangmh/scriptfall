@@ -8,6 +8,51 @@ from scriptfall.ui.bindings import KEYMAP
 from scriptfall.game.dungeon.themes import DEFAULT_THEME, DUNGEON_THEMES
 
 VIEWPORT = (360, 210)
+ROLE_LABELS = {'bone_skirmisher': 'SKIRMISHER', 'ossuary_brute': 'BRUTE',
+               'cinder_hexer': 'HEXER', 'crypt_keeper': 'KEEPER',
+               'crypt_mauler': 'MAULER', 'ember_cantor': 'CANTOR'}
+COMBAT_STATUS_LABELS = {
+    'warden_warning': 'WARDEN ARMING', 'warden_active': 'WARDEN GUARD',
+    'pursuer_warning': 'PURSUER WINDUP', 'pursuer_active': 'PURSUER RUSH',
+    'boss_transition': 'PHASE CHANGE', 'boss_phase_2': 'PHASE 2',
+    'ember_chant': 'CHANT', 'ember_haste': 'HASTE', 'keeper_cover': 'GUARDED',
+}
+
+
+def combat_status_label(entity):
+    """Short names for visible authoritative states, ordered before role names."""
+    effects = {effect.id for effect in entity.effects if effect.remaining > 0}
+    if 'boss_transition' in effects:
+        effects.discard('boss_phase_2')
+    return ' / '.join(label for key, label in COMBAT_STATUS_LABELS.items() if key in effects)
+
+
+def draw_combat_cues(surface, entity, x, y):
+    """Persistent shape cues remain visible when crowded text cannot be placed."""
+    effects = {effect.id for effect in entity.effects if effect.remaining > 0}
+    if effects & {'warden_warning', 'warden_active'}:
+        color = (255, 211, 147) if 'warden_warning' in effects else (110, 190, 255)
+        points = [(x-12, y-21), (x+12, y-21), (x+11, y-8), (x, y+3), (x-11, y-8)]
+        pygame.draw.polygon(surface, color, points, 1)
+        if 'warden_active' in effects:
+            pygame.draw.line(surface, color, (x-8, y-17), (x+8, y-17), 2)
+    if effects & {'pursuer_warning', 'pursuer_active'}:
+        color = (255, 211, 147) if 'pursuer_warning' in effects else (245, 195, 95)
+        for side in (-1, 1):
+            for step in range(2 if 'pursuer_active' in effects else 1):
+                edge = x + side*(13+step*4)
+                pygame.draw.lines(surface, color, False, ((edge, y-16), (edge+side*3, y-11), (edge, y-6)), 1)
+    if 'boss_transition' in effects:
+        pygame.draw.circle(surface, (255, 211, 147), (x, y-10), 18, 1)
+        for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+            pygame.draw.line(surface, (255, 211, 147), (x+dx*15, y-10+dy*15),
+                             (x+dx*21, y-10+dy*21), 2)
+    if 'ember_chant' in effects:
+        for radius in (11, 15):
+            pygame.draw.arc(surface, (255, 189, 87), (x-radius, y-12-radius, radius*2, radius*2), .2, 2.9, 1)
+    if 'ember_haste' in effects:
+        for step in range(3):
+            pygame.draw.line(surface, (255, 189, 87), (x-13-step, y-5-step*3), (x-8, y-5-step*3))
 
 
 def draw_world(surface: pygame.Surface, state: Snapshot, font: pygame.font.Font, presentation=None,
@@ -115,7 +160,7 @@ def draw_world(surface: pygame.Surface, state: Snapshot, font: pygame.font.Font,
     if overlays and state.class_id == 'barbarian':
         burst = next(s for s in state.skill_catalog if s.id == 'berserk')
         text = (f'Berserk {burst.active_remaining:.1f}s AP +25% / incoming +20%' if burst.active_remaining else
-                f'Berserk recovery {burst.recovery_remaining:.1f}s' if burst.recovery_remaining else 'Berserk ready' if burst.learned and burst.equipped and burst.unlocked and burst.effective_resource_cost is not None and state.resource >= burst.effective_resource_cost else 'Berserk: inspect Build requirements')
+                f'Berserk recovery {burst.recovery_remaining:.1f}s' if burst.recovery_remaining else 'Berserk ready' if burst.learned and burst.equipped and burst.unlocked and burst.effective_resource_cost is not None and state.resource >= burst.effective_resource_cost else 'Berserk: inspect Skills requirements')
         surface.blit(font.render(text, False, (238, 153, 110)), (8, 8))
         rejection = next((e for e in reversed(state.events) if e.type == 'skill_rejected' and state.tick-e.tick<180), None)
         if rejection:
@@ -176,21 +221,19 @@ def draw_world(surface: pygame.Surface, state: Snapshot, font: pygame.font.Font,
                 else: pygame.draw.rect(surface, color, (px, py, 2, 2))
         sprite = presentation.actor_sprite(entity, state)
         surface.blit(sprite, (x - sprite.get_width() // 2, y - sprite.get_height() + 3))
-        if labels and entity.monster_id in ('bone_skirmisher', 'ossuary_brute', 'cinder_hexer', 'crypt_keeper'):
-            colors = {'bone_skirmisher': (130, 220, 190), 'ossuary_brute': (220, 160, 120), 'cinder_hexer': (225, 130, 230), 'crypt_keeper': (130, 180, 255)}
-            surface.blit(font.render(entity.monster_id.split('_')[-1].upper(), False, colors[entity.monster_id]), (x - 20, y - 44))
+        if entity.alive:
+            draw_combat_cues(surface, entity, x, y)
+        if labels and entity.alive and entity.monster_id in ROLE_LABELS:
+            surface.blit(font.render(ROLE_LABELS[entity.monster_id], False, (227, 205, 173)), (x - 20, y - 44))
         if entity.monster_id == 'crypt_mauler':
             pygame.draw.rect(surface, (210, 180, 140), (x + 5, y - 18, 7, 8), 2)
         if entity.monster_id == 'ember_cantor':
             pygame.draw.circle(surface, (255, 189, 87), (x, y - 19), 6, 2)
         for effect in entity.effects:
-            if labels and effect.id.startswith(('warden_', 'pursuer_', 'boss_phase', 'boss_transition')):
-                surface.blit(font.render(effect.id.replace('_', ' ').upper(), False, (255, 211, 147)), (x - 20, y - 44))
             if effect.id == 'keeper_cover':
                 pygame.draw.circle(surface, (130, 180, 255), (x, y - 12), 10, 1)
-            if labels and effect.id in ('ember_chant', 'ember_haste'):
-                text = 'CHANT' if effect.id == 'ember_chant' else 'HASTE'
-                surface.blit(font.render(text, False, (255, 189, 87)), (x - 12, y - 32))
+        if labels and entity.alive and (status_label := combat_status_label(entity)):
+            surface.blit(font.render(status_label, False, (255, 211, 147)), (x-20, y-56))
         if entity.alive and entity.id != 0:
             pygame.draw.rect(surface, (75, 38, 44), (x - 9, y - 24, 18, 2))
             pygame.draw.rect(surface, (144, 191, 135), (x - 9, y - 24, round(18 * entity.hp / entity.max_hp), 2))
@@ -239,8 +282,9 @@ def draw_world_labels(surface: pygame.Surface, state: Snapshot, font: pygame.fon
                       presentation, rect) -> tuple[pygame.Rect, ...]:
     """Draw a few spatial labels at the final canvas's native text resolution.
 
-    Town services, the selected target, active hazards and one nearby usable
-    object get short labels. Interaction details belong in the host's HUD. Labels
+    Combat warnings, tactical roles, town services, the selected target, active
+    hazards and one nearby usable object get short labels. Interaction details
+    belong in the host's HUD. Labels
     never introduce objects absent from the detached observation, cross the
     world boundary or overlap one another. Returned bounds describe painted
     labels and can be used for presentation checks without changing game state.
@@ -253,12 +297,23 @@ def draw_world_labels(surface: pygame.Surface, state: Snapshot, font: pygame.fon
         return ()
     ox, oy = presentation.offset
     candidates = []
-    target = next((enemy for enemy in state.enemies
-                   if enemy.id == presentation.target_id and enemy.alive), None)
-    if target:
-        candidates.append(('TARGET', target.position, 10, (255, 245, 210)))
+    # Warnings take placement priority over target/role names. Spatial shapes
+    # still show every warning if a crowded cluster cannot fit all its text.
     for hazard in state.hazards:
         candidates.append((hazard.label, hazard.position, -hazard.radius - 10, (255, 211, 147)))
+    enemies = [enemy for enemy in state.enemies if enemy.alive]
+    for enemy in enemies:
+        if label := combat_status_label(enemy):
+            candidates.append((label, enemy.position, -38, (255, 211, 147)))
+    target = next((enemy for enemy in enemies if enemy.id == presentation.target_id), None)
+    if target:
+        candidates.append(('TARGET', target.position, 10, (255, 245, 210)))
+    for enemy in enemies:
+        modifiers = enemy.elite_modifiers or ((enemy.elite,) if enemy.elite else ())
+        label = ' / '.join((ROLE_LABELS.get(enemy.monster_id, ''),
+                            *[modifier.replace('_', ' ').upper() for modifier in modifiers])).strip(' /')
+        if label:
+            candidates.append((label, enemy.position, -28, (227, 205, 173)))
     obj = nearby_object(state)
     if state.map_kind == 'town':
         for service in state.objects:

@@ -74,6 +74,10 @@ over after cleanup or expiry. Warden's finite 50% protection multiplies cover
 sight removes cover on the next authoritative AI update; authoritative death
 removes it immediately. Base stats are never mutated. Each source stores at most
 four recipient IDs, with no retained actor history. No healing or resurrection.
+Public enemy/player status views and discovery/death events show `source='unseen'`
+when an effect's hostile owner is outside current perception. Internal source IDs
+remain intact for cover ownership and cleanup; visible source IDs return only in
+fresh views after the source enters sight. Previously returned facts stay detached.
 
 Hexer and Arcane Zone share the existing **one ground-zone slot per source**;
 the first scheduled cast owns it until expiry. Volatile replaces that zone with
@@ -146,6 +150,11 @@ pause. Reposition attempts start after four active seconds and repeat every six
 seconds, choosing a legal unoccupied destination from existing nearby offsets
 that maximizes distance from the player. They have no advance warning and do
 not move an existing blast center. At under 48 units it also retreats normally.
+
+Counter and retaliation resolve during the triggering hit. If that reaction kills
+the attacker, its remaining actions stop in the same update: no follow-up ordinary
+attack, summon wave, or on-hit elite effects occur. Volatile still follows its
+explicit once-only delayed death-burst contract.
 
 These clocks can pause on idle/perception and distant-return paths;
 they are not unconditional wall-clock timers. Boss death cancels its pending

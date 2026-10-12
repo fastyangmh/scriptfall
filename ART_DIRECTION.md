@@ -60,19 +60,25 @@ charcoal, rust stone and ember accents. Decorations are nonblocking artwork.
 Unknown tiles stay near-black. Wall seams and a strong door silhouette identify
 collision; wall artwork never defines collision.
 
-Nine class entries cover Warrior, Ranger, Mage, Rogue, Martial Artist, Summoner,
-Knight, Barbarian and Assassin; silhouettes and motion should remain readable at native pixel size. Skeletons use pale skulls, robe casters use hoods/staves, demons use
-horns, Hellhounds use a horizontal silhouette, and bosses use larger crowned
-sprites. These are small original placeholders, not final production artwork.
+Nine independent class atlases cover Warrior, Ranger, Mage, Rogue, Martial Artist,
+Summoner, Knight, Barbarian and Assassin. Their silhouettes differ in all four
+idle directions: Warrior shoulders, Ranger bow/quiver, Mage hat/staff, Rogue
+hood/daggers, Martial Artist fists/wraps, Summoner bone headdress, Knight helmet
+and kite shield, Barbarian axe/broad arms and Assassin mask/scarf. These are class
+identity cues; artwork does not claim to preview the current equipment inventory.
+Skeletons use pale skulls, robe casters use hoods/staves and demons use horns.
+Hellhounds keep a horizontal quadruped profile facing left/right and distinct
+front/rear views. Bosses retain larger crowned sprites. These are small original
+pixel assets; final artistic polish still requires human review.
 
 ## Asset layout and naming
 
 Assets live inside the installable package at `src/scriptfall/assets/`:
 
-- `characters/`: five original playable-class atlases serving nine class keys;
-  Summoner shares Mage, Knight/Barbarian share Warrior, and Assassin shares Rogue.
-- `monsters/`: sixteen non-boss definitions, with shared placeholder atlases;
-  Crypt Mauler/Ember Cantor and tactical archetypes reuse existing art families.
+- `characters/`: nine independent playable-class atlases.
+- `monsters/`: sixteen independent non-boss atlases. Crypt Mauler has a hammer,
+  Ember Cantor a halo and flared robe, Bone Skirmisher a bow and scarf, Ossuary
+  Brute broad ribs/fists, Cinder Hexer a forked staff and Crypt Keeper a tower shield.
 - `bosses/`: grave_warden, ash_tyrant atlases.
 - `tiles/`: theme_floor_N / theme_wall_N, doors, chests, shrines, portals.
 - `items/`: item_TYPE icons.
@@ -87,8 +93,8 @@ The domain/headless runner never loads graphical or audio assets.
 
 Identical placeholder tiles, item icons and skill icons retain their semantic
 filenames so they can receive individual artwork without changing runtime keys.
-Class, monster and skill aliases in the manifest intentionally reuse existing
-files. Training targets, minions, event markers and combat VFX are drawn
+Skill aliases in the manifest intentionally reuse existing files. Training
+targets, minions, event markers and combat VFX are drawn
 procedurally by the presentation layer.
 
 ## Animation conventions
@@ -116,8 +122,14 @@ active status timers show buffs/chain extensions without predicting damage.
 
 Elite modifiers use large enough shapes to read: speed lines, shield outline,
 pink drain/aura, fire triangles, frost ticks and violet teleport rings. Elite
-names retain modifier names. Boss ground warnings use a circle, filling progress,
-a cross and BLAST label; Grave Warden summons use an event-driven casting pulse.
+names retain modifier names. Native scene labels retain tactical role and active
+combat state names, including Warden arming/guard, Pursuer windup/rush, phase
+changes, Chant/Haste and Keeper protection. Warden shield outlines, Pursuer
+chevrons, phase rings and chant arcs remain visible if a crowded cluster prevents
+placing every label. Ground hazards and active warnings have label priority over
+role names; text stays clipped to the scene and avoids other spatial labels.
+Boss ground warnings use a circle, filling progress, a cross and BLAST label;
+Grave Warden summons use an event-driven casting pulse.
 
 Damage text floats upward; critical hits add `!` and gold. Healing uses green `+`.
 Impacts use short bounded pixel bursts. Effects freeze on paused simulation ticks,
@@ -148,7 +160,13 @@ camera smoothing, window size and fullscreen. Changes persist in existing SQLite
 settings rows, with defaults for old saves and no schema migration. Reduced flashes
 omit hit flashes/pixel bursts and shake; hazards remain visible. Audio is optional;
 `--no-audio` never initializes the mixer, and unavailable audio devices degrade to
-silent play. Ambient loops are simple placeholders, not a completed soundtrack.
+silent play. A missing/corrupt clip is muted and logged once while valid clips
+remain available. Mixer setup/playback failure disables audio for the host session.
+Channel 0 belongs only to ambience; effects use a bounded pool of channels 1–15.
+The per-update sound budget counts played cues, so unrelated simulation events
+cannot suppress impact sounds. Melee and ranged skill cues follow the current
+skill metadata across all classes. Ambient loops are simple placeholders, not a
+completed soundtrack.
 
 Management panels share outlined focus, inset pixel buttons and exact logical hit rectangles.
 Tab/Shift+Tab traverses focus areas; [ / ] changes sections in Character and pages

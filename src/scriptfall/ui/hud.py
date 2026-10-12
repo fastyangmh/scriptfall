@@ -9,8 +9,8 @@ def controls(state):
     result = [Control(action, KEYMAP.label(action) + ' ' + label,
                       pygame.Rect(367, 120 + i * 16, 110, 15))
               for i, (action, label) in enumerate(rows)]
-    result += [Control('inventory', KEYMAP.label('inventory') + ' Pack', pygame.Rect(367, 152, 54, 15)),
-               Control('build_panel', KEYMAP.label('build_panel') + ' Build', pygame.Rect(423, 152, 54, 15)),
+    result += [Control('inventory', KEYMAP.label('inventory') + ' Pack', pygame.Rect(367, 152, 50, 15)),
+               Control('build_panel', KEYMAP.label('build_panel') + ' Skills', pygame.Rect(419, 152, 58, 15)),
                Control('use_health_potion', KEYMAP.label('use_health_potion') + ' Potion',
                        pygame.Rect(8, 176, 140, 18) if state.map_kind == 'town' else pygame.Rect(367, 184, 110, 25))]
     result += [Control(f'skill_slot_{i+1}', KEYMAP.label(f'skill_slot_{i+1}'),
@@ -26,7 +26,7 @@ def controls(state):
 
 def slot_status(skill, state):
     if skill is None:
-        return 'Empty - equip in Build'
+        return 'Empty - equip in Skills'
     if skill.category == 'passive':
         return f'Passive R{skill.rank}'
     if not state.player.alive:
@@ -42,7 +42,7 @@ def slot_status(skill, state):
 
 
 def summary(text, font, width):
-    """Only summaries elide; Build exposes the full skill name and description."""
+    """Only summaries elide; Skills exposes the full skill name and description."""
     if font.size(text)[0] <= width:
         return text
     while text and font.size(text + '…')[0] > width:
