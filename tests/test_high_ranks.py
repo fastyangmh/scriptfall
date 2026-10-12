@@ -207,7 +207,7 @@ def test_historical_rank_one_to_five_definition_receipt():
     import hashlib,json
     from dataclasses import asdict
     records={s:[{k:v for k,v in asdict(d.at_rank(r)).items() if k not in ('summon_type','summon_power','guard_duration','zone_duration','spacing_threshold')} for r in range(1,6)] for s,d in SKILLS.items() if s not in {id for pair in F19_SKILLS.values() for id in pair} and s not in CLASSES['summoner'].active_skills+CLASSES['summoner'].passives+CLASSES['knight'].active_skills+CLASSES['knight'].passives+CLASSES['barbarian'].active_skills+CLASSES['barbarian'].passives+CLASSES['assassin'].active_skills+CLASSES['assassin'].passives}
-    # GP-07/08 explicitly authorize these factual prose corrections. Assert
+    # GP-07/08 and the retaliation visibility review authorize these prose corrections. Assert
     # their exact new contract, then retain the original historical checksum
     # for every other field and skill; do not regenerate the expected hash.
     descriptions = {
@@ -217,6 +217,15 @@ def test_historical_rank_one_to_five_definition_receipt():
         'spirit_discipline': (
             'Jab / Palm Strike gain extra Spirit on positive hits; Spirit Burst / Turning Sweep cost less (minimum 1 before other discounts). Bonus: 1 per rank through five, +0.5 per later rank.',
             'Per rank: Jab generates +1 Spirit; Spirit Burst costs 1 less.'),
+        'bulwark': (
+            'Armor window; Retaliatory Guard responds to living attackers within physical sight and range.',
+            'Armor window; Retaliatory Guard punishes incoming visible attackers.'),
+        'counter': (
+            'Next incoming hit within the window deals 35% damage; surviving players retaliate against living attackers within physical sight and range.',
+            'Next incoming hit within the window deals 35% damage; retaliate against a visible attacker.'),
+        'retaliatory_guard': (
+            'Per rank: retaliate for 15% attack damage during Bulwark or War Cry; living attackers within physical sight and range only.',
+            'Per rank: retaliate for 15% attack damage during a defensive skill buff; visible attackers only.'),
     }
     for skill_id, (current, historical) in descriptions.items():
         for record in records[skill_id]:

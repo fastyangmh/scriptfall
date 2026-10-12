@@ -303,6 +303,9 @@ World details. Sidebar scrolling is live and read-only. World pointer conversion
 first inverts the complete presentation fit, then the scene rectangle offset and
 scale; sidebar controls and letterboxes never produce world input. Button drawing
 and hit testing use the same controls and current keymap labels.
+Shared pixel wrapping measures complete candidate words first and splits only
+overlong tokens character by character. This avoids repeated font measurements
+on each HUD frame while preserving complete IDs, CJK text and explicit newlines.
 
 `ui/character_workspace.py` owns one 1280×720 character surface and the seven
 sections Overview, Inventory, Skills, Attributes, Presets, Paragon and Talents.
@@ -463,6 +466,16 @@ retry the latest live snapshot after 60 simulation ticks or one second of host
 time. Management passes also retry while ticks are paused. Identical repeated
 errors are suppressed and the HUD indicates pending persistence. Idle frames do
 not save; transaction rollback remains distinct from this deferred retry policy.
+
+Save and run timestamps use a per-session increasing floor initialized from the
+loaded last-played timestamp. New values use UTC; repeated or backward wall time
+advances the previous value by one microsecond. During a clock correction these
+values preserve logical save/run order and may stay ahead of the corrected wall
+clock until it catches up. Repository stale-save checks compare aware datetimes,
+including accepted timezone offsets. The exact loaded-timestamp check
+still rejects another session's newer character state. Simulation time is unchanged.
+Loaded values normalize to UTC before range checks; unrepresentable values or an
+exhausted UTC revision range enter recovery before starting a session.
 
 Repository saves batch owned affix reads and retain unchanged rows. Unique slot
 and preset constraints are released before replacement inside the transaction.

@@ -34,7 +34,7 @@ applies. Entries without a later level are usable from level one.
 | Warrior | War Cry (`war_cry`) | free starter; level 10 | self / range 0, area 0, 0x attack; cost 20, cooldown 10s. |
 | Warrior | Cleave (`cleave`) | learn 1 point | Wide melee sweep; successful casts generate Rage once, regardless of victim count. |
 | Warrior | Heavy Strike (`heavy_strike`) | learn 1 point | 35% more direct damage with a skill or environmental stat buff. Triggered legendary, mobility and passive effects are excluded. Rank 3/5 gain splash radius. |
-| Warrior | Bulwark (`bulwark`) | learn 1 point | Armor window; Retaliatory Guard punishes incoming visible attackers. |
+| Warrior | Bulwark (`bulwark`) | learn 1 point | Armor window; Retaliatory Guard responds to living attackers within physical sight and range. |
 | Warrior | Rally (`rally`) | learn 1 point | Restore capped Rage and open a short attack-speed window. |
 | Ranger | Basic Shot (`basic_shot`) | free starter | single / range 160, area 0, 1x attack; cost 0, cooldown 0.6s. |
 | Ranger | Multishot (`multishot`) | free starter | direction / range 160, area 0, 0.8x attack; cost 20, cooldown 2s. |
@@ -63,7 +63,7 @@ applies. Entries without a later level are usable from level one.
 | Martial Artist | Jab (`jab`) | free starter | Successful hit generates Spirit; alternate techniques to gain Flow. |
 | Martial Artist | Roundhouse Kick (`roundhouse`) | free starter | Nearby enemies take physical damage; alternating hits build Flow. |
 | Martial Artist | Dash Strike (`dash_strike`) | free starter; level 6 | Validated approach followed by a strike. |
-| Martial Artist | Counter (`counter`) | free starter | Next incoming hit within the window deals 35% damage; retaliate against a visible attacker. |
+| Martial Artist | Counter (`counter`) | free starter | Next incoming hit within the window deals 35% damage; surviving players retaliate against living attackers within physical sight and range. |
 | Martial Artist | Flurry (`flurry`) | free starter | Three resolved hits; Flow adds 8% damage per point. |
 | Martial Artist | Spirit Burst (`spirit_burst`) | free starter | Requires Flow; consumes all Flow for +35% damage per point. |
 | Martial Artist | Palm Strike (`palm_strike`) | learn 1 point | Control and Spirit generation; alternate with Jab to maintain Flow. |
@@ -81,7 +81,7 @@ Endurance counts once in each class catalog. See [rank progression](SKILL_SYSTEM
 | Warrior | Iron Skin (`iron_skin`) | armor: +3 flat, +0 proportional |
 | Warrior | Rage Flow (`rage_flow`) | resource_regeneration: +1 flat, +0 proportional |
 | Warrior | Endurance (`endurance`) | max_health: +5 flat, +0 proportional |
-| Warrior | Retaliatory Guard (`retaliatory_guard`) | Per rank: retaliate for 15% attack damage during a defensive skill buff; visible attackers only. |
+| Warrior | Retaliatory Guard (`retaliatory_guard`) | Per rank: retaliate for 15% attack damage during Bulwark or War Cry; living attackers within physical sight and range only. |
 | Warrior | Battle Reserves (`battle_reserves`) | Per rank: hit generators restore 1 extra resource once per cast. |
 | Warrior | Sweeping Discipline (`sweeping_discipline`) | Per rank: area skills cost 4% less resource; total reduction capped at 50%. |
 | Warrior | Cry Discipline (`cry_discipline`) | Per rank: successful skill buffs refund 1 resource, capped at half paid cost. |

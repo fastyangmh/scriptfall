@@ -1,6 +1,7 @@
 """Application lifecycle: safe tick-boundary saves, preferences and run history."""
 from collections.abc import Iterable
 from dataclasses import fields, replace
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from time import monotonic
 from uuid import uuid4
@@ -21,6 +22,12 @@ class Application:
         self.repository._committed_runs = (state.character_id, state.last_played_at, state.runs)
         self.preferences = state.preferences
         self.simulation = self._restore_simulation()
+        try:
+            self._last_timestamp = datetime.fromisoformat(state.last_played_at).astimezone(timezone.utc)
+        except OverflowError as error:
+            raise PersistenceError('Saved timestamp is outside the supported UTC range') from error
+        if self._last_timestamp == datetime.max.replace(tzinfo=timezone.utc):
+            raise PersistenceError('Saved timestamp cannot advance within the supported UTC range')
         self.runs = list(state.runs)
         self.waypoints = state.waypoints
         self._observed_run = state.entered_runs
@@ -121,13 +128,25 @@ class Application:
                 tuple(sorted(self.simulation.crafting.unlocked)), self.simulation.crafting.sequence, self.simulation.skills.skill_points,
                 tuple(sorted(self.simulation.skills.ranks.items())), tuple(self.simulation.skills.slots), self.simulation.economy.wallet.gold, self.simulation.economy.sequence, tuple(self.simulation.consumables.quantities.items()))
 
+    def _timestamp(self) -> str:
+        """Keep save revisions and run chronology increasing across clock corrections."""
+        try:
+            current = datetime.fromisoformat(now()).astimezone(timezone.utc)
+            timestamp = max(current, self._last_timestamp + timedelta(microseconds=1))
+        except OverflowError as error:
+            raise PersistenceError('Save timestamp is outside the supported UTC range') from error
+        if timestamp == datetime.max.replace(tzinfo=timezone.utc):
+            raise PersistenceError('Save timestamp cannot advance within the supported UTC range')
+        self._last_timestamp = timestamp
+        return timestamp.isoformat()
+
     def _observe(self) -> bool:
         game = self.simulation
         changed = False
         if game.world.run != self._observed_run:
-            self._observed_run = game.world.run
             self.runs.append(RunRecord(str(uuid4()), game.world.run, game.world.layout.seed,
-                                       game.class_definition.id, now(), tier=game.world.layout.tier, level_at_start=game.progression.level, theme=game.world.layout.theme, challenge=game.world.layout.challenge))
+                                       game.class_definition.id, self._timestamp(), tier=game.world.layout.tier, level_at_start=game.progression.level, theme=game.world.layout.theme, challenge=game.world.layout.challenge))
+            self._observed_run = game.world.run
             changed = True
         if self.runs:
             boss_dead = game.world.boss_defeated_run == self.runs[-1].number or any(o.kind == 'exit' and o.state == 'active' for o in game.world.objects.values())
@@ -135,11 +154,11 @@ class Application:
                 self.runs[-1] = replace(self.runs[-1], boss_defeated=True)
                 changed = True
         if game.world.completed_runs != self._observed_completed:
+            self.runs[-1] = replace(self.runs[-1], boss_defeated=True, returned_to_town=True, completed_at=self._timestamp(), level_at_completion=game.progression.level)
             self._observed_completed = game.world.completed_runs
-            self.runs[-1] = replace(self.runs[-1], boss_defeated=True, returned_to_town=True, completed_at=now(), level_at_completion=game.progression.level)
             changed = True
         if game.world.failed_run_number and self.runs and self.runs[-1].number == game.world.failed_run_number and not self.runs[-1].failed:
-            self.runs[-1] = replace(self.runs[-1], failed=True, completed_at=now(), level_at_completion=game.progression.level)
+            self.runs[-1] = replace(self.runs[-1], failed=True, completed_at=self._timestamp(), level_at_completion=game.progression.level)
             changed = True
         if changed:
             self._revision += 1
@@ -149,7 +168,7 @@ class Application:
         self._observe()
         game = self.simulation
         equipment = game.items.equipment.items()
-        return replace(self.state, talent_allocations=game.talents.allocations, paragon_level=game.paragon.level, paragon_xp=game.paragon.xp, paragon_allocations=game.paragon.allocations, build_presets=game.presets.records, attribute_allocations=game.attributes.allocations, last_played_at=now(), seed=game.seed,
+        return replace(self.state, talent_allocations=game.talents.allocations, paragon_level=game.paragon.level, paragon_xp=game.paragon.xp, paragon_allocations=game.paragon.allocations, build_presets=game.presets.records, attribute_allocations=game.attributes.allocations, last_played_at=self._timestamp(), seed=game.seed,
                        entered_runs=game.world.run, completed_runs=game.world.completed_runs,
                        inventory=game.items.inventory.slots(), equipment=equipment, stash=game.items.stash.slots(),
                        preferences=self.preferences, waypoints=tuple(sorted(self.waypoints)), runs=tuple(self.runs),

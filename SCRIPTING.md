@@ -87,7 +87,10 @@ and click the category/class filters to cycle them. Tab/Shift+Tab moves through
 Search, Category, Class and List; Left/Right changes the focused filter. Class filtering also includes
 class-independent lessons. Select a row by clicking it, or use Up/Down and Enter.
 Preview shows the stable example ID, purpose, class, prerequisites and read-only
-code. Use the wheel or Up/Down/PgUp/PgDn to scroll; Back returns to the list.
+code. Use the wheel or Up/Down/PgUp/PgDn to scroll. The visible Back button
+returns from preview to the list, and from the list to Editor. Load has its own
+button and retains the separate confirmation. Only fully drawn list rows can
+be selected; the empty space below them has no action.
 Search typing consumes programming input, including gameplay and runtime shortcuts.
 
 **Snippet** means a teaching policy to combine with your own combat/navigation;

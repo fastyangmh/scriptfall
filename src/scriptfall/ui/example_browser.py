@@ -7,6 +7,7 @@ from scriptfall.ui.items import Organization
 from scriptfall.ui.release import Menu
 from scriptfall.ui.display import DisplayTransform
 from scriptfall.ui.bindings import KEYMAP
+from scriptfall.ui.navigation import Control, hit, paint_controls
 
 
 class ExampleBrowser:
@@ -72,6 +73,17 @@ class ExampleBrowser:
         setattr(self, field, choices[(choices.index(getattr(self, field)) + delta) % len(choices)])
         self.rows()
         self.scroll = 0
+
+    def header_controls(self):
+        """Local rectangles shared by the visible header and pointer routing."""
+        back = pygame.Rect(self.rect.width-122, 1, 116, 22)
+        action = 'load' if self.preview else 'search'
+        label = 'Load (Enter)' if self.preview else 'Search: '+self.search.text+('_' if self.search.searching else '')
+        return (Control(action, label, pygame.Rect(6, 1, back.left-12, 22)),
+                Control('back', 'Back (Esc)', back))
+
+    def list_rect(self):
+        return pygame.Rect(6, 96, self.rect.width-12, self.visible_rows*self.row_height)
 
     def request_load(self):
         self.rows()
@@ -194,25 +206,25 @@ class ExampleBrowser:
             self.scroll = max(0, self.scroll - event.y * 3)
         elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 and self.rect.collidepoint(event.pos):
             x, y = event.pos[0]-self.rect.x, event.pos[1]-self.rect.y
-            if y < 24:
-                if x < self.rect.width/2:
-                    if self.preview:
-                        self.request_load()
-                    else:
-                        self.search.searching = True
-                        self.focus = 'search'
+            control = hit(self.header_controls(), (x, y))
+            if control:
+                if control.action == 'load':
+                    self.request_load()
+                elif control.action == 'search':
+                    self.search.searching = True
+                    self.focus = 'search'
                 elif self.preview:
                     self.preview = False
                     self.scroll = 0
                 else:
                     return 'back'
-            elif not self.preview and y < 64:
+            elif not self.preview and 24 <= y < 64:
                 self.focus = 'category' if y < 44 else 'class_id'
                 self.search.searching = False
                 self.cycle_filter(self.focus)
-            elif not self.preview and y >= 96:
+            elif not self.preview and self.list_rect().collidepoint(x, y):
                 rows = self.rows()
-                index = self.scroll + int((y-96)//self.row_height)
+                index = self.scroll + int((y-self.list_rect().top)//self.row_height)
                 if 0 <= index < len(rows):
                     self.select(rows[index].id)
         return None
@@ -229,10 +241,10 @@ class ExampleBrowser:
         columns = max(16, (rect.width-12)//max(1,font.size('M')[0]))
         def line(text, y, color=(210,220,235)):
             canvas.blit(font.render(text, False, color),(6,y))
+        selected = ('back' if self.preview_focus else 'load') if self.preview else 'search' if self.focus == 'search' else None
+        paint_controls(canvas, font, self.header_controls(), selected=selected)
         if self.preview and self.selected_id:
             entry = self.catalog.by_id[self.selected_id]
-            line(('> Load' if not self.preview_focus else 'Load') + ' (Enter)    ' +
-                 ('> Back' if self.preview_focus else 'Back') + ' (Esc)', 3, (245,220,150))
             metadata = [entry.id+' | '+entry.kind, entry.title, entry.purpose, 'Classes: '+(', '.join(entry.classes) or 'Any'), entry.requirements,
                         f'Runtime: {runtime.state}; saved code may continue running.', 'Read-only preview. Load edits buffer; Save writes disk.', 'Running scripts follow saved-file edits. Run/Reload is explicit.']
             lines = [part for value in metadata for part in (textwrap.wrap(value,columns) or [''])]
@@ -243,10 +255,9 @@ class ExampleBrowser:
             for i,value in enumerate(lines[self.scroll:self.scroll+rows]):
                 line(value,28+i*self.row_height)
         else:
-            line(('> ' if self.focus == 'search' else '')+'Search: '+self.search.text+('_' if self.search.searching else '')+'    Back (Esc)',3,(245,220,150))
             line(('> ' if self.focus == 'category' else '')+'Category: '+(self.category or 'All'),25)
             label=('> ' if self.focus == 'class_id' else '')+'Class: '+(self.class_id or 'Any')
             canvas.blit(font.render(label,False,(210,220,235)),(6,45))
             line(f'{len(self.rows())} examples | Tab focus | arrows / Enter',71)
             for i,entry in enumerate(self.rows()[self.scroll:self.scroll+self.visible_rows]):
-                line(('> ' if entry.id==self.selected_id else '')+entry.id+' ['+entry.kind+']',96+i*self.row_height)
+                line(('> ' if entry.id==self.selected_id else '')+entry.id+' ['+entry.kind+']',self.list_rect().top+i*self.row_height)

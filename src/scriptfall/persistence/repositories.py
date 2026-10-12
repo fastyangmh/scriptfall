@@ -10,7 +10,7 @@ from scriptfall.game.items.models import RolledAffix
 from scriptfall.game.items.slots import EquipmentSlot
 from scriptfall.persistence import MissingCharacterError, PersistenceError
 from scriptfall.persistence.database import Database
-from scriptfall.persistence.mappers import Preferences, RunRecord, SaveState, _ValidatedRunHistory, reconstruct_item, validate
+from scriptfall.persistence.mappers import Preferences, RunRecord, SaveState, _ValidatedRunHistory, _timestamp, reconstruct_item, validate
 from scriptfall.persistence.models import (Character, Item, Affix, InventorySlot,
     EquipmentSlotRow, StashSlot, Waypoint, DungeonRun, Setting, MaterialBalance, LegendaryUnlock)
 
@@ -270,7 +270,7 @@ class SaveRepository:
                 if (existing is not None and state.character_id in self._loaded_timestamps
                         and existing.last_played_at != self._loaded_timestamps[state.character_id]):
                     raise PersistenceError('Stale reader cannot overwrite newer character state')
-                if existing is not None and existing.last_played_at > state.last_played_at:
+                if existing is not None and _timestamp(existing.last_played_at) > _timestamp(state.last_played_at):
                     raise PersistenceError('Stale save cannot overwrite newer character state')
                 committed_stamp = existing.last_played_at if existing is not None else None
                 session.merge(Character(id=state.character_id, name=state.name, class_id=state.class_id,
@@ -327,7 +327,7 @@ class SaveRepository:
                 self._validated_history = _ValidatedRunHistory.from_state(state)
         except MissingCharacterError as error:
             raise MissingCharacterError(error.character_id, f'Cannot save character: {error}') from error
-        except (SQLAlchemyError, PersistenceError, OverflowError) as error:
+        except (SQLAlchemyError, PersistenceError, ValueError, TypeError, OverflowError) as error:
             raise PersistenceError(f'Cannot save character: {error}') from error
 
     @staticmethod

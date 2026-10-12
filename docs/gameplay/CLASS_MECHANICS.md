@@ -100,12 +100,20 @@ Iron Counter (window/retaliation), Thousand Hands (multihit refunds), Fleet Stan
 (temporary speed after mobility). Shared Endurance remains available.
 
 Counter consumes its window on the next incoming hit, reduces that hit's damage
-to 35% before the ordinary mitigation pipeline, and retaliates against a visible
-living attacker if the player survives. Retaliation benefits from rank, current
-Flow and Iron Counter; a successful reaction restores 6 Spirit. Hidden attackers
-still consume the defense window but are not identified or retaliated against.
+to 35% before the ordinary mitigation pipeline, and retaliates against a living
+attacker within physical sight and range if the player survives. On terrain maps,
+physical sight requires a distance of at most 112 units and clear current geometry;
+training without terrain has no perception cap. Retaliation benefits from rank,
+current Flow and Iron Counter; a successful reaction restores 6 Spirit.
+An attacker on undiscovered floor can receive retaliation, while its identity
+remains redacted from damage, Counter and reward feedback. An attacker behind a
+wall or closed door, or beyond physical sight range, still consumes the defense
+window but receives no retaliation.
 The window expires on simulation time. Manual and Python play have identical
 rules; there is no frame-perfect input requirement.
+
+Retaliatory Guard uses the same physical sight eligibility during Bulwark or War
+Cry, with hidden identities redacted.
 
 Rogue and Martial Artist each have nine actives and eleven passives, including
 Endurance. Rogue also has Crippling Cut, Venom Burst and Venom Throw; Martial

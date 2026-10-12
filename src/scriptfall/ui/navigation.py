@@ -81,10 +81,19 @@ def wrapped_lines(messages, font, width):
             line = ''
             for word in paragraph.split(' '):
                 candidate = line + (' ' if line else '') + word
-                if line and font.size(candidate)[0] > width:
+                # Most HUD words already fit. Measuring every growing prefix
+                # again costs hundreds of font calls per frame. Only split a
+                # token character by character when the token itself is wide.
+                if font.size(candidate)[0] <= width:
+                    line = candidate
+                    continue
+                if line:
                     result.append(line)
                     line = ''
-                for char in ((' ' if line else '') + word):
+                    if font.size(word)[0] <= width:
+                        line = word
+                        continue
+                for char in word:
                     if line and font.size(line+char)[0] > width:
                         result.append(line)
                         line = ''
