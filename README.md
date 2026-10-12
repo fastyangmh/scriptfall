@@ -128,8 +128,13 @@ and [generated API reference](API_REFERENCE.md).
 Packaged macOS data lives in `~/Library/Application Support/Scriptfall/`, outside
 the application. It contains `scriptfall.db`, per-character
 `scripts/<character UUID>/player.py` and local logs. Repository launches use
-`saves/`. Use `--user-data /path` or `SCRIPTFALL_USER_DATA` to isolate data;
-explicit `--database` and `--script` paths are supported.
+`saves/` by default. Use `--user-data /path` or `SCRIPTFALL_USER_DATA` to isolate
+data; the command-line data directory takes precedence over the environment.
+Explicit `--database` and `--script` paths are supported and remain independent
+of that directory. Without a data-directory override, repository launches with
+either path use its parent for other user data, preferring the database parent
+when both paths are supplied. Packaged launches retain the platform data directory
+unless it is explicitly overridden.
 
 Existing scripts are preserved. Save migrations retain a coherent `.db.bak`;
 unsupported or corrupt saves open recovery instead of resetting data. Characters
@@ -160,6 +165,7 @@ Use Python 3.12+ and the locked dependencies:
 
 ```sh
 uv sync --locked --extra dev --extra build
+.venv/bin/python -m scriptfall --help
 .venv/bin/python -m scriptfall
 .venv/bin/python -m tools.run_tests
 .venv/bin/python tools/check_docs.py

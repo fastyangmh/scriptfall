@@ -18,6 +18,15 @@ cancels pursuit; Attack defaults to pursue=True and repeats the basic action for
 Python. Manual Attack(pursue=False) validates and executes once, preserving the
 held direction without pursuing. Explicit casts do not pursue. There is no separate Python combat or persistence path.
 
+`game/dungeon/interactions.py` keeps world actions behind `WorldActions.execute`.
+That boundary checks the living actor, validates entry options, resolves the target
+and applies shared range/geometry checks before dispatching object interactions.
+Private handlers own exploration, entry, completion, abandonment and individual
+object effects. Event choices take precedence over the target's ordinary action.
+Rejected commands retain the resolved target for portal-specific Evade cleanup;
+the same boundary reports the rejection. Completion rewards and voluntary retreat
+remain separate handlers, while both use the simulation's town cleanup.
+
 ## Domain and determinism
 
 Entities compose centralized base/derived stats, modifiers, vitals and temporary
@@ -88,6 +97,16 @@ computed by the migration registry. It stores explicit points, ranks and four-sl
 loadouts along with characters, exact gear and Set identity, Gold, consumables,
 materials, unlocks, progression,
 settings and run history. Final stats are recomputed after restore.
+
+Application construction and restart share `_restore_simulation()`, which restores
+the character, applies current loot preferences and attaches the transaction-save
+adapter to economy, talents, attributes, paragon, presets, skills and stash.
+The adapter saves the application's current simulation; each initiating domain
+retains ownership of rollback. Restart must save successfully before discarding
+the old encounter and replacing the simulation, so a transient save failure leaves the
+current encounter available. Restart and close share transient teardown for
+Evade, class mechanics, minions, the objective and queued commands. Close runs
+that teardown and closes the database even when saving reports failure.
 
 Active dungeon and transient combat/editor-runtime state are not durable saves;
 characters resume safely in town. Transaction failure retains the previous durable
@@ -162,7 +181,17 @@ and tests compare both to `markdown()`. Regeneration commands are in
 
 ## UI and detached Programming Window
 
-`ui/app.py` owns the event loop and fixed-step accumulator. `ui/programming_window.py`
+`ui/launch_options.py` owns CLI definitions and the data-directory, legacy-source
+and initial title-screen policies. Bootstrap and full parsers share the definitions
+of `--user-data`, `--database`, `--script` and `--frames`. Bootstrap reads only those
+options before logging and recovery are available; the full parser remains inside
+the host launch flow. `--auto`/`--no-auto` and `--log`/`--no-log` use an unset value
+to distinguish retained preferences from an explicit override. Returning to Title
+forces a fresh selection even when the original CLI requested direct play or
+training.
+
+`ui/app.py` owns session startup/recovery, the event loop and fixed-step accumulator.
+`ui/programming_window.py`
 owns a lazy native pygame-ce SDL window, surface, visibility and window identity.
 It shares `ProgrammingUI`, `CodeEditor`, runtime, command queue and simulation with
 the main game. Initialization failure logs a warning and uses the embedded fallback.

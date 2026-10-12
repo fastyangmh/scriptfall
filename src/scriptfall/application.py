@@ -3,6 +3,7 @@ from dataclasses import replace
 from pathlib import Path
 from time import monotonic
 from uuid import uuid4
+from scriptfall.game.simulation import Simulation
 from scriptfall.persistence import MissingCharacterError, PersistenceError
 from scriptfall.persistence.database import DEFAULT_DATABASE, Database
 from scriptfall.persistence.mappers import Preferences, RunRecord, SaveState, now, restore
@@ -16,16 +17,8 @@ class Application:
         self.state = state
         self.repository._loaded_timestamps[state.character_id] = state.last_played_at
         self.repository._committed_runs = (state.character_id, state.last_played_at, state.runs)
-        self.simulation = restore(state)
-        self.simulation.economy.persist = lambda: self.save(transaction=True)
-        self.simulation.talents.persist = lambda: self.save(transaction=True)
-        self.simulation.attributes.persist = lambda: self.save(transaction=True)
-        self.simulation.paragon.persist = lambda: self.save(transaction=True)
-        self.simulation.presets.persist = lambda: self.save(transaction=True)
-        self.simulation.skills.persist = lambda: self.save(transaction=True)
-        self.simulation.items.persist_stash = lambda: self.save(transaction=True)
         self.preferences = state.preferences
-        self.simulation.configure_loot(self.preferences)
+        self.simulation = self._restore_simulation()
         self.runs = list(state.runs)
         self.waypoints = state.waypoints
         self._observed_run = state.entered_runs
@@ -37,6 +30,34 @@ class Application:
         self._retry_time = 0.0
         self._last_save_error = None
         self._invalidation_reason = None
+
+    def _restore_simulation(self) -> Simulation:
+        """Restore the character and attach application-owned persistence services."""
+        game = restore(self.state)
+        game.configure_loot(self.preferences)
+        persist = self._save_transaction
+        game.economy.persist = persist
+        game.talents.persist = persist
+        game.attributes.persist = persist
+        game.paragon.persist = persist
+        game.presets.persist = persist
+        game.skills.persist = persist
+        game.items.persist_stash = persist
+        return game
+
+    def _save_transaction(self) -> bool:
+        """Leave rollback of provisional state to the initiating gameplay domain."""
+        return self.save(transaction=True)
+
+    def _discard_encounter(self) -> None:
+        """Release transient state before replacing the simulation or closing its host."""
+        game = self.simulation
+        game.evade.clear_window()
+        game.reset_mechanics()
+        game.sync_effect_stats()
+        game.minions.clear(game)
+        game.world.objective = None
+        game.commands.drain()
 
     @property
     def invalidated(self) -> bool:
@@ -212,21 +233,8 @@ class Application:
             raise MissingCharacterError(self.state.character_id, self.invalidation_reason)
         if not self.save():
             raise PersistenceError('Cannot restart: save failed')
-        self.simulation.evade.clear_window()
-        self.simulation.reset_mechanics()
-        self.simulation.sync_effect_stats()
-        self.simulation.minions.clear(self.simulation)
-        self.simulation.world.objective = None
-        self.simulation.commands.drain()
-        self.simulation = restore(self.state)
-        self.simulation.configure_loot(self.preferences)
-        self.simulation.economy.persist = lambda: self.save(transaction=True)
-        self.simulation.talents.persist = lambda: self.save(transaction=True)
-        self.simulation.attributes.persist = lambda: self.save(transaction=True)
-        self.simulation.paragon.persist = lambda: self.save(transaction=True)
-        self.simulation.presets.persist = lambda: self.save(transaction=True)
-        self.simulation.skills.persist = lambda: self.save(transaction=True)
-        self.simulation.items.persist_stash = lambda: self.save(transaction=True)
+        self._discard_encounter()
+        self.simulation = self._restore_simulation()
         self._observed_ownership = self._ownership()
         self.simulation.logs.append('[Load] Restarted in town with saved equipment')
 
@@ -234,10 +242,5 @@ class Application:
         try:
             return self.save()
         finally:
-            self.simulation.evade.clear_window()
-            self.simulation.reset_mechanics()
-            self.simulation.sync_effect_stats()
-            self.simulation.world.objective = None
-            self.simulation.minions.clear(self.simulation)
-            self.simulation.commands.drain()
+            self._discard_encounter()
             self.database.close()

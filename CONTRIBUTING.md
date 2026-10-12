@@ -58,6 +58,20 @@ Preserve existing saves and player scripts. Append new migrations instead of
 changing historical ones. Keep application version, scripting API version and
 save schema version separate.
 
+Extend shared lifecycle and validation boundaries instead of duplicating setup:
+
+| Responsibility | Maintained boundary |
+| --- | --- |
+| Simulation restoration and transaction callbacks | `Application._restore_simulation()` in `application.py`; new persistent domains need coverage after restart and reload |
+| World command validation and object dispatch | `WorldActions.execute()` in `game/dungeon/interactions.py`; preserve rejection precedence, seeded streams and event order |
+| CLI definitions and launch policy | `ui/launch_options.py`; bootstrap and full parsing share startup options, while `ui/app.py` owns logging, recovery and SDL lifecycle |
+
+For transaction coverage, read committed state through an independent database
+connection before another tick or shutdown can autosave. Exercise commit failure
+as well as success, and verify rollback does not enqueue provisional state for
+ordinary retry. Command refactors should retain range/geometry boundaries and
+the distinction between completing a dungeon and abandoning it.
+
 Write regression tests for changed behavior and observed failures. Acceptance
 tools use isolated saves and retain generated evidence outside maintained guides. A passing retry does
 not explain a failure, and headless tests do not establish native keyboard, IME,
@@ -71,6 +85,7 @@ Run checks from the repository root:
 .venv/bin/python -m tools.run_tests
 .venv/bin/python tools/check_docs.py
 .venv/bin/python -m tools.controls_docs --check
+.venv/bin/python -m tools.sync_examples --check
 git diff --check
 ```
 

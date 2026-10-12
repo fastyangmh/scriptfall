@@ -1,6 +1,4 @@
 """pygame host: fixed simulation accumulator, input, scripts and rendering."""
-import argparse
-from pathlib import Path
 import sys
 import pygame
 import scriptfall
@@ -15,7 +13,6 @@ from scriptfall.ui.services import TownServicePanel
 from scriptfall.ui.builds import BuildPanel
 from scriptfall.ui.dungeon_events import draw_event_choices, event_click, DungeonEventPanel
 from scriptfall.ui.world import VIEWPORT, draw_minimap, draw_world
-from scriptfall.game.classes import CLASSES
 from scriptfall.application import Application
 from scriptfall.persistence import PersistenceError
 from scriptfall.ui.programming import ProgrammingUI
@@ -35,6 +32,7 @@ from scriptfall.ui.exit_guard import ExitGuard
 from scriptfall.ui.hud import controls as hud_controls, slot_status, summary
 from scriptfall.ui.world_info import WorldInfoPanel
 from scriptfall.ui.navigation import hit, paint_controls, wrapped_lines
+from scriptfall.ui.launch_options import bootstrap_parser, launch_parser, user_data_override, legacy_source_root, starts_directly
 
 
 POTION_HUD_Y = (184, 197)
@@ -239,27 +237,7 @@ def draw(surface: pygame.Surface, simulation: Simulation, font: pygame.font.Font
 
 
 def _launch(paths, logger, force_title=False) -> bool:
-    parser = argparse.ArgumentParser(description='Scriptfall')
-    parser.add_argument('--theme', choices=tuple(DUNGEON_THEMES), default=DEFAULT_THEME, help='Manual town entry selection; normal level locks apply')
-    parser.add_argument('--class', dest='class_id', choices=tuple(CLASSES), help='New character class; existing saves retain their class')
-    parser.add_argument('--seed', type=int, help='Override the saved dungeon seed (new characters default to 0)')
-    parser.add_argument('--database', type=Path, help='Explicit developer SQLite save path')
-    parser.add_argument('--user-data', type=Path, help='Override platform user-data directory')
-    parser.add_argument('--legacy-root', type=Path, help='Safely import saves/scriptfall.db and the active legacy script from this folder')
-    parser.add_argument('--play', action='store_true', help='Developer shortcut: continue without title')
-    parser.add_argument('--diagnostics', action='store_true', help='Print factual local diagnostics and exit')
-    parser.add_argument('--new', action='store_true', help='Create and activate a separate character, retaining previous saves')
-    parser.add_argument('--script', type=Path, help='Explicit trusted developer script')
-    parser.add_argument('--auto', action=argparse.BooleanOptionalAction, default=None, help='Override saved automation preference')
-    parser.add_argument('--log', action=argparse.BooleanOptionalAction, default=None, help='Override saved log visibility')
-    parser.add_argument('--training', action='store_true', help='Play the original combat room')
-    parser.add_argument('--inventory', action='store_true', help='Start with inventory panel open')
-    parser.add_argument('--frames', type=int, help='Exit after N frames (smoke testing)')
-    parser.add_argument('--editor', action='store_true', help='Open the programming editor')
-    parser.add_argument('--console', action='store_true', help='Open the Python console')
-    parser.add_argument('--no-audio', action='store_true', help='Disable mixer initialization and sound')
-    parser.add_argument('--scale', type=int, choices=(1, 2, 3), help='Window size: 1=640x360, 2=1280x720 (default), 3=1920x1080')
-    parser.add_argument('--fullscreen', action='store_true', help='Desktop fullscreen with fitted aspect-preserving scaling')
+    parser = launch_parser()
     args = parser.parse_args()
     if force_title:
         args.training = False
@@ -269,8 +247,8 @@ def _launch(paths, logger, force_title=False) -> bool:
     explicit_database = args.database is not None
     args.database = args.database or paths.database
     character_id, name = None, 'Player'
-    direct = args.play or args.training or args.new or args.auto is not None or args.script is not None or args.editor or args.inventory
-    legacy_root = args.legacy_root or (Path.cwd() if not args.user_data and not __import__('os').environ.get('SCRIPTFALL_USER_DATA') else None)
+    direct = starts_directly(args)
+    legacy_root = legacy_source_root(args)
     if not args.training and not explicit_database and legacy_root:
         paths.import_save(legacy_root / 'saves' / 'scriptfall.db', logger.info)
     if force_title or not direct:
@@ -987,17 +965,8 @@ def _launch(paths, logger, force_title=False) -> bool:
 
 def main() -> None:
     # Resolve the optional data override before logging or opening a database.
-    preliminary = argparse.ArgumentParser(add_help=False)
-    preliminary.add_argument('--user-data', type=Path)
-    preliminary.add_argument('--database', type=Path)
-    preliminary.add_argument('--script', type=Path)
-    preliminary.add_argument('--frames', type=int)
-    options, _ = preliminary.parse_known_args()
-    developer_root = None
-    if not getattr(sys, 'frozen', False) and not options.user_data and not __import__('os').environ.get('SCRIPTFALL_USER_DATA'):
-        explicit = options.database or options.script
-        developer_root = explicit.resolve().parent if explicit else Path('saves').resolve()
-    paths = UserPaths.resolve(options.user_data or developer_root)
+    options, _ = bootstrap_parser().parse_known_args()
+    paths = UserPaths.resolve(user_data_override(options, frozen=getattr(sys, 'frozen', False)))
     logger = configure_logging(paths)
     force_title = False
     while True:
