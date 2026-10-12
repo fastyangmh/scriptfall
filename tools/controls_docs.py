@@ -282,6 +282,7 @@ def markdown():
         'Full-inventory equipment remains on the ground; scripts retain explicit pickup-by-ID semantics.', '',
         'Shift+Enter opens ground item inspection. Tab/Shift+Tab selects the next/previous visible',
         'item admitted by Show ground; Enter picks up that exact ID and Esc closes inspection.',
+        'Ctrl/Cmd/Alt-modified inspection keys do not pick up, cycle, scroll or close; gameplay stays live.',
         'Bottom-edge stacks use space above them; +N opens items beyond label capacity.',
         'Inspection stays live, preserves F nearest pickup, and never bypasses range or capacity.', '',
         'Cmd on macOS and Ctrl on other supported platforms apply to A/C/X/V, Z, S and editor shortcuts.',

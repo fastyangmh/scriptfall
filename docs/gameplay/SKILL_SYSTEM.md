@@ -206,6 +206,15 @@ training without terrain has no perception cap. Direction casts may succeed
 without hitting an unseen enemy; a position center and its visible victims remain
 separate facts. Inspection never reveals hidden enemy IDs or positions.
 
+Dash, Teleport, Reposition and Measured Step use the explicit position as their
+movement destination, including when a visible enemy occupies that point. The
+requested point receives the normal range, discovered-floor and clear-geometry
+checks. Charge, Pressing Advance, Shadowstep and Dash Strike instead approach
+their selected enemy with a 12-unit standoff; an enemy already within 12 units
+requires no approach. Actor occupancy does not turn a position cast into an
+enemy-targeted approach. Movement continues to use the existing collision and
+status rules.
+
 Crossing a catalog skill's level requirement emits `skill_unlocked` once with
 `skill_id` and `learned`. `learned=False` means available to purchase in Skills,
 not automatically learned or equipped. Starter skills already owned instead show

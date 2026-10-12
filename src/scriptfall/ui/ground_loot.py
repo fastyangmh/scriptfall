@@ -150,9 +150,13 @@ class GroundLoot:
 
     def handle(self, event, state, point, submit=None):
         item = self.selected(state)
+        # Live inspection shares gameplay's native-shortcut exclusion. In
+        # particular, Ctrl/Cmd/Alt+Enter must never become an ordinary pickup.
+        if (event.type == pygame.KEYDOWN
+                and getattr(event, 'mod', 0) & (pygame.KMOD_CTRL | pygame.KMOD_GUI | pygame.KMOD_ALT)):
+            return False
         if (event.type == pygame.KEYDOWN and event.key == KEYMAP.key('confirm', 'menu')
-                and getattr(event, 'mod', 0) & pygame.KMOD_SHIFT
-                and not getattr(event, 'mod', 0) & (pygame.KMOD_CTRL | pygame.KMOD_GUI | pygame.KMOD_ALT)):
+                and getattr(event, 'mod', 0) & pygame.KMOD_SHIFT):
             self.cycle(state, 1)
             return True
         if item and event.type == pygame.KEYDOWN and event.key == pygame.K_TAB:

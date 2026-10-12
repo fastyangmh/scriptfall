@@ -162,6 +162,11 @@ current item with the exact shared final-stat calculation; J/K choose ring slots
 There is no item score or forecast of Legendary procs. Stats are grouped into
 Core, Offense, Defense and Utility; percentages are formatted as percentages.
 Ground labels use three vertical lanes; V hides labels but retains markers.
+Live ground-item inspection uses Enter to pick up the selected item and
+Shift+Enter to open or cycle inspection. Ctrl/Cmd/Alt-modified keys retain the
+gameplay shortcut exclusion: they cannot pick up an item, change its inspection
+selection or scroll, or close the inspector. Ordinary Esc closes inspection while
+the world remains live.
 
 F4 opens/focuses the Programming Window; F10 selects API and backtick selects Console. Clicking the game or a
 coding panel chooses keyboard ownership. Ctrl+S saves code only in editor focus;

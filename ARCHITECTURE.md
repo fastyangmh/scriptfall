@@ -164,7 +164,9 @@ timestamps and Gold for read-only selection; the existing four-field
 10 Hz. Callbacks must be synchronous: async/generator functions and deferred
 results are rejected within the command transaction instead of being reported as
 successful work. Source reads enforce the byte limit even if an external writer
-changes the file after its revision was inspected.
+changes the file after its revision was inspected. Runtime and editor accept an
+optional initial UTF-8 BOM; its bytes count toward that limit. Loading preserves
+the file on disk, while explicit editor Save writes UTF-8 without the signature.
 States are Stopped, Running, Paused and Error. Successful callbacks commit
 command batches; failures discard them. Nested callbacks validate their complete
 merge before extending the parent batch, so a caught child failure cannot leave

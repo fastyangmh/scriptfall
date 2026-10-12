@@ -69,11 +69,11 @@ class CodeEditor:
             raise ValueError('Source exceeds 256 KiB of UTF-8 bytes')
         invalid = False
         try:
-            text = source.decode('utf-8')
+            text = source.decode('utf-8-sig')
         except UnicodeDecodeError as error:
             if not preview_invalid:
                 raise ValueError('Source is not valid UTF-8') from error
-            text = source.decode('utf-8', errors='replace')
+            text = source.decode('utf-8-sig', errors='replace')
             # Preserve the established readable invalid-source preview, but its
             # replacement glyphs must also fit the editable UTF-8 byte budget.
             self._validate_size(text)

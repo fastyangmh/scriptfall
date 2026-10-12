@@ -224,7 +224,10 @@ stats. There are no minion proc chains, inventory or permanent companion levels.
 Friendly actors have explicit character/actor ownership, distinct entity IDs,
 source skills and map/run lifetime. They are separate from enemies. Normal enemy
 attacks choose the nearest eligible player/minion with line of sight, with stable
-ID tie-breaking; without minions they retain player targeting. Elite on-hit
+ID tie-breaking. An occluded player does not take priority over a visible minion;
+opening a door immediately restores the player's eligibility. Without minions,
+or when neither player nor minions have clear geometry, enemies retain ordinary
+player pursuit; a blocked ordinary attack still cannot hit. Elite on-hit
 behavior applies to the struck actor. Boss ground and mauler/cantor special aims
 retain their owner-targeted policy. Minion damage uses the central damage/death
 pipeline; eligible hostile deaths award owner rewards and Paragon XP once.

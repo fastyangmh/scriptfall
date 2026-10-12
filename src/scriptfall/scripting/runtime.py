@@ -214,7 +214,9 @@ class ScriptRuntime:
                 source = file.read(MAX_SOURCE_BYTES + 1)
             if len(source) > MAX_SOURCE_BYTES:
                 raise ValueError('Script exceeds 256 KiB')
-            code = compile(source.decode('utf-8'), filename, 'exec')
+            # Python permits an optional UTF-8 signature at the start of a file.
+            # Its raw bytes still count toward the source limit checked above.
+            code = compile(source.decode('utf-8-sig'), filename, 'exec')
             module = ModuleType(self._module_name)
             module.__file__ = filename
             def load():

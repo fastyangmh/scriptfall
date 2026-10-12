@@ -455,7 +455,9 @@ class Simulation:
 
     def _prepare_skill_movement(self, skill, command, targets):
         destination = command.position
-        if targets:
+        # A position cast can select an actor exactly on its zero-radius aim.
+        # Only an explicit entity selector turns movement into an approach.
+        if command.target_id is not None and targets:
             target = targets[0]
             distance = self.player.distance(target)
             remaining = max(0, distance - 12)
@@ -779,12 +781,18 @@ class Simulation:
         return event
 
     def enemy_target(self, enemy):
+        if not self.minions.owned:
+            return self.player
         candidates = [self.player]
         terrain = self.world.terrain
         candidates += [m.actor for m in self.minions.owned if m.actor.hp > 0
-            and enemy.distance(m.actor) <= enemy.detection_range and (terrain is None or terrain.line_clear(
-                terrain.cell(enemy.x, enemy.y), terrain.cell(m.actor.x, m.actor.y), self.world.closed_doors))]
-        return min(candidates, key=lambda a: (enemy.distance(a), a.id == 0, a.id)) if self.minions.owned else self.player
+            and enemy.distance(m.actor) <= enemy.detection_range]
+        # An occluded owner cannot displace a visible summon. Retain the
+        # ordinary player-pursuit fallback when nobody has clear geometry.
+        return min((actor for actor in candidates if actor.hp > 0 and
+                    (terrain is None or terrain.line_clear(terrain.cell(enemy.x, enemy.y),
+                        terrain.cell(actor.x, actor.y), self.world.closed_doors))),
+                   key=lambda a: (enemy.distance(a), a.id == 0, a.id), default=self.player)
 
     def _enemy_attack(self, enemy: Entity, target=None) -> None:
         target = target or self.enemy_target(enemy)

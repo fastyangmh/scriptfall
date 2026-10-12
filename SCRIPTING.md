@@ -35,7 +35,8 @@ Launch `.venv/bin/python -m scriptfall --editor --console`. F4 opens/focuses the
 file-backed editor, F5 runs/reloads the **saved** file, and F6 with programming focus pauses/resumes Python.
 The default file is `<user-data>/scripts/<character UUID>/player.py`;
 Diagnostics shows the user-data directory. `--script path.py` selects another normal
-UTF-8 Python file. VS Code, vim and other external editors remain supported.
+UTF-8 Python file, with or without its optional UTF-8 byte-order mark (BOM).
+VS Code, vim and other external editors remain supported.
 
 A missing file receives the small basic-combat starter. Existing files are never
 replaced when creating a character or launching the game. This repository's existing
@@ -260,10 +261,13 @@ blocking sleeps and imported Python loops. The runtime avoids replacing an alrea
 active embedding timer. Other platforms/worker threads use the trace fallback.
 Output is capped at 8,192 characters per execution; saved script source and editor
 opening, refresh, insertion/replacement and save are limited to 256 KiB of UTF-8
-bytes (not characters). Oversized sources are refused without replacing the buffer
-or file; repair/reduce them externally and reload with Cmd/Ctrl+R. An initially
-invalid UTF-8 file has a bounded replacement-character preview; the original file
-is preserved and ordinary Save refuses to replace invalid bytes. Repair externally
+bytes (not characters), including any initial BOM. Loading or refreshing a BOM
+file preserves its bytes on disk; explicit editor Save writes UTF-8 without that
+file signature. U+FEFF inside a string remains ordinary content. Oversized sources
+are refused without replacing the buffer or file; repair/reduce them externally
+and reload with Cmd/Ctrl+R. An initially invalid UTF-8 file has a bounded
+replacement-character preview; the original file is preserved and ordinary Save
+refuses to replace invalid bytes. Repair externally
 or explicitly overwrite with Cmd/Ctrl+Shift+S. Runtime still rejects invalid UTF-8.
 Command batches are bounded by queue capacity (128). Successful executions commit ordinary
 commands; failed/over-budget executions discard their command batch. A timer/trace
