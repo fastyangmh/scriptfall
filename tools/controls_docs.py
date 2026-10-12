@@ -7,7 +7,7 @@ from scriptfall.ui.bindings import CONTEXT_BINDINGS, ACTION_REGISTRY, Keymap
 FEEDBACK = {
     'inventory': 'Open/toggle Inventory in the single Character workspace; persistent stats and skills stay visible.',
     'build_panel': 'Open Skills directly in Character; equipment stays visible beside management controls.',
-    'world_info': 'Read complete world/target/effect/objective facts and map; freezes world and Python.',
+    'world_info': 'Either saved binding toggles complete world/target/effect/objective facts and map; freezes world and Python while open.',
     'basic_attack': 'Selected target receives an in-range attack; failure explains range/visibility.',
     'evade': 'Movement/facing direction; charge and cooldown update or blocked reason.',
     'target_next': 'Visible legal target marker and name change; empty set clears selection.',
@@ -238,6 +238,8 @@ def markdown():
         'mutators and map facts omitted or shortened on the combat HUD. [ / ] switches its two pages;',
         'Tab/Shift+Tab focuses Details or Close. Esc/Close returns. Inspection pauses world and Python',
         'without changing gameplay data, consuming RNG or advancing time.',
+        'Either saved World details binding toggles the panel. Ctrl/Cmd/Alt combinations do not',
+        'activate this gameplay toggle; Escape and the labeled Close control remain available.',
         'Use Tab/Shift+Tab for focus and [ / ] for pages; literal brackets remain editable in code.',
         'Character sections are Overview → Inventory → Skills → Attributes → Presets → Paragon → Talents.',
         'The seven header buttons select sections directly; [ / ] cycles this single section list.',

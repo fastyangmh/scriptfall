@@ -58,7 +58,7 @@ F6 resumes the retained script state. The API leaves automation under script con
 | `pickup` | Pickup | F | gameplay | Single press | Yes | Nearby visible eligible loot is collected; capacity/range feedback. | Retained: existing purpose and authoritative command validation. |
 | `inventory` | Inventory | I | gameplay | Single press | Yes | Open/toggle Inventory in the single Character workspace; persistent stats and skills stay visible. | Adjusted: direct sections in one character workspace, avoiding stacked management windows. |
 | `build_panel` | Skills | B | gameplay | Single press | Yes | Open Skills directly in Character; equipment stays visible beside management controls. | Adjusted: direct sections in one character workspace, avoiding stacked management windows. |
-| `world_info` | World Info | M | gameplay | Single press | Yes | Read complete world/target/effect/objective facts and map; freezes world and Python. | Added: full read-only details preserve information abbreviated in the combat HUD. |
+| `world_info` | World Info | M | gameplay | Single press | Yes | Either saved binding toggles complete world/target/effect/objective facts and map; freezes world and Python while open. | Added: full read-only details preserve information abbreviated in the combat HUD. |
 | `programming_window` | Programming Window | F4 | programming | Single press | Fixed | Named panel or runtime state updates; focused owner handles the event. | Retained: existing purpose and authoritative command validation. |
 | `settings` | Settings | F3 | menu | Single press | Fixed | Named panel or runtime state updates; focused owner handles the event. | Retained: existing purpose and authoritative command validation. |
 | `back` | Back | Esc | menu | Single press | Fixed | Cancel innermost edit/confirmation, then return; gameplay opens Pause. | Retained: existing purpose and authoritative command validation. |
@@ -407,6 +407,8 @@ M opens World details / Map for complete status effects, selected target, object
 mutators and map facts omitted or shortened on the combat HUD. [ / ] switches its two pages;
 Tab/Shift+Tab focuses Details or Close. Esc/Close returns. Inspection pauses world and Python
 without changing gameplay data, consuming RNG or advancing time.
+Either saved World details binding toggles the panel. Ctrl/Cmd/Alt combinations do not
+activate this gameplay toggle; Escape and the labeled Close control remain available.
 Use Tab/Shift+Tab for focus and [ / ] for pages; literal brackets remain editable in code.
 Character sections are Overview → Inventory → Skills → Attributes → Presets → Paragon → Talents.
 The seven header buttons select sections directly; [ / ] cycles this single section list.

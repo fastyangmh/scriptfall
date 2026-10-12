@@ -51,7 +51,7 @@ class WorldInfoPanel:
             return False
         action = None
         if event.type == pygame.KEYDOWN:
-            if event.key in (pygame.K_ESCAPE, KEYMAP.key('world_info')):
+            if event.key == pygame.K_ESCAPE or KEYMAP.matches(event, 'world_info'):
                 action = 'close'
             elif tab_step(event):
                 self.page = (self.page + tab_step(event)) % 2

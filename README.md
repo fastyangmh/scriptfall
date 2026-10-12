@@ -174,6 +174,11 @@ uv sync --locked --extra dev --extra build
 `--training` starts a nonpersistent session. `--new --class mage --auto` creates
 an automated character; choose a matching class when supplying a class-specific
 `--script`. Review example policies before running them.
+`--seed` accepts integers from **-9223372036854775808 to 9223372036854775807**.
+Invalid seed overrides exit before opening a save. New characters default to 0;
+implicit dungeon seeds add the entered-run count and wrap within that signed
+64-bit range. Explicit script entry seeds follow the same supported range; see
+[the programming guide](SCRIPTING.md#api-discovery-and-immutable-views).
 
 Build the macOS Apple Silicon application with:
 

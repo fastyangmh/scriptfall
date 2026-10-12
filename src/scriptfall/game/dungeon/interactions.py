@@ -13,6 +13,7 @@ from scriptfall.game.dungeon.navigation import exploration_goal
 from scriptfall.game.dungeon.themes import DEFAULT_THEME, available_themes
 from scriptfall.game.dungeon.world import INTERACTION_RANGE, WorldObject
 from scriptfall.game.monsters.spawning import spawn_monster
+from scriptfall.game.seeds import checked_seed, seed_for_run
 from scriptfall.game.stats import StatModifier
 
 if TYPE_CHECKING:
@@ -45,7 +46,7 @@ class WorldActions:
             if isinstance(command, EnterDungeon):
                 self._validate_entry(command)
                 obj = next(o for o in world.objects.values() if o.kind == 'entrance')
-                seed = game.seed + world.run if command.seed is None else command.seed
+                seed = seed_for_run(game.seed, world.run) if command.seed is None else command.seed
             elif isinstance(command, ExitDungeon):
                 if world.kind != 'dungeon':
                     raise ValueError('not in dungeon')
@@ -55,7 +56,7 @@ class WorldActions:
                 obj = world.objects.get(command.entity_id)
                 if obj is None or obj.cell not in world.discovered:
                     raise ValueError('unknown or undiscovered object')
-                seed = game.seed + world.run
+                seed = seed_for_run(game.seed, world.run) if obj.kind == 'entrance' else game.seed + world.run
             self._validate_interaction(obj)
             self._interact(command, obj, seed)
         except ValueError as error:
@@ -74,8 +75,8 @@ class WorldActions:
         if command.challenge and (command.tier != 7 or command.challenge not in available_challenges(
                 game.progression.level, world.normal_completed, world.challenges_completed)):
             raise ValueError('challenge is unknown or locked')
-        if command.seed is not None and not isinstance(command.seed, int):
-            raise ValueError('dungeon seed must be an integer')
+        if command.seed is not None:
+            checked_seed(command.seed)
         if type(command.tier) is not int or command.tier not in available_tiers(game.progression.level):
             raise ValueError('dungeon tier is unknown or locked')
         if command.theme not in available_themes(game.progression.level):
@@ -133,6 +134,7 @@ class WorldActions:
 
     def _enter_dungeon(self, obj: WorldObject, command: Interact | EnterDungeon | ExitDungeon, seed: int) -> None:
         game, world = self.game, self.game.world
+        checked_seed(seed)
         tier = command.tier if isinstance(command, EnterDungeon) else 1
         theme = command.theme if isinstance(command, EnterDungeon) else DEFAULT_THEME
         position = world.enter(seed, game.dungeon_config, tier, theme=theme,

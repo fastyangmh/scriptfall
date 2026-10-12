@@ -133,6 +133,21 @@ class MonsterAI:
             if zone.active <= 1e-9 and self.ground_effects.get(id) is zone:
                 self.ground_effects.pop(id, None)
 
+    @staticmethod
+    def advance_blast(game, enemy, brain, definition, dt):
+        """A committed aim keeps simulation time independently of perception."""
+        if brain.blast_position is None:
+            return False
+        brain.blast_remaining = max(0, brain.blast_remaining - dt)
+        if brain.blast_remaining <= 1e-9:
+            blast = brain.blast_position
+            brain.blast_position = None
+            terrain = game.world.terrain
+            if (game.player.hp > 0 and dist(blast, (game.player.x, game.player.y)) <= definition.ground_radius
+                    and terrain.line_clear(terrain.cell(*blast), terrain.cell(game.player.x, game.player.y), game.world.closed_doors)):
+                game.enemy_damage(enemy, DamageType.FIRE, 2, direct=False)
+        return True
+
     def affixes(self, game, enemy, brain, dt, clear, distance):
         perceived = clear and distance <= enemy.detection_range
         for id, timer, warning, duration, recovery in (
@@ -317,6 +332,11 @@ class MonsterAI:
             if game.player.hp <= 0:
                 break
             definition = MONSTERS[enemy.monster_id]
+            had_blast = self.advance_blast(game, enemy, brain, definition, dt)
+            # Counter/retaliation can synchronously kill the committed source.
+            # Death cleanup owns the rest of this actor's update.
+            if enemy.hp <= 0 or game.player.hp <= 0:
+                continue
             target = game.player if definition.slam_period or definition.support_period or definition.ground_period else game.enemy_target(enemy)
             distance = enemy.distance(target)
             if (not (definition.slam_period or definition.support_period)
@@ -355,29 +375,15 @@ class MonsterAI:
                     brain.reposition_timer = period
                     distance = enemy.distance(target)
                     clear = terrain.line_clear(terrain.cell(enemy.x, enemy.y), terrain.cell(target.x, target.y), game.world.closed_doors)
-            if definition.ground_period:
-                if brain.blast_position is not None:
-                    brain.blast_remaining -= dt
-                    if brain.blast_remaining <= 1e-9:
-                        blast = brain.blast_position
-                        if (dist(blast, (game.player.x, game.player.y)) <= definition.ground_radius
-                                and terrain.line_clear(terrain.cell(*blast), terrain.cell(game.player.x, game.player.y), game.world.closed_doors)):
-                            game.enemy_damage(enemy, DamageType.FIRE, 2, direct=False)
-                        brain.blast_position = None
-                        # Counter/retaliation resolves synchronously and may kill
-                        # the source. Its committed blast must not be followed
-                        # by movement or an ordinary attack from the corpse.
-                        if enemy.hp <= 0 or game.player.hp <= 0:
-                            continue
-                else:
-                    brain.ground_timer -= dt
-                    if brain.ground_timer <= 1e-9 and clear:
-                        brain.blast_position = game.player.x, game.player.y
-                        brain.blast_remaining = 1
-                        if game.world.visible((game.player.x, game.player.y), (enemy.x, enemy.y)):
-                            game.emit('boss_ability', enemy.id, ability='ground_blast',
-                                      position=(enemy.x, enemy.y), aim=brain.blast_position)
-                        brain.ground_timer = definition.ground_period
+            if definition.ground_period and not had_blast:
+                brain.ground_timer -= dt
+                if brain.ground_timer <= 1e-9 and clear:
+                    brain.blast_position = game.player.x, game.player.y
+                    brain.blast_remaining = 1
+                    if game.world.visible((game.player.x, game.player.y), (enemy.x, enemy.y)):
+                        game.emit('boss_ability', enemy.id, ability='ground_blast',
+                                  position=(enemy.x, enemy.y), aim=brain.blast_position)
+                    brain.ground_timer = definition.ground_period
             if definition.ranged and clear and distance < definition.preferred_distance:
                 brain.state = 'reposition'
                 game.navigator.clear(enemy.id)

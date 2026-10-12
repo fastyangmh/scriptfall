@@ -860,7 +860,7 @@ print(world.current_dungeon_theme())
 
 ### `world.enter_dungeon(seed: int | None = None, *, tier: int = 1, theme: str = 'ashen_catacombs')`
 
-Queue tier-selected entry. Town, entrance range and level locks apply.
+Queue tier-selected entry. Town, entrance range and level locks apply. Explicit seed must be a non-bool integer from -9223372036854775808 to 9223372036854775807; invalid seeds reject entry without changing run history. None uses character seed plus entered-run count with signed 64-bit wrap.
 
 Returns: `None`.
 
@@ -950,7 +950,7 @@ print(world.challenge_modifiers())
 
 ### `world.enter_challenge(level: int, theme: str = 'ashen_catacombs', seed: int | None = None)`
 
-Queue shared Tier 7 entrance command with finite challenge/access validation.
+Queue shared Tier 7 entrance command with finite challenge/access validation. Seeds follow enter_dungeon: non-bool signed 64-bit integers, or None for the wrapped character seed plus entered-run count.
 
 Returns: `None`.
 

@@ -4,6 +4,7 @@ import pygame
 import scriptfall
 from scriptfall.game.commands import Attack, Stop
 from scriptfall.game.simulation import STEP, Simulation
+from scriptfall.game.seeds import seed_for_run
 from scriptfall.game.models import Snapshot
 from scriptfall.scripting.runtime import ScriptRuntime
 from scriptfall.ui.input import click, movement, pickup_nearest, interact_nearest, gameplay_action, nearby_object, interaction_prompt, ManualCombat
@@ -134,7 +135,7 @@ def draw(surface: pygame.Surface, simulation: Simulation, font: pygame.font.Font
 
     from scriptfall.game.dungeon.mutators import select, views, challenge_value, reward_percent
     if state.map_kind == 'town' and selected_challenge:
-        rolled = select(simulation.seed + simulation.world.run, 7, selected_challenge)
+        rolled = select(seed_for_run(simulation.seed, simulation.world.run), 7, selected_challenge)
         pygame.draw.rect(surface, (23, 26, 36), (4, 4, 354, 202))
         text(f'Trial rules / Challenge {challenge_value(rolled)}', 8, 8)
         text(f'Completion combat XP x{reward_percent(rolled)/100:.2f}', 8, 22)
@@ -892,7 +893,7 @@ def _launch(paths, logger, force_title=False) -> bool:
             trial_rules = ()
             if state.map_kind == 'town' and selected_challenge:
                 from scriptfall.game.dungeon.mutators import select, views
-                trial_rules = views(select(simulation.seed + simulation.world.run, 7, selected_challenge))
+                trial_rules = views(select(seed_for_run(simulation.seed, simulation.world.run), 7, selected_challenge))
             if workspace.active(panel, builds) and not settings.open and pause is None:
                 visible = workspace.draw(state, panel, builds, font)
             elif not (overlays_paused or event_panel.open or (programming.expanded and not programming.detached)):

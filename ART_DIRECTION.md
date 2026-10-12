@@ -105,6 +105,10 @@ walk, attack, cast, hit, death, dash and charge. Each row has down/up/left/right
 three frames each. Idle runs at 6 fps; other clips at 10 fps. Idle/walk loop;
 other clips clamp to their final frame. Walking is observed displacement; events
 select attacks/casts/hits, and death events retain bounded corpses for 45 ticks.
+Accepted directional casts turn the actor and facing VFX toward the event's
+explicit direction. Targeted and positioned casts use their recorded aim;
+self-centered casts preserve the actor's facing. Presentation never rewrites
+the accepted command or its event payload.
 Animation timing never gates a cast, hit, movement or death.
 
 ## VFX conventions

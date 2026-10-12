@@ -231,6 +231,14 @@ resets globals. Normal Python tracebacks include the file, line and exception;
 syntax/name/attribute/type/API errors and `SystemExit` do not stop the game. For
 example, nearest enemies come from `world.nearest_enemy()`, not `player`.
 
+Ordinary `dataclass` definitions work with `from __future__ import annotations`,
+including `ClassVar` and references to script-defined types. The current player
+module is registered during its controlled load/update execution, so standard
+annotation introspection also works in later callbacks. Each runtime has a
+separate private module identity; execution restores the previous module
+registration on success, error or timeout. Reload still replaces only the player
+module and resets its globals after success.
+
 `print()` is captured only during module/update execution and appears as `[Python]`.
 The host's stdout and trace function are restored even on exceptions/timeouts.
 The console wraps multiline tracebacks. Debugging shows state, tick, last execution
@@ -329,6 +337,15 @@ for warning in world.hazards():
 ```
 
 Manual T selects an unlocked theme in town; [ ] chooses tier, E/click enters.
+
+`world.enter_dungeon(seed=...)` and `world.enter_challenge(..., seed=...)`
+support exact Python integers from **-9223372036854775808 to 9223372036854775807**.
+Booleans, non-integers and out-of-range values reject entry without changing the
+run or its saved history. With `seed=None`, entry adds the number of previously
+entered runs to the character's base seed and wraps within this signed 64-bit
+range. New characters use base seed 0 unless overridden by `--seed`. Explicit
+entry seeds do not replace that base. Town Trial previews use the same implicit
+next-run seed; an explicit script seed can therefore produce a different roll.
 
 R during active dungeon gameplay returns a living player to town from anywhere.
 `world.return_to_town()` queues the same authoritative command. It retains earned

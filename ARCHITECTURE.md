@@ -49,6 +49,13 @@ uses cached assets and coordinate-based variation without consuming gameplay RNG
 Deterministic tests compare identical commands and seeds within the same content
 version; future balance changes can change results.
 
+`game/seeds.py` owns the supported signed 64-bit seed range and rejects booleans
+and non-integers. Simulation construction, launch options, entry validation and
+save mapping use that boundary before creating persistent state. Implicit entry
+uses the character seed plus the number of entered runs, wrapping within the
+signed range at overflow. Ordinary seeds keep their previous value and RNG
+streams. Both town Trial previews use the same next-run calculation as entry.
+
 Items retain exact rolled affixes, ownership and Legendary IDs. Inventory/equipment
 revision invalidates cached power effects. Normal enemy slam/chant preparation uses the existing small AI and simulation clock.
 Two-member encounter tables substitute roles; bounded density profiles add up to
@@ -63,6 +70,9 @@ wall, closed-door and diagonal-corner checks. Reversed queries share one bounded
 cache entry; closed-door state is part of its key. Discovered terrain is not a
 promise of current actor visibility. Four-neighbor pathfinding remains separate
 from the line-of-sight check used by combat, interactions and movement skills.
+Ordinary enemy hits revalidate living source/target, range, cooldown and current
+geometry in `Simulation._enemy_attack()` after AI movement. A newly blocked ray
+does not consume attack RNG or recovery and cannot trigger damage or on-hit effects.
 
 Navigation uses deterministic four-neighbor Manhattan A* with heap ties ordered
 by cost and cell coordinates. Each simulation Navigator retains one route or
@@ -161,6 +171,13 @@ merge before extending the parent batch, so a caught child failure cannot leave
 partial intentions in a successful parent. Failed reloads retain the healthy module
 for explicit recovery, while errors suspend execution. Simulation pause and script
 pause are separate controls.
+
+Each runtime owns a private player-module identity. `_execute()` temporarily
+registers the candidate or active module in `sys.modules` for standard dataclass
+and annotation lookup, then restores the preceding registration in `finally`.
+Nested runtimes retain separate module globals; failed loads and callbacks keep
+the existing healthy-module recovery and command rollback rules. Registration
+does not retain inactive player modules globally between executions.
 
 `scripting/observations.py` lazily reuses one detached snapshot per bound read
 provider during each module-load or update callback. The scope starts inside

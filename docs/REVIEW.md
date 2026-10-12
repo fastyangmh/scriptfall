@@ -1,225 +1,200 @@
 # Scriptfall review and remediation
 
 Review date: **2026-10-12**. Reviewed baseline:
-[`a37cdf694f0b6fbccd376f124fd05e4c8853acd6`](https://github.com/fastyangmh/scriptfall/commit/a37cdf694f0b6fbccd376f124fd05e4c8853acd6).
+[`c3a9f59089d5aadb3dfa3e3c0d2179edfd6510d2`](https://github.com/fastyangmh/scriptfall/commit/c3a9f59089d5aadb3dfa3e3c0d2179edfd6510d2).
 
-This review covers the current offline ARPG and trusted local Python controller.
-It combines source inspection, executable defect reproductions, regression tests,
-deterministic gameplay fixtures and rendered UI inspection. Findings below are
-specific defects with a verifiable correction; severity describes player impact,
-not an assertion that every reviewed area needs a redesign.
+This is a fresh review of the offline ARPG and trusted local Python controller
+following the previous correction set. It combines source inspection, executable
+before/after defect reproductions, real command/host integration, deterministic
+combat fixtures and rendered UI inspection. Severity describes observed impact;
+it does not imply that every reviewed area needs redesign.
 
-**All 11 confirmed findings are corrected and regression-verified; none remains
+**All six confirmed findings are corrected and regression-verified; none remains
 open in this review.** The acceptance gates below apply to the final source and
 its associated main-branch CI run. Native and subjective verification limits are
 listed separately at the end.
 
 ## Findings and correction status
 
-P1 means durable progress can become incorrect. P2 means an observable gameplay,
-interaction, scripting or save-validation contract is incorrect. P3 means a bounded error-reporting
-or acceptance-tool coverage defect.
+P1 means durable progress or saving can become incorrect. P2 means an observable
+gameplay, visual or scripting contract is incorrect. P3 means a bounded control
+consistency issue with working recovery alternatives.
 
 | ID | Severity | Finding | Status |
 | --- | --- | --- | --- |
-| RUN-01 | P1 | Completing a run and entering another in one command batch assigns the clear to the wrong persistent run | Fixed; regression verified |
-| UX-01 | P2 | Voluntary living retreat is presented as death | Fixed; regression verified |
-| UX-02 | P2 | Ground loot labels can cover combat and hazard warnings | Fixed; regression verified |
-| UX-03 | P2 | Outgoing skill effects, actor reactions and sounds can replay after a same-tick scene transition | Fixed; regression verified |
-| GAME-01 | P2 | Patient Mark reports bonus damage before temporary enemy mitigation | Fixed; regression verified |
-| GAME-02 | P2 | Directional line-of-sight ties allow one-way attacks around blocked corners | Fixed; regression verified |
-| TECH-01 | P2 | A failed nested script command batch can partially merge into its parent | Fixed; regression verified |
-| TECH-02 | P2 | Cooldown reads reject a learned skill after it is unequipped | Fixed; regression verified |
-| TECH-03 | P3 | Training writes on a read-only World API raise an incidental TypeError | Fixed; regression verified |
-| TECH-04 | P2 | Empty saves can pass audit and import with invalid global preferences | Fixed; regression verified |
-| QA-01 | P3 | The elite gallery crops four current modifiers and still claims a six-modifier catalog | Fixed; regression verified |
+| T2-01 | P1 | Accepted dungeon seeds can make the resulting run impossible to save | Fixed; regression verified |
+| G2-01 | P2 | Ordinary enemy attacks can use line of sight from before movement and hit through a wall | Fixed; regression verified |
+| G2-02 | P2 | A committed Ash Tyrant BLAST freezes when the player leaves its leash | Fixed; regression verified |
+| U2-01 | P2 | Accepted directional skills leave the actor and facing effects pointed the wrong way | Fixed; regression verified |
+| T2-02 | P2 | Standard dataclasses with postponed annotations fail during script loading | Fixed; regression verified |
+| U2-02 | P3 | A second saved World details binding opens the panel but cannot close it | Fixed; regression verified |
 
-### RUN-01: preserve the completed run before executing the next entry
+### T2-01: validate seeds before entering an unsavable run
 
-At the baseline, queueing `world.exit_dungeon()` and then
-`world.enter_dungeon(seed=99, tier=2)` while at an active tier-one exit completes
-both transitions in one simulation tick. Application observation sees run two
-before it sees the incremented completion count: run one remains incomplete and
-run two is marked complete. Saving and reloading reconstructs completed normal
-tiers as `{2}`, although the actual clear was tier one. The same boundary affects
-Trial progression and the ordinary `Interact` exit command.
+The public `world.enter_dungeon(seed=2**63)` succeeds at the baseline. Application
+then appends that seed to run history, but SQLite cannot store the integer:
+autosave and close fail with `Python int too large to convert to SQLite INTEGER`.
+The character remains in a live dungeon while the committed entered-run count
+stays zero. `seed=True` also passes entry and later fails strict history validation.
+A base seed at the largest supported value exposes the same overflow on the next
+implicit entry.
 
-The correction exposes the successful dungeon-to-town transition before a
-subsequent entry executes. Remaining accepted intentions retain their FIFO
-order and queue capacity accounting. Voluntary retreat keeps its existing rule
-of discarding pending encounter intentions. Rejected exits do not delay other
-commands. Regression coverage is in
-`tests/test_audit_run_history.py`, including durable
-save/reload and a failed-save retry.
+`game/seeds.py` now owns the exact signed 64-bit range and rejects booleans and
+non-integers. Application rejects unsupported overrides before opening a database;
+CLI errors use ordinary argparse exit behavior before import, SDL or recovery.
+Simulation construction, world entry and persistence validation share the same
+contract. Invalid entry retains the current run, terrain, combat RNG and durable
+history.
 
-### UX-01: distinguish retreat from death
+Explicit seeds are retained exactly. Implicit seeds preserve base-plus-entered-run
+addition for ordinary values and wrap within the signed range at overflow, so a
+character created at the maximum seed can continue playing. Both town Trial
+previews use the same calculation. The boundary fixture previews the actual
+Drought, Restless Ground and Relentless roll that entry receives at the minimum
+seed, rather than the unwrapped calculation's Ironclad roll.
 
-The domain already emits `run_failed` with `reason='returned_to_town'` for a
-living retreat and does not emit `player_died`. Presentation previously treated
-every `run_failed` as `YOU DIED`, adding an unknown damage cause. This gives the
-wrong result in the HUD, embedded world view and World details.
+Regressions cover direct Python entry, ordinary object interaction, MIN/MAX and
+zero, startup errors, changed saved overrides, restart/reload, repository rollback
+and both actual host/embedded previews. See `tests/test_review2_integrity.py`,
+`tests/test_review2_application.py`, [programming](../SCRIPTING.md),
+[architecture](../ARCHITECTURE.md) and the generated [API reference](../API_REFERENCE.md).
+No save-schema migration is required.
 
-Presentation identifies voluntary abandonment using the explicit reason,
-retains the actual preceding run and explains that no clear was earned. Only a
-death displays a death label and damage cause. The correction and rendered
-label checks are covered by `tests/test_audit_experience.py`
-and the existing `tests/test_return_to_town.py`.
+### G2-01: resolve ordinary attacks from current positions
 
-### UX-02: prioritize readable combat warnings above loot
+A legal Cultist position at `(60.5, 62.7)`, a player at tile `(5, 1)` and a wall
+at `(4, 4)` produce clear sight before movement. In an ordinary AI update the
+Cultist retreats to approximately `(59.2257, 64.4933)`, where current sight is
+blocked, but still deals two fire damage using the earlier `clear` flag. The
+public observation no longer sees that enemy at the moment of the invalid hit.
+The same defect affects other ranged roles and closed doors.
 
-A rendered fixture places a rare sword label over the complete `BLAST` warning:
-the warning occupies `(417, 219, 56, 22)` and the loot label
-`(329, 219, 295, 22)`. Each layout was individually within the viewport, but the
-two systems did not share exclusion regions. Drawing the loot label last hides
-the danger cue.
+`Simulation._enemy_attack()` rechecks the living source and target, range,
+cooldown and current source-to-target geometry before damage. A blocked attempt
+consumes no attack RNG or recovery and cannot trigger Counter or elite on-hit
+effects. All ordinary callers and minion targets share this authority.
 
-World labels reserve their occupied rectangles before loot placement.
-Rendering and click hitboxes use the same resulting layout. Dense loot uses
-overflow where a label fits; keyboard inspection remains available even when
-warnings leave a lane no label space. See
-`tests/test_audit_experience.py` and the visual priorities in
-[art direction](../ART_DIRECTION.md).
+The regression uses real collision, navigation and AI, including the actual
+fixed-step update, four ranged roles, walls/doors, reopening a door, minions and
+dead-combatant controls. See `tests/test_review2_gameplay.py` and
+[monster behavior](gameplay/MONSTERS.md). This extends the earlier reciprocal
+line-of-sight correction to the separate timing of an attack after movement.
 
-### UX-03: discard outgoing presentation events at the scene boundary
+### G2-02: keep a committed warning on simulation time
 
-An ordinary queued Whirlwind followed by ReturnToTown in one tick leaves the
-living town player in an attack pose and renders the outgoing dungeon's skill
-effect at its old coordinates. Scene cleanup runs, but the subsequent event
-pass replays same-tick events from the preceding scene. Tick age cannot separate
-the commands' event order, and old combat sounds have the same issue.
+An initialized level-six Mage can use ordinary Teleport and two Evades to leave
+an Ash Tyrant's 240-unit leash during a committed BLAST. After 133 simulation
+ticks, the baseline still retains the warning with about 0.7833 seconds remaining.
+No movement command was rejected. The warning countdown is below the idle/leash
+early returns, so a player who leaves the engagement can freeze that committed
+hazard indefinitely.
 
-Monotonic transition-event IDs exclude outgoing spatial effects, actor reactions
-and sounds while retaining new-scene events and character-level notices.
-An actual death outcome has one death cue; a voluntary return does not
-sound like death. Regression coverage includes retreat, normal completion,
-entry followed by a new cast, and a renderer that skips an intermediate town
-frame in `tests/test_audit_experience.py`.
+Existing BLAST aims now advance before those early returns and resolve exactly
+once at expiry. Their center remains fixed; current radius/geometry still govern
+damage. New acquisition retains its existing perception and recovery rules,
+and the resolution update cannot acquire a replacement warning. Source death
+and synchronous Counter/retaliation stop subsequent actions.
 
-### GAME-01: report the resolved Patient Mark bonus
+The public-command regression observes the pending warning at tick 59 and its
+resolution at tick 60, then checks that waiting outside the leash does not cause
+hidden reacquisition. It covers normal, Tier 10 and Trial 15 monster stats.
+Existing Boss counterplay tests retain radius/door boundaries, five-second
+recovery, death cancellation and exactly-once rewards. See
+`tests/test_review2_gameplay.py`, `tests/test_boss_counterplay.py` and
+[Boss mechanics](gameplay/MONSTERS.md#boss-mechanics-and-counterplay).
 
-Patient Mark previously consumed the ready mark and emitted its bonus before
-Warden/Keeper defenses adjusted the damage event. An executable defended-target
-fixture reported a bonus of `63.84375`, while the difference between marked and
-ordinary resolved hits was `27.13359375`.
+### U2-01: use the committed direction for actor and effect facing
 
-Mark augmentation and its event follow temporary target mitigation while
-remaining before HP application and on-hit effects. The multiplier stays +75%;
-the reported amount is the resolved additional damage before the existing
-overkill clamp. Tests cover both eligible consumer skills, defense combinations,
-ordinary hits and critical/RNG parity. See
-`tests/test_audit_gameplay.py` and
-[class mechanics](gameplay/CLASS_MECHANICS.md).
+A Ranger pointer-casting Multishot to the right produces the correct ordinary
+command and `skill_cast` direction `(64, 0)`. Its event aim remains at the caster's
+origin, however, so the baseline presentation's `aim - origin` calculation leaves
+the actor facing down. A leftward Cleave likewise draws its slash arc on the
+right despite resolving the leftward attack.
 
-### GAME-02: make blocked geometry reciprocal
+Presentation now uses an explicit event direction for actor facing and directional
+effect geometry. Targeted and positioned casts retain their recorded aim fallback;
+self-centered actions retain previous facing. The correction does not mutate
+commands, snapshots, events, combat RNG or damage rules.
 
-With a wall at cell `(1, 2)`, player cell `(1, 1)` and a cultist at `(3, 2)`, the
-baseline Bresenham tie handling reports blocked player-to-enemy sight but clear
-enemy-to-player sight. An ordinary MonsterAI update damages the player even
-though the public enemy observation is empty. This is an obstruction asymmetry,
-not a documented monster detection advantage.
+Rendered before/after screenshots were inspected for Multishot and Cleave. The
+before images were produced from the exact reviewed baseline presentation blob,
+not a reconstructed approximation. Regressions exercise pointer, keyboard and
+public Python orders, all four cardinal directions, actor pixels, Cleave arc
+pixels, target/self fallback, read-only rendering and event deduplication. See
+`tests/test_review2_experience.py` and [art direction](../ART_DIRECTION.md).
 
-The correction uses reciprocal obstruction checks, preserving the existing
-rule that diagonal steps cannot cut blocked corners. Closed-door changes select
-the applicable cached result. Tests verify both directions,
-real monster attacks and unobstructed controls without adding gameplay RNG draws.
-Previously one-way clear rays now block both ways. Consequently, affected combat
-trajectories can differ from older revisions; deterministic replay is compared
-within the same content revision, not across this intentional geometry correction.
-See `tests/test_audit_gameplay.py` and
-[monster behavior](gameplay/MONSTERS.md).
+### T2-02: supply standard module identity during script execution
 
-### TECH-01: commit nested intentions atomically
+A normal player script using `from __future__ import annotations` and a
+`@dataclass` fails at the baseline before `update()` can run. Dataclass annotation
+handling looks up the defining module, but the runtime executes an unregistered
+`ModuleType`, causing an `AttributeError` during that lookup. The same missing
+module context affects later forward-reference introspection.
 
-For capacity three, an outer callback stages two moves and a nested callback
-stages two more. When the nested overflow is caught, the first nested move was
-already appended to the parent and later executes. A failed callback therefore
-leaks an accepted intention despite the documented batch rollback contract.
+Each runtime now owns a separate private module identity. Its controlled execution
+scope registers the candidate module during load and the active module during
+callbacks, then restores the prior `sys.modules` entry in `finally`. This supports
+ordinary dataclasses, `ClassVar` and `get_type_hints` without permanently retaining
+inactive player modules. Nested runtimes can resolve their own and their caller's
+types independently.
 
-The complete child-to-parent merge is validated before changing the parent, then
-merged atomically. Successful nested FIFO ordering, outer rollback,
-pending-queue capacity checks and command payload validation are preserved. Regression tests
-exercise real nested runtimes as well as the queue boundary in
-`tests/test_audit_integrity.py`.
+Existing command/observation batches and execution limits remain in place.
+Failed execution still discards its intentions; failed reload retains the healthy
+strategy for explicit recovery. Tests verify successful later callbacks, nested
+runtime isolation, reload recovery and registration cleanup on exceptions, line
+limits and deadlines. See `tests/test_review2_integrity.py`,
+[the runtime guide](../SCRIPTING.md#lifecycle-errors-and-reload) and
+[architecture](../ARCHITECTURE.md#scripting-runtime-and-catalog).
 
-### TECH-02: read preserved cooldowns for learned skills
+### U2-02: resolve both World details aliases through the same keymap
 
-`player.cooldown(skill_id)` searched only equipped views. Unequipping a learned
-skill therefore changed a valid remaining-cooldown read into an unknown or
-unlearned error even though the SkillBook preserved its timer.
+With valid saved bindings `world_info=('x', 'y')`, either key opens World details,
+but Y cannot close it. The actual host remains paused at tick six after pressing
+Y again. The primary-key comparison also incorrectly accepts Ctrl/Cmd/Alt + X,
+bypassing the normal action resolver's modified-key exclusion. Escape remains a
+working recovery action, so this is a control consistency defect.
 
-The read now resolves from the learned catalog. Unknown and unlearned IDs still
-raise the documented error; unequipped skills remain unavailable for casting.
-All nine classes have regression coverage; both generated references are updated
-from their shared source.
-See `tests/test_audit_integrity.py`,
-[programming guide](../SCRIPTING.md) and [API reference](../API_REFERENCE.md).
-
-### TECH-03: give read-only training the standard API error
-
-`WorldAPI(snapshot).start_training()` called a missing command sink directly and
-raised `TypeError`; the other World writes explicitly raise `RuntimeError` with
-`no command sink`. The same guard now covers training, retaining the
-authoritative service/range validation when a sink exists. The complete World
-write boundary is covered in `tests/test_audit_integrity.py`.
-
-### TECH-04: validate settings even after the last character is removed
-
-An empty database with syntactically valid JSON but invalid preferences, such as
-`master_volume=2`, passes the baseline `check_all()` and is published by the import
-path. Reading its preferences afterwards rejects the same data. Character loads
-validate settings, but an empty save previously skipped that validation.
-
-Full audits now validate global preferences independently when no character is
-loaded. Import rejects invalid audio, automation or UI dimensions before publishing
-the destination, preserving source bytes and removing temporary import files.
-Default and customized valid empty saves still round-trip. These cases are in
-`tests/test_audit_integrity.py`; the storage boundary is described in
-[architecture](../ARCHITECTURE.md).
-
-### QA-01: make the elite gallery cover the current catalog
-
-`tools/elite_gallery.py` described six modifiers and positioned each additional
-modifier on another row of a fixed viewport. The current catalog contains ten;
-the four final modifiers landed below the 210-pixel world view. The resulting
-image could not substantiate the tool's claim to show all elite cues.
-
-The corrected gallery derives its count and card layout from the current catalog
-and renders each modifier in its own labelled bounds. All ten names and cues fit
-inside the output, without advancing combat. The regression checks actual colored
-cue pixels in every card, rendered labels and bounds; the complete image was also
-inspected. This checks cue coverage rather than enemy balance or native visual
-acceptance.
+The panel now uses the shared named action matcher for its toggle. Both saved
+aliases close it and resume gameplay; modified shortcuts follow the established
+exclusion. Escape and the labeled Close control keep their behavior. Tests use
+the actual event loop, verify no catch-up during pause, and cover all three
+modifier families. See `tests/test_review2_experience.py` and the regenerated
+[controls reference](controls/CONTROLS.md).
 
 ## Review coverage and evidence
 
 | Review area | Contracts examined and evidence | Result |
 | --- | --- | --- |
-| UI/UX and readable combat | Nine-class HUD, target/status/objective display, world/loot labels, scaled pointer coordinates, overflow inspection; 15 game-screen fixtures and targeted pygame tests | UX-01 and UX-02 corrected; existing fixed HUD bounds and detached rendering checks pass |
-| Controls and play experience | Living R, remapping, held input release, editor focus, modal ownership, pause/step, town services, inventory/build workspace, save/retry and run transitions | RUN-01 corrected; the existing return-to-town and lifecycle suites remain applicable |
-| Character appearance and monster cues | Class sprite/animation metadata, role/elite names, warning shapes, all current elite modifier illustrations and resource asset validation | QA-01 correction verifies complete gallery coverage; no replacement-art claim |
-| Sound and hit feedback | Authoritative damage events, bounded VFX, paused/reduced-flash behavior, mixer/device failure, missing clips, channel budget, scene transitions and cast/impact cue dispatch | UX-03 corrected; audio resilience and combat-feedback regressions pass |
-| Gameplay and builds | Nine class resources, Mark/defense ordering, skill rank budgets, attributes/talents, Sets/Legendary eligibility, minion limits/orders, costs and cooldowns | GAME-01 and TECH-02 corrected; class/defense/Set and catalog tests pass |
-| Monster design and counterplay | Detection versus geometry, ordinary attacks, boss phases, warned attacks, support effects, bounded spawns, navigation and exactly-once death/reward handling | GAME-02 corrected; real-AI obstruction regressions and shared world/navigation suites pass |
-| Objectives, rewards and end game | Boss Hunt/Purge/Seal Breaker membership, optional encounters, tier/Trial gates, mutators, Trials 11–15 density/scaling, Paragon caps and restored unlocks | RUN-01 corrected; Trial/mutator/density tests pass, including six public-strategy Trial runs for Warrior/Ranger/Mage in Catacombs/Infernal |
-| Economy and ownership | Loot generation, carried/equipped/stashed identities, crafting/batch transactions, sequences, protection and rollback | No additional defect reproduced in the inspected contracts; maintained economy/ownership regression coverage remains in the full suite |
-| Code and architecture | Shared command authority, domain/UI/ORM separation, bounded queues/events/caches, seeded RNG, immutable observations, lifecycle adapters and explicit state transitions | RUN-01 and TECH-01 corrected; no new engine subclass, schema migration or bypass of shared authority |
-| Persistence and scripts | SQLite preflight, all-character audit, preference validation, staged import, failed saves, runtime reload/budgets, nested callbacks and public read/write contracts | TECH-01 through TECH-04 corrected; invalid empty imports preserve source bytes and publish no destination |
-| Unit tests and acceptance tools | Before/after defect reproductions, real runtime/API integration, complete-suite case accounting, reference generation, gallery and package-resource checks | Each finding has a maintained regression; generated evidence remains outside tracked source |
-| Documentation | Current API names/semantics, mechanics/monster rules, control generators, architecture, packaged links, examples, schema claims and validation limitations | Current guides and generated references are synchronized with the correction set |
+| UI/UX and play experience | Actual host routing, secondary bindings, modal focus, held-input release, live loot/event inspection, fitted pointer coordinates and warning/loot exclusions | U2-02 corrected; retained control and layout regressions remain applicable |
+| Character appearance and hit feedback | Current actor/elite assets, committed direction, attack/cast reactions, bounded VFX, event deduplication and scene transitions | U2-01 corrected; before/after pixels and four rendered screenshots inspected |
+| Audio and accessibility | Current cue dispatch, missing clips/device failure, channel limits, reduced-flash behavior, death versus retreat and scene cleanup | No additional defect reproduced in these contracts; existing audio/feedback regressions remain in the full suite |
+| Gameplay, classes and builds | Class resources/rank budgets, Mark/Counter/refund hooks, minion inheritance/orders, cooldowns, Talents, Paragon and Set/Legendary effects | No additional build/economy defect reproduced; shared combat and build suites remain applicable |
+| Monster design and counterplay | Actual ranged retreat, walls/doors, minion targets, committed warnings, leash/perception, reaction death and bounded rewards | G2-01 and G2-02 corrected with ordinary commands/AI and deterministic fixtures |
+| End game and rewards | Tier/Trial access, high-tier source stats, mutators and preview parity, density, optional encounter reward ownership, completed-run unlocks and restored history | T2-01 and G2-02 cover seed/timer boundaries; existing Trials, mutators, density and progression suites remain applicable |
+| Persistence and lifecycle | Valid/invalid character and run seeds, save rollback, restart/reload, imports, preferences, immutable observations and bounded queue behavior | T2-01 corrected; no schema change or alternate persistence path |
+| Code and architecture | Shared authoritative attack/seed boundaries, domain/UI/ORM separation, module lifetime, nested callback isolation and rollback | T2-02 corrected; focused changes reuse established ownership boundaries |
+| Unit tests and acceptance | Executable defects, normal public commands, real host integration, targeted before/after evidence and complete-suite case accounting | Each finding has maintained regressions; generated output remains outside source |
+| Documentation | Mechanics, animation, controls, runtime support, seed bounds, generated API/controls copies, packaged guide links and verification claims | Current guides describe the corrected behavior; generated references come from their maintained sources |
 
-Focused suites overlap and their case counts must not be added as unique coverage.
-The six named public-strategy Trial cases above do not establish a complete
-nine-class balance comparison or a fresh-character journey to the final Trial.
-Initialized endgame fixtures verify their declared state and rules.
+The previous round's completed-run observation, retreat presentation, reciprocal
+geometry, warning/loot layering, scene cleanup, Mark damage facts, nested command
+atomicity, cooldown reads and save-import validation remain covered by their
+maintained tests. They are not counted as new findings in this round.
 
-The following source tests contain **104 new regression cases**:
+The following files add **134 regression cases**. Focused suites overlap; their
+reported totals must not be added as unique coverage.
 
 | File | Cases | Main evidence |
 | --- | --- | --- |
-| `tests/test_audit_run_history.py` | 15 | Normal/Trial completion, both exit commands, save failure/retry/reload, FIFO/capacity and retreat cancellation |
-| `tests/test_audit_gameplay.py` | 34 | Mark bonus facts with defense combinations and critical/RNG controls; reciprocal walls/doors/corners and a real cultist attack |
-| `tests/test_audit_integrity.py` | 36 | Nested callback atomicity, all nine classes' learned cooldowns, all World write sinks and empty-save import validation |
-| `tests/test_audit_experience.py` | 19 | Retreat/death presentation, event-order scene cleanup, audio dispatch, warning/loot rectangles, scaled clicks, dense stacks and elite gallery coverage |
+| `tests/test_review2_gameplay.py` | 20 | Post-movement walls/doors at real AI and fixed-step boundaries, minion/death guards, public mobility and timed BLAST at normal/Tier 10/Trial 15 stats |
+| `tests/test_review2_experience.py` | 40 | Directional actor/VFX pixels, pointer/keyboard/Python parity, scene read-only behavior, both saved World details aliases and modified shortcuts |
+| `tests/test_review2_integrity.py` | 49 | Seed ranges and persistence, default/object entry wrapping, dataclass/annotation compatibility, nested modules and exception/budget cleanup |
+| `tests/test_review2_application.py` | 25 | Invalid startup/CLI boundaries, actual changed seed overrides, restart/reload and normal/embedded Trial preview parity |
+
+Initialized high-tier and Trial fixtures verify the stated rules; they do not
+establish a complete nine-class balance comparison or a fresh-character journey
+from level one through the final Trial. Existing deterministic public-strategy
+and progression tests retain their declared fixture and stopping conditions.
 
 ### Acceptance gates
 
@@ -227,7 +202,7 @@ Corrections are regression-verified before the final source is frozen. Delivery
 requires all of these checks on that source:
 
 ```sh
-.venv/bin/python -m tools.run_tests --workers 1 --output build/validation/audit-final
+.venv/bin/python -m tools.run_tests --workers 1 --output build/validation/audit2-final
 .venv/bin/python tools/check_docs.py
 .venv/bin/python -m tools.controls_docs --check
 .venv/bin/python -m tools.sync_examples --check
@@ -238,16 +213,14 @@ The complete runner rejects missing/duplicated cases, failures, errors, skips an
 source changes during execution. Its receipt contains the exact collected count,
 environment, per-file source hashes and result. The associated
 [Source validation workflow](https://github.com/fastyangmh/scriptfall/actions/workflows/ci.yml)
-checks the pushed commit again. Use the commit's own run and artifact when
-reproducing this review; a green run for a different revision is not evidence for
-the correction set.
+checks the pushed commit again. Use the commit's own run and artifact; a green run
+for a different revision is not evidence for this correction set.
 
-Generated screenshots and receipts are under ignored `build/validation/`, including
-the before/after loot-warning images and the game-screen fixtures beneath
-`audit-experience/`. This maintained report records the findings, corrections,
-contracts and verification procedure; generated receipts retain execution-specific
-details. Source/test paths are code-formatted because distributions ship the guides
-without the test checkout.
+Generated receipts and screenshots are under ignored `build/validation/`, including
+`audit2-final/` and `audit2-experience/`. This maintained report records the findings,
+corrections, contracts and verification procedure. Generated receipts retain
+execution-specific details. Source/test paths are code-formatted because packaged
+distributions ship the guides without a test checkout.
 
 ## Validation limits
 
@@ -255,7 +228,7 @@ Headless rendering and event tests can check layout, cue selection, input routin
 audio behavior and unchanged simulation state. They cannot certify physical
 speaker/headphone quality, macOS IME and multi-monitor behavior or subjective
 long-session enjoyment. Those require the native acceptance procedures in the
-[tool guide](../tools/README.md). Existing original placeholder artwork and audio
+[tool guide](../tools/README.md). Current original placeholder artwork and audio
 are evaluated for correctness and readability against
-[art direction](../ART_DIRECTION.md); this review does not claim production art
+[art direction](../ART_DIRECTION.md); this review does not claim production-art
 replacement or new playable content absent from the current roadmap.

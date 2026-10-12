@@ -470,7 +470,7 @@ DETAILS = {
         "for hazard in world.hazards(): print(hazard.position, hazard.radius, hazard.remaining)",
     ),
     "world.enter_dungeon": (
-        "Queue tier-selected entry. Town, entrance range and level locks apply.",
+        "Queue tier-selected entry. Town, entrance range and level locks apply. Explicit seed must be a non-bool integer from -9223372036854775808 to 9223372036854775807; invalid seeds reject entry without changing run history. None uses character seed plus entered-run count with signed 64-bit wrap.",
         "world.enter_dungeon(tier=max(world.available_dungeon_tiers()))",
     ),
     "world.exit_dungeon": (
@@ -575,7 +575,7 @@ DETAILS.update(
             "print(world.challenge_modifiers())",
         ),
         "world.enter_challenge": (
-            "Queue shared Tier 7 entrance command with finite challenge/access validation.",
+            "Queue shared Tier 7 entrance command with finite challenge/access validation. Seeds follow enter_dungeon: non-bool signed 64-bit integers, or None for the wrapped character seed plus entered-run count.",
             "if 1 in world.available_challenges(): world.enter_challenge(1)",
         ),
         "world.start_training": (

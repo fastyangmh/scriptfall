@@ -4,6 +4,7 @@ from enum import StrEnum
 import gc
 import inspect
 from io import TextIOBase
+from itertools import count
 from pathlib import Path
 import signal
 import sys
@@ -15,6 +16,26 @@ from typing import Callable
 from scriptfall.game.commands import command_batch
 from scriptfall.scripting.observations import observation_batch
 from scriptfall.scripting.limits import MAX_SOURCE_BYTES
+
+_MODULE_IDS = count(1)
+
+
+@contextmanager
+def module_registration(module: ModuleType | None):
+    """Expose active script globals to stdlib introspection, then release them."""
+    if module is None:
+        yield
+        return
+    name, missing = module.__name__, object()
+    previous = sys.modules.get(name, missing)
+    sys.modules[name] = module
+    try:
+        yield
+    finally:
+        if previous is missing:
+            sys.modules.pop(name, None)
+        else:
+            sys.modules[name] = previous
 
 
 class ScriptState(StrEnum):
@@ -118,6 +139,8 @@ class ScriptRuntime:
         self.seconds, self.lines = seconds, lines
         self.state = ScriptState.RUNNING if auto_start else ScriptState.STOPPED
         self._revision: tuple[int, int] | None = None
+        # Separate nested runtimes' globals, including their annotation lookup.
+        self._module_name = f'_scriptfall_player_{next(_MODULE_IDS)}'
         self._module: ModuleType | None = None
         self._healthy_module: ModuleType | None = None
         # Keep the compiled filename with its module, independent of writable
@@ -132,12 +155,13 @@ class ScriptRuntime:
         self.last_callback = None
         self.limit_diagnostic = None
 
-    def _execute(self, function, *, filename: str | None = None, prepare_observation: bool = False):
+    def _execute(self, function, *, filename: str | None = None, prepare_observation: bool = False,
+                 module: ModuleType | None = None):
         self.last_callback = getattr(function, '__name__', type(function).__name__)
         console, started = Console(self.log), monotonic()
         self.last_observation_ms = 0.0
         try:
-            with redirect_stdout(console), command_batch(), observation_batch():
+            with module_registration(module or self._module), redirect_stdout(console), command_batch(), observation_batch():
                 if prepare_observation:
                     # Detached host facts are input preparation, like committing
                     # the bounded command batch is host work after the callback.
@@ -191,7 +215,7 @@ class ScriptRuntime:
             if len(source) > MAX_SOURCE_BYTES:
                 raise ValueError('Script exceeds 256 KiB')
             code = compile(source.decode('utf-8'), filename, 'exec')
-            module = ModuleType('_scriptfall_player')
+            module = ModuleType(self._module_name)
             module.__file__ = filename
             def load():
                 exec(code, module.__dict__)
@@ -201,7 +225,7 @@ class ScriptRuntime:
                 if any(check(callback) for callback in (update, getattr(update, '__call__', None))
                        for check in (inspect.iscoroutinefunction, inspect.isgeneratorfunction, inspect.isasyncgenfunction)):
                     raise TypeError('update() must be synchronous; async and generator callbacks are not supported')
-            self._execute(load, filename=filename)
+            self._execute(load, filename=filename, module=module)
             self._module = module
             self._module_filename = filename
             self.last_error = ''

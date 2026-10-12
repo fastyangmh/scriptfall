@@ -126,7 +126,10 @@ reach 90. Ordinary attacks resolve immediately with clear sight and reach,
 then start a `1 / attack_speed` cooldown; there is no committed windup or
 projectile collision for these attacks. Moving out of reach or breaking sight
 prevents subsequent attacks, not a hit already resolved. Ordinary attacks use
-the live player position. Both use the ordinary armor/resistance, Counter and
+the live player position and recheck source-to-target geometry after any
+movement in the same update. A blocked ordinary attack consumes no attack RNG
+or recovery and triggers no damage, Counter or elite on-hit effects.
+Both use the ordinary armor/resistance, Counter and
 retaliation damage pipeline.
 
 **Grave Warden** summons up to two Skeletons in walkable horizontal neighbor
@@ -155,14 +158,18 @@ pause. Reposition attempts start after four active seconds and repeat every six
 seconds, choosing a legal unoccupied destination from existing nearby offsets
 that maximizes distance from the player. They have no advance warning and do
 not move an existing blast center. At under 48 units it also retreats normally.
+Once committed, the BLAST countdown continues on simulation time even if the
+player moves out of detection or beyond the Tyrant's 240-unit return leash.
+Losing perception prevents new acquisition; it does not freeze a pending circle.
 
 Counter and retaliation resolve during the triggering hit. If that reaction kills
 the attacker, its remaining actions stop in the same update: no follow-up ordinary
 attack, summon wave, or on-hit elite effects occur. Volatile still follows its
 explicit once-only delayed death-burst contract.
 
-These clocks can pause on idle/perception and distant-return paths;
-they are not unconditional wall-clock timers. Boss death cancels its pending
+Acquisition, summon and reposition clocks can pause on idle/perception and
+distant-return paths; the committed BLAST countdown continues. All these clocks
+freeze when simulation is paused. Boss death cancels its pending
 warning and future summons. No general stun/interrupt mechanic exists; slows
 affect movement rather than these preparation clocks. Run transitions discard
 Boss brains, warnings and enemy effects.

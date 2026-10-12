@@ -182,9 +182,16 @@ class Presentation:
         skill = data['skill_id']
         kind, color, radius = SKILL_EFFECTS[skill]
         origin, aim = data['origin'], data['aim']
+        direction = data.get('direction')
+        if direction is None:
+            direction = tuple(a - b for a, b in zip(aim, origin))
+        else:
+            # Direction commands retain the caster position as the event's aim.
+            # Resolve their presentation angle without changing authoritative data.
+            aim = tuple(a + b for a, b in zip(origin, direction))
         actor = self.actors.get(0)
         if actor:
-            actor.face(tuple(a - b for a, b in zip(aim, origin)))
+            actor.face(direction)
             actor.react(skill if skill in ('dash', 'charge') else 'cast' if skill in ('fireball', 'frost_nova', 'teleport', 'chain_lightning', 'war_cry') else 'attack', tick)
         if kind == 'lightning':
             start = origin
@@ -192,7 +199,6 @@ class Presentation:
                 self.spawn(kind, tick, start, position, color, duration=20)
                 start = position
         elif kind == 'spread':
-            direction = data.get('direction') or tuple(a - b for a, b in zip(aim, origin))
             angle = atan2(direction[1], direction[0])
             for delta in (-.42, 0, .42):
                 end = (origin[0] + cos(angle + delta) * 100, origin[1] + sin(angle + delta) * 100)

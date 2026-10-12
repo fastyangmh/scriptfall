@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 from scriptfall.game.classes import CLASSES
 from scriptfall.game.dungeon.themes import DEFAULT_THEME, DUNGEON_THEMES
+from scriptfall.game.seeds import checked_seed
 
 
 # These options resolve logging and recovery before the full launch is attempted.
@@ -24,12 +25,19 @@ def bootstrap_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _seed_argument(value: str) -> int:
+    try:
+        return checked_seed(int(value))
+    except ValueError as error:
+        raise argparse.ArgumentTypeError(str(error)) from error
+
+
 def launch_parser() -> argparse.ArgumentParser:
     """Define the complete CLI, including saved-preference overrides."""
     parser = argparse.ArgumentParser(description='Scriptfall')
     parser.add_argument('--theme', choices=tuple(DUNGEON_THEMES), default=DEFAULT_THEME, help='Manual town entry selection; normal level locks apply')
     parser.add_argument('--class', dest='class_id', choices=tuple(CLASSES), help='New character class; existing saves retain their class')
-    parser.add_argument('--seed', type=int, help='Override the saved dungeon seed (new characters default to 0)')
+    parser.add_argument('--seed', type=_seed_argument, help='Signed 64-bit dungeon seed override (new characters default to 0)')
     parser.add_argument('--database', **_BOOTSTRAP_OPTIONS['--database'])
     parser.add_argument('--user-data', **_BOOTSTRAP_OPTIONS['--user-data'])
     parser.add_argument('--legacy-root', type=Path, help='Safely import saves/scriptfall.db and the active legacy script from this folder')

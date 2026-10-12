@@ -21,6 +21,7 @@ from scriptfall.game.paragon import ZERO
 from scriptfall.game.difficulty import DUNGEON_TIERS
 from scriptfall.game.dungeon.themes import DEFAULT_THEME, DUNGEON_THEMES
 from scriptfall.game.items.powers import LEGENDARY_POWERS
+from scriptfall.game.seeds import checked_seed
 
 
 def now() -> str:
@@ -243,6 +244,7 @@ def _validate_run_history(state, *, previous=None):
                 or type(run.seed) is not int or run.class_id != state.class_id
                 or type(run.boss_defeated) is not bool or type(run.returned_to_town) is not bool):
             raise PersistenceError('Invalid dungeon history')
+        checked_seed(run.seed)
         start = _timestamp(run.started_at)
         if run.completed_at is not None and _timestamp(run.completed_at) < start:
             raise PersistenceError('Invalid dungeon history timestamps')
@@ -294,6 +296,7 @@ def validate(state: SaveState, *, _history: _ValidatedRunHistory | None = None) 
             raise PersistenceError('Invalid character timestamps')
         if not all(type(v) is int for v in (state.seed, state.entered_runs, state.completed_runs)):
             raise PersistenceError('Invalid character counters/seed')
+        checked_seed(state.seed)
         if not 0 <= state.completed_runs <= state.entered_runs:
             raise PersistenceError('Invalid dungeon counters')
         if any(type(getattr(state.preferences, name)) is not bool for name in

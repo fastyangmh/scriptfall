@@ -29,6 +29,7 @@ from scriptfall.game.stats import CharacterStats, Stats
 from scriptfall.game.progression import LEVEL_CAP, Progression, SKILL_POINTS_PER_LEVEL
 from scriptfall.game.difficulty import available_tiers, progression_loot, xp_reward
 from scriptfall.game.events import EventBuffer
+from scriptfall.game.seeds import checked_seed
 from scriptfall.game.items.views import item_view
 from scriptfall.game.combat.legendary import LegendaryEffects
 from scriptfall.game.items.powers import PowerHook
@@ -44,7 +45,7 @@ class Simulation:
                  progression: Progression | None = None, loot_profiles=None) -> None:
         if start not in ('training', 'town'):
             raise ValueError('Start must be training or town')
-        self.seed, self.dungeon_config = seed, dungeon_config
+        self.seed, self.dungeon_config = checked_seed(seed), dungeon_config
         self._halted = False
         self.loot_namespace = loot_namespace
         self.crafting = Crafting(loot_namespace)
@@ -787,13 +788,21 @@ class Simulation:
 
     def _enemy_attack(self, enemy: Entity, target=None) -> None:
         target = target or self.enemy_target(enemy)
-        if enemy.cooldown <= 1e-9 and enemy.distance(target) <= enemy.reach:
-            if target is self.player:
-                event = self.enemy_damage(enemy, enemy.damage_type)
-            else:
-                event = self.enemy_damage(enemy, enemy.damage_type, target=target)
-            enemy.cooldown = recovery(1 / enemy.stats.derived.attack_speed, self.world.mutator_ids)
-            on_hit(self, enemy, event, target)
+        if (enemy.hp <= 0 or target.hp <= 0 or enemy.cooldown > 1e-9
+                or enemy.distance(target) > enemy.reach):
+            return
+        terrain = self.world.terrain
+        # AI perception precedes movement. Resolve against current geometry so
+        # retreating or pursuing actors cannot hit through a newly blocked ray.
+        if terrain is not None and not terrain.line_clear(
+                terrain.cell(enemy.x, enemy.y), terrain.cell(target.x, target.y), self.world.closed_doors):
+            return
+        if target is self.player:
+            event = self.enemy_damage(enemy, enemy.damage_type)
+        else:
+            event = self.enemy_damage(enemy, enemy.damage_type, target=target)
+        enemy.cooldown = recovery(1 / enemy.stats.derived.attack_speed, self.world.mutator_ids)
+        on_hit(self, enemy, event, target)
 
     def ensure_town_dummy(self):
         if self.world.kind == 'town' and not any(e.monster_id == 'training_dummy' for e in self.enemies):

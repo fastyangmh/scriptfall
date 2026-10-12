@@ -3,6 +3,7 @@ from dataclasses import replace
 from pathlib import Path
 from time import monotonic
 from uuid import uuid4
+from scriptfall.game.seeds import checked_seed
 from scriptfall.game.simulation import Simulation
 from scriptfall.persistence import MissingCharacterError, PersistenceError
 from scriptfall.persistence.database import DEFAULT_DATABASE, Database
@@ -75,6 +76,11 @@ class Application:
     def open(cls, path: Path | str = DEFAULT_DATABASE, *, class_id: str | None = None,
              new: bool = False, seed: int | None = None, character_id: str | None = None,
              name: str = 'Player', log=print) -> 'Application':
+        if seed is not None:
+            try:
+                seed = checked_seed(seed)
+            except ValueError as error:
+                raise PersistenceError(str(error)) from error
         database = Database(path, log)
         try:
             repository = SaveRepository(database)
@@ -84,7 +90,7 @@ class Application:
             if state is None:
                 timestamp = now()
                 state = SaveState(character_id or str(uuid4()), name.strip(), class_id or 'warrior',
-                                  timestamp, timestamp, seed or 0, 0, 0, (), (), preferences=repository.preferences())
+                                  timestamp, timestamp, 0 if seed is None else seed, 0, 0, (), (), preferences=repository.preferences())
                 # Validate and construct before writing a new active character.
                 app = cls(database, state)
                 state = app.capture()
