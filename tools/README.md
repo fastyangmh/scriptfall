@@ -123,7 +123,7 @@ relax runtime budgets to suppress a failure.
 | `game_screen_acceptance --output DIR` | Nine-class gameplay HUD plus combined boss/objective/effect fixtures; verifies nonoverlapping fixed text outside the world, complete scrolling information and unchanged snapshot/RNG. |
 | `character_workspace_acceptance --output DIR` | Seven-section Character workspace, Overview and fitted-size screenshots from disposable fixtures. |
 | `ui_panel_acceptance --output DIR` | Underlying Inventory/Build component fixtures and complete skill-detail scrolling. |
-| `elite_gallery --output FILE` | Immutable visual fixtures for elite cues. |
+| `elite_gallery --output FILE` | Render every current elite modifier in its own labelled, bounded card, with a catalog-derived count. Immutable visual fixtures only; this does not validate gameplay or balance. |
 | `controls_acceptance` | Source/frozen Cocoa controls launcher; optional `--executable APP`, `--fullscreen`, `--output DIR`. Uses `native_controls_controller`. |
 | `programming_acceptance` | Two-window editor/focus/clipboard launcher; optional `--executable APP`, `--class CLASS`, `--output-dir DIR`; separate Save/Discard runs each cancel a dirty close first (`--exit-choice Save Discard`). Uses `native_programming_controller` by default. |
 | `programming_acceptance --controller tools/native_content_controller.py` | Initialized skill/content checks; choose the declared `--fixture-level`. |

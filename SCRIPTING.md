@@ -260,6 +260,9 @@ or explicitly overwrite with Cmd/Ctrl+Shift+S. Runtime still rejects invalid UTF
 Command batches are bounded by queue capacity (128). Successful executions commit ordinary
 commands; failed/over-budget executions discard their command batch. A timer/trace
 error enters Error and leaves the main loop able to handle input and simulation.
+Nested callback success merges its whole batch in order into the parent. If the
+child fails or cannot fit, none of its intentions reaches the parent; a later
+parent failure also discards successfully merged child intentions.
 
 These limits protect common accidental scripts; they do not isolate memory use,
 background threads, child processes, exception/timer manipulation or native
@@ -286,6 +289,10 @@ resource cost), unlock level/state and remaining cooldown. `skill_ready` checks
 life/unlocks/resource/cooldown and current mechanic requirements, using the same
 effective cost as cast preparation for every equipped active skill. Talent,
 Legendary and conditional Set discounts apply; check range and targeting yourself.
+`player.cooldown(skill_id)` reads the remaining time for any learned skill,
+including while unequipped. The read neither resets nor advances its preserved
+timer; unknown or unlearned IDs raise `ValueError`. Unequipped skills still fail
+`skill_ready()` and ordinary cast validation.
 `skill.damage_type` and `skill.tags` expose actual immutable damage/shape/movement
 metadata; the same values are available on `skill.definition`.
 
@@ -333,6 +340,16 @@ interaction range to record a completion. A living player in town/training has
 no manual R return action; panels and the focused editor own their local keys.
 Manual return pauses running Python without resetting its script state; F6 resumes.
 `world.return_to_town()` leaves automation running under the script's own policy.
+The HUD and World details identify this as an abandoned run, without a death label
+or invented damage cause.
+
+A successful normal exit finishes the current tick's command pass. If a callback
+queues an exit and the next entry together, the entry waits until the following
+tick so the completed run and its unlocks are saved against the correct run.
+Remaining intentions retain FIFO order and queue capacity accounting. An entry
+followed by voluntary return likewise spans separate ticks; once the return
+succeeds, it discards remaining intentions from the abandoned encounter. Rejected
+exits do not delay the rest of the batch.
 
 I opens Inventory and B opens Skills in the single Character workspace. Its
 visible sections are Overview, Inventory, Skills, Attributes, Presets, Paragon and
@@ -1300,6 +1317,9 @@ Assassin: `player.mark` returns an immutable owned timer or None, with
 `target_id`. Use ordinary `player.cast('patient_mark', target=enemy)` in a normal
 slot; choose the later eligible hit yourself. See
 [Assassin rules](docs/gameplay/CLASS_MECHANICS.md).
+The `mark_consumed` event's `bonus_damage` is the additional resolved
+damage after critical/armor calculations and temporary target defenses, before
+the existing overkill clamp. It describes the same hit that consumes the mark.
 
 ## Legendary observations
 

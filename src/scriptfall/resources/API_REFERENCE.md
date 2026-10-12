@@ -1618,12 +1618,12 @@ for skill in player.unlocked_skills(): print(skill.id)
 
 ### `player.cooldown(skill_id: str)`
 
-Remaining simulation seconds; unknown skill raises ValueError.
+Remaining simulation seconds for any learned skill, including unequipped skills. Reads do not advance or reset cooldowns; unknown or unlearned skills raise ValueError.
 
 Returns: `float`.
 
 ```python
-for skill in player.skills(): print(skill.id, player.cooldown(skill.id))
+for skill in player.learned_skills(): print(skill.id, player.cooldown(skill.id))
 ```
 
 ### `player.skill_ready(skill_id: str)`

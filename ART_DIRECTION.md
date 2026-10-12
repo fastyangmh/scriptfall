@@ -128,6 +128,11 @@ changes, Chant/Haste and Keeper protection. Warden shield outlines, Pursuer
 chevrons, phase rings and chant arcs remain visible if a crowded cluster prevents
 placing every label. Ground hazards and active warnings have label priority over
 role names; text stays clipped to the scene and avoids other spatial labels.
+Ground loot placement reserves those world-label rectangles. The same placement
+drives click targets. Dense stacks use overflow entries where a label fits;
+keyboard inspection remains available even when warnings fill a lane. Draw item
+connector lines behind all text so they cannot cross over
+another label's lettering.
 Boss ground warnings use a circle, filling progress, a cross and BLAST label;
 Grave Warden summons use an event-driven casting pulse.
 
@@ -135,6 +140,12 @@ Damage text floats upward; critical hits add `!` and gold. Healing uses green `+
 Impacts use short bounded pixel bursts. Effects freeze on paused simulation ticks,
 expire by tick age, and cap at 128; corpses cap at 32 and notices at three. No
 presentation RNG touches the simulation. Floor variation is a coordinate hash.
+Scene transitions discard outgoing effects, actor reactions and combat sounds
+using event order as well as tick age. A skill immediately followed by a portal
+or retreat must not replay at old coordinates in the new scene. New-scene casts
+remain visible; character-level notices can survive the transition. A voluntary
+return says the run was abandoned without completion rewards, while actual death
+retains its failure context and one death cue.
 
 ## UI and comfort
 

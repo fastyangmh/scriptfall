@@ -36,6 +36,7 @@ are checked against the code. Test receipts and screenshots belong under ignored
 | Understand simulation, persistence, input and rendering boundaries | [Architecture](../ARCHITECTURE.md) |
 | Maintain pixel art, readable UI and presentation assets | [Art direction](../ART_DIRECTION.md) |
 | Run tests, gameplay audits, native checks and builds | [Tool guide](../tools/README.md) |
+| Inspect the current review, reproduced defects and verified corrections | [Review and remediation](REVIEW.md) |
 | Review remaining product work | [Roadmap](../ROADMAP.md) |
 | Review source/dependency licensing and rebuild obligations | [License](../LICENSE), [Credits](../CREDITS.md), [Third-party notices](../THIRD_PARTY_LICENSES.md), [LGPL distribution](../LGPL_DISTRIBUTION.md), [Relinking](../RELINKING.md) |
 

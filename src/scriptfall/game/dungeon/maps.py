@@ -65,11 +65,16 @@ class TileMap:
                    for dx, dy in ((-radius, -radius), (-radius, radius), (radius, -radius), (radius, radius)))
 
     def line_clear(self, start: Cell, goal: Cell, closed: frozenset[Cell]) -> bool:
+        # Bresenham tie choices can differ when a ray is reversed. Both actors
+        # must agree on blocked corners; reuse one cache entry for either query.
+        if goal < start:
+            start, goal = goal, start
         key = (start, goal, closed)
         if key not in self._sight:
             if len(self._sight) >= 4096:
                 self._sight.clear()
-            self._sight[key] = self._line_clear(start, goal, closed)
+            self._sight[key] = (self._line_clear(start, goal, closed)
+                                and self._line_clear(goal, start, closed))
         return self._sight[key]
 
     def _line_clear(self, start: Cell, goal: Cell, closed: frozenset[Cell]) -> bool:

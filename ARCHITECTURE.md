@@ -18,6 +18,13 @@ cancels pursuit; Attack defaults to pursue=True and repeats the basic action for
 Python. Manual Attack(pursue=False) validates and executes once, preserving the
 held direction without pursuing. Explicit casts do not pursue. There is no separate Python combat or persistence path.
 
+A tick snapshots its initial intentions and removes each from the queue immediately
+before execution. Unprocessed intentions still count against capacity; commands
+submitted during execution follow them and wait until a later tick. A successful
+dungeon exit ends the command pass so Application records the completed run before
+a queued next entry. Rejected exits continue the pass. Entry followed by voluntary
+retreat also spans two ticks, preserving both run-history boundaries.
+
 `game/dungeon/interactions.py` keeps world actions behind `WorldActions.execute`.
 That boundary checks the living actor, validates entry options, resolves the target
 and applies shared range/geometry checks before dispatching object interactions.
@@ -50,6 +57,12 @@ circles and observable effects feed both rendering and scripting. See
 [monster roles](docs/gameplay/MONSTERS.md). Maps own collision/discovery and seeded
 room/corridor content; navigation and interactions use domain geometry. Challenge,
 progression, crafting and training components compose the same simulation.
+
+Line-of-sight obstruction checks are reciprocal: both ray directions must pass
+wall, closed-door and diagonal-corner checks. Reversed queries share one bounded
+cache entry; closed-door state is part of its key. Discovered terrain is not a
+promise of current actor visibility. Four-neighbor pathfinding remains separate
+from the line-of-sight check used by combat, interactions and movement skills.
 
 Navigation uses deterministic four-neighbor Manhattan A* with heap ties ordered
 by cost and cell coordinates. Each simulation Navigator retains one route or
@@ -113,7 +126,9 @@ characters resume safely in town. Transaction failure retains the previous durab
 commit and logs/retries pending ownership work. Save preflight checks schema and
 integrity, retains one coherent `.db.bak` before migration, and exposes recovery
 for unsupported/corrupt data without resetting it. Legacy imports validate a
-staged SQLite copy and retain the source.
+staged SQLite copy and retain the source. Full audits validate global preferences
+even when no characters remain; invalid settings reject an import before its
+destination database is published.
 
 Title/character selection creates a fresh simulation/runtime on each selection.
 Named UUID characters own separate strategies and progression; settings are global.
@@ -141,7 +156,9 @@ results are rejected within the command transaction instead of being reported as
 successful work. Source reads enforce the byte limit even if an external writer
 changes the file after its revision was inspected.
 States are Stopped, Running, Paused and Error. Successful callbacks commit
-command batches; failures discard them. Failed reloads retain the healthy module
+command batches; failures discard them. Nested callbacks validate their complete
+merge before extending the parent batch, so a caught child failure cannot leave
+partial intentions in a successful parent. Failed reloads retain the healthy module
 for explicit recovery, while errors suspend execution. Simulation pause and script
 pause are separate controls.
 
@@ -209,7 +226,10 @@ Secondary rendering runs at 15 Hz while idle and repaints on input/resize.
 
 Presentation consumes snapshots/events for camera, pixel assets, animation, VFX,
 audio and bounded feedback. Projectiles visualize already resolved damage; animation
-never controls combat timing. `ui/game_screen.py` composes main gameplay on a
+never controls combat timing. Scene changes use ordered transition event IDs to
+exclude outgoing combat effects and sounds even when commands share a tick;
+current-scene effects and character-level notices retain their normal handling.
+`ui/game_screen.py` composes main gameplay on a
 1280×720 surface. Its 360×210 scene scales into `(16, 16, 936, 546)` with
 nearest-neighbor pixels; HUD text renders separately with antialiased 16/18-pixel
 fonts. Essential world labels project onto the enlarged scene. The main window
@@ -448,7 +468,9 @@ R retains the existing host restart, and panels/editors retain input ownership.
 Manual return pauses a running Python runtime while preserving its script state
 so it cannot immediately re-enter a dungeon; F6 resumes. The scripting API leaves
 automation state unchanged. A successful return drops later commands from the
-same tick's drained batch so stale dungeon actions cannot execute in town.
+pending queue so stale dungeon actions cannot execute in town. Presentation shows
+this outcome as an abandoned run with no clear; death labels, damage causes and
+the death sound are reserved for actual death.
 
 Death emits one `player_died` and, during a dungeon, one `run_failed` before town
 cleanup. Context retains the preceding run and known cause/layout facts without

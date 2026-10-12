@@ -293,8 +293,8 @@ DETAILS = {
         'if player.skill_ready("fireball"): print("ready")',
     ),
     "player.cooldown": (
-        "Remaining simulation seconds; unknown skill raises ValueError.",
-        "for skill in player.skills(): print(skill.id, player.cooldown(skill.id))",
+        "Remaining simulation seconds for any learned skill, including unequipped skills. Reads do not advance or reset cooldowns; unknown or unlearned skills raise ValueError.",
+        "for skill in player.learned_skills(): print(skill.id, player.cooldown(skill.id))",
     ),
     "player.inventory": (
         "Frozen carried item views.",

@@ -1,5 +1,6 @@
 """Pixel world rendering and fog-safe minimap from detached views."""
 import pygame
+from dataclasses import dataclass
 from math import cos, sin
 from scriptfall.game.dungeon.maps import Tile
 from scriptfall.game.models import Snapshot
@@ -278,16 +279,21 @@ def draw_world(surface: pygame.Surface, state: Snapshot, font: pygame.font.Font,
     surface.set_clip(old_clip)
 
 
-def draw_world_labels(surface: pygame.Surface, state: Snapshot, font: pygame.font.Font,
-                      presentation, rect) -> tuple[pygame.Rect, ...]:
-    """Draw a few spatial labels at the final canvas's native text resolution.
+@dataclass(frozen=True)
+class WorldLabel:
+    image: pygame.Surface
+    rect: pygame.Rect
+
+
+def world_label_layout(state: Snapshot, font: pygame.font.Font, presentation, rect) -> tuple[WorldLabel, ...]:
+    """Place spatial labels once for rendering and ground-label exclusion.
 
     Combat warnings, tactical roles, town services, the selected target, active
     hazards and one nearby usable object get short labels. Interaction details
     belong in the host's HUD. Labels
     never introduce objects absent from the detached observation, cross the
-    world boundary or overlap one another. Returned bounds describe painted
-    labels and can be used for presentation checks without changing game state.
+    world boundary or overlap one another. Ground labels reserve these same
+    bounds so item names cannot cover a warning or an interaction prompt.
     """
     from scriptfall.ui.input import nearby_object
 
@@ -329,32 +335,40 @@ def draw_world_labels(surface: pygame.Surface, state: Snapshot, font: pygame.fon
         message = name + ' locked' if obj.state == 'locked' else KEYMAP.label('interact') + ' ' + name
         candidates.append((message, obj.position, 9, (231, 202, 145)))
 
-    painted = []
+    labels = []
+    for message, position, dy, color in candidates:
+        local_x, local_y = position[0] - ox, position[1] - oy
+        if not (0 <= local_x < VIEWPORT[0] and 0 <= local_y < VIEWPORT[1]):
+            continue
+        text = font.render(message, False, color)
+        if text.get_width() + 8 > area.width or text.get_height() + 4 > area.height:
+            continue
+        x = rect.x + local_x * rect.width / VIEWPORT[0]
+        y = rect.y + (local_y + dy) * rect.height / VIEWPORT[1]
+        bounds = pygame.Rect(round(x - text.get_width() / 2) - 4, round(y) - 2,
+                             text.get_width() + 8, text.get_height() + 4)
+        bounds.clamp_ip(area)
+        for displacement in (0, -bounds.height - 4, bounds.height + 4):
+            placed = bounds.move(0, displacement)
+            if area.contains(placed) and not any(placed.colliderect(other.rect.inflate(4, 4)) for other in labels):
+                labels.append(WorldLabel(text, placed))
+                break
+    return tuple(labels)
+
+
+def draw_world_labels(surface: pygame.Surface, state: Snapshot, font: pygame.font.Font,
+                      presentation, rect, *, layout=None) -> tuple[pygame.Rect, ...]:
+    """Paint native-size spatial labels while preserving the caller's clip."""
+    labels = world_label_layout(state, font, presentation, rect) if layout is None else layout
     old_clip = surface.get_clip()
     surface.set_clip(old_clip.clip(rect))
     try:
-        for message, position, dy, color in candidates:
-            local_x, local_y = position[0] - ox, position[1] - oy
-            if not (0 <= local_x < VIEWPORT[0] and 0 <= local_y < VIEWPORT[1]):
-                continue
-            text = font.render(message, False, color)
-            if text.get_width() + 8 > area.width or text.get_height() + 4 > area.height:
-                continue
-            x = rect.x + local_x * rect.width / VIEWPORT[0]
-            y = rect.y + (local_y + dy) * rect.height / VIEWPORT[1]
-            bounds = pygame.Rect(round(x - text.get_width() / 2) - 4, round(y) - 2,
-                                 text.get_width() + 8, text.get_height() + 4)
-            bounds.clamp_ip(area)
-            for displacement in (0, -bounds.height - 4, bounds.height + 4):
-                placed = bounds.move(0, displacement)
-                if area.contains(placed) and not any(placed.colliderect(other.inflate(4, 4)) for other in painted):
-                    pygame.draw.rect(surface, (18, 21, 29), placed)
-                    surface.blit(text, (placed.x + 4, placed.y + 2))
-                    painted.append(placed)
-                    break
+        for label in labels:
+            pygame.draw.rect(surface, (18, 21, 29), label.rect)
+            surface.blit(label.image, (label.rect.x + 4, label.rect.y + 2))
     finally:
         surface.set_clip(old_clip)
-    return tuple(painted)
+    return tuple(label.rect for label in labels)
 
 
 def tile_variant(x, y):

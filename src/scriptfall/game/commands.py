@@ -408,19 +408,28 @@ _script_batch: ContextVar[list | None] = ContextVar('scriptfall_commands', defau
 def command_batch():
     """Commit script intentions only after successful bounded execution."""
     batch = []
+    parent = _script_batch.get()
     token = _script_batch.set(batch)
     try:
         yield
         queues = {queue for queue, command in batch}
         if any(len(queue.pending()) + sum(q is queue for q, c in batch) > queue.capacity for queue in queues):
             raise OverflowError('Command queue is full')
+        if parent is not None and any(len(parent) + index >= queue.capacity
+                                     for index, (queue, command) in enumerate(batch)):
+            raise OverflowError('Script command batch is full')
     except BaseException:
         raise
     else:
         _script_batch.reset(token)
         token = None
-        for queue, command in batch:
-            queue.submit(command)
+        if parent is not None:
+            # Validate the whole merge first: a failed child callback must never
+            # leave a prefix of its intentions in a parent that can still succeed.
+            parent.extend(batch)
+        else:
+            for queue, command in batch:
+                queue.submit(command)
     finally:
         if token is not None:
             _script_batch.reset(token)
@@ -448,6 +457,10 @@ class CommandQueue:
     def pending(self) -> tuple[Command, ...]:
         """Detached intentions for host debugging, with no queue mutation."""
         return tuple(self._pending)
+
+    def pop(self) -> Command:
+        """Remove the oldest intention immediately before simulation execution."""
+        return self._pending.popleft()
 
     def drain(self) -> tuple[Command, ...]:
         result = tuple(self._pending)

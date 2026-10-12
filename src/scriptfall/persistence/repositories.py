@@ -113,10 +113,13 @@ class SaveRepository:
             raise PersistenceError(f'Cannot delete character: {error}') from error
 
     def check_all(self):
-        """Validate every character without changing the active selection."""
+        """Validate characters and global settings without changing selection."""
         for character_id, *_ in self.characters():
             self.load(character_id)
-        self.load()
+        if self.load() is None:
+            # Settings survive deleting the last character. An empty save still
+            # needs their validation before an audit or import can accept it.
+            self.preferences()
 
     def load(self, character_id: str | None = None) -> SaveState | None:
         try:

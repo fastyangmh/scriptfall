@@ -238,25 +238,41 @@ class Presentation:
                     self.spawn('teleport', state.tick, old_position, color=(182, 143, 220))
                     self.spawn('teleport', state.tick, entity.position, color=(182, 143, 220))
         self.select_target(state, self.target_id)
+        # Several commands can resolve in one tick. Tick age alone cannot
+        # separate an outgoing cast/death from the scene shown after a portal
+        # or retreat. Preserve event order within the current scene instead.
+        transitions = ('dungeon_entered',) if state.map_kind == 'dungeon' else ('dungeon_completed', 'run_failed')
+        scene_event_id = max((event.id for event in state.events if event.type in transitions), default=0) if changed else 0
         sounds = 0
         for event in state.events:
             if event.id <= self.last_id:
                 continue
             self.last_id = event.id
-            if event.type == 'run_failed':
+            if event.type == 'run_failed' and event.id >= scene_event_id:
                 data = event.data
                 context = f'Trial {data["challenge"]}' if data.get('challenge') else f'Tier {data.get("tier", "?")}'
                 theme = str(data.get('theme', 'Dungeon')).replace('_', ' ')
-                cause = data.get('damage_type', 'unknown')
-                self.failure = (state.tick, (
-                    f'YOU DIED / Run {data["run"]} failed',
-                    f'{theme} / {context} / damage: {cause}',
-                    'Returned to town; XP and items retained'))
+                if data.get('reason') == 'returned_to_town':
+                    lines = (f'RETURNED TO TOWN / Run {data["run"]} abandoned',
+                             f'{theme} / {context} / no completion rewards',
+                             'XP and owned items retained; ground loot lost')
+                else:
+                    cause = data.get('damage_type', 'unknown')
+                    lines = (f'YOU DIED / Run {data["run"]} failed',
+                             f'{theme} / {context} / damage: {cause}',
+                             'Returned to town; XP and items retained')
+                self.failure = (state.tick, lines)
             # Historical events may outlive a map or a dropped render frame.
             if state.tick - event.tick > 60 or (changed and event.tick < state.tick):
                 continue
+            outgoing = event.id < scene_event_id
+            if outgoing and event.type != 'level_up':
+                continue
             if sounds < 8 and state.tick - event.tick < 18 and not paused:
                 sounds += bool(self.audio.event(event))
+            if outgoing:
+                self.notices.append((event.tick, f'LEVEL {event.data["level"]}'))
+                continue
             if event.type == 'skill_cast':
                 if event.target_id is not None:
                     self.select_target(state, event.target_id)

@@ -11,7 +11,7 @@ from scriptfall.ui.display import DisplayTransform
 from scriptfall.ui.fonts import ui_font
 from scriptfall.ui.hud import slot_status
 from scriptfall.ui.navigation import Control, elide, hit, pointer, wrapped_lines
-from scriptfall.ui.world import VIEWPORT, draw_world, draw_world_labels, draw_minimap
+from scriptfall.ui.world import VIEWPORT, draw_world, draw_world_labels, draw_minimap, world_label_layout
 from scriptfall.ui.game_info import info_sections, interaction_line, combat_status_lines
 from scriptfall.ui.ground_loot import GroundLoot
 from scriptfall.game.dungeon.themes import DUNGEON_THEMES, DEFAULT_THEME
@@ -107,7 +107,9 @@ class GameScreen:
         point = pointer(event, DisplayTransform(SIZE, window))
         if presentation is not None:
             self._ensure_fonts()
-            self.loot.sync(state, self.small, presentation, WORLD_RECT)
+            labels = world_label_layout(state, self.small, presentation, WORLD_RECT)
+            self.loot.sync(state, self.small, presentation, WORLD_RECT,
+                           reserved=tuple(label.rect for label in labels))
         if self.loot.handle(event, state, point, submit):
             return True
         if event.type == pygame.MOUSEMOTION:
@@ -167,9 +169,11 @@ class GameScreen:
         draw_world(scene, state, self.scene_font, presentation, overlays=False, labels=False)
         pygame.transform.scale(scene, WORLD_RECT.size, surface.subsurface(WORLD_RECT))
         pygame.draw.rect(surface, (61, 77, 96), WORLD_RECT, 1)
-        draw_world_labels(surface, state, self.small, presentation, WORLD_RECT)
-        self.loot.sync(state, self.small, presentation, WORLD_RECT)
+        labels = world_label_layout(state, self.small, presentation, WORLD_RECT)
+        self.loot.sync(state, self.small, presentation, WORLD_RECT,
+                       reserved=tuple(label.rect for label in labels))
         self.loot.draw_labels(surface, self.small)
+        draw_world_labels(surface, state, self.small, presentation, WORLD_RECT, layout=labels)
         if combat is not None and combat.selected_id is None:
             self.draw_aim(surface, state, presentation, combat, aim_slot)
         self._box(surface, SIDEBAR)

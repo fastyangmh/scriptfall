@@ -1047,22 +1047,24 @@ class Simulation:
         if self.player.hp > 0:
             self.player.stats.resource = min(self.player.stats.derived.max_resource,
                 self.player.stats.resource + self.player.stats.derived.resource_regeneration * dt)
-        pending = self.commands.drain()
+        pending = self.commands.pending()
         batch_start_run = self.world.run
-        for index, command in enumerate(pending):
+        for command in pending:
             if isinstance(command, ReturnToTown) and self.world.kind == 'dungeon' and self.world.run != batch_start_run:
                 # Keep entry and retreat on separate tick boundaries so run
                 # history can observe both, even when one script queues them together.
-                for deferred in pending[index:]:
-                    self.commands.submit(deferred)
                 break
+            # Keep unprocessed intentions in the bounded FIFO. Commands submitted
+            # while an action executes follow them and wait for the next tick.
+            self.commands.pop()
             previous_map = self.world.kind
             self._command(command)
             if self.halted:
                 return
-            if isinstance(command, ReturnToTown) and previous_map == 'dungeon' and self.world.kind == 'town':
-                # A retreat ends this tick's encounter intentions, including the
-                # already-drained commands that could otherwise re-enter town's portal.
+            if previous_map == 'dungeon' and self.world.kind == 'town':
+                # Application must record this run's outcome before another entry.
+                # Completion retains pending intentions; retreat already discarded
+                # them through the authoritative abandonment handler.
                 self.observe()
                 return
         self.auto_loot_scan()

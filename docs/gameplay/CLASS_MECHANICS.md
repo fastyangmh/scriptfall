@@ -508,7 +508,9 @@ Active recasts reject without moving the mark, spending Energy or resetting time
 
 The first **positive owner-origin primary single-target direct hit** by Cut or
 Precision on the selected marked target receives **+75% of its resolved damage**
-(including normal critical/armor calculation), and consumes once. Preparation hits
+(including normal critical/armor calculation and temporary Warden/Keeper defenses),
+and consumes once. The trigger event reports that same resolved bonus before
+the existing overkill clamp. Preparation hits
 remain ordinary. One multi-hit action amplifies only its first positive eligible
 hit. Other area victims, chain victims, periodic damage, secondary powers/Sets,
 friendly actors, self damage and event health payments never consume. Rejected

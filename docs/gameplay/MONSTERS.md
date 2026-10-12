@@ -3,6 +3,11 @@
 Four [dungeon themes](DUNGEON_THEMES.md) combine ordinary roles, warned attacks,
 finite support effects and bosses. All cues below describe simulation facts;
 visibility, range and terrain still determine whether an attack can resolve.
+Walls, closed doors and blocked diagonal corners obstruct sight in both directions:
+an enemy cannot shoot through a corner that blocks the player's reverse sight
+check. Opening a door immediately changes the applicable geometry check. Terrain
+discovery and current actor visibility remain separate; a discovered tile does
+not guarantee that its occupant is currently visible or targetable.
 
 ## Ordinary roles and bosses
 

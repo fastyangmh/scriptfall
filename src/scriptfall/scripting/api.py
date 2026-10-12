@@ -416,6 +416,8 @@ class WorldAPI:
         self._submit(EnterDungeon(seed, 7, theme, level))
 
     def start_training(self) -> None:
+        if self._submit is None:
+            raise RuntimeError("World API has no command sink")
         self._submit(StartTraining())
 
     def training_dummy(self) -> EntityView | None:
@@ -731,8 +733,9 @@ class PlayerAPI:
         return self._read().progression.progress_to_next_level
 
     def cooldown(self, skill_id: str) -> float:
-        for skill in self.skills():
-            if skill.id == skill_id:
+        """Read a learned skill's cooldown, including while it is unequipped."""
+        for skill in self._read().skill_catalog:
+            if skill.id == skill_id and skill.learned:
                 return skill.remaining_cooldown
         raise ValueError(f"Unknown or unlearned skill: {skill_id}")
 

@@ -117,6 +117,10 @@ class Audio:
             self._disable(error)
 
     def event(self, event) -> bool:
+        if event.type == 'run_failed':
+            # Dungeon death can return to town in the same rendered frame.
+            # Its outcome cue survives scene cleanup; voluntary retreat is quiet.
+            return self.play('death') if not event.data.get('reason') else False
         names = {'player_damaged': 'hurt', 'enemy_damaged': 'critical' if event.data.get('critical') else 'explosion' if event.data.get('damage_type') == 'fire' else 'melee',
                  'enemy_died': 'death', 'boss_ability': 'boss', 'item_picked_up': 'pickup',
                  'item_equipped': 'equip', 'item_unequipped': 'equip', 'level_up': 'pickup',

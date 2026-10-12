@@ -218,13 +218,15 @@ class SkillBook:
 def apply_damage(request: DamageRequest, attacker: Entity, target: Entity,
                  rng: Random, *, book=None, skill=None, command=None) -> DamageEvent:
     event = calculate_damage(request, attacker.stats.derived, target.stats.derived, rng)
-    if book is not None and book.mechanics.mark is not None:
-        from scriptfall.game.combat.assassin import consume_mark
-        event = consume_mark(event, attacker, skill, command, book)
     if any(e.id == 'warden_active' and e.remaining > 1e-9 for e in target.effects):
         event = replace(event, amount=event.amount * .5)
     if any(e.id == 'keeper_cover' and e.remaining > 1e-9 for e in target.effects):
         event = replace(event, amount=event.amount * .85)
+    if book is not None and book.mechanics.mark is not None:
+        # The Mark's public bonus fact describes resolved damage, including
+        # temporary target defenses, before health clamps overkill.
+        from scriptfall.game.combat.assassin import consume_mark
+        event = consume_mark(event, attacker, skill, command, book)
     target.hp -= event.amount
     return event
 
