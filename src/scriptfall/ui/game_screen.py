@@ -224,6 +224,8 @@ class GameScreen:
             prompt = KEYMAP.hint('YOU DIED / {restart} restart / {back} menu')
         elif simulation_paused:
             prompt = KEYMAP.hint('WORLD PAUSED / {pause_simulation} resume / {step_simulation} one step')
+        elif not prompt and state.map_kind == 'dungeon':
+            prompt = KEYMAP.hint('Arrows move / {target_next} target / {basic_attack} attack / {pickup} loot / {restart} town (no clear)')
         elif not prompt:
             prompt = KEYMAP.hint('Arrows move / {target_next} target / {basic_attack} attack / {pickup} loot / Shift+Enter inspect')
         self._text(surface, prompt, message.inflate(-16, -2), font=self.small, color=GOLD)

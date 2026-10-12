@@ -80,12 +80,15 @@ def test_hud_four_slots_are_visible_including_empty_and_passive():
     assert all(control.rect.width > 0 for control in controls(state))
 
 
-def test_restart_key_cannot_reset_a_living_character(monkeypatch, tmp_path):
-    from scriptfall.ui import app
+def test_restart_key_cannot_reset_a_living_town_character(monkeypatch, tmp_path):
     game = Simulation(start='town')
+    game.player.hp = game.player.max_hp / 2
+    health = game.player.hp
     frames = host(monkeypatch, tmp_path, game, [tap(pygame.K_r), []])
+    assert all(frame.map_kind == 'town' and frame.player.hp == health for frame in frames)
     assert frames[-1].tick > frames[0].tick
-    assert any('Restart is available after death' in line for line in game.logs)
+    assert game.world.run == game.world.completed_runs == 0
+    assert any('town' in line.lower() for line in game.logs)
 
 
 def test_programming_key_release_inside_panel_allows_next_fresh_press(monkeypatch, tmp_path):

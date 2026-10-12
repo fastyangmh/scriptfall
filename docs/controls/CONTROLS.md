@@ -21,6 +21,22 @@ Closing resumes without catch-up; single-step cannot bypass a management overlay
 Programming has independent script Run/Pause/Stop and simulation Pause/Step controls.
 Dungeon event choices remain live. Readouts, previews and rendering never advance time or RNG.
 
+## Return to town
+
+**R** (or the remapped return/restart binding) returns a living player from anywhere
+in a dungeon or Abyss Trial to town. It requires active gameplay input; panels,
+confirmations, text fields and the focused editor retain their keys.
+The same action still restarts a dead player and does nothing for a living player
+already in town or training. Existing saved `restart` bindings remain valid.
+
+Voluntary return keeps earned XP, owned items and currencies and restores HP/resource.
+It discards uncollected ground loot and temporary encounters, ending the run without
+a clear, next Trial unlock or completion XP bonus, even when its objective is complete.
+Use E/click at the active exit to record a completion. Scripts can submit the same
+return action with `world.return_to_town()`; the current simulation/runtime is retained.
+Manual return pauses running Python so it cannot immediately re-enter a dungeon;
+F6 resumes the retained script state. The API leaves automation under script control.
+
 ## Complete gameplay action table
 
 | Action ID | Player name | Default input | Context | Trigger | Remappable | Feedback | Existing action decision |
@@ -53,7 +69,7 @@ Dungeon event choices remain live. Readouts, previews and rendering never advanc
 | `aim_nearer` | Aim Nearer | - | gameplay | Single press | Yes | Clear selected enemy and move facing ground aim nearer; marker respects skill range. | Added: complete combat without moving the pointer. |
 | `aim_farther` | Aim Farther | = | gameplay | Single press | Yes | Clear selected enemy and move facing ground aim farther; marker respects skill range. | Added: complete combat without moving the pointer. |
 | `toggle_log` | Toggle Log | L | gameplay | Single press | Yes | Named panel or runtime state updates; focused owner handles the event. | Retained: existing purpose and authoritative command validation. |
-| `restart` | Restart | R | gameplay | Single press | Yes | Dead player restarts; living players cannot restart accidentally. | Retained: existing purpose and authoritative command validation. |
+| `restart` | Return to Town / Restart | R | gameplay | Single press | Yes | Living dungeon player returns to town without a clear and pauses running Python; F6 resumes. Dead player restarts; living town/training unchanged. | Adjusted: living dungeon return; retain action ID and saved rebindings. |
 | `theme` | Theme | T | gameplay | Single press | Yes | Selected dungeon theme label changes. | Retained: existing purpose and authoritative command validation. |
 | `trials` | Trials | N | gameplay | Single press | Yes | Selected normal/Trial mode and unlock state change. | Retained: existing purpose and authoritative command validation. |
 | `previous_tier` | Previous Tier | [ | gameplay | Single press | Yes | Selected dungeon tier decreases within unlocked bounds. | Retained: existing purpose and authoritative command validation. |
@@ -288,6 +304,7 @@ Dungeon event choices remain live. Readouts, previews and rendering never advanc
 | Gameplay / HUD / minimap / objectives | Game window; no target initially | Fixed arrows; target cycle; combat; nearby object/loot; label/log toggles; wheel over sidebar information | Selected target and command target agree; readable sidebar/bottom HUD keeps fixed text outside scene; full status/objective text scrolls | Esc opens Pause; M opens complete paused details | Gameplay | Live, including sidebar scrolling; manual movement/actions suspend automation callbacks temporarily |
 | Ground item inspection | Shift+Enter opens the first visible filtered item; label or +N click selects an item | Tab/Shift+Tab cycles items; PageUp/PageDown or detail wheel reads properties; Enter or pickup button submits selected stable ID | Full properties/comparison and authoritative range/capacity rejection; F retains nearest pickup | Esc closes inspection; removed/hidden selection clears | Gameplay | Live; other modal/editor owners retain their input |
 | World details / Map | Details region on World details page | M opens; [ / ] chooses details/map; PageUp/PageDown or wheel reads complete content; Tab/ShiftTab focuses Details/Close | Complete effects, selected target, objective, mutators and map information; read-only inspection | Esc or Close returns; M toggles | Gameplay | Simulation and automation paused; no ticks/RNG/state mutation |
+| Dungeon return to town | Gameplay owns input; player is alive in a dungeon | R or remapped return/restart action from anywhere | Retain earned XP/possessions; refill HP/resource; discard ground loot and temporary encounters | Single press ends run without clear/unlock/completion bonus, even with an active exit; E at active exit completes normally | Town gameplay | Ordinary command in current simulation; running Python pauses with script state retained, F6 resumes; panels/editor retain their input |
 | Death | Death notice / restart action | Restart key shown in death notice | Restart through normal game lifecycle | Restart is only legal while dead | Town/gameplay | Death/domain rules |
 | Pause | Resume | Arrows/Tab or pointer selects Resume/Programming/API Reference/Settings/Controls/Learn to Play/Save/Return to Title/Quit | Selected destination or save result | Esc resumes; dirty code uses separate save/discard/cancel | Gameplay / chosen panel | Simulation and automation paused |
 | Character workspace | Inventory for I; Skills for B | Direct header selects Overview / Inventory / Skills / Attributes / Presets / Paragon / Talents; [ / ] cycles sections; Tab changes focused region | One shared workspace; persistent gear or stats/skills summary; no extra window | Search/name/confirmation must finish or cancel before switching; Esc cancels inner state then closes | Gameplay | Simulation and automation paused; physical window size preserved |

@@ -2,7 +2,7 @@
 from scriptfall.game.dungeon.mutators import apply_enemy, views, reward_bonus, reward_percent
 from math import dist
 from typing import TYPE_CHECKING
-from scriptfall.game.commands import ChooseDungeonEvent, EnterDungeon, ExitDungeon, Explore, Interact, StartTraining
+from scriptfall.game.commands import ChooseDungeonEvent, EnterDungeon, ExitDungeon, ReturnToTown, Explore, Interact, StartTraining
 from scriptfall.game.combat.effects import StatusEffect
 from scriptfall.game.dungeon.navigation import exploration_goal
 from scriptfall.game.dungeon.world import INTERACTION_RANGE
@@ -20,12 +20,31 @@ class WorldActions:
     def __init__(self, game: 'Simulation') -> None:
         self.game = game
 
-    def execute(self, command: ChooseDungeonEvent | Interact | EnterDungeon | ExitDungeon | Explore) -> None:
+    def execute(self, command: ChooseDungeonEvent | Interact | EnterDungeon | ExitDungeon | ReturnToTown | Explore | StartTraining) -> None:
         game, world = self.game, self.game.world
         obj = None
         try:
             if game.player.hp <= 0:
                 raise ValueError('player is dead')
+            if isinstance(command, ReturnToTown):
+                if world.kind != 'dungeon':
+                    raise ValueError('not in dungeon')
+                layout = world.layout
+                context = dict(run=world.run, map_kind=world.kind,
+                               position=(game.player.x, game.player.y), reason='returned_to_town')
+                if layout:
+                    context.update(seed=layout.seed, tier=layout.tier, theme=layout.theme,
+                                   challenge=layout.challenge)
+                from scriptfall.game.dungeon.events import expire_encounters
+                expire_encounters(game, 'returned to town')
+                world.failed_run_number = world.run
+                game.emit('run_failed', game.player.id, **context)
+                healed = game._return_to_town()
+                if healed:
+                    game.emit('player_healed', game.player.id, game.player.id, amount=healed)
+                game.commands.drain()
+                game.logs.append('[World] Returned to Town; dungeon abandoned with XP and items retained')
+                return
             if isinstance(command, StartTraining):
                 from scriptfall.game.town import require_service
                 require_service(game, "training")
@@ -146,22 +165,9 @@ class WorldActions:
                 game.emit('dungeon_completed', 0, obj.id, completed_runs=world.completed_runs,
                           tier=world.layout.tier if world.layout else None,
                           theme=world.layout.theme if world.layout else None)
-                game.player.x, game.player.y = world.town()
-                game.width, game.height = 384, 256
-                game.enemies.clear()
-                game.prune_enemy_bookkeeping()
-                game.items.ground.clear()
-                game.items.pickup_schedule.clear()
-                game.clear_navigation()
-                game.evade.clear_window()
-                game.reset_mechanics()
-                game.player.effects.clear()
-                game.sync_effect_stats()
-                healed = game.player.max_hp - game.player.hp
-                game.player.hp = game.player.max_hp
+                healed = game._return_to_town()
                 if healed:
                     game.emit('player_healed', obj.id, 0, amount=healed)
-                game.player.stats.resource = game.player.stats.derived.max_resource
                 game.logs.append('[World] Returned to Town; dungeon complete')
             elif obj.kind == 'door':
                 if obj.state == 'open':

@@ -39,6 +39,7 @@ For source installation and building, see [Develop](#develop).
 | 1–4 | Use equipped active skills |
 | C / Q | Evade along movement or last facing / use a Health Potion |
 | E / F | Interact with a nearby object / collect nearby loot |
+| R | Return to town from a dungeon; restart while dead |
 | I / B | Open Inventory / Skills in the Character workspace |
 | M | Open paused World details and discovered map |
 | F4 | Open or focus the Programming Window |
@@ -50,6 +51,17 @@ in-range action; clicking ground never starts walking or pursuit. Gameplay
 bindings can be changed in Controls; arrows and recovery/editor shortcuts stay
 fixed. The [controls reference](docs/controls/CONTROLS.md) lists every action,
 mouse alternative, context and confirmation flow.
+
+During active dungeon gameplay, press **R** to return to town from any location
+without waiting to die or reaching the exit. You keep earned XP, carried/equipped
+items and currencies, and recover full HP and class resource. The current run
+ends as incomplete: uncollected ground loot and temporary encounters are lost,
+and no clear, next Trial unlock or completion XP bonus is awarded, even if the
+objective is already complete. Use **E at the active exit** to complete a run.
+R has no return action for a living player already in town or training; open
+panels and the focused editor retain their own input.
+Manual return pauses running Python so it cannot immediately enter another
+dungeon. Its script state is preserved; press **F6** to resume automation.
 
 ## Read the screen and manage your character
 

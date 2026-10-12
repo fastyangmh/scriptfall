@@ -170,6 +170,11 @@ With item variance ±1, their item-level envelopes are 35–67 and 37–67 respe
 Trial 15 therefore reaches monster level 66 and item level 67. Promoted ordinary
 elites keep placement levels; room elites, bosses and chests use the upper endpoint.
 
+Only a completed return through the active exit counts toward Trial access.
+R or `world.return_to_town()` ends the current run without completion, even after
+defeating the boss; it retains earned XP/items/currencies but grants no completion
+bonus or unlock. The same rule applies to normal Tier 7's Trial prerequisite.
+
 Trial health/damage bonuses add through the shared stat system. They do not add
 new affix tiers, increase character caps or create infinite scaling. Density,
 shrines, deterministic mutators and completion reward rules are described in

@@ -404,6 +404,23 @@ First-death authority and Interact update progress; completion unlocks the exit
 without a second reward pipeline. Snapshot exposes only aggregate ObjectiveView
 and fog-filtered seal/object/event views.
 
+The remappable `restart` input keeps its saved action ID: during living dungeon
+gameplay it submits `ReturnToTown`, also exposed as `world.return_to_town()`.
+The command validates the living dungeon state and returns through the current
+simulation without restarting Python or restoring a character. It retains earned
+XP/possessions, heals/refills the player and clears run-local encounters, ground
+loot, minions, navigation and effects. It marks the run failed and emits one
+`run_failed` with `reason='returned_to_town'`, without `player_died`. Run history's
+`returned_to_town` remains a completion marker and stays false for this retreat;
+no clear, unlock or completion bonus is granted, including when the exit is active.
+`ExitDungeon` and exit interaction keep their objective, range and geometry checks
+and normal completion pipeline. Living town/training R is a no-op; dead-player
+R retains the existing host restart, and panels/editors retain input ownership.
+Manual return pauses a running Python runtime while preserving its script state
+so it cannot immediately re-enter a dungeon; F6 resumes. The scripting API leaves
+automation state unchanged. A successful return drops later commands from the
+same tick's drained batch so stale dungeon actions cannot execute in town.
+
 Death emits one `player_died` and, during a dungeon, one `run_failed` before town
 cleanup. Context retains the preceding run and known cause/layout facts without
 revealing unseen identities. EventBuffer lifetime type counts survive bounded

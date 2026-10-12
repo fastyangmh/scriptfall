@@ -52,6 +52,18 @@ bonus. Completion unlocks the existing portal once and emits `objective_complete
 with only `objective_type`. Each discovered activation emits `seal_activated`.
 Returning through the portal uses the existing tier/progression/completion path.
 
+During active gameplay, **R** returns a living player to town from anywhere in a
+normal dungeon or Abyss Trial; scripts can queue `world.return_to_town()`.
+This ends the run as incomplete, retaining earned XP, owned items and currencies
+and restoring HP/resource. Uncollected ground loot and run-local encounters are
+discarded. Returning this way never records a clear, unlocks the next Trial or
+grants completion XP, even when the objective and boss are already complete.
+Use **E/click at the active exit** or nearby `world.exit_dungeon()` to complete the
+run. Open panels and the focused editor retain their keys; close them or focus
+gameplay before using the return shortcut.
+Manual return pauses running Python with its script state retained; F6 resumes.
+The API leaves automation under the script's control.
+
 Objective membership stores integer IDs only and is never serialized. Death
 invalidates it; recovery/return to town clears it. Runtime close/restart clears it;
 character restoration creates a fresh town simulation. Saves keep acquired

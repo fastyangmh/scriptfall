@@ -14,6 +14,9 @@ def gameplay_action(action: str):
     if action == 'use_health_potion':
         from scriptfall.game.commands import UseConsumable
         return UseConsumable('health_potion')
+    if action == 'return_to_town':
+        from scriptfall.game.commands import ReturnToTown
+        return ReturnToTown()
     raise ValueError('unknown gameplay action')
 
 

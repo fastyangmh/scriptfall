@@ -171,6 +171,11 @@ def info_sections(state, presentation=None, logs=(), show_log=False, *, selected
     if feedback: sections.append(InfoSection('feedback', 'Feedback', feedback))
     if not state.player.alive:
         sections.append(InfoSection('death', 'Death', (keymap.hint('YOU DIED / {restart} restarts'),)))
+    elif state.map_kind == 'dungeon':
+        sections.append(InfoSection('return_to_town', 'Return to Town',
+            (keymap.hint('{restart} returns to town from anywhere in the dungeon.'),
+             'Retreat keeps earned XP and items; it does not complete the dungeon.',
+             'Uncollected loot is lost. Use the active exit to claim completion rewards.')))
     elif not state.enemies and state.map_kind == 'training':
         sections.append(InfoSection('training_clear', 'Room cleared', ('Collect the remaining loot.',)))
     target_id = getattr(presentation, 'target_id', None) if presentation is not None else None

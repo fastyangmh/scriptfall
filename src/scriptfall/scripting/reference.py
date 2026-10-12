@@ -477,6 +477,10 @@ DETAILS = {
         "Queue exit. Requires active discovered portal in interaction range.",
         "world.exit_dungeon()",
     ),
+    "world.return_to_town": (
+        "Queue retreat from anywhere in a dungeon while alive, through the same command as the Return to town key. Abandons the run even if its exit is active: no completion XP, rewards or unlocks. Keeps earned XP, owned items, Gold and materials; clears transient encounters and uncollected ground loot, then restores HP and resource. Emits run_failed with reason='returned_to_town', without player_died. Rejected outside a living dungeon. Entry and retreat queued together take separate ticks so both run-history transitions are recorded.",
+        "if world.in_dungeon() and player.hp > 0: world.return_to_town()",
+    ),
     "events.tick": ("Current simulation tick.", "print(events.tick)"),
     "events.recent": (
         "Newest retained events in chronological order; default 50, maximum history 512.",

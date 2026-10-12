@@ -261,6 +261,12 @@ class ExitDungeon:
 
 
 @dataclass(frozen=True)
+class ReturnToTown:
+    """Abandon the current dungeon without claiming completion rewards."""
+    pass
+
+
+@dataclass(frozen=True)
 class Explore:
     pass
 
@@ -281,7 +287,7 @@ class ResetParagon:
 
 PARAGON_COMMAND_TYPES = (AllocateParagon, ResetParagon)
 
-WORLD_COMMAND_TYPES = (ChooseDungeonEvent, Interact, EnterDungeon, ExitDungeon, Explore, StartTraining)
+WORLD_COMMAND_TYPES = (ChooseDungeonEvent, Interact, EnterDungeon, ExitDungeon, ReturnToTown, Explore, StartTraining)
 
 # Overlay operations can validate and persist without advancing combat time.
 # Pickup, drops, world transitions, potions and offensive actions remain tick-bound.
@@ -289,7 +295,7 @@ MANAGEMENT_COMMAND_TYPES = (*SAFETY_COMMAND_TYPES, *STASH_COMMAND_TYPES,
     *ECONOMY_COMMAND_TYPES, *CRAFT_COMMAND_TYPES, *BUILD_COMMAND_TYPES,
     *ATTRIBUTE_COMMAND_TYPES, *PRESET_COMMAND_TYPES, *PARAGON_COMMAND_TYPES,
     *TALENT_COMMAND_TYPES, EquipItem, UnequipItem, Stop)
-Command = AllocateTalent | ResetTalents | SetItemProtected | ExecuteItemBatch | DepositItem | WithdrawItem | ChooseDungeonEvent | FocusMinions | RegroupMinions | AllocateParagon | ResetParagon | SaveBuildPreset | RenameBuildPreset | OverwriteBuildPreset | ApplyBuildPreset | DeleteBuildPreset | AllocateAttribute | ResetAttributes | UseConsumable | EnhanceItem | BuyItem | SellItem | BuildCommand | MoveTo | Move | Evade | Stop | Attack | CastSkill | ItemCommand | SalvageItem | RerollAffix | ApplyLegendaryPower | StartTraining | Interact | EnterDungeon | ExitDungeon | Explore
+Command = AllocateTalent | ResetTalents | SetItemProtected | ExecuteItemBatch | DepositItem | WithdrawItem | ChooseDungeonEvent | FocusMinions | RegroupMinions | AllocateParagon | ResetParagon | SaveBuildPreset | RenameBuildPreset | OverwriteBuildPreset | ApplyBuildPreset | DeleteBuildPreset | AllocateAttribute | ResetAttributes | UseConsumable | EnhanceItem | BuyItem | SellItem | BuildCommand | MoveTo | Move | Evade | Stop | Attack | CastSkill | ItemCommand | SalvageItem | RerollAffix | ApplyLegendaryPower | StartTraining | Interact | EnterDungeon | ExitDungeon | ReturnToTown | Explore
 
 
 def checked_command(command: Command) -> Command:

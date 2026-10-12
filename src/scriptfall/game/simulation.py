@@ -10,7 +10,7 @@ from scriptfall.game.training import TrainingMeasurement
 from scriptfall.game.commands import CRAFT_COMMAND_TYPES, BUILD_COMMAND_TYPES
 from scriptfall.game.items.powers import LEGENDARY_POWERS
 from scriptfall.game.classes import CLASSES
-from scriptfall.game.commands import Attack, CastSkill, Command, CommandQueue, ITEM_COMMAND_TYPES, WORLD_COMMAND_TYPES, Move, MoveTo, Evade, PickupItem, Stop
+from scriptfall.game.commands import Attack, CastSkill, Command, CommandQueue, ITEM_COMMAND_TYPES, WORLD_COMMAND_TYPES, Move, MoveTo, Evade, PickupItem, ReturnToTown, Stop
 from scriptfall.game.combat.actions import SkillBook, apply_damage, cast_skill
 from scriptfall.game.combat.effects import advance_effects
 from scriptfall.game.combat.damage import DamageEvent, DamageRequest
@@ -511,13 +511,8 @@ class Simulation:
             self.emit('run_failed', self.player.id, **context)
             self.world.objective = None
 
-    def recover_from_death(self) -> None:
-        if self.world.kind != 'dungeon' or self.player.hp > 0:
-            return
-        self._record_player_death()
-        from scriptfall.game.dungeon.events import expire_encounters
-        expire_encounters(self, 'player died')
-        self.world.failed_run_number = self.world.run
+    def _return_to_town(self) -> float:
+        """Discard the encounter and restore vitals; the caller owns its outcome."""
         self.player.x, self.player.y = self.world.town()
         self.width, self.height = 384, 256
         self.enemies.clear()
@@ -525,12 +520,24 @@ class Simulation:
         self.items.ground.clear()
         self.items.pickup_schedule.clear()
         self.clear_navigation()
-        self.player.effects.clear()
+        self.evade.clear_window()
         self.reset_mechanics()
+        self.player.effects.clear()
         self.sync_effect_stats()
+        healed = self.player.max_hp - self.player.hp
         self.player.hp = self.player.max_hp
         self._player_death_recorded = False
         self.player.stats.resource = self.player.stats.derived.max_resource
+        return healed
+
+    def recover_from_death(self) -> None:
+        if self.world.kind != 'dungeon' or self.player.hp > 0:
+            return
+        self._record_player_death()
+        from scriptfall.game.dungeon.events import expire_encounters
+        expire_encounters(self, 'player died')
+        self.world.failed_run_number = self.world.run
+        self._return_to_town()
         self.commands.drain()
         self.logs.append('[Death] Dungeon failed; returned to town with XP and items retained')
 
@@ -1040,9 +1047,23 @@ class Simulation:
         if self.player.hp > 0:
             self.player.stats.resource = min(self.player.stats.derived.max_resource,
                 self.player.stats.resource + self.player.stats.derived.resource_regeneration * dt)
-        for command in self.commands.drain():
+        pending = self.commands.drain()
+        batch_start_run = self.world.run
+        for index, command in enumerate(pending):
+            if isinstance(command, ReturnToTown) and self.world.kind == 'dungeon' and self.world.run != batch_start_run:
+                # Keep entry and retreat on separate tick boundaries so run
+                # history can observe both, even when one script queues them together.
+                for deferred in pending[index:]:
+                    self.commands.submit(deferred)
+                break
+            previous_map = self.world.kind
             self._command(command)
             if self.halted:
+                return
+            if isinstance(command, ReturnToTown) and previous_map == 'dungeon' and self.world.kind == 'town':
+                # A retreat ends this tick's encounter intentions, including the
+                # already-drained commands that could otherwise re-enter town's portal.
+                self.observe()
                 return
         self.auto_loot_scan()
         if self.player.hp <= 0:

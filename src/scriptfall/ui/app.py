@@ -754,7 +754,14 @@ def _launch(paths, logger, force_title=False) -> bool:
                             application.set_preferences(show_log=show_log)
                     elif action_name == 'restart':
                         if simulation.player.hp > 0:
-                            simulation.logs.append('[Input] Restart is available after death. Use Pause to save or return to title.')
+                            if simulation.world.kind == 'dungeon':
+                                release_manual()
+                                if runtime.state.value == 'Running':
+                                    runtime.pause()
+                                    simulation.logs.append(KEYMAP.hint('[Input] Python paused for town return; {pause_script} to resume.'))
+                                simulation.commands.submit(gameplay_action('return_to_town'))
+                            else:
+                                simulation.logs.append('[Input] Return to Town is available in a dungeon; restart is available after death.')
                             continue
                         if application:
                             try:

@@ -23,6 +23,7 @@ from scriptfall.game.commands import (
     MoveTo,
     PickupItem,
     RerollAffix,
+    ReturnToTown,
     SalvageItem,
     StartTraining,
     Stop,
@@ -429,6 +430,12 @@ class WorldAPI:
         if self._submit is None:
             raise RuntimeError("World API has no command sink")
         self._submit(ExitDungeon())
+
+    def return_to_town(self) -> None:
+        """Queue retreat for a living dungeon player, forfeiting completion rewards."""
+        if self._submit is None:
+            raise RuntimeError("World API has no command sink")
+        self._submit(ReturnToTown())
 
 
 class PlayerAPI:

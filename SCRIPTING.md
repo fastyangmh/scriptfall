@@ -322,6 +322,18 @@ for warning in world.hazards():
 ```
 
 Manual T selects an unlocked theme in town; [ ] chooses tier, E/click enters.
+
+R during active dungeon gameplay returns a living player to town from anywhere.
+`world.return_to_town()` queues the same authoritative command. It retains earned
+XP, owned items and currencies, restores HP/resource, and ends the current run
+without a clear, progression unlock or completion XP bonus. Ground loot and
+temporary encounters are discarded. This is still a retreat after completing the
+objective; use E at the active exit or `world.exit_dungeon()` within its normal
+interaction range to record a completion. A living player in town/training has
+no manual R return action; panels and the focused editor own their local keys.
+Manual return pauses running Python without resetting its script state; F6 resumes.
+`world.return_to_town()` leaves automation running under the script's own policy.
+
 I opens Inventory and B opens Skills in the single Character workspace. Its
 visible sections are Overview, Inventory, Skills, Attributes, Presets, Paragon and
 Talents; [ / ] cycles those sections and Tab/Shift+Tab changes their focus regions.
@@ -349,8 +361,8 @@ inventory, dictionary or list leaks through the payloads.
 | evade_rejected | player source ID and factual message; repeated identical rejection is suppressed |
 | evade_dodged | player target ID, damage_type, source ID only if currently visible; no successful-hit damage event or proc |
 | enemy_died, boss_killed | target ID, frozen dead enemy view |
-| player_died, run_failed | preceding run, map_kind, position; seed/tier/theme/challenge when a layout exists; death damage_type only when known, unseen/unknown source ID None; run_failed only for dungeon deaths |
-| player_healed | amount; source shrine/exit ID |
+| player_died, run_failed | preceding run, map_kind, position; seed/tier/theme/challenge when a layout exists; death damage_type only when known, unseen/unknown source ID None; run_failed covers dungeon death and voluntary return, with `reason='returned_to_town'` on return and no player_died event |
+| player_healed | amount; source shrine/exit ID, or player ID on voluntary return to town |
 | item_dropped | target ID and frozen ground item at first discovery |
 | item_dropped_by_player | source player ID, target ID and item |
 | item_picked_up, item_equipped, item_unequipped | source player ID, target ID, item; equipment changes also carry slot |
@@ -407,6 +419,7 @@ rather than gameplay API actions.
 | Choose unlocked entry tier | Both | [ ] then E/click portal | world.enter_dungeon(tier=...) |
 | Choose unlocked theme | Both | T then E/click portal | world.enter_dungeon(theme=...) |
 | Exit completed dungeon | Both | E / click active exit | world.exit_dungeon() or interact exit |
+| Return to town without completing the run | Both | R anywhere in a living dungeon; pauses running Python, F6 resumes | world.return_to_town(); no clear/unlock/completion bonus; script retains automation policy |
 | Pick up item | Both | F / click nearby loot | player.pickup(item) |
 | Drop carried item | Both | Inventory D | player.drop(item) |
 | Equip item / select either ring | Both | Enter / F1/F2 | player.equip(item, slot) |
@@ -418,10 +431,10 @@ rather than gameplay API actions.
 | Observe history/errors/output | Both | Console/event/debug panels | events methods / print (errors are host reports) |
 | Autonomous frontier exploration | Python only | No dedicated manual auto-explore key | player.explore(); manual navigation uses arrow keys |
 | Exact distance/radius/path queries | Python only | Manual player estimates visible geometry | world.distance/enemies_in_range/path_to; read-only factual helpers |
-| Class/new character, save/load/restart | Manual only | Launch flags / Ctrl+S / R | Intentional application lifecycle boundary, no gameplay SQL API |
+| Class/new character, save/load/restart after death | Manual only | Launch flags / Ctrl+S / R while dead | Intentional application lifecycle boundary, no gameplay SQL API |
 | Panels, templates, run/pause/stop, simulation step | Manual only | Programming controls above | Host UI/runtime operations, not gameplay commands |
 | Potions/consumables | Both | Q Health Potion | player.use_consumable("health_potion") |
-| Teleport, award XP, change HP, instant boss death | Not currently supported | None | No direct mutation/cheat gameplay API |
+| Arbitrary teleport, award XP, change HP, instant boss death | Not currently supported | None | No direct mutation/cheat gameplay API |
 | Town salvage/reroll/power replacement | Both | Approach Blacksmith; E, confirm action | player.salvage/reroll/apply_legendary_power |
 | Finite challenge selection | Both | N, [ ], T, E/click | world.enter_challenge |
 | Dummy measurement | Both | Approach dummy; E resets, ordinary attack/cast | world.start_training/training_dummy/training_results |
