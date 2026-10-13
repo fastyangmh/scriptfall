@@ -1,295 +1,184 @@
-# Scriptfall comprehensive review — 2026-10-13
+# Scriptfall review — 2026-10-13
 
-## Scope and acceptance standard
+## Result and evidence boundary
 
-This review starts from `main` commit
-`df8e0a35031bdc995259900e72e891d86e941aac` and covers the candidate that adds this
-report. The baseline's 664 tracked files were retrieved at that exact revision
-and verified against their Git blob hashes; the complete tree matched
-`8cdb891eaa4cf86e0ac3f176a2a5b4d7e9700589`. Historical migration inputs use the
-actual existing `v0.1.0` and `v0.2.0` objects, with their original hashes verified.
+This follow-up starts from `main` commit
+`ab941e19e8fdeea3d73e53b1c266a89bc57c8f33`. It identifies two additional P2
+correctness defects: accepted mobility skills stop short under a slow, and an
+equipped passive can show a stale next-rank stat preview after modifier sources
+change. Both are repaired in shared game logic, with behavioral regressions and
+matching player documentation. There are no deferred implementation items among
+these two confirmed findings.
 
-The review combines source inspection, independent review of the proposed
-repairs, regressions that fail against the original implementation, ordinary
-public-runtime gameplay, persistence checks, and rendered UI inspection. A
-finding requires a reproducible failure with a concrete player or maintenance
-impact. Different tastes in art, more content, arbitrary numerical buffs, and
-rewriting already-correct descriptions are not treated as defects.
+The prior review's four repairs are already part of the baseline; they are not
+claimed as new work. Its campaign, performance and rendering measurements remain
+[historical evidence at that revision](https://github.com/fastyangmh/scriptfall/blob/ab941e19e8fdeea3d73e53b1c266a89bc57c8f33/docs/REVIEW.md),
+not measurements repeated in this pass. This document replaces the maintained
+review rather than accumulating duplicate feature reports.
 
-The retained product contracts are nine classes, four shared active/passive
-skill slots, arrow-key manual movement, shared manual/Python command authority,
-fixed simulation ticks and seeded RNG, existing player scripts and saves, and
-macOS Apple Silicon as the application build target. Level 40, normal dungeon
-tier 10, Trial 15 and Paragon 20 are the current finite progression limits.
+The evidence here is targeted source inspection and real execution of the full
+existing test suite in GitHub Actions. A complete local checkout and native
+macOS session were not available. Full-suite success is not certification of
+subjective fun, native input/audio quality, every possible build, or all best
+practices. Findings require a reproducible behavioral failure; cosmetic wording
+changes and unsupported balance adjustments do not qualify.
 
-## Confirmed findings
+Retained contracts include nine classes, four shared active/passive slots,
+arrow-key manual movement, shared manual/Python command validation, immutable
+observations, fixed simulation ticks, seeded random streams, existing saves and
+player scripts. This change does not alter application/API/schema versions,
+dependencies, workflows, content caps, damage coefficients or monster statistics.
 
-All four findings are P2: they break a supported gameplay or interaction path,
-without establishing save corruption or a universal inability to start/play.
+## Confirmed findings and before/after results
 
-| ID | Player impact | Root cause | Repair | Status |
-| --- | --- | --- | --- | --- |
-| SF-01 | A legal Martial Artist build pays too much Spirit and can receive no benefit from an invested cost Talent. | Talent preparation counts Spirit Discipline's flat reduction as part of the percentage-discount budget. | Share the percentage-efficiency calculation and keep the flat reduction before the common 50% percentage stage. | Fixed |
-| SF-02 | A Warden/Pursuer elite can activate protection/speed after its visible warning has expired when the player escapes and returns. | Idle AI stops its affix timer while status effects continue to advance. | Advance already-committed warning deadlines through idle, retaining the existing acquisition/recovery policy. | Fixed |
-| SF-03 | A nearer chest behind a wall prevents E, the HUD action, or an event panel from selecting a slightly farther usable object. | Nearest-object selection happens before geometry validation, with separate HUD and input implementations. | Use one shared range/geometry-aware target selection boundary. | Fixed |
-| SF-04 | A Python move order to a floor coordinate that cannot fit the player's collision footprint never completes and reports no failure. | Navigation validates the destination tile but not the exact destination footprint. | Reject the unreachable exact position through the existing failed-route path. | Fixed |
+| ID | Priority | Before | Repair and outcome |
+| --- | --- | --- | --- |
+| SF-05 | P2 | A valid immediate mobility cast consumes resources/cooldown but stops short when slowed. | Use the existing explicit-distance collision sweep, independent of ordinary walking speed. Eight affected skills retain their intended displacement and slow effects remain active. |
+| SF-06 | P2 | Identical current derived stats hide changed modifier sources from the passive-preview cache; the next-rank value can be wrong. | Include immutable stat-resolver inputs in the key for equipped, upgradable passives. The new preview agrees with an actual rank upgrade without changing points or vitals during inspection. |
 
-### SF-01 — Preserve the value of cost Talents
+### SF-05 — Keep accepted mobility displacement independent of walking slows
 
-The affected code is `src/scriptfall/game/talents.py:prepare()`. A valid level-40
-four-slot example uses Turning Sweep, Spirit Discipline, Counter Cadence and
-Counter, with the Ready Sweep Talent while Counter's readiness window is active. At rank 1
-for Turning Sweep and rank 5 for the two passives, the old implementation charges
-8.8 Spirit both with and without the 10% Talent.
+`Simulation._prepare_skill_movement()` validates the requested destination, then
+previously converted displacement to a synthetic walking duration using base
+speed. `Simulation._move()` subsequently multiplied that duration by the active
+slow. This applied a walking-speed multiplier to an already-accepted immediate
+skill displacement.
 
-The established order is a fixed Spirit reduction with a minimum of 1, then
-ordinary/conditional/Talent percentage discounts with a shared 50% ceiling, then
-the existing equipment Set stage. The correct paid cost is therefore
-`(16 - 5) * (1 - 0.20 - 0.10) = 7.7`. The fixed reduction does not consume the
-percentage budget. With the same passives, the corrected rank-5 and rank-10
-costs are 6.02 and 4.9; the no-Talent control remains 8.8 at rank 1.
+In an actual town simulation, the player starts at `(184, 136)` and a visible
+dummy is at `(216, 136)`. With a 50% slow, a position cast previously stopped at
+`(200, 136)` instead of `(216, 136)`. An enemy-targeted approach previously stopped
+at `(194, 136)` instead of `(204, 136)`, the established 12-unit standoff.
 
-`skill_resource_efficiency()` in `game/skills.py` now supplies the common
-percentage calculation to skills, combat mechanics and Talents. This removes a
-duplicate formula and fixes the underlying calculation used by current/next-rank
-previews, `skill_ready()` and actual commands. It does not raise the percentage
-cap. Tests cover legal four-slot builds, real Flow/Counter sequences, rank
-1/5/10, Returning Hand 2/4-piece bonuses, exact resource thresholds, atomic
-insufficient-resource rejection, the cap, and conditional-effect expiry.
+The position skills are Dash, Reposition, Teleport and Measured Step. The target
+skills are Charge, Pressing Advance, Shadowstep and Dash Strike. The repair
+passes the validated displacement to `_move(..., distance_limit=distance)` with
+zero walking time, reusing the mechanism already used by universal Evade.
 
-The eight new regressions produce **7 failures / 1 pass on the original source**
-and **8 passes after repair**. The related skill/Talent/combat/Set/Legendary suite
-passed **945 cases**. The current skill guide and Programming guide describe the
-same ordering; the Programming guide also provides the numerical example.
+This is not a direct coordinate assignment, a cleanse, or a new movement engine.
+Existing collision sweeps, range checks, closed-door checks, discovered-floor
+requirements and target standoff remain. Ordinary walking remains slowed. Skill
+costs, cooldowns and post-cast passive hooks are unchanged. No new random draws
+or independent UI/Python movement rules are introduced.
 
-### SF-02 — Keep elite warnings and resolution on one clock
+`tests/test_review8_mobility.py` adds 17 cases: eight skills with and without a
+slow, plus a normal-walking control. The position-cast cases check resource
+spending, cooldown, unchanged RNG, event aim/position and retained slow. The
+target-cast cases check approach position, cooldown and event identity. Existing
+`tests/test_review3_gameplay.py` continues to cover Python/manual targeting and
+blocked/undiscovered placement rejection. The new tests produce eight failures
+and nine passes before the repair, and all 17 pass afterward.
 
-The affected code is `src/scriptfall/game/monsters/ai.py`. After three engaged
-seconds, Warden/Pursuer displays a one-second warning. A player who moves out of
-detection range can let the enemy return home to idle during that warning. The
-warning status still expires with simulation time, but the old early return
-stops the corresponding brain timer. Re-entry later completes that stale timer
-and produces an ability activation without its matching current warning.
+### SF-06 — Invalidate passive previews when their input composition changes
 
-The repair permits only an already-acquired warning to finish while the source
-is idle. Warden's two-second protection and Pursuer's three-second speed effect
-then expire through the existing effect clock. Idle enemies do not acquire new
-warnings; initial acquisition and recovery retain their engaged-AI timing.
-The repair adds no RNG draws and changes no damage values, Arcane Zone placement
-rules, or ordinary engaged-AI behavior.
+`SkillBook._view()` caches detached skill views. Its shared context included
+current derived stats, but the equipped-passive next-rank calculation also uses
+base stats, primary stat and every modifier source. Equal output values do not
+imply equal inputs to a hypothetical rank upgrade.
 
-Six regressions cover both modifiers escaping to idle, re-entry halfway through
-a warning, and never-engaged enemies. They produce **4 failures / 2 passes** when
-loading the baseline `monsters/ai.py` against the candidate's remaining source,
-and **6 passes with the repaired AI**. The related monster/elite
-suite passed **154 cases**. The monster guide now states the actual committed
-warning behavior. Independent review checked tick order, single advancement per
-tick, full active duration, death cleanup and the no-new-acquisition boundary.
+The regression fixture uses rank-one Iron Skin, zero base armor and its +3 armor
+passive. A separate +3 flat armor source gives current armor 6 and next-rank armor
+9. Replacing that source with +100% armor leaves current armor at 6, but upgrading
+Iron Skin now produces armor 12. The old cache incorrectly retained the preview
+of 9. This is an isolated legal stat-resolver fixture, not a claim that a specific
+100% armor item is naturally obtainable.
 
-### SF-03 — Make nearby interaction select a usable candidate
+The cache key now retains immutable base/primary values and intrinsic, level,
+equipment, effect, allocation and Paragon modifier tuples for equipped passives
+below maximum rank. It does not disable caching or invalidate all active views
+on every frame. Each skill still owns one cached entry; previously returned
+views remain detached.
 
-On a 16-unit grid, a legally standing player at `(52, 52)` can be 16.97 units
-from a discovered chest behind a corner and 20.40 units from an unobstructed
-chest. Both distances are below the 26-unit interaction range. Previously the
-HUD showed no action and E submitted the blocked chest, although an explicit
-command for the other chest succeeded.
+`tests/test_review8_previews.py` exercises equal-current-stat changes through five
+source setters: intrinsic, equipment, level, allocation and Paragon. Each checks
+that the refreshed preview equals an actual upgrade, earlier views stay unchanged,
+and inspection does not spend points or change health/resource. A sixth control
+checks repeated immutable view reuse and bounded cache size. Before the repair,
+the five source-change cases fail and the cache control passes; all six pass
+afterward.
 
-`src/scriptfall/ui/input.py:nearby_object()` now considers in-range candidates
-in distance order and returns the first whose interaction geometry is clear.
-`interact_nearest()` uses that same result, aligning the HUD, keyboard and event
-panel. Every resulting command still passes domain validation.
+## Requested-area coverage
 
-Tests exercise the actual host E and HUD click paths, a live event, all four
-town NPCs, a closed target door, blocked/far/dead/spent candidates, and a locked
-exit that must retain objective feedback. Explicit far/blocked pointer targets
-still receive their authoritative rejection message. Reads do not advance
-simulation or RNG. Fifteen regressions produce **8 failures / 7 passes on the
-original implementation** and **15 passes after repair**; the related interaction suite
-passed **155 cases**. The controls generator and both generated copies were
-updated together. The obsolete separate selection logic and unused import were
-removed.
+The matrix distinguishes inspected logic and automated regression coverage from
+human/native acceptance. No row is a claim that every source line or content
+combination received a new independent review.
 
-### SF-04 — Reject floor coordinates that cannot hold the actor
-
-This is reproducible in the ordinary town map without substituting terrain.
-From the legal position `(20, 40)`, `player.move_to(17, 40)` points at a walkable
-tile but overlaps its neighboring wall with the three-unit collision footprint.
-The old navigator returns success on every tick, the actor stays at `(20, 40)`,
-and the destination remains pending without a navigation message. Boundary
-controls `(19, 40)` and `(24, 40)` are valid and complete normally.
-
-The repair validates the exact destination with the same footprint rule used by
-movement. Invalid targets use the existing unreachable-route feedback and clear
-the pending destination; they are not silently relocated. Known-tile routing,
-explicit door interaction, valid exact boundary coordinates and the tile-center
-output of `world.path_to()` retain their established meanings.
-
-The four-line production correction is confined to
-`src/scriptfall/game/dungeon/navigation.py`. Fifteen regressions produce
-**8 failures / 7 passes on the original implementation** and **15 passes after
-repair**. They cover walls/corners/map edges, exact legal contact and non-center
-positions, closed-door footprint changes, replacing existing waypoints,
-immediate recovery to a legal point in the same tile, bounded failure retries,
-unknown terrain and the mapless fallback. The related navigation, dungeon,
-Summoner, manual-control and world-action suite passed **292 cases**.
-The Programming guide now distinguishes exact endpoint validity from a path to
-the destination tile's center.
-
-## Coverage and conclusions
-
-| Area | Evidence and conclusion |
-| --- | --- |
-| Character identity and mechanics | Reviewed all nine class definitions and their resource/mechanic paths: Combo, Flow/Counter, minion orders, Resolve, Berserk and Mark. SF-01 fixes an actual build interaction. |
-| Active/passive skills and build diversity | Reviewed ranked skills, shared slots, conditional costs, cooldowns, readiness, Talents, Legendary and Set interactions. UI detail scrolling covers 130 class-skill entries, including shared skills; that is not a claim of 130 unique definitions. |
-| Monsters, bosses and combat readability | Reviewed role/elite definitions, AI, warning timers, target/line-of-sight rules, telegraphs, death cleanup and objective inclusion. SF-02 closes the confirmed warning-clock defect. |
-| Dungeons and endgame | Reviewed objective state, normal/Trial entry and completion, reward source levels, unlock boundaries, XP/Paragon accounting and separated random streams. Finite content caps are intentional scope, not automatically defects. |
-| Input logic and navigation | Reviewed focus/modal ownership, remapping, held movement, manual attacks, mouse hit testing, nearby interaction, navigation and command validation. SF-03 and SF-04 correct supported actions that could stall. |
-| All interface families | Reviewed title/create/continue/recovery, Character's seven sections, Inventory/Build, Merchant/potions/sell, Forge services, Stash, loot/events, Settings/Pause, world details and Programming/editor window routing. Render fixtures supplement source and host-event tests. |
-| Art, animation, audio and hit feedback | Inspected existing pixel-art presentation and rendered panels; reviewed asset lookup, animation selection, effect/telegraph priority and event-to-audio paths. Missing/corrupt optional sound and mixer failure are covered by existing resilience tests. Subjective final quality remains a human assessment. |
-| Persistence and recovery | Reviewed load/restore/restart/close, per-domain transaction callbacks, independent-connection visibility, commit rollback, stale/deleted sessions, monotonic timestamps, item ownership and preference-field merging. Existing old-source migration tests use the actual historical revisions. |
-| Scripting and architecture | Reviewed bounded callback execution, reload/healthy-module recovery, atomic command batches, nested capacity checks, immutable observations and cache lifetimes. Game-domain code does not import pygame or SQLAlchemy. Local Python remains explicitly trusted code, as documented. |
-| Tests, performance and redundancy | Added behavioral regressions instead of implementation-only checks; retained runtime budgets, RNG, source identity and exact collection accounting. Removed duplicate interaction selection and percentage-efficiency calculation. Deliberate packaged references/examples, compatibility entry points and asset keys remain because they have live consumers. |
-| Documentation and packaging inputs | Updated behavioral guides and generated controls with the code. Existing API/reference/example/documentation and release-input validators remain the acceptance boundaries. No native release, version bump or new release tag is part of this review. |
+| Area | Evidence in this pass | Conclusion / boundary |
+| --- | --- | --- |
+| UI/UX, all interface families | Inspected shared skill readiness and game-information output. Full-suite coverage includes Character workspace/host, panel navigation, controls, economy and Programming tests. | SF-06 corrects the authoritative data consumed by skill inspection rather than hiding the issue with UI wording. No fresh native tour of every screen or visual redesign is claimed. |
+| Input and operating logic | Traced command dispatch, explicit position versus target selection, movement preparation and collision integration; reran existing manual/Python and geometry regressions. | SF-05 fixes a supported movement action. Arrow movement, focus ownership and command authority are unchanged. Native keyboard/IME/clipboard and multi-monitor behavior remain outside this run. |
+| Gameplay and combat mechanics | Inspected shared cast preparation, resource spending, cooldowns, effects, damage recording, visibility and class-mechanic interaction boundaries. | Repairs are confined to displacement and preview correctness; they do not invent a separate manual or scripted combat path. |
+| Classes, active/passive skills and build diversity | Inspected the nine-class catalog, ranked skills, passive modifiers, Combo/Flow, Mark, Guard/Berserk and summon-related paths. | SF-05 affects eight skills across six classes; SF-06 affects the general passive preview mechanism. No arbitrary class buffs, slot expansion or skill-count increases. |
+| Monsters, bosses, strength and telegraphs | Reviewed attack/target eligibility and effect integration, with existing monster, elite, visibility and combat-feedback tests included in the full run. | Movement remains collision-constrained. No new natural-play difficulty or equal-strength claim across all builds. Existing numbers and warning rules remain unchanged. |
+| Dungeons, endgame and progression | Inspected XP/Paragon and challenge-view integration; existing dungeon, objective, event and endgame tests execute. | Level 40, normal tier 10, Trial 15 and Paragon 20 remain intentional finite scope. The previous nine-class campaigns and high-Trial density scenarios were not rerun separately. |
+| Art, appearance, animation, audio and hit feel | Reviewed event-based feedback/audio handling and retained the audio-resilience and combat-feedback regressions. | No new sprite/gallery inspection, speaker/headphone listening, subjective hit-feel or native frame-latency acceptance. Those cannot be inferred from headless tests. |
+| Persistence and compatibility | Reviewed relevant equipment/stat/build ownership and transaction boundaries; the existing persistence and migration regressions execute in the full suite. | No schema or durable-data change; no save rewrite or compatibility shim added. This is not testing with the user's real save files. |
+| Architecture and performance | Checked shared simulation authority, immutable snapshots and cache inputs; retained existing runtime and determinism tests. | Reuse the collision helper and stat resolver. Cache cardinality remains bounded. No new native FPS, memory-profile or campaign-throughput measurement. |
+| Code/tests and redundancy | Compared the exact production diff and ran genuine failing-before regressions without weakening old assertions or changing CI/deadlines. | Two production files change. No additional demonstrated dead-code/duplicate-guide defect is asserted. Deliberate packaged references, examples and manifest keys are retained. |
+| Documentation | Updated `docs/gameplay/SKILL_SYSTEM.md` for both actual behaviors; retained generated-reference, controls and example consistency gates. | The guide distinguishes walking from skill displacement and explains source-sensitive passive previews. This report records current evidence instead of duplicating the old audit. |
 
 ## Validation record
 
-The four repairs add **44 behavioral regression cases**, taking collection from
-**6,688 to 6,732 cases**. Across the per-finding baseline reproductions, **27 new
-cases fail and 17 pass as boundary/control cases**; all 44 pass after repair.
-All four confirmed findings are closed, with no deferred implementation item.
+| Revision / workflow | Cases | Passed | Failed | Errors / skips |
+| --- | ---: | ---: | ---: | ---: |
+| Baseline `ab941e19`, existing receipt | 6,732 | 6,732 | 0 | 0 / 0 |
+| Tests on old production `864dfb1a`, [run 38338914813](https://github.com/fastyangmh/scriptfall/actions/runs/38338914813) | 6,755 | 6,742 | 13 | 0 / 0 |
+| Repaired source `e6c2a1d8`, [run 38339436366](https://github.com/fastyangmh/scriptfall/actions/runs/38339436366) | 6,755 | 6,755 | 0 | 0 / 0 |
 
-The full suite passed **6,732 tests, zero failures, zero errors and zero skips**
-with one worker. The runner confirmed every collected case executed exactly
-once and all maintained file contents stayed unchanged throughout the run.
-The receipt records 384.75 seconds including collection and accounting; pytest
-reports 380.65 seconds for execution.
+The repaired source/test commit is
+`e6c2a1d822c4f4b0ed3f100efc8f14bf9fd91352`. The before and after runs use the
+same 23 added cases. Their artifact IDs are `11786077685` and `11786787462`.
+Downloaded artifact SHA-256 values were verified as:
 
-Four `DeprecationWarning` instances come from the existing native economy
-controller's `Window.from_display_module()` compatibility bridge, as already
-documented in `tools/README.md` for locked pygame-ce 2.5.8. This review does not
-suppress those warnings or replace the main-window identity/focus bridge without
-the coherent native host migration and validation it requires.
+- Before: `cee5c75aaca9bda637d634655a24936cbb92f8d62adf4c4e25e7f2f39d80d60a`.
+- After: `54696d3ec6676ea818509aad374981afac8a7e2b28c35f05e31b34ff416d4470`.
 
-| Additional gate | Observed result |
-| --- | --- |
-| Documentation checks | Passed: links in 32 Markdown files, both generated API references, 51 example syntax/API checks, 368 Python snippets, current schema claims and required license resources. |
-| Generated controls | Canonical generator and both shipped copies agree. |
-| Example packaging | All 51 canonical/package example pairs agree. |
-| Historical migration | The v0.2 schema-6 and derived schema-5 item-preserving regression passed using the verified historical source; migration regressions also execute in the full suite. |
-| macOS release inputs | `build_release.py --platform macos --validate-only` passed; this validates inputs, not a native application build. |
-| Patch whitespace | `git diff --check` passed. |
+The after receipt records 518.92 seconds including collection/accounting and
+source identity `4e5fa8e3fe91f864a5eb5796e1019db7ec00732b2b041890c4a91ca213df569f`.
 
-The local full-suite receipt preserves the exact source identity used during
-execution. This report's results were completed from that receipt afterward;
-the game, tests, tools and behavioral guides were not changed afterward. The
-repository's Source validation workflow reruns the checks on the committed tree
-and uploads its own full-suite receipt.
+The red run used the old production implementation plus the same 23 new cases.
+Its 13 failures are exactly eight mobility endpoint assertions and five
+next-rank preview assertions; there are no fixture/import errors. The other ten
+new cases are passing controls. The unchanged original 6,732 cases also pass in
+that run. The candidate fixes do not mark failures as expected, add skips, alter
+seeds, increase deadlines or change the workflow.
 
-### Natural progression and executable examples
+Both complete receipts verify that every collected case executed exactly once
+and maintained source contents were unchanged during execution. `full.xml` is
+the aggregate result; worker XML must not be counted again. Runtime duration is
+CI-host test execution evidence, not a player-facing performance benchmark.
 
-The final **nine-class general-policy campaign passed** using the tool's existing
-seeds, one worker, the unchanged 600,000-tick per-campaign bound and
-`--require-endgame`. Each class reached level 40, cleared normal tiers 1–10 and
-Trial 1, unlocked Trial 2, and passed the save/reload roundtrip. Across all nine
-there were **123 entries, 123 clears, zero deaths, zero script errors and zero
-bounded-stop results**. Production and tool hashes matched at the beginning and
-end. This is 497,259 simulation ticks across the nine separate campaigns, with
-522.30 seconds of aggregate wall time on this host; it is not a human pacing
-measurement.
+The existing workflow also checks documentation, generated controls and packaged
+examples using the locked environment. The source/test commit is followed only
+by the current guide and this report; the final candidate workflow checks that
+combined tree before the main branch update. Its SHA and result are available in
+Source validation for the final commit.
 
-| Class | Existing seed | Entries / clears | Final Paragon |
-| --- | ---: | ---: | ---: |
-| Assassin | 27001 | 13 / 13 | 3 |
-| Barbarian | 27002 | 14 / 14 | 3 |
-| Knight | 27003 | 14 / 14 | 3 |
-| Summoner | 27004 | 15 / 15 | 3 |
-| Warrior | 27005 | 14 / 14 | 3 |
-| Ranger | 27006 | 13 / 13 | 3 |
-| Mage | 27007 | 13 / 13 | 3 |
-| Rogue | 27008 | 13 / 13 | 3 |
-| Martial Artist | 27009 | 14 / 14 | 4 |
-
-All **51 examples passed** through the public script runtime on their declared
-matching-class fixtures. Each runs for 600 ticks; the economy examples also
-assert a completed salvage, reroll, stash deposit and stash withdrawal, including
-item/material changes and absence of transaction rejections. This establishes
-executable examples and those transactions, not full-campaign completion for
-every example.
-
-### Controlled endgame and callback performance
-
-All **22 existing density scenarios passed**, with zero deaths, script errors
-or potion use. These comprise ten normal-tier-10 cases across five builds and
-two themes, two Warrior tier-8 cases, and five builds each at Trial 11 and Trial
-15. The builds are `warrior_whirlwind`, `ranger_aoe`, `mage_frost`, `rogue_trap`
-and `martial_spirit`; the themes are Ashen Catacombs and Infernal Crypt, using
-the tool's existing seed 7/123 assignments.
-
-These are explicitly initialized level-40 fixtures. High-Trial gear is legally
-generated at source level 57 and enhanced to +5, with declared skill ranks and
-fixed equipment during combat. No damage values, script deadlines, seeds or
-tick bounds were changed. This verifies the specified high-Trial interactions
-and completion paths; it does not establish natural acquisition of that gear
-or equal difficulty across all classes/builds.
-
-The maximum observed script callback was **28.38 ms** against the existing
-**100 ms** deadline. The largest per-scenario callback p99 was **2.65 ms**.
-These measurements describe this single-worker headless host and the declared
-fixtures; they do not establish native frame rate, input latency or a general
-worst-case execution bound.
-
-### Rendered interfaces
-
-Rendered acceptance covers **15 gameplay HUD images**, **18 Character workspace
-images**, **55 underlying panel images** and the **10-modifier elite gallery**.
-The full workspace includes the seven Character sections; class panels inspect
-all 130 class-skill entries and their complete scrollable details. Tested fitted
-sizes include 640×360, 1920×1080 and 1100×800 in addition to the 1280×720 logical
-workspace. Rendering asserts unchanged snapshots/RNG; HUD checks also assert
-that fixed text does not overlap other fixed text or the world viewport.
-The primary reviewer inspected representative full HUD, Character, panel and
-elite-gallery images. This is rendered-layout evidence, not native interaction.
-
-Detailed machine receipts, failure reproductions and screenshots are retained
-under ignored `build/validation/review-2026-10-13/`. They are generated evidence,
-not duplicate maintained guides. Relevant reproduction commands are:
+Reproduce from a repository checkout using the existing environment and runner:
 
 ```sh
-.venv/bin/python -m tools.run_tests --workers 1 --output build/validation/review-2026-10-13/full-suite
-.venv/bin/python tools/check_docs.py
-.venv/bin/python -m tools.controls_docs --check
-.venv/bin/python -m tools.sync_examples --check
-.venv/bin/python -m tools.validate_examples --output build/validation/review-2026-10-13/examples.json
-.venv/bin/python -m tools.natural_progression --arms general --workers 1 --require-endgame --output build/validation/review-2026-10-13/natural-final
-.venv/bin/python -m tools.density_scenarios --output build/validation/review-2026-10-13/endgame-density.json
-.venv/bin/python -m tools.game_screen_acceptance --output build/validation/review-2026-10-13/game-screen
-.venv/bin/python -m tools.character_workspace_acceptance --output build/validation/review-2026-10-13/character
-.venv/bin/python -m tools.ui_panel_acceptance --output build/validation/review-2026-10-13/panels-final
-.venv/bin/python tools/build_release.py --platform macos --validate-only
-git diff --check
+uv sync --locked --extra dev --extra build --python 3.12
+uv run --no-sync python tools/check_docs.py
+uv run --no-sync python -m tools.controls_docs --check
+uv run --no-sync python -m tools.sync_examples --check
+uv run --no-sync python tools/run_tests.py --workers 1 --output build/validation/review
 ```
 
-The first natural-campaign attempt was intentionally interrupted when SF-04 was
-independently confirmed, before changing navigation code. Its completed results
-and interruption note are retained; it is not a passed final-candidate receipt.
-The final campaign and full suite must use the repaired production source. Full
-test acceptance requires every collected case exactly once, no skips, and
-unchanged maintained file contents throughout the run.
+The full-suite acceptance boundary is no failures, errors or skips, exact case
+accounting, and stable maintained sources. No release/tag, native package build,
+notarization or release publication is included.
 
-## Verification boundaries
+## Changed-file responsibility
 
-This environment is Linux with the locked Python development dependencies and
-dummy SDL rendering. It can verify domain outcomes, command routing, persistence,
-source packaging inputs and rasterized layout. It cannot establish physical
-macOS keyboard layouts, CJK/IME composition, native clipboard/focus, Cocoa/Retina,
-continuous resize/fullscreen/Mission Control, multi-monitor placement, a frozen
-application on Apple Silicon, audible device output, human comfort or long-term
-balance across every build.
+| File | Purpose |
+| --- | --- |
+| `src/scriptfall/game/simulation.py` | Repair the single shared mobility execution boundary. |
+| `src/scriptfall/game/combat/actions.py` | Extend only the relevant passive-preview cache identity. |
+| `tests/test_review8_mobility.py` | Seventeen mobility/ordinary-walking regression and control cases. |
+| `tests/test_review8_previews.py` | Six source-composition/cache correctness cases. |
+| `docs/gameplay/SKILL_SYSTEM.md` | Document the implemented movement and preview contracts. |
+| `docs/REVIEW.md` | Current findings, evidence, before/after results and limitations. |
 
-Natural campaigns establish the paths and class policies actually exercised;
-initialized high-Trial fixtures establish only their declared setups. Neither
-proves that a new character naturally cleared all fifteen Trials. Placeholder
-art/audio and finite endgame size remain accurately described in the current
-roadmap. No unmeasured improvement in subjective fun, sound quality or visual
-polish is claimed, and these unperformed assessments are not mislabeled as
-fixed defects.
+Both confirmed defects are closed by implementation and regression coverage, not
+by changing descriptions to excuse old behavior. No new confirmed defect is
+listed as an unresolved implementation item. Broader native and human acceptance
+remains explicitly unverified rather than being reported as passed.

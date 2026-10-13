@@ -96,6 +96,11 @@ Views expose `next_rank_level`, `next_rank_cost`, `upgrade_reason`,
 and `capped_stat_fields`. Passive stat previews apply only while equipped;
 conditional hooks retain their documented trigger conditions. None previews
 future target selection or refunds. The existing cooldown countdown stays separate.
+An equipped passive's next-rank stat preview uses the current base stats and all
+modifier sources, not only the current displayed total. Changing a flat bonus
+into a percentage bonus can leave today's total unchanged while changing the
+next-rank result. Inspection refreshes that result without spending points,
+changing vitals or mutating an earlier returned view.
 
 ## Universal Evade
 
@@ -216,8 +221,11 @@ requested point receives the normal range, discovered-floor and clear-geometry
 checks. Charge, Pressing Advance, Shadowstep and Dash Strike instead approach
 their selected enemy with a 12-unit standoff; an enemy already within 12 units
 requires no approach. Actor occupancy does not turn a position cast into an
-enemy-targeted approach. Movement continues to use the existing collision and
-status rules.
+enemy-targeted approach. These immediate skill displacements do not scale with
+ordinary movement speed or slow multipliers. They retain the existing collision
+sweeps, do not pass through walls or closed doors, and do not remove slow effects.
+Normal walking remains subject to movement speed and slows. Costs, cooldowns,
+range limits and post-cast passive triggers are unchanged.
 
 Crossing a catalog skill's level requirement emits `skill_unlocked` once with
 `skill_id` and `learned`. `learned=False` means available to purchase in Skills,
