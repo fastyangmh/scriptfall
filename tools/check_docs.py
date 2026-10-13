@@ -129,6 +129,12 @@ def main():
     for name in ('API_REFERENCE.md', 'src/scriptfall/resources/API_REFERENCE.md'):
         if (ROOT / name).read_text() != markdown():
             errors.append(f'{name}: differs from the canonical API catalog')
+    # Both shipped controls guides are generated from the actual key registry.
+    # Checking them here prevents a standalone docs pass from missing a stale copy.
+    from tools.controls_docs import markdown as controls_markdown
+    for name in ('docs/controls/CONTROLS.md', 'src/scriptfall/resources/CONTROLS.md'):
+        if (ROOT / name).read_text() != controls_markdown():
+            errors.append(f'{name}: differs from the canonical controls registry')
     snippet_count = 0
     for path in files:
         name = path.relative_to(ROOT).as_posix()
