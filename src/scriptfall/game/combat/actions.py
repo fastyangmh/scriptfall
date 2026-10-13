@@ -151,6 +151,13 @@ class SkillBook:
                 context = self._view_context(caster, powers, sets)
             context = (context, self.mechanics.mark.preparation_remaining > 1e-9
                        if s == 'prepared_dart' and self.mechanics.mark else None)
+            if slot is not None and SKILLS[s].category == SkillCategory.PASSIVE and rank < SKILLS[s].max_rank:
+                # Equal current stats can have different next-rank results.
+                # Retain immutable resolver inputs, not just their derived sum.
+                stats = caster.stats
+                context = (context, stats.base, stats.primary, stats.modifiers,
+                           stats.level_modifiers, stats.equipment_modifiers,
+                           stats.effect_modifiers, stats.allocation_modifiers, stats.paragon_modifiers)
         active = next((e.remaining for e in caster.effects if e.id == 'berserk' and e.remaining > 1e-9), 0) if caster is not None and s == 'berserk' else 0
         if s == 'berserk':
             context = (context, active)

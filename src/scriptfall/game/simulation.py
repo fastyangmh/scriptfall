@@ -484,7 +484,9 @@ class Simulation:
             raise CastRejected('movement destination outside map')
         def move():
             distance = hypot(x - self.player.x, y - self.player.y)
-            self._move(self.player, x - self.player.x, y - self.player.y, distance / max(self.player.speed, 1))
+            # Committed skill displacement is not a period of ordinary walking.
+            # Keep the terrain sweep without scaling the validated aim by slows.
+            self._move(self.player, x - self.player.x, y - self.player.y, 0, distance_limit=distance)
             self._destination, self._direction, self._target, self._exploring = None, (0, 0), None, False
             self.navigator.clear(self.player.id)
             self.world.discover((self.player.x, self.player.y))
