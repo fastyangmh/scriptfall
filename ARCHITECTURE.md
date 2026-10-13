@@ -212,9 +212,12 @@ Nested runtimes retain separate module globals; failed loads and callbacks keep
 the existing healthy-module recovery and command rollback rules. Registration
 does not retain inactive player modules globally between executions.
 
-`scripting/observations.py` lazily reuses one detached snapshot per bound read
-provider during each module-load or update callback. The scope starts inside
-`ScriptRuntime._execute` and is reset in `finally`, including errors and deadlines.
+`scripting/observations.py` reuses one detached snapshot per bound read provider
+within each module-load or update callback. For updates, the host primes the bound
+player provider before the user execution timer starts; module-load reads and
+independent providers remain lazy. The scope starts inside `ScriptRuntime._execute`
+and is reset in `finally`, including errors and deadlines. See
+[execution budgets](#read-caches-and-execution-budgets) for what the timer measures.
 Reads after queued commands still see pre-command state. Simulation ticks and
 host mutations occur outside this scope; even same-tick host reads are fresh.
 Rebinding uses a new provider, nested callbacks use a separate scope and restore

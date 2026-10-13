@@ -694,8 +694,11 @@ use snapshots for current state. No animation/audio control API is exposed.
 
 ## Crafting and endgame lessons
 
-All writes submit legitimate commands and take effect on a later tick. Craft in
-town within the Blacksmith’s interaction range using **carried** equipment: unequip first. `salvage()` is explicit destruction;
+Writes queue legitimate commands rather than mutating the current observation.
+They apply at a later command-processing boundary; eligible town-management
+commands can also apply while simulation is paused, without advancing a tick.
+Craft in town within the Blacksmith’s interaction range using **carried** equipment:
+unequip first. `salvage()` is explicit destruction;
 the manual Forge confirms before execution, while scripts express their own policy.
 Material maps, affix choices, power views and challenge/training facts are immutable.
 There is no engine item score or best-reroll recommendation. API 1.0 remains compatible.
@@ -1121,14 +1124,23 @@ def update():
 
 Focus requires an explicit eligible visible enemy, revalidated at execution.
 Regroup uses legal movement and suppresses attacks until focus resumes. Neither
-command causes instant damage, healing, stat changes, teleport or cooldown reset.
-Rejected orders produce `minion_order_rejected` with `message`. Summon/death/order
+order directly damages, heals, teleports or resets skill cooldowns. Accepted orders
+can activate equipped effects: Concordant Host's four-piece Focus bonus gives
+existing minions +20% attack speed for two seconds when both types are alive
+(once per six seconds); Regrouping Stride gives existing minions +50% movement
+speed for two seconds on Regroup (once per six seconds). The allocated Command
+Window Talent can also open its three-second opportunity, once per six seconds.
+Rejected orders activate none of these hooks and produce
+`minion_order_rejected` with `message`. Summon/death/order
 facts are `minion_summoned`, `minion_damaged`, `minion_died` and `minion_order`.
 Minion damage retains its entity source; rewards belong to the owning character.
 
-Stats update live from permanent owner HP/attack/armor, summon rank and explicitly
-supported passives; temporary owner buffs and Legendary/Set procs are excluded.
-See [exact formulas and lifecycle](docs/gameplay/CLASS_MECHANICS.md).
+Inherited base stats update live from permanent owner HP/attack/armor, summon rank
+and supported passives; temporary owner buffs and owner combat procs are not copied.
+Minion-specific effects from Directed Ward, Legendary powers and Sets apply
+separately under their own conditions. See
+[exact formulas and lifecycle](docs/gameplay/CLASS_MECHANICS.md#summoner) and
+[Set timing rules](docs/gameplay/SETS.md#dedicated-class-timing-and-lifecycle).
 Build changes reconcile source skills only after saving succeeds. Minion runtime
 is absent from saves and presets; load/map transitions require normal resummoning.
 

@@ -186,6 +186,9 @@ Forward migration preserves saved levels, history, item IDs/rolls, learned ranks
 allocations, settings, script bytes and currencies. It grants no levels or Trial
 completions and reconstructs no discarded XP. Available points are derived from
 validated earned budgets, so loading or returning to town never grants them again.
-Characters resume in town using the normal restoration policy; transient enemies,
-active dungeons, timers and class effects are not resumed. Older applications
-cannot read current saves. Test migrations on copies of complete save folders.
+Characters resume in town using the normal restoration policy. Transient enemies,
+active dungeons, ordinary skill cooldowns and class effects are not resumed.
+Health Potion quantity and its saved remaining cooldown are durable exceptions:
+loading restores both, with no offline cooldown expiry; see [Potion rules](ECONOMY.md).
+Older applications cannot read current saves. Test migrations on copies of complete
+save folders.

@@ -17,7 +17,7 @@ Source-controlled tools contain procedures and fixtures, not validation receipts
 | Entry | Purpose and retained dependency |
 | --- | --- |
 | `run_tests` | CI and local full-suite runner; verifies every collected case ran exactly once with no skips. Defaults to one worker and a unique `build/validation/tests-<UTC>-<nonce>/` directory; explicit `--output` must not exist. Invocation/summary retain initial source identity and environment, including on failure/interruption. Completed worker results also record final source identity and changed paths; differing source bytes reject acceptance. `--workers N` is an explicitly parallel diagnostic; `--timings previous.xml` balances shards without filtering cases. |
-| `check_docs` | Check current Markdown links/anchors, Python snippets, generated API references, examples and required resources. Used by CI and packaging. |
+| `check_docs` | Check current Markdown links/anchors, Python snippet/example syntax and direct canonical API members/call signatures, generated API references and required resources. Used by CI and packaging; never executes snippets. Aliases and argument values are not inferred; dynamic `*args`/`**kwargs` defer signature checks. |
 | `controls_docs` | Generate both Controls copies from the keymap and interaction contract; `--check` detects drift. |
 | `sync_examples` | Generate packaged examples from the canonical example catalog; `--check` detects drift. |
 | `validate_examples --output NEW_FILE` | Execute maintained player examples through the public runtime on matching classes. Salvage, reroll and both stash transfers use isolated legal item/material fixtures and require successful events plus exact ownership/resource outcomes; stash IDs are injected only into temporary copies. |

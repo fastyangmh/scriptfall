@@ -284,9 +284,9 @@ resource deadlock. No second resource ledger or counter tokens exist.
 | Shield Guard (`shield_guard`) | Free learned/equipped starter | Directional guard, cost 0, 1.2s active duration, 10s cooldown |
 | Judgment (`judgment`) | Learn at level 3 | Physical melee, range 26, 2.2× attack power, cost 24 Resolve, 4s cooldown |
 | Sanctuary (`sanctuary`) | Learn at level 5 | Fixed radius 32 at caster position, cost 18 Resolve, 2.5s duration, 20s cooldown |
-| Steadfast (`steadfast`) | Learn at level 1; passive slot | +3 armor per rank while inside own Sanctuary |
-| Resolve Discipline (`resolve_discipline`) | Learn at level 1; passive slot | 4% cost reduction per rank for Judgment/Sanctuary |
-| Tempered Blade (`tempered_blade`) | Learn at level 1; passive slot | +1 attack power per rank |
+| Steadfast (`steadfast`) | Learn at level 1; passive slot | Inside own Sanctuary: +3 armor per rank through five, +1.5 thereafter |
+| Resolve Discipline (`resolve_discipline`) | Learn at level 1; passive slot | Judgment/Sanctuary cost reduction: 4% per rank through five, 2% thereafter; shared 50% efficiency cap |
+| Tempered Blade (`tempered_blade`) | Learn at level 1; passive slot | +1 attack power per rank through five, +0.5 thereafter |
 
 These core skills plus Resolve Wave and Sanctuary Momentum share four active/passive slots. Guard is an ordinary
 active and grants no free input outside its equipped slot. Ordinary Attack uses

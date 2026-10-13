@@ -4,6 +4,7 @@ Run from any directory with the project's Python environment. No network needed.
 """
 from pathlib import Path
 import ast
+import inspect
 import re
 import sys
 import unicodedata
@@ -120,9 +121,53 @@ def check_current_claims(root=ROOT):
     return errors
 
 
+def check_api_usage(tree, label):
+    """Check direct canonical facade members/calls without executing user code.
+
+    This is a static contract check, not type inference: aliases and argument
+    values are not resolved. Dynamic *args/**kwargs defer signature binding.
+    """
+    from scriptfall.scripting.api import PlayerAPI, WorldAPI, EventsAPI
+
+    api = {'player': PlayerAPI, 'world': WorldAPI, 'events': EventsAPI}
+    errors = []
+    for node in ast.walk(tree):
+        call = isinstance(node, ast.Call)
+        member = node.func if call else node
+        if not (isinstance(member, ast.Attribute) and isinstance(member.value, ast.Name)):
+            continue
+        facade = api.get(member.value.id)
+        if facade is None:
+            continue
+        name = f'{member.value.id}.{member.attr}'
+        if not hasattr(facade, member.attr):
+            # Attribute nodes also occur under calls; report a missing member once.
+            if not call:
+                errors.append(f'{label}:{node.lineno}: unknown {name}')
+            continue
+        if not call:
+            continue
+        method = getattr(facade, member.attr)
+        if not callable(method):
+            errors.append(f'{label}:{node.lineno}: {name} is not callable')
+            continue
+        if any(isinstance(arg, ast.Starred) for arg in node.args) or any(
+                keyword.arg is None for keyword in node.keywords):
+            continue
+        descriptor = inspect.getattr_static(facade, member.attr)
+        positional = [None] * len(node.args)
+        if inspect.isfunction(descriptor):
+            positional.insert(0, None)  # Supply the implicit instance parameter.
+        try:
+            inspect.signature(method).bind(*positional,
+                **{keyword.arg: None for keyword in node.keywords})
+        except TypeError as error:
+            errors.append(f'{label}:{node.lineno}: invalid {name} call: {error}')
+    return errors
+
+
 def main():
     from scriptfall.scripting.reference import markdown
-    from scriptfall.scripting.api import PlayerAPI, WorldAPI, EventsAPI
 
     files = documentation_files()
     errors = check_links(files) + check_anchors(files) + check_validation_destinations() + check_current_claims()
@@ -140,11 +185,13 @@ def main():
         name = path.relative_to(ROOT).as_posix()
         for index, source in enumerate(re.findall(r'```python\n(.*?)```', path.read_text(), re.S), 1):
             try:
-                compile(source, f'{name}:snippet-{index}', 'exec')
+                label = f'{name}:snippet-{index}'
+                tree = ast.parse(source, filename=label)
+                compile(tree, label, 'exec')
+                errors.extend(check_api_usage(tree, label))
                 snippet_count += 1
             except SyntaxError as error:
                 errors.append(f'{name}: snippet {index}: {error}')
-    api = {'player': PlayerAPI, 'world': WorldAPI, 'events': EventsAPI}
     examples = sorted((ROOT / 'scripts/examples').glob('*.py'))
     for path in examples:
         try:
@@ -153,18 +200,14 @@ def main():
         except SyntaxError as error:
             errors.append(f'{path.relative_to(ROOT)}: {error}')
             continue
-        for node in ast.walk(tree):
-            if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name):
-                facade = api.get(node.value.id)
-                if facade and not hasattr(facade, node.attr):
-                    errors.append(f'{path.relative_to(ROOT)}:{node.lineno}: unknown {node.value.id}.{node.attr}')
+        errors.extend(check_api_usage(tree, path.relative_to(ROOT).as_posix()))
     for name in ('PYTHON-LICENSE.txt', 'PYGAME-COPYRIGHT.txt', 'PYGAME-LGPL.txt', 'README.md'):
         if not (ROOT / 'src/scriptfall/resources/licenses' / name).is_file():
             errors.append(f'Missing packaged license resource: {name}')
     if errors:
         raise SystemExit('\n'.join(errors))
     print(f'Passed: local links in {len(documentation_files())} Markdown files, both generated API references, '
-          f'{len(examples)} example syntax/API checks, {snippet_count} Python snippets, current schema/example claims, required license resources.')
+          f'{len(examples)} example syntax/API checks, {snippet_count} Python snippet syntax/API checks, current schema/example claims, required license resources.')
 
 
 if __name__ == '__main__':

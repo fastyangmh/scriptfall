@@ -92,7 +92,7 @@ print(player.minions())
 
 ### `player.focus_minions(target: scriptfall.game.models.EntityView | int)`
 
-Queue focus on an explicitly supplied visible enemy. Revalidated by the shared command path; no instant damage or stat changes.
+Queue focus on an explicitly supplied visible enemy. Requires a living Summoner with active minions and revalidates visibility at execution. No immediate damage, healing or skill-cooldown reset. Accepted Focus can activate the equipped Concordant Host four-piece attack-speed window when both minion types are alive, and the allocated Command Window Talent; rejected orders activate neither.
 
 Returns: `None`.
 
@@ -103,7 +103,7 @@ if target: player.focus_minions(target)
 
 ### `player.regroup_minions()`
 
-Queue legal regroup movement toward the owner. Does not teleport, heal, reset cooldowns or attack while regrouping. Focus resumes engagement.
+Queue legal regroup movement toward the owner. Requires a living Summoner with active minions. Does not teleport, heal, reset skill cooldowns or attack while regrouping; Focus resumes engagement. Accepted Regroup can activate equipped Regrouping Stride movement speed and the allocated Command Window Talent, subject to their finite gates.
 
 Returns: `None`.
 

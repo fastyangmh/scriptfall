@@ -192,3 +192,44 @@ def test_generated_controls_are_checked_by_main_documentation_gate(monkeypatch, 
     (tmp_path / 'src/scriptfall/resources/CONTROLS.md').write_text('stale', encoding='utf-8')
     with pytest.raises(SystemExit, match='src/scriptfall/resources/CONTROLS.md: differs'):
         check_docs.main()
+
+
+@pytest.mark.parametrize('source, expected', [
+    ('player.nearest_enemy()', 'unknown player.nearest_enemy'),
+    ('world.give_gold(100)', 'unknown world.give_gold'),
+    ('events.missing', 'unknown events.missing'),
+    ('player.hp()', 'player.hp is not callable'),
+    ('player.attack()', 'invalid player.attack call'),
+    ('player.move_to(1)', 'invalid player.move_to call'),
+    ('player.move_to(1, 2, 3)', 'invalid player.move_to call'),
+    ('player.cast("slash", nonexistent=True)', 'invalid player.cast call'),
+    ('player.move_to(1, 2, x=3)', 'invalid player.move_to call'),
+    ('events.recent(nonexistent=1)', 'invalid events.recent call'),
+    ('player.missing(*args, **kwargs)', 'unknown player.missing'),
+])
+def test_documented_api_checks_reject_invalid_members_and_signatures(source, expected):
+    import ast
+    from tools.check_docs import check_api_usage
+
+    errors = check_api_usage(ast.parse(source), 'guide.md:snippet-1')
+    assert len(errors) == 1
+    assert errors[0].startswith('guide.md:snippet-1:1: ')
+    assert expected in errors[0]
+
+
+@pytest.mark.parametrize('source', [
+    'print(player.hp, world.nearest_enemy(), events.recent())',
+    'player.move_to(x=1, y=2)',
+    'player.cast("slash", target=enemy)',
+    'world.enter_dungeon(seed=0, tier=1)',
+    'callback = player.attack',
+    'player.cast(*args, **kwargs)',
+    'other.custom_method(unknown=True)',
+    'text = "player.missing()"',
+])
+def test_documented_api_checks_allow_valid_calls_without_executing_them(source):
+    import ast
+    from tools.check_docs import check_api_usage
+
+    # enemy/args/kwargs/other need not exist: this must never run a player snippet.
+    assert check_api_usage(ast.parse(source), 'guide.md:snippet-1') == []
