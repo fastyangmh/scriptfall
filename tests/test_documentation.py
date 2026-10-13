@@ -161,3 +161,34 @@ def test_local_reference_style_and_same_page_fragments(tmp_path):
                     '[ref]: page.md#absent\n')
     assert check_anchors([page], root=tmp_path) == [
         'page.md: missing section #lost', 'page.md: missing section page.md#absent']
+
+
+def test_generated_controls_are_checked_by_main_documentation_gate(monkeypatch, tmp_path):
+    from tools import check_docs
+    import tools.controls_docs as controls_docs
+
+    expected = controls_docs.markdown()
+    (tmp_path / 'docs/controls').mkdir(parents=True)
+    (tmp_path / 'src/scriptfall/resources').mkdir(parents=True)
+    for name in ('docs/controls/CONTROLS.md', 'src/scriptfall/resources/CONTROLS.md'):
+        (tmp_path / name).write_text(expected, encoding='utf-8')
+    # The combined documentation command should reject stale controls even if
+    # the standalone --check command was not run by the contributor.
+    monkeypatch.setattr(check_docs, 'ROOT', tmp_path)
+    monkeypatch.setattr(check_docs, 'documentation_files', lambda: [])
+    monkeypatch.setattr(check_docs, 'check_validation_destinations', lambda: [])
+    monkeypatch.setattr(check_docs, 'check_current_claims', lambda: [])
+    monkeypatch.setattr(check_docs, 'check_links', lambda *args: [])
+    monkeypatch.setattr(check_docs, 'check_anchors', lambda *args: [])
+    from scriptfall.scripting.reference import markdown as api_markdown
+    for name in ('API_REFERENCE.md', 'src/scriptfall/resources/API_REFERENCE.md'):
+        (tmp_path / name).write_text(api_markdown(), encoding='utf-8')
+    license_dir = tmp_path / 'src/scriptfall/resources/licenses'
+    license_dir.mkdir(parents=True)
+    for name in ('PYTHON-LICENSE.txt', 'PYGAME-COPYRIGHT.txt', 'PYGAME-LGPL.txt', 'README.md'):
+        (license_dir / name).write_text('', encoding='utf-8')
+    (tmp_path / 'scripts/examples').mkdir(parents=True)
+    check_docs.main()
+    (tmp_path / 'src/scriptfall/resources/CONTROLS.md').write_text('stale', encoding='utf-8')
+    with pytest.raises(SystemExit, match='src/scriptfall/resources/CONTROLS.md: differs'):
+        check_docs.main()
