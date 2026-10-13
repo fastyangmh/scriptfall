@@ -18,7 +18,7 @@ FEEDBACK = {
     'use_health_potion': 'HP, potion count and cooldown update or unavailable reason.',
     'focus_minions': 'Selected legal target becomes minion focus; unsupported-class reason.',
     'regroup_minions': 'Minions return toward player; unsupported-class reason.',
-    'interact': 'Named nearby object opens/activates; unavailable reason.',
+    'interact': 'Closest in-range object with clear geometry opens/activates; HUD and event choices use the same target. Locked exits retain objective feedback.',
     'pickup': 'Nearby visible eligible loot is collected; capacity/range feedback.',
     'loot_labels': 'Ground names show/hide; Auto-Loot setting remains independent.',
     'restart': 'Living dungeon player returns to town without a clear and pauses running Python; F6 resumes. Dead player restarts; living town/training unchanged.',

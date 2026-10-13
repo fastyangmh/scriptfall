@@ -148,7 +148,7 @@ class MonsterAI:
                 game.enemy_damage(enemy, DamageType.FIRE, 2, direct=False)
         return True
 
-    def affixes(self, game, enemy, brain, dt, clear, distance):
+    def affixes(self, game, enemy, brain, dt, clear, distance, *, committed_only=False):
         perceived = clear and distance <= enemy.detection_range
         for id, timer, warning, duration, recovery in (
                 ('warden', 'warden_timer', 1., 2., 5.),
@@ -156,6 +156,11 @@ class MonsterAI:
             if id not in enemy.elite_modifiers:
                 continue
             previous = getattr(brain, timer)
+            # An acquired warning and its status share one simulation deadline,
+            # even if returning home made the source idle before it resolved.
+            # Fresh acquisition and recovery retain their engaged-AI clock.
+            if committed_only and previous <= duration + recovery + 1e-9:
+                continue
             remaining = previous - dt
             setattr(brain, timer, remaining)
             active = next((e for e in enemy.effects if e.id == id + '_warning'), None)
@@ -166,7 +171,7 @@ class MonsterAI:
             if remaining <= 1e-9 and perceived:
                 self.effect(enemy, id + '_warning', warning)
                 setattr(brain, timer, warning + duration + recovery)
-        if 'arcane_zone' in enemy.elite_modifiers:
+        if not committed_only and 'arcane_zone' in enemy.elite_modifiers:
             brain.zone_timer = max(0, brain.zone_timer - dt)
             if brain.zone_timer <= 1e-9 and perceived and enemy.id not in self.ground_effects:
                 position = game.player.x, game.player.y
@@ -342,6 +347,8 @@ class MonsterAI:
             if (not (definition.slam_period or definition.support_period)
                     and distance > enemy.detection_range and brain.state == 'idle'
                     and brain.phase_remaining <= 1e-9 and brain.phase_strike_position is None):
+                if enemy.elite_modifiers:
+                    self.affixes(game, enemy, brain, dt, False, distance, committed_only=True)
                 continue
             # A phase can commit before ordinary behavior leaves idle. Keep
             # its clock running after escape; boss_phase still gates new aims.

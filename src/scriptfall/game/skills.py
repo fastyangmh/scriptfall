@@ -472,12 +472,18 @@ SKILLS = MappingProxyType({**_ACTIVE_SKILLS,
 })
 
 
+def skill_resource_efficiency(skill, passives):
+    """Percentage discounts only; flat Spirit reductions precede this stage."""
+    return sum(p.passive_value for p in passives
+               if p.passive_hook == 'tag_efficiency' and p.passive_tag in skill.tags)
+
+
 def skill_resource_cost(skill, passives):
     """Shared factual cost resolution for authoritative casts and readiness."""
     cost = skill.resource_cost
     if skill.flow_spender:
         cost = max(1, cost - sum(p.passive_value for p in passives if p.passive_hook == 'spirit_efficiency'))
-    efficiency = sum(p.passive_value for p in passives if p.passive_hook == 'tag_efficiency' and p.passive_tag in skill.tags)
+    efficiency = skill_resource_efficiency(skill, passives)
     return cost * (1 - min(.5, efficiency))
 
 

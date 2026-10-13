@@ -174,9 +174,12 @@ passives use the level-one passive gate. Each uses ranks 1–10, the same
 incremental costs and level gates, and the same four shared slots. Discrete hit,
 chain and Combo milestones remain unchanged; sequencing skills add no rank-based target
 counts. Continuous damage, cost, cooldown, duration and passive magnitudes use
-the existing ranked resolver. Six conditional cost passives contribute to the
-same 50% passive-discount ceiling as tag efficiency; existing Set/Legendary cost
-rules then retain their usual order. Post-hit refunds stay outside previews.
+the existing ranked resolver. Six conditional cost passives and applicable
+Talents contribute to the same 50% percentage-discount ceiling as tag efficiency.
+Spirit Discipline first subtracts its fixed Spirit amount, with a minimum cost
+of 1 before percentage discounts; this fixed reduction does not consume the
+percentage budget. Existing Set/Legendary cost rules retain their usual order.
+Post-hit refunds stay outside previews.
 
 `player.cast(id, ...)` remains the generic interface. `skill_ready(id)` uses the
 observed effective cost and current mechanic rejection reason when the skill is

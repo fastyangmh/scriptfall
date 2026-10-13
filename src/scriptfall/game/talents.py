@@ -212,16 +212,15 @@ def prepare(skill, book, caster, *, ranked_skill=None):
     updates = {}
     discount = sum(n.magnitude for n in nodes if n.field == 'discount')
     if discount:
-        # Original ranked cost includes all existing passive discounts. Talents
-        # may only use the unspent portion of the shared 50% reduction budget.
-        from scriptfall.game.skills import skill_resource_cost
+        # Talents share the percentage budget with ordinary and conditional
+        # efficiency. Flat Spirit reductions happen before that stage; dividing
+        # the resolved cost by the ranked cost would count them as percentages.
+        from scriptfall.game.skills import skill_resource_efficiency
         passives = tuple(book.definition(s) for s in book.slots if s and book.level >= book.definition(s).unlock_level)
         # A next-rank preview must retain its candidate, not reread the current
         # learned rank. Direct callers may omit it for current-rank preparation.
         ranked_skill = ranked_skill if ranked_skill is not None else book.definition(skill.id)
-        original = ranked_skill.resource_cost
-        existing_cost = skill_resource_cost(ranked_skill, passives)
-        existing = 1 - existing_cost / original if original else 0
+        existing = skill_resource_efficiency(ranked_skill, passives)
         existing += book.mechanics.conditional_efficiency(skill, book, caster) if caster is not None else 0
         remaining = max(0, .5 - min(.5, existing))
         used = min(discount, remaining)

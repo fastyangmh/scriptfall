@@ -270,7 +270,12 @@ not advance subsequent encounter draws. No combat RNG is used.
 
 Warden/Pursuer status observations are `warden_warning`, `warden_active`,
 `pursuer_warning`, `pursuer_active`; absence means inactive/recovering, and hidden
-scheduling is not exposed. Hazard labels distinguish `VOLATILE`, `ARCANE WARNING`
+scheduling is not exposed. Once acquired, a warning resolves after its full
+one-second simulation interval even if the player escapes and the source returns
+home to idle. Its finite protection/speed effect then expires normally; returning
+cannot replay an expired warning. Idle enemies outside detection acquire no new
+warnings, and acquisition/recovery clocks retain their engaged-AI timing.
+Hazard labels distinguish `VOLATILE`, `ARCANE WARNING`
 and `ARCANE ACTIVE`. Only currently visible geometry enters observations.
 Warnings mechanically provide the listed intervals before resolution; these are
 not native readability or human fairness claims. Zones affect the player and owned

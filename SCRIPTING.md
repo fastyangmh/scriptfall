@@ -338,8 +338,11 @@ Historical positions are facts, not live hidden tracking. `world.is_visible()`
 checks sight within 112 world units through **known** geometry. Paths reconstruct
 known terrain only; unknown tiles are walls. Discovery, current sight and a
 reachable route are separate facts: seeing an enemy does not guarantee that
-`world.path_to()` can reach it. Routes can bend around walls; movement skills
-also require their own direct geometry and range checks. Use current
+`world.path_to()` can reach it. `player.move_to(x, y)` additionally validates the
+exact endpoint against the actor's collision footprint: an invalid endpoint
+cancels that move with navigation feedback, even when `world.path_to()` can
+return a route to the destination tile's center. Routes can bend around walls;
+movement skills also require their own direct geometry and range checks. Use current
 visibility/walkability facts when choosing a destination, then let the ordinary
 cast command validate it.
 `world.distance(a, b)` accepts known views or two-coordinate tuples. Nearest
@@ -1460,8 +1463,13 @@ committed casts establish at most one previous-action token, lasting three
 simulation seconds; any intervening cast replaces it. Class Counter alone opens
 its three-second follow-up; Evade does not. Accepted Focus/Regroup opens a
 three-second command opportunity at most once per six seconds. Applicable paid
-Talent discounts share the existing passive 50% ceiling before equipment Set
-reductions. With Talents allocated, all ordinary, sequencing and Set **refunds** share a 75%
+Talent discounts share the existing passive 50% percentage ceiling before equipment
+Set reductions. Spirit Discipline's fixed reduction applies first, with a minimum
+cost of 1 before that percentage stage. For example, rank-one Turning Sweep costs
+16 Spirit: rank-five Spirit Discipline subtracts 5, then active rank-five Counter
+Cadence (20%) plus Ready Sweep (10%) makes the cost `(16 - 5) × 0.70 = 7.7`.
+The current/next-rank skill previews and `skill_ready()` use this same cost; Set
+reductions follow it. With Talents allocated, all ordinary, sequencing and Set **refunds** share a 75%
 ceiling of the actual paid action cost. Explicit class generators/restores remain
 separate; hit generators require the existing positive primary outcome.
 

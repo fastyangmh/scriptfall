@@ -79,6 +79,10 @@ class Navigator:
         if invalid:
             allowed = frozenset(world.discovered) if player else None
             cells = find_path(terrain, terrain.cell(*position), goal_cell, closed, allowed)
+            # A reachable tile does not guarantee room for the actor at the
+            # exact endpoint. Use the same collision footprint as movement.
+            if cells and not terrain.can_stand(*goal, closed):
+                cells = ()
             # A failed replan replaces old waypoints, never leaves them active.
             route = Route(goal, world.revision, deque(terrain.center(cell) for cell in cells[1:]),
                           closed, (frozenset(cells) if cells else allowed) if player else None,

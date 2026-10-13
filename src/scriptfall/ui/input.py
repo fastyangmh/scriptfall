@@ -249,31 +249,35 @@ def unequip_selected(slot: EquipmentSlot) -> UnequipItem:
 
 
 def interact_nearest(state: Snapshot, tier: int | None = None, theme: str = 'ashen_catacombs', challenge: int = 0) -> Interact | EnterDungeon | None:
-    objects = [o for o in state.objects if o.state not in ('open', 'used')]
-    obj = min(objects, key=lambda o: hypot(o.position[0] - state.player.position[0],
-              o.position[1] - state.player.position[1]), default=None)
+    obj = nearby_object(state)
     return EnterDungeon(tier=7 if challenge else tier, theme=theme, challenge=challenge) if obj and obj.kind == 'entrance' and tier is not None else Interact(obj.id) if obj else None
 
 
 def nearby_object(state):
-    """Mirror factual proximity/geometry for hints; domain still authorizes use."""
+    """Choose the nearest in-range object with clear interaction geometry.
+
+    Discovered objects can remain visible in the snapshot behind walls. Skip
+    those candidates before choosing the shared HUD, keyboard and event target;
+    locked exits still qualify so their objective requirement remains readable.
+    The resulting command is independently validated by the simulation.
+    """
     from math import dist
     from scriptfall.game.dungeon.maps import TileMap
-    from scriptfall.game.dungeon.world import PERCEPTION_RANGE
     if state.player.hp <= 0:
         return None
-    obj = min((o for o in state.objects if o.state not in ('open', 'used')),
-              key=lambda o: dist(o.position, state.player.position), default=None)
-    if obj is None or dist(obj.position, state.player.position) > state.interaction_range:
-        return None
     view = state.map_view
-    if view:
-        terrain = TileMap(view.width, view.height, view.tile_size, view.tiles)
+    terrain = TileMap(view.width, view.height, view.tile_size, view.tiles) if view else None
+    candidates = sorted((obj for obj in state.objects if obj.state not in ('open', 'used')
+                         and dist(obj.position, state.player.position) <= state.interaction_range),
+                        key=lambda obj: dist(obj.position, state.player.position))
+    for obj in candidates:
+        if terrain is None:
+            return obj
         cell = terrain.cell(*obj.position)
         closed = view.closed_doors - {cell} if obj.kind == 'door' else view.closed_doors
-        if not terrain.line_clear(terrain.cell(*state.player.position), cell, closed):
-            return None
-    return obj
+        if terrain.line_clear(terrain.cell(*state.player.position), cell, closed):
+            return obj
+    return None
 
 
 def interaction_prompt(state, keymap=KEYMAP):

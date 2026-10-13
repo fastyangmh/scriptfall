@@ -10,7 +10,7 @@ from scriptfall.game.combat.assassin import TargetMark
 from scriptfall.game.combat.damage import DamageRequest
 from scriptfall.game.combat.effects import StatusEffect
 from scriptfall.game.combat.targeting import CastRejected
-from scriptfall.game.skills import DamageType, F19_SKILLS, skill_resource_cost
+from scriptfall.game.skills import DamageType, F19_SKILLS, skill_resource_cost, skill_resource_efficiency
 from scriptfall.game.stats import StatModifier
 
 
@@ -110,7 +110,7 @@ class CombatMechanics:
         counter = self.value(book, 'counter_mastery')
         passives = tuple(book.definition(s) for s in book.slots if s and book.level >= book.definition(s).unlock_level)
         conditional = self.conditional_efficiency(skill, book, caster) if caster is not None and any(pair[1] in book.slots for pair in F19_SKILLS.values()) else 0
-        ordinary = sum(p.passive_value for p in passives if p.passive_hook == 'tag_efficiency' and p.passive_tag in skill.tags)
+        ordinary = skill_resource_efficiency(skill, passives)
         cost = skill_resource_cost(skill, passives)
         if conditional:
             # A single 50% ceiling includes ordinary tag discounts.
