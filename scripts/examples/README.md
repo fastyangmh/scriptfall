@@ -39,9 +39,18 @@ the matching complete strategies to study target selection, generator choice,
 passive choices and setup timing. Both sets use the same public API and ordinary
 command rules; starter here describes the policy, not a guaranteed level-1 loadout.
 
-All 51 Python examples are checked by `tools.check_docs` and executed on matching
-classes by `tools.validate_examples`. Full strategies retain their own boilerplate. Examples 09–12 and 14 use bundled
-helpers; those helpers are included in source and packaged installs.
+`tools.check_docs` statically checks all 51 Python examples; it does not run them.
+For bounded execution on matching classes and isolated fixtures, run:
+
+```sh
+.venv/bin/python -m tools.validate_examples --output build/validation/examples-review.json
+```
+
+Choose a new output filename for each run; the validator refuses to overwrite an
+existing receipt. This is a separate command, not a result implied by a docs check
+or package build, and does not guarantee every strategy clears every seed.
+Full strategies retain their own boilerplate. Examples 09–12 and 14 use helpers
+included in source and packaged installs.
 
 ## Shared helpers and compatibility
 

@@ -70,46 +70,27 @@ The default window is **1280×720**. Settings sizes 1/2/3 select
 nearest-neighbor scaling and centered letterboxing. Changing sections or opening
 the embedded editor preserves the chosen window size.
 
-The enlarged pixel-art scene contains spatial labels, damage, loot and target/aim
-markers. Ground item names use the final text layer; click a name to inspect its
-full properties and equipment comparison. Inspection stays live; use the labeled
-pickup button when nearby, and Esc to close it. Shift+Enter opens inspection from
-the keyboard; Tab/Shift+Tab cycles visible, filtered items and Enter picks up the
-selected item. Dense stacks offer a +N overflow entry. F still collects nearby
-loot by the usual nearest-item rule. Range and capacity still apply.
-The right sidebar holds location, minimap, fixed class timers, target or town controls and
-scrollable status/objective information. Wheel over that information to read full
-messages while play continues; M opens paused details. Interaction guidance, Gold,
-Python state, HP/resources, four skill cards, Potion and Evade sit outside the scene.
+Click a ground item name to inspect its properties and equipment comparison;
+inspection stays live and pickup still requires range and inventory capacity.
+Wheel over the right sidebar to read status/objective messages without pausing;
+M opens paused World details.
 
-**Character** has seven directly accessible sections: **Overview, Inventory,
-Skills, Attributes, Presets, Paragon and Talents**. I opens Inventory; B opens Skills.
-From another Character section, these shortcuts switch directly while the world
-and Python remain paused. Press the same shortcut in its own section to close.
-Overview shows all nine equipment slots, complete grouped final stats and four
-skills together. Selecting a row updates the shared scrolling detail area.
-Inventory and Skills retain character summaries alongside their management controls.
-
-Click section tabs or use [ / ]. Tab/Shift+Tab changes focus, arrows select rows,
-Enter performs the main action, and PageUp/PageDown or the wheel reads long details.
-Esc cancels search, naming or a pending confirmation before closing the workspace.
-Town services use the same focus/page/confirmation conventions. Item selections
-follow stable IDs through sorting; removed or filtered-out items clear selection.
+**Character** has seven sections: **Overview, Inventory, Skills, Attributes,
+Presets, Paragon and Talents**. I opens Inventory; B opens Skills. Use tabs or
+[ / ] to switch sections, Tab to change focus and Esc to cancel the innermost
+operation. The [controls reference](docs/controls/CONTROLS.md) covers selection,
+scrolling, item inspection and confirmations.
 
 Character sections, World details, town services, Settings and Pause freeze both
-simulation and Python. Valid management commands still apply and save. Closing
-resumes without catch-up. Nearby dungeon event choices open with E and remain
-live; choose explicitly with arrows/Enter or the labeled buttons. Esc closes a
-choice without accepting its cost.
+simulation and Python. Valid management commands still apply and save; closing
+resumes without catch-up. Dungeon event choices and Programming remain live
+unless explicitly paused.
 
-Approach town NPCs before using their services. The Merchant buys carried gear
-and sells equipment/Potions, with item properties and comparison available before
-purchase; the Blacksmith handles salvage, rerolls, Legendary
-powers and enhancement. Character Stash stores 60 items beside the 30-slot carried
-inventory. Protected items cannot be sold or salvaged. Batch services preview exact
-items, rewards and warnings before a separate confirmation; stale quotes and
-failed saves cannot partially commit. See [economy](docs/gameplay/ECONOMY.md) and
-[equipment/builds](docs/gameplay/BUILDS.md).
+Approach town NPCs to trade, craft or use the 60-item Character Stash; carried
+inventory holds 30 items. Protected items cannot be sold or salvaged. Batch
+services preview their items, rewards and warnings before confirmation. See
+[economy](docs/gameplay/ECONOMY.md) for transactions and storage, and
+[builds](docs/gameplay/BUILDS.md) for equipment, attributes and presets.
 
 ## Write a strategy
 
@@ -145,28 +126,18 @@ unsaved editor changes. Back up the data folder before updating or recovery.
 There are no accounts, telemetry, uploads or automatic updates.
 
 Settings and control bindings are shared by characters in the same database.
-Ordinary character saves preserve settings changed by another open session.
-An explicit Settings action saves only its selected field; applying Controls
-saves the control map. Unrelated saved preferences remain intact. Other running
-sessions retain their loaded settings until reopened; this is durable storage,
-not live synchronization between windows.
+Ordinary character saves preserve preferences changed by another session;
+other open sessions load those changes when reopened, not live.
 
-To delete a saved character, open **Characters → Delete Character**, choose the
-character, then confirm **Delete Character**. Cancel is selected by default.
-Deletion permanently removes that character's progress and items; script files
-and global settings are kept. Deleting the active character makes the most
-recently played remaining character available through Continue.
-Character lists and deletion confirmations include Gold, creation/last-played
-times in UTC and a stable short ID to distinguish identical names. A character
-removed by another session refreshes selection instead of creating a replacement
-under the deleted ID. Once a running session detects that deletion at a save
-boundary, play and Python stop; Return to Title and Quit remain available, with
-the normal Save/Discard/Cancel decision for unsaved Python changes.
+**Characters → Delete Character** requires confirmation and permanently removes
+that character's progress and items, but keeps scripts and global settings.
+Names, UTC timestamps and short IDs help distinguish identical names. A running
+session that detects deletion at a save boundary stops play and Python instead
+of recreating the character. Return to Title and Quit remain available.
 
-Character menus use an installed font that covers their text. If no suitable
-font is available, missing characters display as explicit `[U+XXXX]` code points
-with an installation hint; the saved name remains unchanged. System font files
-are not bundled or redistributed.
+Character menus use installed fonts. Missing glyphs fall back to `[U+XXXX]` with
+an installation hint; saved names are unchanged. System fonts are not bundled.
+See [architecture](ARCHITECTURE.md) for persistence and multi-session contracts.
 
 ## Develop
 
@@ -193,11 +164,15 @@ Build the macOS Apple Silicon application with:
 
 ```sh
 uv sync --locked --extra dev --extra build --python 3.13.2
+.venv/bin/python tools/check_docs.py
+.venv/bin/python -m tools.sync_examples --check
 .venv/bin/python tools/build_release.py --platform macos
 ```
 
 The version module determines output under `dist/`; `--output-dir` selects an
-isolated build destination. Local building does not publish or notarize an app.
+isolated build destination. Building checks staged documentation links, but does
+not replace the full documentation check above or the test suite. Local building
+does not publish or notarize an app.
 Validation output belongs in ignored `build/validation/` or temporary directories.
 See [Contributing](CONTRIBUTING.md), [Architecture](ARCHITECTURE.md),
 [Art direction](ART_DIRECTION.md), [tools](tools/README.md) and [Roadmap](ROADMAP.md).

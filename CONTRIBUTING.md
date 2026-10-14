@@ -103,14 +103,20 @@ catalog changes:
 ```
 
 Regenerate both controls copies with
-`.venv/bin/python -m tools.controls_docs`. `tools/check_docs.py` checks local links,
-API references, example syntax/API names, required notices and documentation
-output locations. Release asset validation checks sprites and audio, including
-that resolved paths stay inside the asset directory. The release builder stages
-guides with their repository directory structure and validates their local links.
-Copies at the resource/distribution root use adjusted links. Packaged guides
-contain the current root/docs/tool/example guides; use code-formatted source paths
-rather than links to source files absent from the distribution.
+`.venv/bin/python -m tools.controls_docs`. `tools/check_docs.py` checks local links
+and anchors, both API and Controls copies, Python snippet/example syntax and
+direct canonical API members/call signatures, current schema/example counts,
+required notices and documentation output locations. It does not execute snippets
+or prove prose behavior; aliases, argument values and dynamic arguments require
+separate review. Run `tools.validate_examples` explicitly for runtime example
+checks; see [the tool guide](tools/README.md).
+
+Both CI workflows run the full documentation check. A direct local release build
+checks staged links/anchors and packaged-example synchronization, not the full
+documentation gate: run the routine checks above before building. Asset validation
+checks sprites/audio and requires resolved paths inside the asset directory.
+The builder preserves the guides' repository structure and adjusts root-alias
+links. Use code-formatted paths for source files absent from the distribution.
 
 ## Manual checks
 
