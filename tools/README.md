@@ -36,7 +36,7 @@ edits before running the acceptance suite, then rerun if the content changed.
 | Entry | Purpose / required arguments |
 | --- | --- |
 | `campaigns` | Deterministic normal/Trial campaigns using maintained public strategies; also exercised by stabilization tests. |
-| `natural_progression --output DIR` | Fresh level-1 characters, natural rewards/services, checkpoints through level 40, event-ledger reconciliation and save/reload. `--classes warrior --arms general --workers 1 --max-ticks N` bounds a diagnostic; `--require-endgame` requires all selected runs to reach the endgame without bounded stops. |
+| `natural_progression --output DIR` | Fresh level-1 characters, natural rewards/services, checkpoints through level 40, event-ledger reconciliation and save/reload. `--classes warrior --arms general --workers 1 --max-ticks N` bounds a diagnostic; `--require-endgame` requires all selected runs to reach the endgame without bounded stops. `--journey` continues through every Trial to the journal ending and requires its progress to survive save/reload; it does not inject levels, equipment or clears. |
 | `progression_scenarios` | Initialized level-40 campaigns and high-level economy services; does not establish natural progression. |
 | `encounter_scenarios --output FILE` | Controlled monster/theme encounters; `--set` includes equipped-Set scenarios. |
 | `boss_measurements --output FILE` | Bounded public-runtime Boss duels with scalar combat telemetry; `--complete` expands the encounter matrix. |
@@ -108,6 +108,7 @@ helpers, not independent CLI entry points. `metrics` normalizes process RSS unit
 | `session_save_profile --output DIR` | Bounded session/save cost and state growth; `--cycles N --samples N` controls scope. |
 | `native_performance` | Cocoa closed/idle-Programming comparison: 300 frames per mode, 30 warmup frames. Measures the active `app.draw`, `GameScreen.draw` or `CharacterWorkspace.draw` path, plus frame/secondary-window timing; restores instrumentation on exit. |
 | `native_density_performance --output FILE` | Source/frozen dense-room frame/runtime probe; optional `--executable APP` and `--tier 10`. Uses `native_density_performance_controller`; retains the observed SDL driver and callback budget before host shutdown. |
+| `fixed_render_profile --output NEW_FILE` | Fixed seeded town and two dense-room snapshots, 50 warmup draws and 500 measured draws (`--samples N`). Retains raw wall/process CPU samples, common fixture fingerprints and unchanged state/RNG checks. Candidate CI compares baseline and candidate in ABBA order. This controls render work, not live frame pacing or human usability. |
 
 `historical_save_fixture` is an isolated schema-fixture helper imported by save,
 stash, build and progression tests. Old-source migration tools require the actual
@@ -170,6 +171,7 @@ workspace. See the [controls reference](../docs/controls/CONTROLS.md) and
 | `release_smoke --phase create --data NEW_DIR --output FILE` | Source title/create/editor/campaign/quit flow; run `--phase continue` against the same disposable data for Continue. |
 | `lgpl_rebuild_smoke --library FILE` | Validate replacement-library rebuild behavior, restoring the environment, with a unique nonce/receipt directory. `--output-dir NEW_DIR` selects one explicitly. `--probe-only --executable APP` probes existing candidate bytes; `--library` must be that exact bundled library and no rebuild/restoration is claimed. |
 | `review_notice_artifact --bundle BUNDLE --output FILE` | Read-only notices/font inventory of the actual bundle. |
+| `collect_dependency_sources --bundle BUNDLE --output NEW_DIR` | Collect locked pygame-ce, pinned macOS dependencies and GCEM; verify archive checksums and upstream recipe Git blobs. Produces a candidate-bound source kit with content review explicitly pending. Never executes upstream scripts or authorizes distribution. |
 
 `release_entry.py` is the frozen application's entry point; `hooks/hook-pygame.py`
 is its PyInstaller hook. They are build inputs rather than maintenance commands.

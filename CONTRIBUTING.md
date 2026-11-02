@@ -7,7 +7,7 @@ uv sync --locked --extra dev --extra build
 ```
 
 The macOS build workflow uses CPython 3.13.2 on Apple Silicon. Use
-`--python 3.13.2` when syncing that build environment. The manual GitHub Actions
+`--python 3.13.2` when syncing that build environment. The pull-request and manual GitHub Actions
 workflow builds an artifact; it does not publish or notarize a release.
 
 ## Repository layout

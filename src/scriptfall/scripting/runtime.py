@@ -9,7 +9,7 @@ from pathlib import Path
 import signal
 import sys
 from threading import current_thread, main_thread
-from time import monotonic
+from time import monotonic, process_time
 from types import ModuleType
 import traceback
 from typing import Callable
@@ -150,6 +150,7 @@ class ScriptRuntime:
         self.last_error = ''
         self.last_execution_tick: int | None = None
         self.last_execution_ms = 0.0
+        self.last_execution_cpu_ms = 0.0
         self.last_observation_ms = 0.0
         self.executions = 0
         self.last_callback = None
@@ -159,6 +160,8 @@ class ScriptRuntime:
                  module: ModuleType | None = None):
         self.last_callback = getattr(function, '__name__', type(function).__name__)
         console, started = Console(self.log), monotonic()
+        # Process CPU includes other threads; diagnostic only, never the budget clock.
+        cpu_started = process_time()
         self.last_observation_ms = 0.0
         try:
             with module_registration(module or self._module), redirect_stdout(console), command_batch(), observation_batch():
@@ -185,6 +188,7 @@ class ScriptRuntime:
         finally:
             console.flush()
             self.last_execution_ms = (monotonic() - started) * 1000
+            self.last_execution_cpu_ms = (process_time() - cpu_started) * 1000
 
     def _error(self, error: BaseException) -> None:
         self.state = ScriptState.ERROR
@@ -193,6 +197,7 @@ class ScriptRuntime:
             frames = traceback.extract_tb(error.__traceback__)[-8:]
             self.limit_diagnostic = dict(error=str(error), callback=self.last_callback,
                 tick=self.last_execution_tick, elapsed_ms=self.last_execution_ms,
+                cpu_ms=self.last_execution_cpu_ms,
                 seconds=self.seconds, lines=self.lines, observation_ms=self.last_observation_ms,
                 frames=[dict(file=Path(f.filename).name, line=f.lineno, function=f.name) for f in frames])
         message = str(self.path) + '\n' + ''.join(traceback.format_exception(error))[-8192:]

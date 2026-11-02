@@ -41,6 +41,15 @@ never rewrites that input kit.
 
 ## Source-kit inputs
 
+`tools.collect_dependency_sources --bundle BUNDLE --output NEW_DIR` collects the
+locked pygame-ce source and the macOS dependency archives pinned by pygame-ce
+2.5.8, including FluidSynth's GCEM input. It checks upstream archive digests and
+recipe Git blobs without executing upstream scripts. Candidate CI retains this
+review kit. Its manifest deliberately says `content_review.status: pending`;
+archive collection and the separate libsndfile replacement smoke do not establish
+complete source correspondence or reconstruction. Review the actual candidate's
+inventory and all transitive build inputs before accepting the kit.
+
 For the locked macOS pygame-ce 2.5.8 environment, retain the complete pygame tag
 and its build material together with the matching FluidSynth, mpg123, libsndfile
 and required build-dependency sources, including FluidSynth's GCEM dependency.

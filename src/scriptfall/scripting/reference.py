@@ -9,6 +9,10 @@ from scriptfall.scripting.api import EventsAPI, PlayerAPI, WorldAPI
 
 # Descriptions/examples belong here; signatures and return types come from Python.
 DETAILS = {
+    "world.journey": (
+        "Immutable seven-chapter journey derived from level and successfully exited normal tiers/Trials. Fields: chapters, current_chapter (ID or None), completed, next_action, completed_chapters. Chapter fields: id, name, story, aftermath, completed, progress, required, remaining_tiers, remaining_trials, required_level, level_reached. Each required tier/Trial counts once; level 40 is the final extra goal. Repeats, deaths, retreats and unexited objectives do not complete goals. No rewards, unlock changes, RNG, commands or save writes; existing saves retain earned recognition. Guidance is advisory, not a difficulty guarantee.",
+        "print(world.journey.next_action)",
+    ),
     "player.talent_points": ("Available Talent Points: earned milestone points minus weighted 1/1/2 node costs. One point granted at each of levels 20,24,28,32,36,40; maximum six earned points.", "print(player.talent_points)"),
     "player.talents": ("Six immutable class nodes: stable IDs, paths, tiers, costs, prerequisites, exact effects/magnitudes/caps and allocated/available/locked state. Separate from Skill, Attribute and Paragon Points.", "print(player.talents())"),
     "player.preview_talent": ("Pure allocation preview: proposed recipe, weighted cost/spent/available Talent Points, active effect contracts and combined final Stats. Conditional effects remain factual contracts; no RNG or mutation.", "print(player.preview_talent(player.talents()[0].id))"),

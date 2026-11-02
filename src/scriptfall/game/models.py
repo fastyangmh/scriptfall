@@ -21,6 +21,7 @@ from scriptfall.game.training import TrainingView
 from scriptfall.game.items.powers import LegendaryPowerView
 from scriptfall.game.loot_policy import LootPolicy
 from scriptfall.game.evade import EvadeView
+from scriptfall.game.journey import JourneyView, journey_view
 
 
 @dataclass(frozen=True)
@@ -109,6 +110,7 @@ class HazardView:
 
 @dataclass(frozen=True)
 class Snapshot:
+    journey: JourneyView = field(default=journey_view(1, frozenset(), frozenset()), kw_only=True)
     talent_allocations: tuple[tuple[str, int], ...] = field(default=(), kw_only=True)
     talent_preview_modifiers: tuple[StatModifier, ...] = field(default=(), kw_only=True)
     evade: EvadeView = field(default=EvadeView(), kw_only=True)

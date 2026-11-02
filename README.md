@@ -73,7 +73,12 @@ the embedded editor preserves the chosen window size.
 Click a ground item name to inspect its properties and equipment comparison;
 inspection stays live and pickup still requires range and inventory capacity.
 Wheel over the right sidebar to read status/objective messages without pausing;
-M opens paused World details.
+M opens paused World details, Discovered map and Journey.
+Journey connects ten normal tiers and fifteen Abyss Trials into seven chapters,
+with next-goal guidance and an ending at level 40 after all tiers and Trials are
+completed. Successful exits count; repeats, deaths and retreats do not add progress.
+Existing saves receive recognition from their saved run history. See the
+[journey guide](docs/gameplay/JOURNEY.md).
 
 **Character** has seven sections: **Overview, Inventory, Skills, Attributes,
 Presets, Paragon and Talents**. I opens Inventory; B opens Skills. Use tabs or

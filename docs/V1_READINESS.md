@@ -1,0 +1,80 @@
+# v1 candidate readiness
+
+This branch implements the planned integration of the existing offline ARPG.
+It is not a released v1.0. The application remains 0.4.0, API 1.0, save schema 16
+until the release gates below have evidence. See [the roadmap](../ROADMAP.md).
+
+## Implemented scope
+
+- Seven earned journey chapters connect normal tiers 1–10, Abyss Trials 1–15,
+  level 40 and an ending. The paused journal, town guidance and Python snapshot
+  expose consistent progress. Repeat play remains available after completion.
+- Encounter briefing explains the four existing dungeon themes, enemy roles,
+  selected visible targets, bosses and optional objectives. Unrelated hazards
+  no longer make the boss HUD falsely announce a blast.
+- Learn to Play explains a complete manual expedition and the transition to
+  trusted local Python. Bound keys are resolved dynamically. The next journey
+  objective is prominent in town; immediate feedback retains priority.
+- Information layout caches only the latest exact text and font geometry;
+  changing feedback, cooldowns, targets and bindings refresh it immediately.
+- Progression receipts now distinguish the full journey from merely reaching
+  level 40 and fail on incomplete runs or failed persistence roundtrips.
+- Runtime limit diagnostics retain wall and process CPU time. The 100ms and
+  line budgets, command rollback and manual/Python authority are unchanged.
+- macOS PR builds exercise frozen Cocoa controls, Programming Save/Discard,
+  clipboard, Continue, dense rooms, notices and a rebuilt libsndfile replacement.
+  Performance probes compare 0.4 and candidate sources on the same host, with
+  an additional immutable-snapshot ABBA render comparison.
+- Source collection verifies locked checksums and preserves export-ignored
+  upstream build recipes. The candidate-bound kit contains 29 archives and
+  deliberately retains a pending content review until reconstruction is checked.
+
+No extra class, tier grind or third art family was added. Existing four layouts,
+role combinations, bosses, events, nine classes and build systems already provide
+the content basis; integration and evidence were the higher-priority gaps.
+
+## Evidence and its limits
+
+Generated receipts belong under ignored `build/validation/`; workflow artifacts
+are bound to their actual source and candidate identities. The current PR and
+tracking issue link the final runs rather than treating an older green build as
+proof for a later revision.
+
+- Three seeds × nine classes × two policies produced 54 fresh full-journey
+  campaigns. 53 completed directly; one assassin/general run hit the 100ms wall
+  deadline at Trial 9. The original failure is retained. An instrumented replay
+  completed with successful journey save/reload; its matching callback used
+  about 0.427ms wall and CPU time. This does not establish the original stall's
+  cause. It remains an unresolved release observation, not a silently passed retry.
+- A 50-cycle initialized lifecycle soak passed over 102 simulated minutes, plus
+  eight density/service cycles, 100 script reloads and 20 runtime transitions.
+  Initialized boss/Set fixtures are separate from earned campaign evidence.
+- All 51 runtime examples passed. Automated screenshots cover nine classes,
+  character/build panels, all 130 skills and scaled HUDs. They establish rendering
+  coverage, not first-hour comprehension or physical-input accessibility.
+- Native Cocoa checks, frozen-host smoke, clipboard/Continue, notice inspection
+  and the replacement-library rebuild passed on Apple Silicon CI. Two source-kit
+  attempts exposed missing build recipes (sdist and GitHub export-ignore); the
+  collector now fetches pinned Git material, preserves those files and verifies
+  recipe blob hashes. Their earlier failed runs are retained.
+- Repeated live native performance probes varied: one paired run stayed within
+  10%, another exceeded it for several short-sample percentiles. Do not select
+  only the favorable run. Immutable surfaces and process CPU measurements help
+  distinguish text-layout cost from live-world/frame-pacing variation; they are
+  not a claim of physical-display frame rate.
+
+## Remaining release gates
+
+1. Human first-hour play for all nine classes, physical keyboard/rebinding,
+   CJK/IME, audio, display scaling and multi-monitor placement on the candidate.
+   Injected Cocoa events cannot establish these properties.
+2. Review the retained deadline incident and final performance distributions.
+   Do not increase budgets or treat a successful replay as a root-cause fix.
+3. Review complete corresponding-source contents and reconstruct the native
+   dependency chain. One verified libsndfile replacement is useful evidence but
+   does not prove complete reconstruction of every bundled dependency. The
+   distribution archive gate must continue rejecting a pending review.
+4. After those gates pass, freeze the exact source, rerun required checks, update
+   version/release notes, validate final archive checksums, then tag and publish.
+
+No tag, release publication or merge is implied by this candidate branch.

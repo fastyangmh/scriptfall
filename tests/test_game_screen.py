@@ -49,6 +49,16 @@ def physical(point, window):
             viewport.y + point[1] * viewport.height / SIZE[1])
 
 
+def test_town_guidance_is_first_but_new_failures_take_priority():
+    state = Simulation(start='town').snapshot()
+    screen = GameScreen()
+    lines = screen.information(state)
+    assert lines[:2] == ('JOURNEY', state.journey.next_action)
+    scene = presentation(state)
+    scene.input_feedback = (state.tick, 'Cannot use this skill here')
+    assert screen.information(state, scene)[:2] == ('FEEDBACK', 'Cannot use this skill here')
+
+
 @pytest.mark.parametrize('class_id', CLASSES)
 @pytest.mark.parametrize('start', ['town', 'training'])
 def test_nine_class_hud_text_stays_outside_world_without_advancing_game(display, class_id, start):
@@ -126,6 +136,30 @@ def test_long_names_objectives_and_feedback_remain_complete_and_scrollable(displ
         screen.draw(state, scene)
         seen.update(message for message, bounds in screen.text_bounds if INFO_BODY.contains(bounds))
     assert all(line in seen for line in expected if line)
+
+
+def test_information_layout_reuses_static_text_but_refreshes_facts_and_font(display, monkeypatch):
+    import scriptfall.ui.game_screen as module
+    state = Simulation(start='town').snapshot()
+    scene, screen = presentation(state), GameScreen()
+    original = module.wrapped_lines
+    calls = []
+    def record(lines, font, width):
+        if len(lines) > 10: calls.append(tuple(lines))
+        return original(lines, font, width)
+    monkeypatch.setattr(module, 'wrapped_lines', record)
+    screen.draw(state, scene); screen.draw(state, scene)
+    assert len(calls) == 1
+    changed = replace(state, gold=state.gold+1)
+    screen.draw(changed, scene)
+    assert len(calls) == 2 and calls[0] != calls[1]
+    scene.input_feedback = (state.tick, 'New actionable failure')
+    screen.draw(changed, scene)
+    assert len(calls) == 3 and 'New actionable failure' in calls[-1]
+    screen.small = pygame.font.Font(None, 20)
+    screen.draw(changed, scene)
+    assert len(calls) == 4
+    assert screen._information_wrap == tuple(original(calls[-1], screen.small, INFO_BODY.width))
 
 
 def test_new_domain_rejection_returns_scrolled_information_to_visible_feedback(display):

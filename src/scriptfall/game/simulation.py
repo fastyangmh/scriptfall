@@ -349,6 +349,7 @@ class Simulation:
             self.player.stats.equipment_modifiers + tuple(talent_effects) +
             self.player.stats.allocation_modifiers + self.player.stats.paragon_modifiers)
         from scriptfall.game.item_safety import available_services
+        from scriptfall.game.journey import journey_view
         return Snapshot(self._entity_view(self.player, visible_enemy_ids),
                         tuple(self._entity_view(e, visible_enemy_ids) for e in visible_enemies),
                         self.width, self.height, self.class_definition.name,
@@ -385,6 +386,8 @@ class Simulation:
                         self.player.stats.modifiers + self.player.stats.level_modifiers + self.player.stats.equipment_modifiers +
                         self.player.stats.effect_modifiers + self.player.stats.allocation_modifiers,
                         talent_allocations=self.talents.allocations, talent_preview_modifiers=talent_preview_modifiers,
+                        journey=journey_view(self.progression.level, frozenset(self.world.normal_completed),
+                                             frozenset(self.world.challenges_completed)),
                         scene_id=(self.character_id, self.world.kind, self.world.run),
                         mark=self.skills.mechanics.mark.view(visible_enemy_ids) if self.skills.mechanics.mark else None,
                         minions=self.minions.views(self, visible_enemy_ids=visible_enemy_ids), minion_order=self.minions.order,

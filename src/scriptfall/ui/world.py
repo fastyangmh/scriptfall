@@ -256,7 +256,9 @@ def draw_world(surface: pygame.Surface, state: Snapshot, font: pygame.font.Font,
     if overlays and boss:
         pygame.draw.rect(surface, (22, 22, 31), (4, 67, 348, 18))
         phase2 = any(e.id == 'boss_phase_2' for e in boss.effects)
-        label = ('TARGET / ' if target and target.id == boss.id else '') + boss.name + (' / PHASE 2' if phase2 else ' / BLAST' if state.hazards else ' / ENGAGED')
+        # Hazard views omit source identity; unrelated ground effects cannot
+        # establish that this boss is preparing a blast.
+        label = ('TARGET / ' if target and target.id == boss.id else '') + boss.name + (' / PHASE 2' if phase2 else ' / ENGAGED')
         surface.blit(font.render(summary(label, font, 338), False, (237, 205, 155)), (8, 68))
         pygame.draw.rect(surface, (74, 35, 44), (8, 81, 340, 3))
         pygame.draw.rect(surface, (187, 82, 93), (8, 81, round(340 * boss.hp / boss.max_hp), 3))

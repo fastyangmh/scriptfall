@@ -1,11 +1,20 @@
 name: macOS candidate build
 on:
   workflow_dispatch:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: macos-candidate-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   package:
     runs-on: macos-14
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: astral-sh/setup-uv@v6
       # Bundled CPython notices/provenance describe this exact runtime.
       - run: uv sync --locked --extra dev --extra build --python 3.13.2
@@ -18,10 +27,89 @@ jobs:
         run: |
           CANDIDATE_VERSION=$(uv run --no-sync python -c "from scriptfall.version import __version__; print(__version__)")
           uv run --no-sync python -m tools.packaged_smoke --executable "dist/Scriptfall-macOS-$CANDIDATE_VERSION/Scriptfall.app/Contents/MacOS/Scriptfall" --output build/validation/candidate-packaged-smoke.json
+          echo "CANDIDATE_BUNDLE=$GITHUB_WORKSPACE/dist/Scriptfall-macOS-$CANDIDATE_VERSION/Scriptfall.app" >> "$GITHUB_ENV"
+      # Injected Cocoa events exercise real frozen windows. These checks do not
+      # substitute for physical keyboard, IME or human first-hour playtesting.
+      - name: Frozen Cocoa controls and persistence
+        run: uv run --no-sync python -m tools.controls_acceptance --executable "$CANDIDATE_BUNDLE/Contents/MacOS/Scriptfall" --output build/validation/candidate-controls
+      - name: Frozen Programming save and discard lifecycle
+        run: uv run --no-sync python -m tools.programming_acceptance --executable "$CANDIDATE_BUNDLE/Contents/MacOS/Scriptfall" --output-dir build/validation/candidate-programming
+      - name: Frozen clean install clipboard and Continue
+        run: uv run --no-sync python -m tools.native_clipboard_clean_install --bundle "$CANDIDATE_BUNDLE" --output build/validation/candidate-clipboard.json
+      - name: Frozen dense-room frame and callback measurements
+        run: uv run --no-sync python -m tools.native_density_performance --executable "$CANDIDATE_BUNDLE/Contents/MacOS/Scriptfall" --output build/validation/candidate-density.json
+      - name: Same-host source density comparison against 0.4
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/scriptfall-v04" a5d9ba902c4458d80d1301c8ec03313f09df191c
+          (
+            cd "$RUNNER_TEMP/scriptfall-v04"
+            PYTHONPATH=src "$GITHUB_WORKSPACE/.venv/bin/python" -m tools.native_density_performance --output "$GITHUB_WORKSPACE/build/validation/candidate-baseline-density.json"
+          )
+          uv run --no-sync python -m tools.native_density_performance --output build/validation/candidate-source-density.json
+          uv run --no-sync python - <<'PY'
+          import json
+          from pathlib import Path
+          root = Path('build/validation')
+          for name in ('candidate-baseline-density', 'candidate-source-density', 'candidate-density'):
+              print(name, (root/(name+'.json')).read_text())
+          PY
+      - name: Inspect notices in the actual candidate
+        run: uv run --no-sync python -m tools.review_notice_artifact --bundle "$CANDIDATE_BUNDLE" --output build/validation/candidate-notices.json
+      - name: Fixed-snapshot render comparison in ABBA order
+        run: |
+          for variant in baseline-1 candidate-1 candidate-2 baseline-2; do
+            source_root="$GITHUB_WORKSPACE"
+            case "$variant" in baseline-*) source_root="$RUNNER_TEMP/scriptfall-v04" ;; esac
+            (
+              cd "$source_root"
+              PYTHONPATH=src:. "$GITHUB_WORKSPACE/.venv/bin/python" "$GITHUB_WORKSPACE/tools/fixed_render_profile.py" --output "$GITHUB_WORKSPACE/build/validation/candidate-fixed-$variant.json"
+            )
+          done
+          uv run --no-sync python - <<'PY'
+          import json
+          from pathlib import Path
+          from tools.density_scenarios import summary
+          root = Path('build/validation')
+          runs = {name: json.loads((root/('candidate-fixed-'+name+'.json')).read_text())
+                  for name in ('baseline-1', 'baseline-2', 'candidate-1', 'candidate-2')}
+          comparison = []
+          for index in range(3):
+              assert len({run['results'][index]['fixture_sha256'] for run in runs.values()}) == 1
+              before = summary([value for name, run in runs.items() if name.startswith('baseline') for value in run['results'][index]['cpu_seconds']])
+              after = summary([value for name, run in runs.items() if name.startswith('candidate') for value in run['results'][index]['cpu_seconds']])
+              comparison.append(dict(theme=runs['candidate-1']['results'][index]['theme'], before=before, after=after,
+                  percent_change={key: (after[key]/before[key]-1)*100 for key in ('mean_ms','p50_ms','p95_ms','p99_ms')}))
+          result = dict(kind='immutable surface process CPU; not live frame rate', comparison=comparison)
+          (root/'candidate-fixed-comparison.json').write_text(json.dumps(result, indent=2)+'\n')
+          print(json.dumps(result))
+          PY
+      - name: Rebuild with a verified replacement dependency
+        run: |
+          mkdir -p build/lgpl-smoke
+          curl --fail --location --retry 3 https://github.com/libsndfile/libsndfile/releases/download/1.2.2/libsndfile-1.2.2.tar.xz --output build/lgpl-smoke/libsndfile-1.2.2.tar.xz
+          # Digest from pygame-ce 2.5.8 buildconfig/manylinux-build/docker_base/sndfile/sndfile.sha512.
+          uv run --no-sync python - <<'PY'
+          import hashlib, tarfile
+          from pathlib import Path
+          archive = Path('build/lgpl-smoke/libsndfile-1.2.2.tar.xz')
+          assert hashlib.sha512(archive.read_bytes()).hexdigest() == 'a6e3ea3ac5d91befaa99f6a31a3fac44e7b7c11f1de4698167317a461d5a19a2651d47486a920b34400f18367b4f6173bf0c1c9ba80eb682cece1b5beee352a0'
+          with tarfile.open(archive) as source:
+              source.extractall(archive.parent, filter='data')
+          path = archive.parent / 'libsndfile-1.2.2/src/sndfile.c'
+          old = 'return PACKAGE_NAME "-" PACKAGE_VERSION ;'
+          text = path.read_text()
+          assert text.count(old) == 1
+          path.write_text(text.replace(old, 'return PACKAGE_NAME "-" PACKAGE_VERSION "-scriptfall-rebuild-smoke" ;'))
+          PY
+          cmake -S build/lgpl-smoke/libsndfile-1.2.2 -B build/lgpl-smoke/sndfile-build -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON -DBUILD_PROGRAMS=OFF -DBUILD_EXAMPLES=OFF -DBUILD_TESTING=OFF -DENABLE_EXTERNAL_LIBS=OFF -DENABLE_MPEG=OFF -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+          cmake --build build/lgpl-smoke/sndfile-build -j 4
+          uv run --no-sync python -m tools.lgpl_rebuild_smoke --library build/lgpl-smoke/sndfile-build/libsndfile.1.0.37.dylib --output-dir build/validation/candidate-relink
+      - name: Collect pinned dependency sources for content review
+        run: uv run --no-sync python -m tools.collect_dependency_sources --bundle "$CANDIDATE_BUNDLE" --output build/validation/candidate-source-kit
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: Scriptfall-macOS-candidate
           path: |
             dist/
-            build/validation/candidate-packaged-smoke*
+            build/validation/candidate-*

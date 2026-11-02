@@ -13,11 +13,12 @@ import json
 import os
 import platform
 from pathlib import Path
-from tools.metrics import peak_rss_bytes
+from tools.metrics import current_rss_bytes, peak_rss_bytes
 from random import Random
 import statistics
 import subprocess
 import time
+import sys
 import tracemalloc
 from uuid import UUID
 
@@ -39,7 +40,7 @@ def identity():
     return dict(head=subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip(),
                 status=subprocess.check_output(['git', 'status', '--short'], text=True),
                 hashes={str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in paths},
-                python=subprocess.check_output(['.venv/bin/python', '--version'], text=True).strip(),
+                python=sys.version,
                 dependencies=sorted(f'{d.metadata["Name"]}=={d.version}' for d in distributions()),
                 load=os.getloadavg(), platform=platform.platform(), processors=os.cpu_count(),
                 measured_at=time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()))
@@ -47,11 +48,7 @@ def identity():
 
 def rss():
     # macOS reports ru_maxrss in bytes. ps reports current resident KiB.
-    try:
-        current = int(subprocess.check_output(['ps', '-o', 'rss=', '-p', str(os.getpid())], text=True)) * 1024
-    except (OSError, ValueError, subprocess.CalledProcessError):
-        current = None
-    return dict(current_bytes=current, peak_bytes=peak_rss_bytes())
+    return dict(current_bytes=current_rss_bytes(), peak_bytes=peak_rss_bytes())
 
 
 def transition(game, cycle, on_enter=None):

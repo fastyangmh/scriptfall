@@ -233,22 +233,24 @@ def test_runner_retains_invocation_on_interruption(tmp_path, monkeypatch):
     assert json.loads((run / 'summary.json').read_text())['status'] == 'interrupted'
 
 
+@pytest.mark.parametrize('journey,completed,journey_roundtrip', [
+    (False, False, True), (True, False, True), (True, True, False), (True, True, True)])
 @pytest.mark.parametrize('require_endgame', [False, True])
 @pytest.mark.parametrize('error,roundtrip,level,stop,failed', [
     ('synthetic script failure', True, 40, None, True),
     (None, False, 40, None, True), (None, True, 1, 'tick budget exhausted', False),
     (None, True, 40, None, False)])
 def test_progression_exit_contract_keeps_receipts_and_ledger(tmp_path, monkeypatch,
-        require_endgame, error, roundtrip, level, stop, failed):
+        require_endgame, error, roundtrip, level, stop, failed, journey, completed, journey_roundtrip):
     from tools import natural_progression as tool
     from scriptfall.game.talents import GRANT_LEVELS
-    state = dict(level=level, gold=0, metrics={}, materials=dict(scrap=0, arcane_dust=0,
+    state = dict(level=level, journey_complete=completed, gold=0, metrics={}, materials=dict(scrap=0, arcane_dust=0,
         legendary_essence=0), skill_points=dict(earned=2*level, spent=0, unspent=2*level),
         attributes=[], attribute_unspent=level-1, talents=[],
         talent_unspent=sum(level >= n for n in GRANT_LEVELS))
     result = dict(class_id='warrior', policy='general', final=state, checkpoints=[],
         town_checkpoints=[], visits={}, runs=[], error=error, roundtrip=roundtrip,
-        stop_reason=stop, wall_seconds=0)
+        stop_reason=stop, wall_seconds=0, journey_roundtrip=journey_roundtrip)
     class Pool:
         def __init__(self, **kwargs): pass
         def __enter__(self): return self
@@ -256,8 +258,8 @@ def test_progression_exit_contract_keeps_receipts_and_ledger(tmp_path, monkeypat
         def map(self, function, values): return [result]
     monkeypatch.setattr(tool, 'ProcessPoolExecutor', Pool)
     args = ['natural_progression', '--output', str(tmp_path/'receipt'), '--classes', 'warrior', '--arms', 'general']
-    monkeypatch.setattr('sys.argv', args + (['--require-endgame'] if require_endgame else []))
-    if failed or (require_endgame and stop):
+    monkeypatch.setattr('sys.argv', args + (['--require-endgame'] if require_endgame else []) + (['--journey'] if journey else []))
+    if failed or (require_endgame and stop) or (journey and (not completed or not journey_roundtrip or stop)):
         with pytest.raises(SystemExit, match='retained'):
             tool.main()
     else:

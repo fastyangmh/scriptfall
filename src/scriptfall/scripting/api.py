@@ -58,6 +58,7 @@ from scriptfall.game.skills import SkillView
 from scriptfall.game.stats import Stats
 from scriptfall.game.town import TownNPC
 from scriptfall.game.training import TrainingView
+from scriptfall.game.journey import JourneyView
 
 
 class EventsAPI:
@@ -85,6 +86,11 @@ class EventsAPI:
 
 
 class WorldAPI:
+    @property
+    def journey(self) -> JourneyView:
+        """Earned chapter completion and next goal; never submits an action."""
+        return self._read().journey
+
     def __init__(
         self,
         read: Callable[[], Snapshot],
