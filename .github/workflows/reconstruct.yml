@@ -37,6 +37,11 @@ jobs:
         run: |
           uv run --no-sync python -m tools.packaged_smoke --executable build/reconstruction/candidate/Scriptfall.app/Contents/MacOS/Scriptfall --output build/reconstruction/rebuilt-smoke.json
           uv run --no-sync python -m tools.native_clipboard_clean_install --bundle build/reconstruction/candidate/Scriptfall.app --output build/reconstruction/rebuilt-clipboard.json
+      - name: Exercise rebuilt controls, editor and crowded combat
+        run: |
+          uv run --no-sync python -m tools.controls_acceptance --executable build/reconstruction/candidate/Scriptfall.app/Contents/MacOS/Scriptfall --output build/reconstruction/rebuilt-controls
+          uv run --no-sync python -m tools.programming_acceptance --executable build/reconstruction/candidate/Scriptfall.app/Contents/MacOS/Scriptfall --output-dir build/reconstruction/rebuilt-programming
+          uv run --no-sync python -m tools.native_density_performance --executable build/reconstruction/candidate/Scriptfall.app/Contents/MacOS/Scriptfall --output build/reconstruction/rebuilt-density.json
       - name: Inspect reconstructed candidate notices
         run: uv run --no-sync python -m tools.review_notice_artifact --bundle build/reconstruction/candidate/Scriptfall.app --output build/reconstruction/rebuilt-notices.json
       - name: Archive and exercise extracted reconstructed candidate
@@ -63,6 +68,8 @@ jobs:
             build/reconstruction/recipe-*.sh
             build/reconstruction/wheels/
             build/reconstruction/rebuilt-*.json
+            build/reconstruction/rebuilt-controls/
+            build/reconstruction/rebuilt-programming/
             build/reconstruction/rebuilt-install.zip
             dist/*.zip
             dist/*.tar.gz
