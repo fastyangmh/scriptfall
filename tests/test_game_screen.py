@@ -49,6 +49,16 @@ def physical(point, window):
             viewport.y + point[1] * viewport.height / SIZE[1])
 
 
+def test_town_guidance_is_first_but_new_failures_take_priority():
+    state = Simulation(start='town').snapshot()
+    screen = GameScreen()
+    lines = screen.information(state)
+    assert lines[:2] == ('JOURNEY', state.journey.next_action)
+    scene = presentation(state)
+    scene.input_feedback = (state.tick, 'Cannot use this skill here')
+    assert screen.information(state, scene)[:2] == ('FEEDBACK', 'Cannot use this skill here')
+
+
 @pytest.mark.parametrize('class_id', CLASSES)
 @pytest.mark.parametrize('start', ['town', 'training'])
 def test_nine_class_hud_text_stays_outside_world_without_advancing_game(display, class_id, start):

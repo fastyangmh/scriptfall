@@ -135,7 +135,9 @@ def test_keyboard_and_pointer_journal_navigation_are_read_only():
 
 def test_town_hud_exposes_next_goal_without_replacing_combat_objectives():
     game = Simulation(start='town')
-    journal = next(section for section in info_sections(game.snapshot()) if section.id == 'journey')
+    journal = info_sections(game.snapshot())[0]
+    assert journal.id == 'journey'
+    assert journal.lines[0] == game.snapshot().journey.next_action
     assert game.snapshot().journey.next_action in journal.lines
     game._command(EnterDungeon(seed=2))
     assert all(section.id != 'journey' for section in info_sections(game.snapshot()))

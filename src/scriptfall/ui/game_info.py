@@ -225,9 +225,10 @@ def info_sections(state, presentation=None, logs=(), show_log=False, *, selected
         context.append(f'Tier {state.dungeon_tier}')
     sections.append(InfoSection('location', 'Location and progression', tuple(context)))
     if state.map_kind == 'town':
-        sections.append(InfoSection('journey', 'Journey',
-            (f'{state.journey.completed_chapters}/{len(state.journey.chapters)} chapters complete',
-             state.journey.next_action, keymap.hint('{world_info} > Journey: chapter goals and story.'))))
+        sections.insert(0, InfoSection('journey', 'Journey',
+            (state.journey.next_action,
+             f'{state.journey.completed_chapters}/{len(state.journey.chapters)} chapters complete',
+             keymap.hint('{world_info} > Journey: chapter goals and story.'))))
         from scriptfall.ui.encounter_briefing import expedition_briefing
         briefing = expedition_briefing(selected_theme)
         if briefing:

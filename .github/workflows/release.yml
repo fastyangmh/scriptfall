@@ -25,10 +25,19 @@ jobs:
         run: |
           CANDIDATE_VERSION=$(uv run --no-sync python -c "from scriptfall.version import __version__; print(__version__)")
           uv run --no-sync python -m tools.packaged_smoke --executable "dist/Scriptfall-macOS-$CANDIDATE_VERSION/Scriptfall.app/Contents/MacOS/Scriptfall" --output build/validation/candidate-packaged-smoke.json
+          echo "CANDIDATE_BUNDLE=$GITHUB_WORKSPACE/dist/Scriptfall-macOS-$CANDIDATE_VERSION/Scriptfall.app" >> "$GITHUB_ENV"
+      # Injected Cocoa events exercise real frozen windows. These checks do not
+      # substitute for physical keyboard, IME or human first-hour playtesting.
+      - name: Frozen Cocoa controls and persistence
+        run: uv run --no-sync python -m tools.controls_acceptance --executable "$CANDIDATE_BUNDLE/Contents/MacOS/Scriptfall" --output build/validation/candidate-controls
+      - name: Frozen Programming save and discard lifecycle
+        run: uv run --no-sync python -m tools.programming_acceptance --executable "$CANDIDATE_BUNDLE/Contents/MacOS/Scriptfall" --output-dir build/validation/candidate-programming
+      - name: Frozen clean install clipboard and Continue
+        run: uv run --no-sync python -m tools.native_clipboard_clean_install --bundle "$CANDIDATE_BUNDLE" --output build/validation/candidate-clipboard.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: Scriptfall-macOS-candidate
           path: |
             dist/
-            build/validation/candidate-packaged-smoke*
+            build/validation/candidate-*

@@ -150,7 +150,7 @@ class GameScreen:
     def information(self, state, presentation=None, logs=(), show_log=False, **selection):
         sections = info_sections(state, presentation, logs, show_log, **selection)
         priority = {'feedback': 0, 'death': 1, 'objective': 2, 'class': 3, 'effects': 4,
-                    'training': 5, 'rules': 6}
+                    'training': 5, 'rules': 6, 'journey': 2, 'briefing': 7}
         sections = sorted(sections, key=lambda section: priority.get(section.id, 10))
         result = []
         for section in sections:
