@@ -10,6 +10,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import re
 import subprocess
 import sys
 import tarfile
@@ -46,6 +47,9 @@ def main():
     def run(command, cwd=None, env=None):
         subprocess.run(command, cwd=cwd, env=env, check=True)
     try:
+        import pygame
+        original_libraries = sorted(p.name for p in (Path(pygame.__file__).parent/'.dylibs').glob('*.dylib'))
+        receipt['original_libraries'] = original_libraries
         material = next(i for i in manifest['components'] if 'build-material' in i['name'])
         with tarfile.open(kit/'sources'/material['name']) as archive:
             archive.extractall(output, filter='data')
@@ -57,7 +61,8 @@ def main():
         wrapper = bin_dir/'curl'
         wrapper.write_text('#!'+sys.executable+'\nimport json,sys\nfrom pathlib import Path\n'
             +'mapping=json.loads(Path('+repr(str(mapping))+').read_text())\n'
-            +'urls=[a for a in sys.argv[1:] if a.startswith("https://")]\n'
+            +'urls=[a for a in sys.argv[1:] if a.startswith(("https://", "http://"))]\n'
+            +'urls=[u.replace("http://","https://",1) for u in urls]\n'
             +'if len(urls)!=1 or urls[0] not in mapping: raise SystemExit("Unlisted source URL: "+repr(sys.argv[1:]))\n'
             +'sys.stdout.buffer.write(Path(mapping[urls[0]]).read_bytes())\n')
         wrapper.chmod(0o755)
@@ -86,6 +91,14 @@ def main():
                    PATH=str(bin_dir)+':'+str(Path(sys.executable).parent)+':'+os.environ['PATH'],
                    PKG_CONFIG_PATH='', PKG_CONFIG_LIBDIR=str(prefix/'lib/pkgconfig'))
         run(['bash', str(recipe)], cwd=recipe.parent, env=env)
+        linkage = {}
+        for library in sorted((prefix/'lib').glob('*.dylib')):
+            links = subprocess.check_output(['otool','-L',str(library)],text=True)
+            dependencies = [line.strip().split(' (')[0] for line in links.splitlines()[1:]]
+            unexpected = [d for d in dependencies if not d.startswith((str(prefix)+'/', '/usr/lib/', '/System/Library/', '@'))]
+            if unexpected: raise ValueError('Untracked dependency in '+library.name+': '+repr(unexpected))
+            linkage[library.name] = dependencies
+        receipt['native_linkage'] = linkage
         env.update(PKG_CONFIG_PATH=str(prefix/'lib/pkgconfig'),
                    CMAKE_PREFIX_PATH=str(prefix), LDFLAGS='-L'+str(prefix/'lib'),
                    CPPFLAGS='-I'+str(prefix/'include'))
@@ -96,6 +109,9 @@ def main():
         rebuilt = next((output/'wheels').glob('*.whl'))
         with zipfile.ZipFile(rebuilt) as archive:
             names = [n for n in archive.namelist() if n.endswith('.dylib')]
+        family = lambda name: re.split(r'[.-]\d', Path(name).name)[0]
+        missing = set(map(family, original_libraries)) - set(map(family, names))
+        if missing: raise ValueError('Rebuilt wheel lost native library families: '+repr(sorted(missing)))
         if not names: raise ValueError('Repaired wheel contains no native libraries')
         receipt.update(status='passed', wheel=str(rebuilt),
                        wheel_sha256=hashlib.sha256(rebuilt.read_bytes()).hexdigest(),
