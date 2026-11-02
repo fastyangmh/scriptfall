@@ -9,12 +9,33 @@ import json
 from pathlib import Path
 import subprocess
 import tarfile
+import tempfile
+import re
 import tomllib
 
 from tools.prepare_release_assets import archive_members
 from tools.source_identity import validate_candidate
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def git_source_archive(target, revision, repository='https://github.com/pygame-community/pygame-ce.git'):
+    """Retain export-ignored build material from a verified Git commit too."""
+    if not re.fullmatch('[0-9a-f]{40}', revision):
+        raise ValueError('Expected pinned Git commit')
+    with tempfile.TemporaryDirectory(prefix='scriptfall-upstream-') as directory:
+        root = Path(directory)
+        subprocess.run(['git', 'init', '-q', str(root)], check=True)
+        subprocess.run(['git', '-C', str(root), 'fetch', '--depth=1', repository, revision], check=True)
+        actual = subprocess.check_output(['git', '-C', str(root), 'rev-parse', 'FETCH_HEAD'], text=True).strip()
+        if actual != revision:
+            raise ValueError('Fetched source revision differs from pin')
+        # GitHub archives obey export-ignore, excluding these very recipes.
+        # The private repository's highest-precedence attributes override only
+        # that export filter; no upstream checkout or script execution occurs.
+        (root/'.git/info/attributes').write_text('* -export-ignore -export-subst\n')
+        subprocess.run(['git', '-C', str(root), 'archive', '--format=tar.gz',
+                        '--prefix=pygame-ce-'+revision+'/', '--output='+str(target.resolve()), revision], check=True)
 
 
 def download(url, path, algorithm, expected):
@@ -55,13 +76,13 @@ def collect(bundle, output):
     manifest = dict(schema_version=1, source_sha256=metadata['source_identity']['sha256'],
                     candidate_sha256=metadata['candidate_identity']['sha256'],
                     content_review=dict(status='pending', reviewer='', reference=''), components=[])
-    def record(component, version, name, revision, url, recipe, digest):
+    def record(component, version, name, revision, url, recipe, digest, method='download'):
         members = archive_members(sources/name)
         required = [p for p in members if p.endswith(('.c', '.h', '.hpp', 'CMakeLists.txt', 'meson.build'))][:3]
         if not required:
             raise ValueError(f'No source/build members in {name}')
         manifest['components'].append(dict(component=component, version=version, name=name,
-            upstream_revision=revision, url=url, sha256=digest, required_members=required,
+            upstream_revision=revision, url=url, retrieval=method, sha256=digest, required_members=required,
             recipe=dict(path=str(recipe.relative_to(output)), sha256=hashlib.sha256(recipe.read_bytes()).hexdigest())))
         (output/'SOURCE_MANIFEST.json').write_text(json.dumps(manifest, indent=2)+'\n')
     sdist = package['sdist']; name = sdist['url'].rsplit('/',1)[-1]
@@ -77,15 +98,14 @@ def collect(bundle, output):
     # pinned Git source too, and verify each used recipe against its Git blob.
     revision = pins['pygame_revision']
     material_name = f'pygame-ce-build-material-{revision}.tar.gz'
-    material_url = f'https://github.com/pygame-community/pygame-ce/archive/{revision}.tar.gz'
+    material_url = 'https://github.com/pygame-community/pygame-ce.git'
     material = sources/material_name
-    subprocess.run(['curl', '--fail', '--location', '--retry', '3', '--max-time', '180',
-                    material_url, '--output', str(material)], check=True)
+    git_source_archive(material, revision)
     with tarfile.open(material) as archive:
         for pin in pins['downloads']:
             recipe_bytes(archive, pin['recipe'], pin['recipe_blob_sha'])
         record('pygame-ce-build-material', version, material_name, revision, material_url,
-               pygame_recipe, hashlib.sha256(material.read_bytes()).hexdigest())
+               pygame_recipe, hashlib.sha256(material.read_bytes()).hexdigest(), 'pinned Git archive with export filters disabled')
         for pin in pins['downloads']:
             raw = recipe_bytes(archive, pin['recipe'], pin['recipe_blob_sha'])
             recipe = recipes/(Path(pin['recipe']).parent.name+'-'+Path(pin['recipe']).name)
