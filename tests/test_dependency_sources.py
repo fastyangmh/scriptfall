@@ -58,3 +58,58 @@ def test_git_source_archive_preserves_export_ignored_build_material(tmp_path):
     git_source_archive(target, revision, str(repo))
     with tarfile.open(target) as archive:
         assert f'pygame-ce-{revision}/buildconfig/recipe.sh' in archive.getnames()
+
+
+@pytest.mark.parametrize('damage', ['none', 'source', 'recipe', 'escape'])
+def test_reconstruction_verifies_source_and_recipe_before_execution(tmp_path, damage):
+    from tools.reconstruct_dependencies import verified_components
+    kit = tmp_path/'kit'; (kit/'sources').mkdir(parents=True)
+    (kit/'sources/a.tar').write_bytes(b'archive bytes')
+    (kit/'recipe.sh').write_bytes(b'build instructions')
+    item = dict(name='a.tar', sha256=hashlib.sha256(b'archive bytes').hexdigest(),
+                recipe=dict(path='recipe.sh', sha256=hashlib.sha256(b'build instructions').hexdigest()))
+    if damage == 'source': (kit/'sources/a.tar').write_bytes(b'corrupt')
+    if damage == 'recipe': (kit/'recipe.sh').write_bytes(b'corrupt')
+    if damage == 'escape':
+        (tmp_path/'outside.sh').write_bytes(b'build instructions')
+        item['recipe']['path'] = '../outside.sh'
+    manifest = dict(components=[item])
+    (kit/'SOURCE_MANIFEST.json').write_text(json.dumps(manifest))
+    if damage == 'none': assert verified_components(kit) == manifest
+    else:
+        with pytest.raises(ValueError): verified_components(kit)
+
+
+def test_compiled_gcem_notices_match_pinned_upstream_blobs():
+    from tools.review_notice_artifact import FAMILIES
+    expected = {'LICENSE.gcem.txt': '7a4a3ea2424c09fbe48d455aed1eaa94d9124835',
+                'NOTICE.gcem.txt': 'bf289e4f2ceff76e10696c06732d6585faca5508'}
+    for name, digest in expected.items():
+        assert 'native/'+name in FAMILIES['libfluidsynth']
+        data = (Path('src/scriptfall/resources/licenses/native')/name).read_bytes()
+        assert hashlib.sha1(b'blob '+str(len(data)).encode()+b'\0'+data).hexdigest() == digest
+
+
+@pytest.mark.parametrize('change', ['none', 'archive', 'recipe', 'reviewer', 'reference', 'pending'])
+def test_native_input_review_is_bound_to_archive_and_recipe(change):
+    from tools.prepare_reconstructed_release import inputs_digest, validate_review
+    manifest = dict(components=[dict(component='fixture', sha256='a'*64,
+                                    recipe=dict(path='recipe.sh',sha256='b'*64))])
+    review = dict(schema_version=1,status='reviewed',reviewer='Fixture review',reference='fixture',
+                  inputs_sha256=inputs_digest(manifest))
+    if change=='pending': review['status']='pending'
+    if change=='archive': manifest['components'][0]['sha256']='c'*64
+    if change=='recipe': manifest['components'][0]['recipe']['sha256']='d'*64
+    if change in ('reviewer','reference'): review[change]=''
+    if change=='none': validate_review(manifest, review)
+    else:
+        with pytest.raises(ValueError,match='matching explicit review'): validate_review(manifest,review)
+
+
+@pytest.mark.parametrize('digest', ['a'*64, 'b'*64, None])
+def test_reconstructed_candidate_requires_installed_wheel_provenance(digest):
+    from tools.prepare_reconstructed_release import validate_candidate_wheel
+    metadata = dict(dependency_inventory=dict(distributions=[dict(name='pygame-ce',installed_archive_sha256=digest)]))
+    if digest=='a'*64: validate_candidate_wheel(metadata,'a'*64)
+    else:
+        with pytest.raises(ValueError,match='reconstructed wheel'): validate_candidate_wheel(metadata,'a'*64)

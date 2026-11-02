@@ -106,10 +106,19 @@ jobs:
           uv run --no-sync python -m tools.lgpl_rebuild_smoke --library build/lgpl-smoke/sndfile-build/libsndfile.1.0.37.dylib --output-dir build/validation/candidate-relink
       - name: Collect pinned dependency sources for content review
         run: uv run --no-sync python -m tools.collect_dependency_sources --bundle "$CANDIDATE_BUNDLE" --output build/validation/candidate-source-kit
+      - name: Preserve install permissions and verify extracted candidate
+        run: |
+          CANDIDATE_DIR=$(dirname "$CANDIDATE_BUNDLE")
+          /usr/bin/ditto -c -k --sequesterRsrc --keepParent "$CANDIDATE_DIR" build/validation/candidate-install.zip
+          mkdir "$RUNNER_TEMP/scriptfall-extracted"
+          /usr/bin/ditto -x -k build/validation/candidate-install.zip "$RUNNER_TEMP/scriptfall-extracted"
+          EXTRACTED="$RUNNER_TEMP/scriptfall-extracted/$(basename "$CANDIDATE_DIR")/Scriptfall.app"
+          codesign --verify --deep --strict "$EXTRACTED"
+          uv run --no-sync python -m tools.packaged_smoke --executable "$EXTRACTED/Contents/MacOS/Scriptfall" --output build/validation/candidate-extracted-smoke.json
+          shasum -a 256 build/validation/candidate-install.zip
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: Scriptfall-macOS-candidate
           path: |
-            dist/
             build/validation/candidate-*

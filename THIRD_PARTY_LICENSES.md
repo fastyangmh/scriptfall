@@ -33,6 +33,7 @@ not necessarily upstream versions. Notice paths below are relative to
 | --- | --- |
 | SDL2, SDL_image, SDL_mixer, SDL_ttf | zlib, `LICENSE.sdl2.txt`, `LICENSE.sdl2_image.txt`, `LICENSE.sdl2_mixer.txt`, `LICENSE.sdl2_ttf.txt` |
 | FluidSynth | LGPL 2.1 or later, `LICENSE.fluidsynth.txt` |
+| GCEM (headers compiled into FluidSynth) | Apache 2.0, `LICENSE.gcem.txt`, `NOTICE.gcem.txt`; revision `012ae73c6d0a2cb09ffe86475f5c6fba3926e200` |
 | mpg123 | LGPL 2.1 with source exceptions, `LICENSE.mpg123.txt` |
 | libsndfile | LGPL 2.1 or later, `LICENSE.sndfile.txt` |
 | FLAC | BSD notices, `LICENSE.FLAC.txt` |

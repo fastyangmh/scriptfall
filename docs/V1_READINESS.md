@@ -1,8 +1,8 @@
 # v1 candidate readiness
 
 This branch implements the planned integration of the existing offline ARPG.
-It is not a released v1.0. The application remains 0.4.0, API 1.0, save schema 16
-until the release gates below have evidence. See [the roadmap](../ROADMAP.md).
+It is not a released v1.0. The candidate is 1.0.0rc1, API 1.0, save schema 16. Formal 1.0 still requires
+the human acceptance below. See [the roadmap](../ROADMAP.md).
 
 ## Implemented scope
 
@@ -70,11 +70,39 @@ proof for a later revision.
    Injected Cocoa events cannot establish these properties.
 2. Review the retained deadline incident and final performance distributions.
    Do not increase budgets or treat a successful replay as a root-cause fix.
-3. Review complete corresponding-source contents and reconstruct the native
-   dependency chain. One verified libsndfile replacement is useful evidence but
-   does not prove complete reconstruction of every bundled dependency. The
-   distribution archive gate must continue rejecting a pending review.
+3. Verify the final RC archive workflow. Native source-content review and full
+   reconstruction are documented in [the source review](NATIVE_SOURCE_REVIEW.md).
+   Only the explicitly reviewed inputs and rebuilt wheel may pass the gate;
+   unreviewed collections continue to be rejected.
 4. After those gates pass, freeze the exact source, rerun required checks, update
    version/release notes, validate final archive checksums, then tag and publish.
 
-No tag, release publication or merge is implied by this candidate branch.
+The journey integration was merged in PR #1 at `502ad2b`. No v1.0 tag or release
+publication is implied by that merge.
+
+## Follow-up verification
+
+An isolated scheduler-suspension experiment used the unchanged 100ms wall budget.
+Suspending the process for 200ms triggered the expected limit with only about
+0.37ms process CPU work. The historical incident did not record scheduling/CPU
+traces, so its exact cause cannot be recovered. Successful campaign replays and
+this experiment are retained separately; neither rewrites the original failure.
+
+A fixed-work ABBA comparison used 6,000 simulation ticks per scenario/version/run,
+with the same policy, seed and initialized gear. Both dungeon scenarios finished
+with exactly equal game and RNG state. Across pooled callback/simulation CPU
+mean, p50, p95 and p99, the largest increase was 8.40%; callback means increased
+6.25% (Ashen) and 3.33% (Infernal). Together with the fixed-render comparison this
+supports the intended regression budget for matched work. Live Cocoa short-window
+percentiles remain host/pacing observations, not matched-work regression tests.
+
+`tools.reconstruct_dependencies` verifies the retained source/recipe hashes,
+serves upstream download requests from the kit, builds into an isolated prefix,
+checks native links and original wheel library-family coverage, then repairs a
+new pygame wheel. The reconstruction workflow installs it, runs all public
+examples, rebuilds the application and exercises the frozen candidate. Its
+receipts are reconstruction evidence; source-content approval remains separate.
+
+Both candidate workflows create an inner ZIP with macOS `ditto`, extract it,
+verify its signature and rerun frozen-host smoke. Use that inner install ZIP;
+actions artifacts containing raw executable files do not preserve execute bits.

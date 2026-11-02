@@ -13,7 +13,7 @@ FAMILIES = {
     'libSDL2_ttf': ['native/LICENSE.sdl2_ttf.txt'],
     'libFLAC': ['native/LICENSE.FLAC.txt'],
     'libbrotli': ['native/LICENSE.brotli.txt'],
-    'libfluidsynth': ['native/LICENSE.fluidsynth.txt'],
+    'libfluidsynth': ['native/LICENSE.fluidsynth.txt', 'native/LICENSE.gcem.txt', 'native/NOTICE.gcem.txt'],
     'libfreetype': ['native/LICENSE.freetype.txt'],
     'libharfbuzz': ['native/LICENSE.harfbuzz.txt'],
     'libjpeg': ['native/LICENSE.jpeg-turbo.txt', 'native/LICENSE.jpeg-turbo-readme.txt'],
