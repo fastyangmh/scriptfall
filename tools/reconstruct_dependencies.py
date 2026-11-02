@@ -81,7 +81,8 @@ def main():
         adapted = original.replace('bash ./clean_usr_local.sh', '# No system cleanup in this isolated-prefix build')
         adapted = adapted.replace('bash buildtools/install.sh', '# Build tools installed in workflow venv')
         adapted = adapted.replace('-DCMAKE_PREFIX_PATH=$PG_DEP_PREFIX',
-            '-DCMAKE_PREFIX_PATH=$PG_DEP_PREFIX -DGCEM_INCLUDE_DIR='+str(gcem_include))
+            '-DCMAKE_PREFIX_PATH=$PG_DEP_PREFIX -DCMAKE_IGNORE_PREFIX_PATH=/opt/homebrew;/usr/local '
+            '-DCMAKE_FIND_USE_PACKAGE_REGISTRY=OFF -DGCEM_INCLUDE_DIR='+str(gcem_include))
         recipe.write_text(adapted)
         (output/'recipe-original.sh').write_text(original)
         (output/'recipe-adapted.sh').write_text(adapted)
