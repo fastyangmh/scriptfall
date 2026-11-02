@@ -30,7 +30,9 @@ jobs:
           uv run --no-sync python -m tools.reconstruct_dependencies --kit "$(dirname "$KIT")" --output build/reconstruction
       - name: Install reconstructed wheel and build application
         run: |
-          uv pip install --python .venv/bin/python --no-deps --reinstall build/reconstruction/wheels/*.whl
+          # pip records the local wheel SHA-256 in PEP 610 metadata; uv leaves archive_info empty.
+          uv run --no-sync python -m pip install --no-index --no-deps --force-reinstall build/reconstruction/wheels/*.whl
+          uv run --no-sync python -c 'import json; from pathlib import Path; from importlib.metadata import distribution; expected=json.loads(Path("build/reconstruction/reconstruction.json").read_text())["wheel_sha256"]; actual=json.loads(distribution("pygame-ce").read_text("direct_url.json"))["archive_info"]["hashes"]["sha256"]; assert actual == expected, (actual, expected); print("Verified installed reconstructed wheel:", actual)'
           uv run --no-sync python -m tools.validate_examples --output build/reconstruction/rebuilt-examples.json
           uv run --no-sync python tools/build_release.py --platform macos --output-dir build/reconstruction/candidate
       - name: Exercise rebuilt frozen application
