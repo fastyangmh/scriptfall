@@ -14,12 +14,12 @@ Git metadata records provenance separately.
 ```sh
 uv sync --locked --extra dev --extra build --python 3.13.2
 PYINSTALLER_CONFIG_DIR="$PWD/build/pyinstaller-cache" .venv/bin/python -m tools.build_release --platform macos
-codesign --verify --deep --strict dist/Scriptfall-macOS-0.4.0/Scriptfall.app
+codesign --verify --deep --strict dist/Scriptfall-macOS-1.0.0rc1/Scriptfall.app
 ```
 
 The builder ad-hoc signs the app; it does not notarize or publish it. Output names
 use the application version from `src/scriptfall/version.py`. The commands above
-use the current version, 0.4.0. Results and signatures can differ across hosts.
+use the current version, 1.0.0rc1. Results and signatures can differ across hosts.
 
 Install a compatible replacement into the locked environment **after** syncing,
 then build. Another locked sync can restore the original dependency wheel.
@@ -85,3 +85,27 @@ replacement needs its matching codec dependencies and upstream build options.
 Running the helper establishes results for that run only; it does not verify
 other replacements. Re-sign and verify the bundle after changing Mach-O files.
 Player saves and scripts remain in the external user-data directory.
+
+## Complete retained-source reconstruction
+
+On a disposable Apple Silicon build host, use the native reconstruction workflow
+or run `tools.reconstruct_dependencies --kit PATH --output NEW_DIRECTORY` with
+its declared build tools. The kit's original archive and recipe hashes are
+checked before use. Native downloads are served from those retained archives;
+the build uses an isolated prefix and rejects unrelated host library paths.
+The complete upstream Git material is required because the PyPI sdist omits
+native build recipes. GCEM is supplied from its pinned archive.
+
+Install the resulting wheel without another locked sync, then rebuild the
+application and run native/frozen acceptance. The workflow retains original and
+adapted orchestration scripts, native link inventory, rebuilt wheel hash and
+source archive contents. Adapted scripts contain runner-specific paths: use the
+Python helper to regenerate them for a new host, rather than executing an old
+receipt's script.
+
+An explicit input-review record is separate from compilation success.
+`tools.prepare_reconstructed_release` checks its archive/recipe digest against
+the supplied inputs, verifies the reconstructed wheel and candidate smoke, and
+copies the source kit with identities bound to that rebuilt candidate. The
+original kit remains unchanged. Install ZIPs are extracted and exercised again
+to check macOS execute permissions, symlinks and signatures.

@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "status": "reviewed",
+  "reviewer": "Codex technical source-content review",
+  "reference": "docs/NATIVE_SOURCE_REVIEW.md; reconstruction run 41391361708",
+  "inputs_sha256": "5c72465b178be3eef21b9699580f80c7d93a55c6d2f408f6e9955be5d498f6b2",
+  "scope": "Exact retained native source inputs, preserved recipes/patches and reconstructed wheel; not an approval of arbitrary prebuilt wheels.",
+  "reviewed_date": "2026-11-02",
+  "components": 29
+}

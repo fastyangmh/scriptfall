@@ -121,8 +121,14 @@ def collect_notices():
                     destination.parent.mkdir(parents=True, exist_ok=True)
                     shutil.copy2(source, destination)
                     files.append(destination.name)
+        provenance = json.loads(distribution.read_text('direct_url.json') or '{}')
+        archive = provenance.get('archive_info', {})
+        wheel_digest = archive.get('hashes', {}).get('sha256')
+        if wheel_digest is None and archive.get('hash', '').startswith('sha256='):
+            wheel_digest = archive['hash'].split('=', 1)[1]
         inventory.append(dict(name=name,version=distribution.version,
-            license=distribution.metadata.get('License-Expression') or distribution.metadata.get('License'),files=files))
+            license=distribution.metadata.get('License-Expression') or distribution.metadata.get('License'),
+            files=files, installed_archive_sha256=wheel_digest))
     import pygame
     native = sorted(p.name for p in Path(pygame.__file__).parent.rglob('*') if p.suffix in ('.dll','.dylib'))
     (target / 'inventory.json').write_text(json.dumps(dict(distributions=inventory,native_libraries=native),indent=2)+'\n')

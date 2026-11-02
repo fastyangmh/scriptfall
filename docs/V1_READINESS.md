@@ -1,8 +1,8 @@
 # v1 candidate readiness
 
 This branch implements the planned integration of the existing offline ARPG.
-It is not a released v1.0. The application remains 0.4.0, API 1.0, save schema 16
-until the release gates below have evidence. See [the roadmap](../ROADMAP.md).
+It is not a released v1.0. The candidate is 1.0.0rc1, API 1.0, save schema 16. Formal 1.0 still requires
+the human acceptance below. See [the roadmap](../ROADMAP.md).
 
 ## Implemented scope
 
@@ -70,10 +70,10 @@ proof for a later revision.
    Injected Cocoa events cannot establish these properties.
 2. Review the retained deadline incident and final performance distributions.
    Do not increase budgets or treat a successful replay as a root-cause fix.
-3. Review complete corresponding-source contents and reconstruct the native
-   dependency chain. One verified libsndfile replacement is useful evidence but
-   does not prove complete reconstruction of every bundled dependency. The
-   distribution archive gate must continue rejecting a pending review.
+3. Verify the final RC archive workflow. Native source-content review and full
+   reconstruction are documented in [the source review](NATIVE_SOURCE_REVIEW.md).
+   Only the explicitly reviewed inputs and rebuilt wheel may pass the gate;
+   unreviewed collections continue to be rejected.
 4. After those gates pass, freeze the exact source, rerun required checks, update
    version/release notes, validate final archive checksums, then tag and publish.
 

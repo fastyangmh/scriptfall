@@ -4,7 +4,6 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-  actions: read
 concurrency:
   group: reconstruct-${{ github.ref }}
   cancel-in-progress: true
@@ -16,12 +15,10 @@ jobs:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
       - run: uv sync --locked --extra dev --extra build --python 3.13.2
-      - uses: actions/download-artifact@v4
-        with:
-          name: Scriptfall-macOS-candidate
-          run-id: 41384502857
-          github-token: ${{ github.token }}
-          path: build/reference
+      - name: Collect current pinned source inputs
+        run: |
+          uv run --no-sync python tools/build_release.py --platform macos --output-dir build/reference-candidate
+          uv run --no-sync python -m tools.collect_dependency_sources --bundle build/reference-candidate/Scriptfall.app --output build/reference-source-kit
       - name: Prepare isolated native build tools
         run: |
           brew install coreutils pkgconf
@@ -29,8 +26,7 @@ jobs:
           uv pip install --python .venv/bin/python pip build delocate==0.13.0 cmake==3.31.6 setuptools==83.0.0 meson==1.11.2 ninja==1.13.0
       - name: Reconstruct native dependencies and pygame from retained sources
         run: |
-          KIT=$(find "$GITHUB_WORKSPACE/build/reference" -name SOURCE_MANIFEST.json -print)
-          test "$(printf '%s\n' "$KIT" | wc -l | tr -d ' ')" = 1
+          KIT="$GITHUB_WORKSPACE/build/reference-source-kit/SOURCE_MANIFEST.json"
           uv run --no-sync python -m tools.reconstruct_dependencies --kit "$(dirname "$KIT")" --output build/reconstruction
       - name: Install reconstructed wheel and build application
         run: |
@@ -41,6 +37,8 @@ jobs:
         run: |
           uv run --no-sync python -m tools.packaged_smoke --executable build/reconstruction/candidate/Scriptfall.app/Contents/MacOS/Scriptfall --output build/reconstruction/rebuilt-smoke.json
           uv run --no-sync python -m tools.native_clipboard_clean_install --bundle build/reconstruction/candidate/Scriptfall.app --output build/reconstruction/rebuilt-clipboard.json
+      - name: Inspect reconstructed candidate notices
+        run: uv run --no-sync python -m tools.review_notice_artifact --bundle build/reconstruction/candidate/Scriptfall.app --output build/reconstruction/rebuilt-notices.json
       - name: Archive and exercise extracted reconstructed candidate
         run: |
           /usr/bin/ditto -c -k --sequesterRsrc --keepParent build/reconstruction/candidate build/reconstruction/rebuilt-install.zip
@@ -50,6 +48,12 @@ jobs:
           codesign --verify --deep --strict "$EXTRACTED"
           uv run --no-sync python -m tools.packaged_smoke --executable "$EXTRACTED/Contents/MacOS/Scriptfall" --output build/reconstruction/rebuilt-extracted-smoke.json
           shasum -a 256 build/reconstruction/rebuilt-install.zip
+      - name: Prepare reviewed source-bound delivery archives
+        run: |
+          KIT="$GITHUB_WORKSPACE/build/reference-source-kit/SOURCE_MANIFEST.json"
+          uv run --no-sync python -m tools.prepare_reconstructed_release --kit "$(dirname "$KIT")" --reconstruction build/reconstruction --review tools/native_source_review.json --acceptance build/reconstruction/rebuilt-extracted-smoke.json
+          cd dist
+          shasum -a 256 -c SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -60,3 +64,7 @@ jobs:
             build/reconstruction/wheels/
             build/reconstruction/rebuilt-*.json
             build/reconstruction/rebuilt-install.zip
+            dist/*.zip
+            dist/*.tar.gz
+            dist/*.sha256
+            dist/SHA256SUMS.txt

@@ -42,3 +42,5 @@ are checked against the code. Test receipts and screenshots belong under ignored
 
 The package copies of API and controls references are generated intentionally.
 Update their sources and regenerate both copies instead of editing copies by hand.
+
+- [Native source review](NATIVE_SOURCE_REVIEW.md) and [release candidate notes](RELEASE_NOTES.md).

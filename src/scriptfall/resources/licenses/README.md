@@ -54,3 +54,7 @@ libedit and zlib notices and unused archive licenses are excluded.
 Embedded CPython core notices (including mimalloc, SipHash, dtoa, Mersenne
 Twister and GUS) are selected from CPython v3.13.2 Doc/license.rst. HACL MIT
 notice is copied from that tag's Modules/_hacl/Hacl_Hash_SHA2.c header.
+
+GCEM headers compiled by FluidSynth use revision
+`012ae73c6d0a2cb09ffe86475f5c6fba3926e200`. Its Apache 2.0 license and NOTICE are
+preserved in `native/LICENSE.gcem.txt` and `native/NOTICE.gcem.txt`.
