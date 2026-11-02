@@ -77,4 +77,32 @@ proof for a later revision.
 4. After those gates pass, freeze the exact source, rerun required checks, update
    version/release notes, validate final archive checksums, then tag and publish.
 
-No tag, release publication or merge is implied by this candidate branch.
+The journey integration was merged in PR #1 at `502ad2b`. No v1.0 tag or release
+publication is implied by that merge.
+
+## Follow-up verification
+
+An isolated scheduler-suspension experiment used the unchanged 100ms wall budget.
+Suspending the process for 200ms triggered the expected limit with only about
+0.37ms process CPU work. The historical incident did not record scheduling/CPU
+traces, so its exact cause cannot be recovered. Successful campaign replays and
+this experiment are retained separately; neither rewrites the original failure.
+
+A fixed-work ABBA comparison used 6,000 simulation ticks per scenario/version/run,
+with the same policy, seed and initialized gear. Both dungeon scenarios finished
+with exactly equal game and RNG state. Across pooled callback/simulation CPU
+mean, p50, p95 and p99, the largest increase was 8.40%; callback means increased
+6.25% (Ashen) and 3.33% (Infernal). Together with the fixed-render comparison this
+supports the intended regression budget for matched work. Live Cocoa short-window
+percentiles remain host/pacing observations, not matched-work regression tests.
+
+`tools.reconstruct_dependencies` verifies the retained source/recipe hashes,
+serves upstream download requests from the kit, builds into an isolated prefix,
+checks native links and original wheel library-family coverage, then repairs a
+new pygame wheel. The reconstruction workflow installs it, runs all public
+examples, rebuilds the application and exercises the frozen candidate. Its
+receipts are reconstruction evidence; source-content approval remains separate.
+
+Both candidate workflows create an inner ZIP with macOS `ditto`, extract it,
+verify its signature and rerun frozen-host smoke. Use that inner install ZIP;
+actions artifacts containing raw executable files do not preserve execute bits.

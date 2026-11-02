@@ -41,6 +41,15 @@ jobs:
         run: |
           uv run --no-sync python -m tools.packaged_smoke --executable build/reconstruction/candidate/Scriptfall.app/Contents/MacOS/Scriptfall --output build/reconstruction/rebuilt-smoke.json
           uv run --no-sync python -m tools.native_clipboard_clean_install --bundle build/reconstruction/candidate/Scriptfall.app --output build/reconstruction/rebuilt-clipboard.json
+      - name: Archive and exercise extracted reconstructed candidate
+        run: |
+          /usr/bin/ditto -c -k --sequesterRsrc --keepParent build/reconstruction/candidate build/reconstruction/rebuilt-install.zip
+          mkdir "$RUNNER_TEMP/scriptfall-rebuilt-extracted"
+          /usr/bin/ditto -x -k build/reconstruction/rebuilt-install.zip "$RUNNER_TEMP/scriptfall-rebuilt-extracted"
+          EXTRACTED="$RUNNER_TEMP/scriptfall-rebuilt-extracted/candidate/Scriptfall.app"
+          codesign --verify --deep --strict "$EXTRACTED"
+          uv run --no-sync python -m tools.packaged_smoke --executable "$EXTRACTED/Contents/MacOS/Scriptfall" --output build/reconstruction/rebuilt-extracted-smoke.json
+          shasum -a 256 build/reconstruction/rebuilt-install.zip
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -50,4 +59,4 @@ jobs:
             build/reconstruction/recipe-*.sh
             build/reconstruction/wheels/
             build/reconstruction/rebuilt-*.json
-            build/reconstruction/candidate/
+            build/reconstruction/rebuilt-install.zip

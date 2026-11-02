@@ -16,7 +16,7 @@ import sys
 import tarfile
 import zipfile
 
-ROOT = Path(__file__).resolve().parents[1]
+from tools.prepare_release_assets import archive_members
 
 
 def verified_components(kit):
@@ -47,8 +47,19 @@ def main():
     def run(command, cwd=None, env=None):
         subprocess.run(command, cwd=cwd, env=env, check=True)
     try:
+        content = []
+        for item in manifest['components']:
+            members = archive_members(kit/'sources'/item['name'])
+            licenses = [n for n in members if Path(n).name.lower().startswith(('copying', 'license', 'copyright'))]
+            sources = [n for n in members if Path(n).suffix in ('.c', '.h', '.cpp', '.hpp', '.py', '.pyx')]
+            patches = [n for n in members if Path(n).suffix in ('.patch', '.diff')]
+            content.append(dict(component=item['component'], version=item['version'],
+                sha256=item['sha256'], files=len(members), source_files=len(sources),
+                license_files=licenses, patch_files=patches))
+        receipt['source_content'] = content
         import pygame
         original_libraries = sorted(p.name for p in (Path(pygame.__file__).parent/'.dylibs').glob('*.dylib'))
+        if not original_libraries: raise ValueError('Original wheel native inventory is empty')
         receipt['original_libraries'] = original_libraries
         material = next(i for i in manifest['components'] if 'build-material' in i['name'])
         with tarfile.open(kit/'sources'/material['name']) as archive:
@@ -123,6 +134,7 @@ def main():
         raise
     finally:
         (output/'reconstruction.json').write_text(json.dumps(receipt,indent=2)+'\n')
+        print(json.dumps(receipt), flush=True)
 
 
 if __name__ == '__main__':
