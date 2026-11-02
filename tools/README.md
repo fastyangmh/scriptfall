@@ -108,6 +108,7 @@ helpers, not independent CLI entry points. `metrics` normalizes process RSS unit
 | `session_save_profile --output DIR` | Bounded session/save cost and state growth; `--cycles N --samples N` controls scope. |
 | `native_performance` | Cocoa closed/idle-Programming comparison: 300 frames per mode, 30 warmup frames. Measures the active `app.draw`, `GameScreen.draw` or `CharacterWorkspace.draw` path, plus frame/secondary-window timing; restores instrumentation on exit. |
 | `native_density_performance --output FILE` | Source/frozen dense-room frame/runtime probe; optional `--executable APP` and `--tier 10`. Uses `native_density_performance_controller`; retains the observed SDL driver and callback budget before host shutdown. |
+| `fixed_render_profile --output NEW_FILE` | Fixed seeded town and two dense-room snapshots, 50 warmup draws and 500 measured draws (`--samples N`). Retains raw wall/process CPU samples, common fixture fingerprints and unchanged state/RNG checks. Candidate CI compares baseline and candidate in ABBA order. This controls render work, not live frame pacing or human usability. |
 
 `historical_save_fixture` is an isolated schema-fixture helper imported by save,
 stash, build and progression tests. Old-source migration tools require the actual

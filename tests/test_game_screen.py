@@ -138,6 +138,30 @@ def test_long_names_objectives_and_feedback_remain_complete_and_scrollable(displ
     assert all(line in seen for line in expected if line)
 
 
+def test_information_layout_reuses_static_text_but_refreshes_facts_and_font(display, monkeypatch):
+    import scriptfall.ui.game_screen as module
+    state = Simulation(start='town').snapshot()
+    scene, screen = presentation(state), GameScreen()
+    original = module.wrapped_lines
+    calls = []
+    def record(lines, font, width):
+        if len(lines) > 10: calls.append(tuple(lines))
+        return original(lines, font, width)
+    monkeypatch.setattr(module, 'wrapped_lines', record)
+    screen.draw(state, scene); screen.draw(state, scene)
+    assert len(calls) == 1
+    changed = replace(state, gold=state.gold+1)
+    screen.draw(changed, scene)
+    assert len(calls) == 2 and calls[0] != calls[1]
+    scene.input_feedback = (state.tick, 'New actionable failure')
+    screen.draw(changed, scene)
+    assert len(calls) == 3 and 'New actionable failure' in calls[-1]
+    screen.small = pygame.font.Font(None, 20)
+    screen.draw(changed, scene)
+    assert len(calls) == 4
+    assert screen._information_wrap == tuple(original(calls[-1], screen.small, INFO_BODY.width))
+
+
 def test_new_domain_rejection_returns_scrolled_information_to_visible_feedback(display):
     game = Simulation(start='town')
     state = game.snapshot()

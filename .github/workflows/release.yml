@@ -55,6 +55,34 @@ jobs:
           PY
       - name: Inspect notices in the actual candidate
         run: uv run --no-sync python -m tools.review_notice_artifact --bundle "$CANDIDATE_BUNDLE" --output build/validation/candidate-notices.json
+      - name: Fixed-snapshot render comparison in ABBA order
+        run: |
+          for variant in baseline-1 candidate-1 candidate-2 baseline-2; do
+            source_root="$GITHUB_WORKSPACE"
+            case "$variant" in baseline-*) source_root="$RUNNER_TEMP/scriptfall-v04" ;; esac
+            (
+              cd "$source_root"
+              PYTHONPATH=src:. "$GITHUB_WORKSPACE/.venv/bin/python" "$GITHUB_WORKSPACE/tools/fixed_render_profile.py" --output "$GITHUB_WORKSPACE/build/validation/candidate-fixed-$variant.json"
+            )
+          done
+          uv run --no-sync python - <<'PY'
+          import json
+          from pathlib import Path
+          from tools.density_scenarios import summary
+          root = Path('build/validation')
+          runs = {name: json.loads((root/('candidate-fixed-'+name+'.json')).read_text())
+                  for name in ('baseline-1', 'baseline-2', 'candidate-1', 'candidate-2')}
+          comparison = []
+          for index in range(3):
+              assert len({run['results'][index]['fixture_sha256'] for run in runs.values()}) == 1
+              before = summary([value for name, run in runs.items() if name.startswith('baseline') for value in run['results'][index]['cpu_seconds']])
+              after = summary([value for name, run in runs.items() if name.startswith('candidate') for value in run['results'][index]['cpu_seconds']])
+              comparison.append(dict(theme=runs['candidate-1']['results'][index]['theme'], before=before, after=after,
+                  percent_change={key: (after[key]/before[key]-1)*100 for key in ('mean_ms','p50_ms','p95_ms','p99_ms')}))
+          result = dict(kind='immutable surface process CPU; not live frame rate', comparison=comparison)
+          (root/'candidate-fixed-comparison.json').write_text(json.dumps(result, indent=2)+'\n')
+          print(json.dumps(result))
+          PY
       - name: Rebuild with a verified replacement dependency
         run: |
           mkdir -p build/lgpl-smoke

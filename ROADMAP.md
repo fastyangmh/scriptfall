@@ -16,12 +16,12 @@ classes or a higher level cap. A version number is not an acceptance receipt.
 
 ## Iterations and exit criteria
 
-Iterations describe intended releases, not completed releases. The journey code
-is the first implemented slice; the remaining work below is still open.
+Iterations describe intended releases, not completed releases. Implemented work
+and the remaining release gates are recorded in [candidate readiness](docs/V1_READINESS.md).
 
 | Iteration | Player-facing outcome | Required work and acceptance |
 | --- | --- | --- |
-| 0.5 — A complete journey | Know what to do next and when the game is complete | Seven chapters over earned tier/Trial clears, town guidance, paused journal, ending and Python observation. First slice implemented; test first-hour manual play for every class and improve Learn to Play where players stall. Verify historical saves, repeat clears, death, retreat, training and class isolation. |
+| 0.5 — A complete journey | Know what to do next and when the game is complete | Seven chapters over earned tier/Trial clears, town guidance, paused journal, ending and Python observation. Journey and onboarding implemented; test first-hour manual play for every class and improve Learn to Play where players stall. Verify historical saves, repeat clears, death, retreat, training and class isolation. |
 | 0.6 — Encounter identity | Regions and fights require recognizably different decisions | Review existing themes, enemy roles, bosses, optional events and objectives before adding content. Prioritize distinct encounter composition, boss cues and optional-event decisions; add a third visual region only with a distinct encounter/boss design and full asset coverage. Every addition needs deterministic generation, reachable exits, legal manual/Python interaction, clear telegraphs and seeded regression cases. |
 | 0.7 — Earned build progression | Every class can progress naturally with meaningful build choices | Run nine classes with at least three seeds through fresh progression; measure deaths, time to unlock, stuck runs, potion/Gold/material flow, Set acquisition and callback failures. Compare at least two viable policies per class. Fix repeatable blockers and dominant strategies with targeted changes; keep initialized fixtures separate from earned campaigns. Require successful save/reload and no unexplained timeout/deadline failures. |
 | 0.8 — Comfortable play and programming | Long sessions remain readable and recoverable | First-hour onboarding, clear resource/skill failures, item comparison and management feedback. Validate keyboard-only use, rebinding, all window scales, CJK/IME, clipboard, editor unsaved changes and multi-monitor placement on macOS. Resolve clipped critical information and focus traps; preserve explicit pause and trusted-local-Python contracts. |

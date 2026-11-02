@@ -295,4 +295,5 @@ def test_execution_limit_diagnostic_excludes_script_contents(tmp_path):
     diagnostic = runtime.limit_diagnostic
     assert diagnostic['callback'] == 'update' and diagnostic['tick'] == 123
     assert diagnostic['frames'] and diagnostic['error']
+    assert diagnostic['cpu_ms'] >= 0 and diagnostic['elapsed_ms'] >= 0
     assert 'confidential fixture marker' not in str(diagnostic)

@@ -66,6 +66,8 @@ class GameScreen:
         self.scroll = 0
         self.hover = None
         self._info_key = None
+        self._information_wrap_key = None
+        self._information_wrap = ()
         self.text_bounds = []
         self._binding_fonts = {}
         self.loot = GroundLoot()
@@ -158,6 +160,16 @@ class GameScreen:
             result.extend((section.title.upper(), *lines, ''))
         return tuple(result)
 
+    def wrapped_information(self, lines):
+        # Keep only the latest text layout. Cooldowns, feedback, selection and
+        # rebinding still rebuild immediately when their displayed text changes.
+        key = (tuple(lines), self.small, INFO_BODY.width,
+               self.small.get_bold(), self.small.get_italic())
+        if key != self._information_wrap_key:
+            self._information_wrap = tuple(wrapped_lines(lines, self.small, INFO_BODY.width))
+            self._information_wrap_key = key
+        return self._information_wrap
+
     def draw(self, state, presentation, *, runtime_state='Stopped', logs=(), show_log=False,
              selected_tier=1, selected_theme=DEFAULT_THEME, selected_challenge=0,
              trial_rules=(), combat=None, aim_slot=None, pending_save=False, simulation_paused=False):
@@ -208,7 +220,7 @@ class GameScreen:
         for index, message in enumerate(combat_status_lines(state)):
             self._text(surface, message, (992, CLASS_STATUS.y+2+index*self.small.get_linesize(), 248, self.small.get_linesize()), font=self.small, color=ACCENT)
         self._text(surface, 'STATUS / OBJECTIVE', (992, 321, 248, 21), font=self.small, color=GOLD)
-        wrapped = wrapped_lines(lines, self.small, INFO_BODY.width)
+        wrapped = self.wrapped_information(lines)
         count = max(1, INFO_BODY.height // self.small.get_linesize())
         self.scroll = min(self.scroll, max(0, len(wrapped)-count))
         for index, line in enumerate(wrapped[self.scroll:self.scroll+count]):
