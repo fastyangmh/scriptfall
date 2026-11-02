@@ -59,6 +59,8 @@ jobs:
           cmake -S build/lgpl-smoke/libsndfile-1.2.2 -B build/lgpl-smoke/sndfile-build -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON -DBUILD_PROGRAMS=OFF -DBUILD_EXAMPLES=OFF -DBUILD_TESTING=OFF -DENABLE_EXTERNAL_LIBS=OFF -DENABLE_MPEG=OFF -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
           cmake --build build/lgpl-smoke/sndfile-build -j 4
           uv run --no-sync python -m tools.lgpl_rebuild_smoke --library build/lgpl-smoke/sndfile-build/libsndfile.1.0.37.dylib --output-dir build/validation/candidate-relink
+      - name: Collect pinned dependency sources for content review
+        run: uv run --no-sync python -m tools.collect_dependency_sources --bundle "$CANDIDATE_BUNDLE" --output build/validation/candidate-source-kit
       - uses: actions/upload-artifact@v4
         if: always()
         with:

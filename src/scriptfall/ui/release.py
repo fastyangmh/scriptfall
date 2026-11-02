@@ -21,7 +21,7 @@ def learn_lines():
         'YOUR FIRST EXPEDITION',
         'Move with the arrow keys. Practice at the town training dummy before entering a dungeon.',
         KEYMAP.hint('Select a visible enemy with {target_next}; use {basic_attack} for a basic attack.'),
-        'Skills 1-4 use the equipped slots. Check each card for range, resource and cooldown requirements.',
+        KEYMAP.hint('Skills {skill_slot_1}/{skill_slot_2}/{skill_slot_3}/{skill_slot_4} use the equipped slots. Check each card for range, resource and cooldown requirements.'),
         'Skills use your selected target or facing. Hold Shift with a skill to aim at the pointer.',
         KEYMAP.hint('Evade with {evade} along movement or facing. Use {use_health_potion} when health is low.'),
         KEYMAP.hint('In town, choose a tier with {previous_tier}/{next_tier}, then enter portal ({interact}).'),

@@ -1,0 +1,189 @@
+{
+  "pygame_version": "2.5.8",
+  "pygame_revision": "c8200a9eaa530f884a0a4c3384cefc48006e58be",
+  "provenance": "pygame-ce 2.5.8 macOS build recipes; retain full source and review against actual wheel inventory",
+  "downloads": [
+    {
+      "name": "brotli-1.2.0.tar.gz",
+      "url": "https://github.com/google/brotli/archive/refs/tags/v1.2.0.tar.gz",
+      "sha512": "f94542afd2ecd96cc41fd21a805a3da314281ae558c10650f3e6d9ca732b8425bba8fde312823f0a564c7de3993bdaab5b43378edab65ebb798cefb6fd702256",
+      "recipe": "buildconfig/manylinux-build/docker_base/brotli/build-brotli.sh",
+      "recipe_blob_sha": "abbdf8904e76641af8b3181a833a4a2e6d2f1c87"
+    },
+    {
+      "name": "bzip2-1.0.8.tar.gz",
+      "url": "https://sourceware.org/pub/bzip2/bzip2-1.0.8.tar.gz",
+      "sha512": "083f5e675d73f3233c7930ebe20425a533feedeaaa9d8cc86831312a6581cefbe6ed0d08d2fa89be81082f2a5abdabca8b3c080bf97218a1bd59dc118a30b9f3",
+      "recipe": "buildconfig/manylinux-build/docker_base/bzip2/build-bzip2.sh",
+      "recipe_blob_sha": "b9d523532833a45cd3af43b40f11afc88be1192d"
+    },
+    {
+      "name": "flac-1.5.0.tar.xz",
+      "url": "https://downloads.xiph.org/releases/flac/flac-1.5.0.tar.xz",
+      "sha512": "34c9193b804e990b0828a5759e4d7ef1d1859174262d3b305d03e65285edb35c7f429e8071d9dd2c6da0c16e842b40b439bf215704636ae15dd5886151f0d17a",
+      "recipe": "buildconfig/manylinux-build/docker_base/flac/build-flac.sh",
+      "recipe_blob_sha": "eee5d9ccf5571387b97f3fd0f1a2ad44a3b7c1fe"
+    },
+    {
+      "name": "fluidsynth-2.5.7.tar.gz",
+      "url": "https://github.com/FluidSynth/fluidsynth/archive/v2.5.7.tar.gz",
+      "sha512": "673edd454c912e2fb2b0848c4ab8c47b068f06d611df7e2bcb73d66f1457078024a474c1f45bac4ea2c63921131eea58ceb1efe3340e643895dc8979fb44da32",
+      "recipe": "buildconfig/manylinux-build/docker_base/fluidsynth/build-fluidsynth.sh",
+      "recipe_blob_sha": "754d60e8a19a814875f0d4bbd25994095da7df9d"
+    },
+    {
+      "name": "freetype-2.14.3.tar.gz",
+      "url": "https://github.com/pygame-community/pygame-ce/releases/download/2.1.3/freetype-2.14.3.tar.gz",
+      "sha512": "e0cbdb2ba64ce0add42b02934e9253b942d4ead901a0c29610c81578d1e17d6c01400461f818c6b9dc87def429ddb6eabe840b0d77f1433308f1fccb776c0c80",
+      "recipe": "buildconfig/manylinux-build/docker_base/freetype/build-freetype.sh",
+      "recipe_blob_sha": "ca4bc47578660e3bb40a2ad7b9faecb6427537e8"
+    },
+    {
+      "name": "harfbuzz-14.3.0.tar.xz",
+      "url": "https://github.com/harfbuzz/harfbuzz/releases/download/14.3.0/harfbuzz-14.3.0.tar.xz",
+      "sha512": "ec65064fae210a0d67e7a48cd3d075919e8e6891adff85a2ae8cf2dbe6b422c6764e236f3251c9f7ea37b4231469e54118bdc8c5be7a6e0aa17b58bd5b427d75",
+      "recipe": "buildconfig/manylinux-build/docker_base/freetype/build-freetype.sh",
+      "recipe_blob_sha": "ca4bc47578660e3bb40a2ad7b9faecb6427537e8"
+    },
+    {
+      "name": "libjpeg-turbo-3.1.4.1.tar.gz",
+      "url": "https://github.com/libjpeg-turbo/libjpeg-turbo/releases/download/3.1.4.1/libjpeg-turbo-3.1.4.1.tar.gz",
+      "sha512": "d82c2c2bd8abb1b88a245cece407a4cf65c378003e105a99a20ae4e7e3a7282b64874c3e7d8c003e83b43c990d43f860066e6ac57c143f8b3b9732d6bca7d94a",
+      "recipe": "buildconfig/manylinux-build/docker_base/libjpegturbo/build-jpeg-turbo.sh",
+      "recipe_blob_sha": "bc4164ac3840b432c7e972aeda6448313fcb01bc"
+    },
+    {
+      "name": "libpng-1.6.58.tar.gz",
+      "url": "https://download.sourceforge.net/libpng/libpng-1.6.58.tar.gz",
+      "sha512": "177d81fd1ba1a46ff64da7f24260814876bd0a27ee5bed6dc9dbdd1fe28f3a67cb6f11c74a68f8380a9a7ab0d95c0022b847b1a3e4d939f2a562274627205789",
+      "recipe": "buildconfig/manylinux-build/docker_base/libpng/build-png.sh",
+      "recipe_blob_sha": "d8b7571efefcd431d3b12cb041594e4a7ce7425f"
+    },
+    {
+      "name": "fftw-3.3.10.tar.gz",
+      "url": "https://www.fftw.org/fftw-3.3.10.tar.gz",
+      "sha512": "2d34b5ccac7b08740dbdacc6ebe451d8a34cf9d9bfec85a5e776e87adf94abfd803c222412d8e10fbaa4ed46f504aa87180396af1b108666cde4314a55610b40",
+      "recipe": "buildconfig/manylinux-build/docker_base/libsamplerate/build-libsamplerate.sh",
+      "recipe_blob_sha": "a9cadf79c418c8a420d7cfd1372b399d1ce3ed83"
+    },
+    {
+      "name": "libsamplerate-0.2.2.tar.xz",
+      "url": "https://github.com/libsndfile/libsamplerate/releases/download/0.2.2/libsamplerate-0.2.2.tar.xz",
+      "sha512": "d23ae54d23209ba22baae9e5fd178dd8e0e99205dada7e7c3a7b3a3d8cf816ed427a411bfeb008427f64da7767d645edce40811f238af11c8c386f5ef25a9f0c",
+      "recipe": "buildconfig/manylinux-build/docker_base/libsamplerate/build-libsamplerate.sh",
+      "recipe_blob_sha": "a9cadf79c418c8a420d7cfd1372b399d1ce3ed83"
+    },
+    {
+      "name": "tiff-4.7.2.tar.gz",
+      "url": "https://download.osgeo.org/libtiff/tiff-4.7.2.tar.gz",
+      "sha512": "bad66954a7e7e158c6dcbfc0e2d0032b8f3e2a354b6d0fdbb8038a7963e36c5b8a433dd4ee81c6c4dabfb50094152d440aa1f32b5299098c9ae29e55de2e41fc",
+      "recipe": "buildconfig/manylinux-build/docker_base/libtiff/build-tiff.sh",
+      "recipe_blob_sha": "f69ecba414542c4fa6f01aa15115739beb0f0491"
+    },
+    {
+      "name": "libwebp-1.6.0.tar.gz",
+      "url": "https://storage.googleapis.com/downloads.webmproject.org/releases/webp/libwebp-1.6.0.tar.gz",
+      "sha512": "5c159d9760efcb92749092536daada22c0a73c20926c76097a5f0448ddbf874cf761324ca97925ca5f578b30477564b2b072b47667e504673797128b31cafcbf",
+      "recipe": "buildconfig/manylinux-build/docker_base/libwebp/build-webp.sh",
+      "recipe_blob_sha": "fd2f0cca4ce104cbded34054288bb580d43fe1c6"
+    },
+    {
+      "name": "libxmp-4.7.2.tar.gz",
+      "url": "https://github.com/libxmp/libxmp/releases/download/libxmp-4.7.2/libxmp-4.7.2.tar.gz",
+      "sha512": "f05d46fcb7ba8060f44964a366487b191ff6a4c379ecc3cb7b34977bfec803417ba6ef7eb1d08fb23bde59d5b10c898b4908093583a470cf3f0e5ec595d9f57a",
+      "recipe": "buildconfig/manylinux-build/docker_base/libxmp/build-libxmp.sh",
+      "recipe_blob_sha": "4293958d676d7123651e8b9188e27463f0ce252d"
+    },
+    {
+      "name": "mpg123-1.33.7.tar.bz2",
+      "url": "https://downloads.sourceforge.net/sourceforge/mpg123/mpg123-1.33.7.tar.bz2",
+      "sha512": "694743802bb7be0f4a39bf62e681ae0bfed769cb87dc6c5b6fb5f9245966631efb5c5b9bd58588f7af55ced5d020f97c8a54993e71b5295bc45ebd152473f40e",
+      "recipe": "buildconfig/manylinux-build/docker_base/mpg123/build-mpg123.sh",
+      "recipe_blob_sha": "fc9ee908a2aa25fb2d50827ff6a9bbd6c89d8920"
+    },
+    {
+      "name": "libogg-1.3.6.tar.gz",
+      "url": "https://downloads.xiph.org/releases/ogg/libogg-1.3.6.tar.gz",
+      "sha512": "5e4a136506a8ce5ca55dfd7426303631285e3e001b52963ac66582cbfb59095a0f07e2df94e733d5f4037cc5416bc091f75a85bee3db6056d806f8fe30a0e28a",
+      "recipe": "buildconfig/manylinux-build/docker_base/ogg/build-ogg.sh",
+      "recipe_blob_sha": "a04914efbaecdd453ab913ac6e16b34b6e9223c6"
+    },
+    {
+      "name": "libvorbis-1.3.7.tar.gz",
+      "url": "https://downloads.xiph.org/releases/vorbis/libvorbis-1.3.7.tar.gz",
+      "sha512": "8a83ac9e9197f32fad4430946dba3927921320492f9e96cda546e8eb3981e2664da97f77e43cb197577ec056437785168ca7c4138f8bf7f2ba93899846932eb2",
+      "recipe": "buildconfig/manylinux-build/docker_base/ogg/build-ogg.sh",
+      "recipe_blob_sha": "a04914efbaecdd453ab913ac6e16b34b6e9223c6"
+    },
+    {
+      "name": "opus-1.6.1.tar.gz",
+      "url": "https://downloads.xiph.org/releases/opus/opus-1.6.1.tar.gz",
+      "sha512": "93742e86b2eb222808a5055e62627d142e6e7347b3d5aebb4d39b45df78ed7d437746c51eb24d724a7c865d064e9d16f4541a4ce6a82fcf7dcc23427d2252e16",
+      "recipe": "buildconfig/manylinux-build/docker_base/opus/build-opus.sh",
+      "recipe_blob_sha": "c0d75ac3bab915c5c9cb36032dbb243f645100e0"
+    },
+    {
+      "name": "opusfile-0.12.tar.gz",
+      "url": "https://downloads.xiph.org/releases/opus/opusfile-0.12.tar.gz",
+      "sha512": "e25e6968a3183ac0628ce1000840fd6f9f636e92ba984d6a72b76fb2a98ec632d2de4c66a8e4c05ef30655c2a4a13ab35f89606fa7d79a54cfa8506543ca57af",
+      "recipe": "buildconfig/manylinux-build/docker_base/opus/build-opus.sh",
+      "recipe_blob_sha": "c0d75ac3bab915c5c9cb36032dbb243f645100e0"
+    },
+    {
+      "name": "portmidi-2.0.7.tar.gz",
+      "url": "https://github.com/PortMidi/portmidi/archive/refs/tags/v2.0.7.tar.gz",
+      "sha512": "da5c8ccdbd47c7318fffc26f2fa812c0ab8365ffd6e5b6cb25260b9d2dc42ecb41a0cf1de224e28b1ca99ce3b53773f7a16e7cce5c90a89975ef6a7d03c77638",
+      "recipe": "buildconfig/manylinux-build/docker_base/portmidi/build-portmidi.sh",
+      "recipe_blob_sha": "cff4112be4a6733b42648b5388d669c0ec6f9898"
+    },
+    {
+      "name": "SDL2-2.32.10.tar.gz",
+      "url": "https://github.com/libsdl-org/SDL/releases/download/release-2.32.10/SDL2-2.32.10.tar.gz",
+      "sha512": "b67ebdb46bc3b41c974113937e15445e47a6e115692761e2812c3965e85b9ca4d804633de6369fa3dd36cc77f5d08655570c1707245b2c46f88114aa3238fd1b",
+      "recipe": "buildconfig/manylinux-build/docker_base/sdl_libs/build-sdl2-libs.sh",
+      "recipe_blob_sha": "6840ac4d03e1b1a5cfaf4c0070b3d53d92ff4bda"
+    },
+    {
+      "name": "SDL2_image-2.8.12.tar.gz",
+      "url": "https://github.com/libsdl-org/SDL_image/releases/download/release-2.8.12/SDL2_image-2.8.12.tar.gz",
+      "sha512": "c2574d83f8ee89b97cc992fe6a579c87a1b9a1aa7a8a3cfb6bf58f10d3880a157d70cd053767cc2ade1bd124e102356a50274d688e24b2e04a375588e54114ac",
+      "recipe": "buildconfig/manylinux-build/docker_base/sdl_libs/build-sdl2-libs.sh",
+      "recipe_blob_sha": "6840ac4d03e1b1a5cfaf4c0070b3d53d92ff4bda"
+    },
+    {
+      "name": "SDL2_mixer-2.8.2.tar.gz",
+      "url": "https://github.com/libsdl-org/SDL_mixer/releases/download/release-2.8.2/SDL2_mixer-2.8.2.tar.gz",
+      "sha512": "9ea190a3e5a0dc3fc9c5a1d0b8aef4af7243559060c8c6d10b0da0defdafd8e78d584ad5ffc88d2e841cdf6886781f77e86b5c95abce6468ed877b372a57747b",
+      "recipe": "buildconfig/manylinux-build/docker_base/sdl_libs/build-sdl2-libs.sh",
+      "recipe_blob_sha": "6840ac4d03e1b1a5cfaf4c0070b3d53d92ff4bda"
+    },
+    {
+      "name": "SDL2_ttf-2.24.0.tar.gz",
+      "url": "https://github.com/libsdl-org/SDL_ttf/releases/download/release-2.24.0/SDL2_ttf-2.24.0.tar.gz",
+      "sha512": "a0f94e26f0387385f13ec1eb08ddca677d4181969073a50af387a0dce9c7bdddf393c028c8084538e01f875e19790ef7ae9a00c5106bf7ca9d21f3fcf9eee885",
+      "recipe": "buildconfig/manylinux-build/docker_base/sdl_libs/build-sdl2-libs.sh",
+      "recipe_blob_sha": "6840ac4d03e1b1a5cfaf4c0070b3d53d92ff4bda"
+    },
+    {
+      "name": "libsndfile-1.2.2.tar.xz",
+      "url": "https://github.com/libsndfile/libsndfile/releases/download/1.2.2/libsndfile-1.2.2.tar.xz",
+      "sha512": "a6e3ea3ac5d91befaa99f6a31a3fac44e7b7c11f1de4698167317a461d5a19a2651d47486a920b34400f18367b4f6173bf0c1c9ba80eb682cece1b5beee352a0",
+      "recipe": "buildconfig/manylinux-build/docker_base/sndfile/build-sndfile.sh",
+      "recipe_blob_sha": "3d254ad13d113b860cfd5b217595b8367bca1432"
+    },
+    {
+      "name": "wavpack-5.9.0.tar.xz",
+      "url": "https://github.com/dbry/WavPack/releases/download/5.9.0/wavpack-5.9.0.tar.xz",
+      "sha512": "04c07d98c806926fb91df0267f5c994444503d875222d54990af60e987580bf4c3cc283c3c35381d04aee6e0c175277d87157d87c840bb90fc830dd3f82b9e3e",
+      "recipe": "buildconfig/manylinux-build/docker_base/wavpack/build-wavpack.sh",
+      "recipe_blob_sha": "2a2c3fa3e171a5db11a7519e54eef1c3aea91d00"
+    },
+    {
+      "name": "zlib-ng-2.3.3.tar.gz",
+      "url": "https://github.com/zlib-ng/zlib-ng/archive/refs/tags/2.3.3.tar.gz",
+      "sha512": "e2057c764f1d5aaee738edee7e977182c5b097e3c95489dcd8de813f237d92a05daaa86d68d44b331d9fec5d1802586a8f6cfb658ba849874aaa14e72a8107f5",
+      "recipe": "buildconfig/manylinux-build/docker_base/zlib-ng/build-zlib-ng.sh",
+      "recipe_blob_sha": "f5b15e86f29a1a0a0a1a5c6ab7e56f880f3e399c"
+    }
+  ]
+}

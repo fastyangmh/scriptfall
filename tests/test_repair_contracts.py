@@ -120,6 +120,8 @@ def test_help_uses_bindings_after_load_and_live_remap():
     original = learn_lines()
     KEYMAP.configure((('interact', ('a',)),))
     assert any('enter portal (A)' in line for line in learn_lines())
+    KEYMAP.configure((('skill_slot_1', ('a',)),))
+    assert any('Skills A/2/3/4' in line for line in learn_lines())
     KEYMAP.configure()
     assert learn_lines() == original
 
