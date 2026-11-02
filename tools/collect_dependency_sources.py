@@ -73,7 +73,19 @@ def collect(bundle, output):
         'Install the built arm64 CPython 3.13 wheel into the locked environment, then follow Scriptfall RELINKING.md.\n'
         'Retain all patches/build material in the source archive. Dependency content review remains pending.\n')
     record('pygame-ce', version, name, pins['pygame_revision'], sdist['url'], pygame_recipe, actual)
-    with tarfile.open(sources/name) as archive:
+    # PyPI's sdist omits the native dependency build scripts. Preserve the full
+    # pinned Git source too, and verify each used recipe against its Git blob.
+    revision = pins['pygame_revision']
+    material_name = f'pygame-ce-build-material-{revision}.tar.gz'
+    material_url = f'https://github.com/pygame-community/pygame-ce/archive/{revision}.tar.gz'
+    material = sources/material_name
+    subprocess.run(['curl', '--fail', '--location', '--retry', '3', '--max-time', '180',
+                    material_url, '--output', str(material)], check=True)
+    with tarfile.open(material) as archive:
+        for pin in pins['downloads']:
+            recipe_bytes(archive, pin['recipe'], pin['recipe_blob_sha'])
+        record('pygame-ce-build-material', version, material_name, revision, material_url,
+               pygame_recipe, hashlib.sha256(material.read_bytes()).hexdigest())
         for pin in pins['downloads']:
             raw = recipe_bytes(archive, pin['recipe'], pin['recipe_blob_sha'])
             recipe = recipes/(Path(pin['recipe']).parent.name+'-'+Path(pin['recipe']).name)

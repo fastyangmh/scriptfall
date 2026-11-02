@@ -13,6 +13,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: astral-sh/setup-uv@v6
       # Bundled CPython notices/provenance describe this exact runtime.
       - run: uv sync --locked --extra dev --extra build --python 3.13.2
@@ -36,6 +38,21 @@ jobs:
         run: uv run --no-sync python -m tools.native_clipboard_clean_install --bundle "$CANDIDATE_BUNDLE" --output build/validation/candidate-clipboard.json
       - name: Frozen dense-room frame and callback measurements
         run: uv run --no-sync python -m tools.native_density_performance --executable "$CANDIDATE_BUNDLE/Contents/MacOS/Scriptfall" --output build/validation/candidate-density.json
+      - name: Same-host source density comparison against 0.4
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/scriptfall-v04" a5d9ba902c4458d80d1301c8ec03313f09df191c
+          (
+            cd "$RUNNER_TEMP/scriptfall-v04"
+            PYTHONPATH=src "$GITHUB_WORKSPACE/.venv/bin/python" -m tools.native_density_performance --output "$GITHUB_WORKSPACE/build/validation/candidate-baseline-density.json"
+          )
+          uv run --no-sync python -m tools.native_density_performance --output build/validation/candidate-source-density.json
+          uv run --no-sync python - <<'PY'
+          import json
+          from pathlib import Path
+          root = Path('build/validation')
+          for name in ('candidate-baseline-density', 'candidate-source-density', 'candidate-density'):
+              print(name, (root/(name+'.json')).read_text())
+          PY
       - name: Inspect notices in the actual candidate
         run: uv run --no-sync python -m tools.review_notice_artifact --bundle "$CANDIDATE_BUNDLE" --output build/validation/candidate-notices.json
       - name: Rebuild with a verified replacement dependency
