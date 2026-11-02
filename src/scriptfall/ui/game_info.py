@@ -222,6 +222,10 @@ def info_sections(state, presentation=None, logs=(), show_log=False, *, selected
     elif state.dungeon_tier:
         context.append(f'Tier {state.dungeon_tier}')
     sections.append(InfoSection('location', 'Location and progression', tuple(context)))
+    if state.map_kind == 'town':
+        sections.append(InfoSection('journey', 'Journey',
+            (f'{state.journey.completed_chapters}/{len(state.journey.chapters)} chapters complete',
+             state.journey.next_action, keymap.hint('{world_info} > Journey: chapter goals and story.'))))
     rules = tuple(trial_rules) if state.map_kind == 'town' and selected_challenge else state.mutators
     if rules:
         lines = [f'Challenge {state.mutator_challenge} / combat XP x{state.mutator_reward_percent/100:g}'] if state.map_kind != 'town' else ['Selected Trial rule preview']

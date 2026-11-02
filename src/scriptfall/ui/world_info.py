@@ -13,7 +13,31 @@ class WorldInfoPanel:
     focus: str = 'details'
 
     def controls(self):
-        return buttons((('details', 'World details'), ('map', 'Discovered map')), y=5, width=420, height=19) + buttons((('close', 'Esc Close'),), y=243)
+        return buttons((('details', 'World details'), ('map', 'Discovered map'), ('journey', 'Journey')), y=5, width=460, height=19) + buttons((('close', 'Esc Close'),), y=243)
+
+    def journey_lines(self, state):
+        journey = state.journey
+        result = ['CODE YOUR DESTINY',
+                  f'{journey.completed_chapters}/{len(journey.chapters)} chapters complete',
+                  journey.next_action, '',
+                  'Goals recognize successful exits, not boss kills alone. Retreats do not count.',
+                  'Any unlocked theme counts. Repeat clears do not add chapter progress.',
+                  'This journal guides your journey; it grants no extra rewards or access.', '']
+        if state.map_kind == 'training':
+            result += ['Training is practice; it does not advance this journey.', '']
+        for index, chapter in enumerate(journey.chapters, 1):
+            status = 'COMPLETE' if chapter.completed else 'NEXT' if chapter.id == journey.current_chapter else 'IN PROGRESS'
+            result += [f'{index}. {chapter.name} / {status} / {chapter.progress}/{chapter.required}', chapter.story]
+            if chapter.remaining_tiers:
+                result.append('Normal tiers remaining: ' + ', '.join(map(str, chapter.remaining_tiers)))
+            if chapter.remaining_trials:
+                result.append('Abyss Trials remaining: ' + ', '.join(map(str, chapter.remaining_trials)))
+            if not chapter.level_reached:
+                result.append(f'Level goal: {state.progression.level}/{chapter.required_level}')
+            if chapter.completed:
+                result.append(chapter.aftermath)
+            result.append('')
+        return result
 
     def lines(self, state, target_id=None, *, additional_lines=None):
         enemies = [f'{"TARGET " if e.id == target_id else ""}{e.name}: {e.hp:g}/{e.max_hp:g} HP'
@@ -54,7 +78,7 @@ class WorldInfoPanel:
             if event.key == pygame.K_ESCAPE or KEYMAP.matches(event, 'world_info'):
                 action = 'close'
             elif tab_step(event):
-                self.page = (self.page + tab_step(event)) % 2
+                self.page = (self.page + tab_step(event)) % 3
                 self.scroll = 0
             elif focus_step(event):
                 self.focus = 'close' if self.focus == 'details' else 'details'
@@ -73,8 +97,8 @@ class WorldInfoPanel:
                 action = control.action
         if action == 'close':
             self.open = False
-        elif action in ('details', 'map'):
-            self.page = int(action == 'map')
+        elif action in ('details', 'map', 'journey'):
+            self.page = ('details', 'map', 'journey').index(action)
             self.scroll = 0
             self.focus = 'details'
         return True
@@ -84,10 +108,11 @@ class WorldInfoPanel:
             return
         pygame.draw.rect(surface, (19, 21, 30), (4, 2, 472, 266))
         controls = self.controls()
-        paint_controls(surface, font, controls, selected='close' if self.focus == 'close' else 'map' if self.page else 'details')
+        paint_controls(surface, font, controls, selected='close' if self.focus == 'close' else ('details', 'map', 'journey')[self.page])
         surface.blit(font.render('[ / ] pages / Tab focus / world + Python PAUSED', False, (232, 213, 170)), (10, 29))
-        if not self.page:
+        if self.page != 1:
             self.scroll = draw_text_view(surface, font, pygame.Rect(8, 44, 464, 192),
+                                         self.journey_lines(state) if self.page == 2 else
                                          self.lines(state, target_id, additional_lines=additional_lines), self.scroll)
             return
         view = state.map_view

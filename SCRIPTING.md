@@ -1503,3 +1503,19 @@ or repeated allocations, unmet dependencies and over-budget maps reject load.
 Missing data defaults to zero character allocation without changing other fields.
 The [class/build guides](docs/gameplay/BUILDS.md) describe the available paths;
 use live node descriptions and the generated API catalog for exact contracts.
+
+## Journey progress
+
+`world.journey` is an immutable observation of earned chapter goals and next-step
+guidance. It does not enter dungeons, grant rewards or change unlock rules.
+Read `completed`, `current_chapter`, `next_action` and `chapters`; each chapter
+reports completed goals and remaining normal tiers/Trials. See the
+[journey guide](docs/gameplay/JOURNEY.md) for exact requirements.
+
+```python
+from scriptfall import world
+
+def update():
+    if world.in_town():
+        print(world.journey.next_action)
+```

@@ -547,6 +547,16 @@ player.choose_event("run1:event:20", "leave")
 
 ## world
 
+### `world.journey`
+
+Immutable seven-chapter journey derived from level and successfully exited normal tiers/Trials. Fields: chapters, current_chapter (ID or None), completed, next_action, completed_chapters. Chapter fields: id, name, story, aftermath, completed, progress, required, remaining_tiers, remaining_trials, required_level, level_reached. Each required tier/Trial counts once; level 40 is the final extra goal. Repeats, deaths, retreats and unexited objectives do not complete goals. No rewards, unlock changes, RNG, commands or save writes; existing saves retain earned recognition. Guidance is advisory, not a difficulty guarantee.
+
+Returns: `scriptfall.game.journey.JourneyView`.
+
+```python
+print(world.journey.next_action)
+```
+
 ### `world.enemies()`
 
 Living enemies on discovered tiles within 112 world units and unobstructed current sight in dungeons. Town retains open visibility. Reading does not discover terrain. The same roster controls Explore interruption and first-discovery events.

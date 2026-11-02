@@ -1,33 +1,73 @@
-# Scriptfall roadmap
+# Scriptfall: v0.4 to v1.0
 
-## Current scope
+## Product target
 
-Scriptfall supports nine classes, four shared active/passive skill slots, ranked
-skills, attributes, Talents, exact-item build presets and character-local storage.
-The level cap is 40, normal dungeon tiers end at 10, Trials at 15 and Paragon at 20.
-Manual controls and Python strategies share the same simulation and save authority.
-The game has a 1280×720 HUD with a separate pixel-art scene and one Character
-workspace for equipment, stats and growth.
+Ship a complete offline programmable ARPG on macOS Apple Silicon: a player can
+learn manual combat, develop one of nine classes, complete a finite journey,
+transition into Python automation and continue experimenting with endgame builds.
+Manual input and Python retain identical simulation authority. Preserve existing
+characters and scripts. No accounts, telemetry, multiplayer or live service.
 
-The supported application build target is macOS Apple Silicon. Artwork, audio and
-balance remain areas for further development. The [current guides](docs/README.md)
-describe implemented behavior; this roadmap does not serve as an acceptance receipt.
+Current application version is 0.4.0 (API 1.0, save schema 16). Source includes
+nine classes, ten normal tiers, fifteen Abyss Trials, four dungeon themes (two
+art families), ranked skills, Talents, Sets, economy, crafting, stash, presets and
+Paragon. These systems need integration and validation more than additional
+classes or a higher level cap. A version number is not an acceptance receipt.
 
-## Priorities
+## Iterations and exit criteria
 
-1. Evaluate first-hour manual play across all classes: target selection, resource
-   feedback, skill learning, town transactions and the transition into scripting.
-2. Improve long-session readability, native keyboard/IME and clipboard behavior,
-   small-window usability and multi-monitor Programming Window placement.
-3. Measure build diversity, passive-slot value, equipment/Set acquisition and
-   endgame pacing using ordinary earned progression alongside controlled fixtures.
-4. Profile callback and save/load latency while preserving script budgets,
-   deterministic RNG, atomic ownership and recovery behavior.
-5. Replace placeholder art/audio with consistent readable assets while preserving
-   factual combat cues, reduced-flash support and optional audio.
+Iterations describe intended releases, not completed releases. The journey code
+is the first implemented slice; the remaining work below is still open.
 
-Use the [manual checklist](CONTRIBUTING.md#manual-checks) and maintained
-[validation tools](tools/README.md) for each source or packaged candidate. Record
-its identity and distinguish automated checks from physical desktop interaction
-and human gameplay assessment. New content, Windows support, publication and
-release versioning require their own implementation and validation scope.
+| Iteration | Player-facing outcome | Required work and acceptance |
+| --- | --- | --- |
+| 0.5 — A complete journey | Know what to do next and when the game is complete | Seven chapters over earned tier/Trial clears, town guidance, paused journal, ending and Python observation. First slice implemented; test first-hour manual play for every class and improve Learn to Play where players stall. Verify historical saves, repeat clears, death, retreat, training and class isolation. |
+| 0.6 — Encounter identity | Regions and fights require recognizably different decisions | Review existing themes, enemy roles, bosses, optional events and objectives before adding content. Prioritize distinct encounter composition, boss cues and optional-event decisions; add a third visual region only with a distinct encounter/boss design and full asset coverage. Every addition needs deterministic generation, reachable exits, legal manual/Python interaction, clear telegraphs and seeded regression cases. |
+| 0.7 — Earned build progression | Every class can progress naturally with meaningful build choices | Run nine classes with at least three seeds through fresh progression; measure deaths, time to unlock, stuck runs, potion/Gold/material flow, Set acquisition and callback failures. Compare at least two viable policies per class. Fix repeatable blockers and dominant strategies with targeted changes; keep initialized fixtures separate from earned campaigns. Require successful save/reload and no unexplained timeout/deadline failures. |
+| 0.8 — Comfortable play and programming | Long sessions remain readable and recoverable | First-hour onboarding, clear resource/skill failures, item comparison and management feedback. Validate keyboard-only use, rebinding, all window scales, CJK/IME, clipboard, editor unsaved changes and multi-monitor placement on macOS. Resolve clipped critical information and focus traps; preserve explicit pause and trusted-local-Python contracts. |
+| 0.9 — Presentation and performance | A coherent, responsive release candidate | Review silhouettes, animation, ground loot, elite/boss telegraphs, audio hierarchy and reduced-flash behavior. Replace ambiguous placeholders with original/license-tracked assets. Profile crowded combat, callbacks, snapshot allocation and save/load; compare same-machine median/p95/p99 to 0.4. Any regression above 10% requires explanation or a fix; never hide it by raising script budgets. Run extended lifecycle soak and recovery checks. |
+| 1.0 RC → 1.0 | A reproducible installable game with preserved player data | Freeze features, finish mandatory acceptance below, fix release blockers, build exact macOS candidate, run frozen-host and human/native checks, verify dependency source/relink kit and checksums, then tag/publish the verified candidate. Release notes must list platform and known limitations. |
+
+The 10% performance threshold is a proposed regression budget, not a measured
+result. Record reference hardware, interpreter, scenario and raw distributions
+before judging it. New content must earn its place through playtesting; do not
+inflate tier counts, duplicate skills or extend grinding to imply completeness.
+
+## Mandatory v1.0 acceptance
+
+- A new manual player can create a character, understand resources and aiming,
+  finish an objective, collect loot, exit, improve a build and continue a save.
+  Record first-hour findings for all nine classes; automated input is not human
+  usability evidence.
+- Journey goals and the ending are reachable using earned progression. Review
+  pacing and farming costs, not merely high-level fixture victories.
+- Every new enemy/event/region has a gameplay purpose, readable cues, documented
+  rules, assets and manual/Python parity. Existing content remains reachable.
+- Run all collected tests once with no skips, plus documentation, Controls,
+  packaged-example and runtime-example checks. Preserve failures and source
+  identity. Do not relabel a passing retry as an explanation for a failure.
+- Test migration/recovery with preserved scripts and separate old-save copies;
+  verify transactional rollback, deletion handling and long-session save growth.
+- Profile dense combat, script observation and save/load on fixed scenarios and
+  hardware. Repeated callback budget failures, leaks, stalls and data loss block
+  release. Record before/after numbers for optimizations.
+- Build on supported CPython 3.13.2 / macOS arm64. Validate exact frozen bundle
+  from a foreign directory and fresh user-data path; test Continue and upgrades.
+- Perform real keyboard, IME, clipboard, audio, display-scale and multi-monitor
+  tests on the candidate. Headless Linux SDL tests cannot certify these.
+- Complete distribution notices, corresponding dependency sources, replacement
+  and relinking exercise, archive validation and checksums for that exact build.
+- No open critical/high-severity crash, save-loss, progression-blocking or
+  inaccessible-critical-control defects. Record remaining lower-severity issues.
+
+Use the maintained [tools](tools/README.md), [manual checks](CONTRIBUTING.md#manual-checks)
+and [distribution instructions](LGPL_DISTRIBUTION.md). Store generated receipts
+under ignored `build/validation/` and associate native evidence with the actual
+source and candidate hashes. This roadmap records intent, not completed checks.
+
+## Scope after 1.0
+
+Windows support, multiplayer, online leaderboards, cloud saves, mod marketplaces,
+additional classes and infinite progression are separate projects. None is
+required to finish the offline macOS game. Revisit these after core playtesting
+and a stable release establish what players need.

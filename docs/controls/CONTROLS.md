@@ -15,7 +15,7 @@ Arrow navigation and text editing may repeat. Combat, transactions, toggles and 
 are one action per physical press, including backends without a repeat flag.
 A preview and its confirmation always require separate input events.
 
-All Character sections, World details/Map, town management services, Settings and Pause freeze simulation and Python.
+All Character sections, World details/Map/Journey, town management services, Settings and Pause freeze simulation and Python.
 Permitted management commands still validate, apply and save without advancing time.
 Closing resumes without catch-up; single-step cannot bypass a management overlay.
 Programming has independent script Run/Pause/Stop and simulation Pause/Step controls.
@@ -58,7 +58,7 @@ F6 resumes the retained script state. The API leaves automation under script con
 | `pickup` | Pickup | F | gameplay | Single press | Yes | Nearby visible eligible loot is collected; capacity/range feedback. | Retained: existing purpose and authoritative command validation. |
 | `inventory` | Inventory | I | gameplay | Single press | Yes | Open Inventory from any other Character section; press again in Inventory to close. Section changes remain paused. | Adjusted: direct sections in one character workspace, avoiding stacked management windows. |
 | `build_panel` | Skills | B | gameplay | Single press | Yes | Open Skills from any other Character section; press again in Skills to close. Section changes remain paused. | Adjusted: direct sections in one character workspace, avoiding stacked management windows. |
-| `world_info` | World Info | M | gameplay | Single press | Yes | Either saved binding toggles complete world/target/effect/objective facts and map; freezes world and Python while open. | Added: full read-only details preserve information abbreviated in the combat HUD. |
+| `world_info` | World Info | M | gameplay | Single press | Yes | Either saved binding toggles complete world/target/effect/objective facts, map and journey; freezes world and Python while open. | Added: full read-only details preserve information abbreviated in the combat HUD. |
 | `programming_window` | Programming Window | F4 | programming | Single press | Fixed | Named panel or runtime state updates; focused owner handles the event. | Retained: existing purpose and authoritative command validation. |
 | `settings` | Settings | F3 | menu | Single press | Fixed | Named panel or runtime state updates; focused owner handles the event. | Retained: existing purpose and authoritative command validation. |
 | `back` | Back | Esc | menu | Single press | Fixed | Cancel innermost edit/confirmation, then return; gameplay opens Pause. | Retained: existing purpose and authoritative command validation. |
@@ -303,7 +303,7 @@ F6 resumes the retained script state. The API leaves automation under script con
 | Learn / Controls reference / diagnostics / credits / recovery | First option; text begins at top | PageUp/PageDown or wheel reads wrapped full text; arrows choose action | Read all content; recovery retains original save | Enter/click action; Esc/Back returns | Owning menu | No simulation/runtime |
 | Gameplay / HUD / minimap / objectives | Game window; no target initially | Fixed arrows; target cycle; combat; nearby object/loot; label/log toggles; wheel over sidebar information | Selected target and command target agree; readable sidebar/bottom HUD keeps fixed text outside scene; full status/objective text scrolls | Esc opens Pause; M opens complete paused details | Gameplay | Live, including sidebar scrolling; manual movement/actions suspend automation callbacks temporarily |
 | Ground item inspection | Shift+Enter opens the first visible filtered item; label or +N click selects an item | Tab/Shift+Tab cycles items; PageUp/PageDown or detail wheel reads properties; Enter or pickup button submits selected stable ID | Full properties/comparison and authoritative range/capacity rejection; F retains nearest pickup | Esc closes inspection; removed/hidden selection clears | Gameplay | Live; other modal/editor owners retain their input |
-| World details / Map | Details region on World details page | M opens; [ / ] chooses details/map; PageUp/PageDown or wheel reads complete content; Tab/ShiftTab focuses Details/Close | Complete effects, selected target, objective, mutators and map information; read-only inspection | Esc or Close returns; M toggles | Gameplay | Simulation and automation paused; no ticks/RNG/state mutation |
+| World details / Map / Journey | Details region on World details page | M opens; [ / ] chooses details/map/journey; PageUp/PageDown or wheel reads complete content; Tab/ShiftTab focuses Details/Close | Complete effects, selected target, objective, mutators, map and earned journey chapters; read-only inspection | Esc or Close returns; M toggles | Gameplay | Simulation and automation paused; no ticks/RNG/state mutation |
 | Dungeon return to town | Gameplay owns input; player is alive in a dungeon | R or remapped return/restart action from anywhere | Retain earned XP/possessions; refill HP/resource; discard ground loot and temporary encounters | Single press ends run without clear/unlock/completion bonus, even with an active exit; E at active exit completes normally | Town gameplay | Ordinary command in current simulation; running Python pauses with script state retained, F6 resumes; panels/editor retain their input |
 | Death | Death notice / restart action | Restart key shown in death notice | Restart through normal game lifecycle | Restart is only legal while dead | Town/gameplay | Death/domain rules |
 | Pause | Resume | Arrows/Tab or pointer selects Resume/Programming/API Reference/Settings/Controls/Learn to Play/Save/Return to Title/Quit | Selected destination or save result | Esc resumes; dirty code uses separate save/discard/cancel | Gameplay / chosen panel | Simulation and automation paused |
@@ -413,8 +413,8 @@ Wheel uses the current pointer and fitted coordinates immediately, including the
 Wheel over text scrolls overflowing text; over a list it selects; outside those regions it does nothing.
 During gameplay, hover over the right-side STATUS / OBJECTIVE region and use the wheel
 to read complete status, effects, feedback and objective text. Sidebar scrolling keeps play live.
-M opens World details / Map for complete status effects, selected target, objectives,
-mutators and map facts omitted or shortened on the combat HUD. [ / ] switches its two pages;
+M opens World details / Map / Journey for complete effects, targets, objectives,
+mutators, map facts and chapter goals. [ / ] switches its three pages;
 Tab/Shift+Tab focuses Details or Close. Esc/Close returns. Inspection pauses world and Python
 without changing gameplay data, consuming RNG or advancing time.
 Either saved World details binding toggles the panel. Ctrl/Cmd/Alt combinations do not
