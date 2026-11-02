@@ -3,10 +3,8 @@ import argparse
 from dataclasses import replace
 import gc
 import json
-import os
 from pathlib import Path
-from tools.metrics import peak_rss_bytes
-import subprocess
+from tools.metrics import current_rss_bytes, peak_rss_bytes
 from tempfile import TemporaryDirectory
 from time import perf_counter
 import scriptfall
@@ -124,7 +122,7 @@ def main():
             assert script.read_bytes()==exact_bytes
             scene.update(app.simulation.snapshot(),False)
             gc.collect()
-            current=int(subprocess.check_output(['ps','-o','rss=','-p',str(os.getpid())]))*1024
+            current=current_rss_bytes()
             record=dict(iteration=index+1,theme=theme,trial=trial,death=death,ticks=iteration_ticks,
                 current_rss_bytes=current,peak_rss_bytes=peak_rss_bytes(),
                 peaks=peaks,cleanup=dict(brains=len(app.simulation.ai.brains),hazards=len(app.simulation.snapshot().hazards),
@@ -136,7 +134,7 @@ def main():
         app.close()
     args.output.parent.mkdir(parents=True,exist_ok=True)
     args.output.write_text(json.dumps(dict(iterations=records,simulation_seconds=sum(r['ticks'] for r in records)/60,
-        wall_seconds=perf_counter()-started,memory='ps current RSS distinct from OS-normalized peak RSS; initialized fixture'),indent=2)+'\n')
+        wall_seconds=perf_counter()-started,memory='Current RSS from proc/self or ps, null if unavailable; distinct from OS-normalized peak RSS; initialized fixture'),indent=2)+'\n')
 
 
 if __name__=='__main__':main()

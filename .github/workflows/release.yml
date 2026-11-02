@@ -34,6 +34,31 @@ jobs:
         run: uv run --no-sync python -m tools.programming_acceptance --executable "$CANDIDATE_BUNDLE/Contents/MacOS/Scriptfall" --output-dir build/validation/candidate-programming
       - name: Frozen clean install clipboard and Continue
         run: uv run --no-sync python -m tools.native_clipboard_clean_install --bundle "$CANDIDATE_BUNDLE" --output build/validation/candidate-clipboard.json
+      - name: Frozen dense-room frame and callback measurements
+        run: uv run --no-sync python -m tools.native_density_performance --executable "$CANDIDATE_BUNDLE/Contents/MacOS/Scriptfall" --output build/validation/candidate-density.json
+      - name: Inspect notices in the actual candidate
+        run: uv run --no-sync python -m tools.review_notice_artifact --bundle "$CANDIDATE_BUNDLE" --output build/validation/candidate-notices.json
+      - name: Rebuild with a verified replacement dependency
+        run: |
+          mkdir -p build/lgpl-smoke
+          curl --fail --location --retry 3 https://github.com/libsndfile/libsndfile/releases/download/1.2.2/libsndfile-1.2.2.tar.xz --output build/lgpl-smoke/libsndfile-1.2.2.tar.xz
+          # Digest from pygame-ce 2.5.8 buildconfig/manylinux-build/docker_base/sndfile/sndfile.sha512.
+          uv run --no-sync python - <<'PY'
+          import hashlib, tarfile
+          from pathlib import Path
+          archive = Path('build/lgpl-smoke/libsndfile-1.2.2.tar.xz')
+          assert hashlib.sha512(archive.read_bytes()).hexdigest() == 'a6e3ea3ac5d91befaa99f6a31a3fac44e7b7c11f1de4698167317a461d5a19a2651d47486a920b34400f18367b4f6173bf0c1c9ba80eb682cece1b5beee352a0'
+          with tarfile.open(archive) as source:
+              source.extractall(archive.parent, filter='data')
+          path = archive.parent / 'libsndfile-1.2.2/src/sndfile.c'
+          old = 'return PACKAGE_NAME "-" PACKAGE_VERSION ;'
+          text = path.read_text()
+          assert text.count(old) == 1
+          path.write_text(text.replace(old, 'return PACKAGE_NAME "-" PACKAGE_VERSION "-scriptfall-rebuild-smoke" ;'))
+          PY
+          cmake -S build/lgpl-smoke/libsndfile-1.2.2 -B build/lgpl-smoke/sndfile-build -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON -DBUILD_PROGRAMS=OFF -DBUILD_EXAMPLES=OFF -DBUILD_TESTING=OFF -DENABLE_EXTERNAL_LIBS=OFF -DENABLE_MPEG=OFF -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+          cmake --build build/lgpl-smoke/sndfile-build -j 4
+          uv run --no-sync python -m tools.lgpl_rebuild_smoke --library build/lgpl-smoke/sndfile-build/libsndfile.1.0.37.dylib --output-dir build/validation/candidate-relink
       - uses: actions/upload-artifact@v4
         if: always()
         with:
