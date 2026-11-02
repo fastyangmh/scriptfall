@@ -65,8 +65,9 @@ def upgrade():
 
 
 class Policy:
-    def __init__(self, cls, arm, enhance=False):
+    def __init__(self, cls, arm, enhance=False, journey=False):
         self.cls,self.arm,self.enhance=cls,arm,enhance
+        self.journey = journey
         self.phase='merchant';self.town_run=-1;self.saved=False;self.refocused=False
         self.postcap=0;self.cap_run=None;self.last_enemy=None
         self.visits=Counter();self.missing_presets=[]
@@ -158,7 +159,8 @@ class Policy:
             # Every tier is visited: one-step advance only after a completion.
             tier=min(max(world.available_dungeon_tiers()),len(self.completed_tiers)+1)
             if player.level==40 and self.postcap>=2 and world.available_challenges():
-                world.enter_challenge(1)
+                remaining = tuple(trial for chapter in world.journey.chapters for trial in chapter.remaining_trials)
+                world.enter_challenge(remaining[0] if self.journey and remaining else 1)
             else:
                 self.entered_tier=tier
                 world.enter_dungeon(tier=tier)
@@ -237,16 +239,18 @@ def snapshot(g,metrics,tick):
         attributes=list(g.attributes.allocations),attribute_unspent=player.attribute_points,
         talents=list(g.talents.allocations),talent_unspent=player.talent_points,
         stats=asdict(player.stats),resource=player.resource,paragon=asdict(g.paragon.view()),
-        eligible_trials=list(world.available_challenges()),normal_completed=sorted(g.world.normal_completed))
+        eligible_trials=list(world.available_challenges()),normal_completed=sorted(g.world.normal_completed),
+        completed_trials=sorted(g.world.challenges_completed), journey_complete=world.journey.completed)
 
 
 def campaign(task):
-    cls,arm,seed,enhance,max_ticks=task
+    cls,arm,seed,enhance,max_ticks,*options=task
+    journey = bool(options and options[0])
     started=perf_counter();metrics=Counter();checkpoints=[];town_checkpoints=[];runs=[];drops=[];rejections=[];actions=defaultdict(Counter)
     with TemporaryDirectory(prefix='scriptfall-natural-progression-') as directory:
         app=Application.open(Path(directory)/'fresh.db',new=True,class_id=cls,seed=seed,
                              character_id=f'00000000-0000-0000-0000-{seed:012d}',log=lambda _:None)
-        g=app.simulation;scriptfall.bind(g);policy=Policy(cls,arm,enhance)
+        g=app.simulation;scriptfall.bind(g);policy=Policy(cls,arm,enhance,journey)
         assert player.level==1 and not world.completed_runs and not player.auto_loot_enabled
         from tools import natural_progression as host
         host.ACTIVE_GAME=g;host.ACTIVE_POLICY=policy
@@ -298,7 +302,7 @@ def campaign(task):
                 if g.progression.level>=checkpoint and checkpoint not in seen:
                     capture=snapshot(g,metrics,tick+1);capture['checkpoint']=checkpoint
                     checkpoints.append(capture);seen.add(checkpoint)
-            if player.level==40 and policy.postcap>=4 and world.in_town():break
+            if world.in_town() and (world.journey.completed if journey else player.level==40 and policy.postcap>=4):break
             if tick-last_progress>=18000:stop_reason='300 simulation seconds without reward/completion progress';break
             if g.world.run>=150 or metrics['player_died']>=12:
                 stop_reason='entry/death budget exhausted';break
@@ -323,9 +327,11 @@ def campaign(task):
         app.save();state=app.state;app.close()
         reopened=Application.open(Path(directory)/'fresh.db',log=lambda _:None)
         persisted=reopened.state
+        journey_roundtrip = reopened.simulation.snapshot().journey == g.snapshot().journey
         roundtrip=all(getattr(state,k)==getattr(persisted,k) for k in ('level','experience','gold','materials','skill_ranks','attribute_allocations','talent_allocations','equipment','inventory','stash','paragon_level','paragon_xp'))
         reopened.close()
         return dict(class_id=cls,policy=arm,enhancement=enhance,seed=seed,max_ticks=max_ticks,
+            goal='journey' if journey else 'progression', journey_roundtrip=journey_roundtrip,
             wall_seconds=perf_counter()-started,error=error,failure_context=diagnostic,stop_reason=stop_reason,runtime_executions=runtime.executions,roundtrip=roundtrip,
             checkpoints=checkpoints,town_checkpoints=town_checkpoints,final=final,runs=runs,drops=drops,
             rejections=rejections,recent_logs=list(g.logs)[-20:],base_actions={k:dict(v) for k,v in actions.items()},visits=dict(policy.visits),resource_behavior=dict(samples=dict(policy.resource_samples),minimum=policy.resource_min,maximum=policy.resource_max),presets=previews)
@@ -355,10 +361,12 @@ def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output',type=Path,required=True)
     p.add_argument('--workers',type=int,default=3);p.add_argument('--max-ticks',type=int,default=600000)
     p.add_argument('--classes',nargs='+',default=list(CLASSES));p.add_argument('--arms',nargs='+',default=['general','mechanic'])
-    p.add_argument('--require-endgame',action='store_true');p.add_argument('--seed',type=int);p.add_argument('--enhance',action='store_true');a=p.parse_args()
+    p.add_argument('--require-endgame',action='store_true');p.add_argument('--seed',type=int);p.add_argument('--enhance',action='store_true')
+    p.add_argument('--journey',action='store_true',help='Require the complete earned journey, including Trials 1–15')
+    a=p.parse_args()
     started=perf_counter()
     a.output.mkdir(parents=True,exist_ok=False)
-    tasks=[(c,arm,SEEDS[c] if a.seed is None else a.seed,a.enhance,a.max_ticks) for c in a.classes for arm in a.arms]
+    tasks=[(c,arm,SEEDS[c] if a.seed is None else a.seed,a.enhance,a.max_ticks,a.journey) for c in a.classes for arm in a.arms]
     results=[]
     production=sha256()
     for path in sorted(Path('src/scriptfall').rglob('*.py')):
@@ -373,10 +381,13 @@ def main():
             validate_receipt(result)
             print(result['class_id'],result['policy'],result['final']['level'],len(result['runs']),result['error'],round(result['wall_seconds'],2),flush=True)
 
-    summary=dict(wall_seconds=perf_counter()-started,worker_seconds=sum(r['wall_seconds'] for r in results),campaigns=len(results),errors=sum(bool(r['error']) for r in results),level40=sum(r['final']['level']==40 for r in results),roundtrips=sum(r['roundtrip'] for r in results))
+    summary=dict(wall_seconds=perf_counter()-started,worker_seconds=sum(r['wall_seconds'] for r in results),campaigns=len(results),errors=sum(bool(r['error']) for r in results),level40=sum(r['final']['level']==40 for r in results),roundtrips=sum(r['roundtrip'] for r in results),
+        journeys_complete=sum(r['final']['journey_complete'] for r in results),
+        journey_roundtrips=sum(r['journey_roundtrip'] for r in results))
     (a.output/'summary.json').write_text(json.dumps(summary,indent=2)+'\n')
     print(summary,flush=True)
     if (any(r['error'] or not r['roundtrip'] for r in results)
+            or (a.journey and any(not r['final']['journey_complete'] or not r['journey_roundtrip'] or r['stop_reason'] for r in results))
             or (a.require_endgame and any(r['final']['level']!=40 or r['stop_reason'] for r in results))):
         raise SystemExit('See retained campaign failures')
 

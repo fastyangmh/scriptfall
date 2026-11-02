@@ -125,6 +125,8 @@ def target_lines(state, target_id=None, keymap=KEYMAP):
     modifiers = target.elite_modifiers or ((target.elite,) if target.elite else ())
     if modifiers: lines.append('Elite: '+', '.join(modifiers))
     lines.extend(effect.id.replace('_', ' ')+f' {effect.remaining:.1f}s' for effect in target.effects)
+    from scriptfall.ui.encounter_briefing import enemy_advice
+    lines.extend(enemy_advice(target.monster_id))
     return tuple(lines)
 
 
@@ -226,6 +228,10 @@ def info_sections(state, presentation=None, logs=(), show_log=False, *, selected
         sections.append(InfoSection('journey', 'Journey',
             (f'{state.journey.completed_chapters}/{len(state.journey.chapters)} chapters complete',
              state.journey.next_action, keymap.hint('{world_info} > Journey: chapter goals and story.'))))
+        from scriptfall.ui.encounter_briefing import expedition_briefing
+        briefing = expedition_briefing(selected_theme)
+        if briefing:
+            sections.append(InfoSection('briefing', 'Expedition briefing', briefing))
     rules = tuple(trial_rules) if state.map_kind == 'town' and selected_challenge else state.mutators
     if rules:
         lines = [f'Challenge {state.mutator_challenge} / combat XP x{state.mutator_reward_percent/100:g}'] if state.map_kind != 'town' else ['Selected Trial rule preview']

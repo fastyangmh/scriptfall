@@ -36,7 +36,7 @@ edits before running the acceptance suite, then rerun if the content changed.
 | Entry | Purpose / required arguments |
 | --- | --- |
 | `campaigns` | Deterministic normal/Trial campaigns using maintained public strategies; also exercised by stabilization tests. |
-| `natural_progression --output DIR` | Fresh level-1 characters, natural rewards/services, checkpoints through level 40, event-ledger reconciliation and save/reload. `--classes warrior --arms general --workers 1 --max-ticks N` bounds a diagnostic; `--require-endgame` requires all selected runs to reach the endgame without bounded stops. |
+| `natural_progression --output DIR` | Fresh level-1 characters, natural rewards/services, checkpoints through level 40, event-ledger reconciliation and save/reload. `--classes warrior --arms general --workers 1 --max-ticks N` bounds a diagnostic; `--require-endgame` requires all selected runs to reach the endgame without bounded stops. `--journey` continues through every Trial to the journal ending and requires its progress to survive save/reload; it does not inject levels, equipment or clears. |
 | `progression_scenarios` | Initialized level-40 campaigns and high-level economy services; does not establish natural progression. |
 | `encounter_scenarios --output FILE` | Controlled monster/theme encounters; `--set` includes equipped-Set scenarios. |
 | `boss_measurements --output FILE` | Bounded public-runtime Boss duels with scalar combat telemetry; `--complete` expands the encounter matrix. |

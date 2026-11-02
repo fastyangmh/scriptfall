@@ -40,6 +40,17 @@ class RecordingFont:
         return getattr(self.font, name)
 
 
+def test_unattributed_ground_hazard_does_not_claim_boss_is_casting(display):
+    state = Simulation(start='town').snapshot()
+    state = replace(state, enemies=(EntityView(99, 'Boss sentinel', (190, 120), 100, 100, is_boss=True),),
+        hazards=(HazardView((200, 140), 15, .5, DamageType.FIRE, label='BLAST'),))
+    font = RecordingFont(12)
+    draw_world(pygame.Surface((360, 210)), state, font, Presentation(audio=False))
+    assert 'Boss sentinel / ENGAGED' in font.messages
+    assert 'Boss sentinel / BLAST' not in font.messages
+    assert 'BLAST' in font.messages
+
+
 @pytest.mark.parametrize('class_id', CLASSES)
 def test_clean_scene_suppresses_fixed_hud_and_low_resolution_labels(display, class_id):
     game = Simulation(class_id, start='town')

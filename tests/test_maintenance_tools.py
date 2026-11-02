@@ -123,7 +123,7 @@ def test_explicit_zero_seed_survives_natural_progression_cli(tmp_path, monkeypat
     monkeypatch.setattr('sys.argv', ['natural_progression', '--output', str(tmp_path/'run'),
                                   '--seed', '0', '--classes', 'warrior', '--arms', 'general'])
     tool.main()
-    assert tasks == [('warrior', 'general', 0, False, 600000)]
+    assert tasks == [('warrior', 'general', 0, False, 600000, False)]
 
 
 def test_measurement_output_paths_are_distinct_and_non_overwriting(tmp_path, monkeypatch):
