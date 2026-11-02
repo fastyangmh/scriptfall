@@ -58,3 +58,23 @@ def test_git_source_archive_preserves_export_ignored_build_material(tmp_path):
     git_source_archive(target, revision, str(repo))
     with tarfile.open(target) as archive:
         assert f'pygame-ce-{revision}/buildconfig/recipe.sh' in archive.getnames()
+
+
+@pytest.mark.parametrize('damage', ['none', 'source', 'recipe', 'escape'])
+def test_reconstruction_verifies_source_and_recipe_before_execution(tmp_path, damage):
+    from tools.reconstruct_dependencies import verified_components
+    kit = tmp_path/'kit'; (kit/'sources').mkdir(parents=True)
+    (kit/'sources/a.tar').write_bytes(b'archive bytes')
+    (kit/'recipe.sh').write_bytes(b'build instructions')
+    item = dict(name='a.tar', sha256=hashlib.sha256(b'archive bytes').hexdigest(),
+                recipe=dict(path='recipe.sh', sha256=hashlib.sha256(b'build instructions').hexdigest()))
+    if damage == 'source': (kit/'sources/a.tar').write_bytes(b'corrupt')
+    if damage == 'recipe': (kit/'recipe.sh').write_bytes(b'corrupt')
+    if damage == 'escape':
+        (tmp_path/'outside.sh').write_bytes(b'build instructions')
+        item['recipe']['path'] = '../outside.sh'
+    manifest = dict(components=[item])
+    (kit/'SOURCE_MANIFEST.json').write_text(json.dumps(manifest))
+    if damage == 'none': assert verified_components(kit) == manifest
+    else:
+        with pytest.raises(ValueError): verified_components(kit)

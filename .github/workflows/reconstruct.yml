@@ -1,0 +1,52 @@
+name: Native dependency reconstruction
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: reconstruct-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  reconstruct:
+    runs-on: macos-14
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --locked --extra dev --extra build --python 3.13.2
+      - uses: actions/download-artifact@v4
+        with:
+          name: Scriptfall-macOS-candidate
+          run-id: 41384502857
+          github-token: ${{ github.token }}
+          path: build/reference
+      - name: Prepare isolated native build tools
+        run: |
+          brew install coreutils pkgconf
+          echo "$(brew --prefix coreutils)/libexec/gnubin" >> "$GITHUB_PATH"
+          uv pip install --python .venv/bin/python pip build delocate==0.13.0 cmake==3.31.6 setuptools==83.0.0 meson==1.11.2 ninja==1.13.0
+      - name: Reconstruct native dependencies and pygame from retained sources
+        run: |
+          KIT=$(find "$GITHUB_WORKSPACE/build/reference" -name SOURCE_MANIFEST.json -print)
+          test "$(printf '%s\n' "$KIT" | wc -l | tr -d ' ')" = 1
+          uv run --no-sync python -m tools.reconstruct_dependencies --kit "$(dirname "$KIT")" --output build/reconstruction
+      - name: Install reconstructed wheel and build application
+        run: |
+          uv pip install --python .venv/bin/python --no-deps --reinstall build/reconstruction/wheels/*.whl
+          uv run --no-sync python tools/build_release.py --platform macos --output-dir build/reconstruction/candidate
+      - name: Exercise rebuilt frozen application
+        run: |
+          uv run --no-sync python -m tools.packaged_smoke --executable build/reconstruction/candidate/Scriptfall.app/Contents/MacOS/Scriptfall --output build/reconstruction/rebuilt-smoke.json
+          uv run --no-sync python -m tools.native_clipboard_clean_install --bundle build/reconstruction/candidate/Scriptfall.app --output build/reconstruction/rebuilt-clipboard.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Scriptfall-native-reconstruction
+          path: |
+            build/reconstruction/reconstruction.json
+            build/reconstruction/recipe-*.sh
+            build/reconstruction/wheels/
+            build/reconstruction/rebuilt-*.json
+            build/reconstruction/candidate/
