@@ -17,7 +17,7 @@ def update():
 
 See the [release candidate notes](docs/RELEASE_NOTES.md).
 
-The application version is **1.0.0rc1**, scripting API **1.0**, save schema **16**.
+The application version is **1.0.0rc2**, scripting API **1.0**, save schema **16**.
 The nine classes are Warrior, Ranger, Mage, Rogue, Martial Artist, Summoner,
 Knight, Barbarian and Assassin. Each character has four shared active/passive
 skill slots, ranked skills, attributes, Talents, equipment and saved build presets.

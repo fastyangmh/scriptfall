@@ -9,7 +9,7 @@ from pathlib import Path
 import signal
 import sys
 from threading import current_thread, main_thread
-from time import monotonic, process_time
+from time import monotonic, process_time, thread_time
 from types import ModuleType
 import traceback
 from typing import Callable
@@ -48,6 +48,11 @@ class ScriptState(StrEnum):
 class ExecutionLimit(BaseException):
     """Ordinary exception handlers should not accidentally swallow a timeout."""
 
+    def __init__(self, message, *, reason=None):
+        super().__init__(message)
+        self.reason = reason
+        self.budget = None
+
 
 class Console(TextIOBase):
     def __init__(self, log: Callable[[str], None]) -> None:
@@ -77,6 +82,22 @@ class _ExecutionTrace:
         self.filename, self.seconds, self.lines = filename, seconds, lines
         self.remaining = lines
         self.deadline = 0.0
+        self.started = self.cpu_started = 0.0
+
+    def start(self):
+        self.cpu_started = thread_time()
+        self.started = monotonic()
+        self.deadline = self.started + self.seconds
+
+    def measurements(self):
+        wall = max(0.0, monotonic() - self.started) * 1000
+        cpu = max(0.0, thread_time() - self.cpu_started) * 1000
+        return dict(wall_ms=wall, thread_cpu_ms=cpu,
+                    non_cpu_ms=max(0.0, wall-cpu), line_events=self.lines-self.remaining)
+
+    def check_deadline(self):
+        if monotonic() >= self.deadline:
+            raise ExecutionLimit(f'execution deadline exceeded ({self.seconds:g}s)', reason='wall_deadline')
 
     def __call__(self, frame, event, arg):
         if event == 'call':
@@ -89,8 +110,12 @@ class _ExecutionTrace:
             return self if script or (caller_traced and not engine) else None
         if event == 'line':
             self.remaining -= 1
-            if self.remaining <= 0 or monotonic() >= self.deadline:
-                raise ExecutionLimit(f'execution budget exceeded ({self.lines} lines / {self.seconds:g}s)')
+            if self.remaining <= 0:
+                raise ExecutionLimit(f'execution budget exceeded ({self.lines} lines / {self.seconds:g}s)', reason='line_budget')
+            # Keep the hot trace path inline: another Python call per player
+            # line itself adds tracing overhead to every callback.
+            if monotonic() >= self.deadline:
+                raise ExecutionLimit(f'execution deadline exceeded ({self.seconds:g}s)', reason='wall_deadline')
         return self
 
 
@@ -102,7 +127,7 @@ def execution_budget(filename: str, seconds: float, lines: int):
     trace = _ExecutionTrace(filename, seconds, lines)
 
     def timeout(signum, frame):
-        raise ExecutionLimit(f'execution deadline exceeded ({seconds:g}s)')
+        raise ExecutionLimit(f'execution deadline exceeded ({seconds:g}s)', reason='wall_deadline')
 
     timer = hasattr(signal, 'setitimer') and current_thread() is main_thread()
     if timer and signal.getitimer(signal.ITIMER_REAL) != (0.0, 0.0):
@@ -113,12 +138,22 @@ def execution_budget(filename: str, seconds: float, lines: int):
         # Defer it to host work after this bounded callback; explicit gc.collect()
         # in player code remains subject to the ordinary execution budget.
         gc.disable()
-        trace.deadline = monotonic() + seconds
-        sys.settrace(trace)
         if timer:
             signal.signal(signal.SIGALRM, timeout)
+        sys.settrace(trace)
+        # Host instrumentation setup is not player execution. Start both clocks
+        # after setup, immediately before arming the callback's wall timer.
+        trace.start()
+        if timer:
             signal.setitimer(signal.ITIMER_REAL, seconds)
-        yield
+        try:
+            yield trace
+            # C/builtin callbacks may return without a further traced line,
+            # especially on hosts without SIGALRM. Never commit a late result.
+            trace.check_deadline()
+        except ExecutionLimit as error:
+            error.budget = trace.measurements()
+            raise
     finally:
         if timer:
             signal.setitimer(signal.ITIMER_REAL, 0)
@@ -198,6 +233,7 @@ class ScriptRuntime:
             self.limit_diagnostic = dict(error=str(error), callback=self.last_callback,
                 tick=self.last_execution_tick, elapsed_ms=self.last_execution_ms,
                 cpu_ms=self.last_execution_cpu_ms,
+                limit_reason=error.reason, budget=error.budget,
                 seconds=self.seconds, lines=self.lines, observation_ms=self.last_observation_ms,
                 frames=[dict(file=Path(f.filename).name, line=f.lineno, function=f.name) for f in frames])
         message = str(self.path) + '\n' + ''.join(traceback.format_exception(error))[-8192:]

@@ -1,7 +1,7 @@
 # v1 candidate readiness
 
 This branch implements the planned integration of the existing offline ARPG.
-It is not a released v1.0. The candidate is 1.0.0rc1, API 1.0, save schema 16. Formal 1.0 still requires
+It is not a released v1.0. The candidate is 1.0.0rc2, API 1.0, save schema 16. Formal 1.0 still requires
 the human acceptance below. See [the roadmap](../ROADMAP.md).
 
 ## Implemented scope
@@ -106,3 +106,17 @@ receipts are reconstruction evidence; source-content approval remains separate.
 Both candidate workflows create an inner ZIP with macOS `ditto`, extract it,
 verify its signature and rerun frozen-host smoke. Use that inner install ZIP;
 actions artifacts containing raw executable files do not preserve execute bits.
+
+## RC2 corrective work
+
+Instrumentation setup now completes before the 100ms callback clock starts;
+untraced late returns are rejected before command commit even without SIGALRM.
+Targeted tests cover setup stalls, late returns, sleep interruption, line limits
+and rollback. Diagnostics separate callback wall/thread CPU and non-CPU time
+from the whole host update; the latter includes observation and command commit.
+
+The serial ABBA matched-work gate and native CPU/presentation separation are
+maintained in `tools.compare_runtime_work` and the native density receipts. The
+original historical incident remains unknown, but the reproduced accounting bug
+and misleading timing aggregation have concrete regression checks. Physical
+frame pacing and human acceptance are separate from these automated CPU gates.

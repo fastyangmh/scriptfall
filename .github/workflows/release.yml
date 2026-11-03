@@ -21,7 +21,7 @@ jobs:
       - run: uv run --no-sync python -c "import platform; assert platform.machine() == 'arm64', 'Apple Silicon required'"
       - run: uv run --no-sync python tools/check_docs.py
       - run: uv run --no-sync python -m tools.controls_docs --check
-      - run: uv run --no-sync python -m pytest tests/test_release.py tests/test_persistence.py -q
+      - run: uv run --no-sync python -m pytest tests/test_release.py tests/test_persistence.py tests/test_scripting.py tests/test_density_probe_receipt.py -q
       - run: uv run --no-sync python tools/build_release.py --platform macos
       - name: Exercise the exact frozen candidate from a foreign directory
         run: |
@@ -53,6 +53,10 @@ jobs:
           for name in ('candidate-baseline-density', 'candidate-source-density', 'candidate-density'):
               print(name, (root/(name+'.json')).read_text())
           PY
+      - name: Matched-work CPU regression gate against RC1
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/scriptfall-rc1" 6f7981f14a4e8821b43dd05ace7403344f72e3cd
+          uv run --no-sync python -m tools.compare_runtime_work --baseline "$RUNNER_TEMP/scriptfall-rc1" --output build/validation/candidate-runtime-abba
       - name: Inspect notices in the actual candidate
         run: uv run --no-sync python -m tools.review_notice_artifact --bundle "$CANDIDATE_BUNDLE" --output build/validation/candidate-notices.json
       - name: Fixed-snapshot render comparison in ABBA order
