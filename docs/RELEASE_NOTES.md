@@ -1,4 +1,4 @@
-# Scriptfall 1.0.0rc1
+# Scriptfall 1.0.0rc2
 
 This is a release candidate for macOS Apple Silicon, using CPython 3.13.2.
 Scripting API 1.0 and save schema 16 remain unchanged. Existing characters and
@@ -18,9 +18,27 @@ Use the inner macOS install ZIP from the workflow artifact; raw Actions artifact
 files lose executable permissions. The app is ad-hoc signed, not notarized.
 Keep a backup of existing user data before testing a candidate.
 
-The final RC test and artifact links are maintained in PR #3 and issue #2.
+The latest RC test and artifact links are maintained in issue #2.
 Human first-hour play, physical keyboard/CJK-IME/audio/display and multi-monitor
 acceptance remain open. One historical concurrent-campaign wall deadline could
 not be assigned an exact scheduling cause; repeated full replays passed, and a
 controlled suspension reproduces wall timeout with low CPU use. These limits are
 not a claim of completed human acceptance or a published final v1.0.
+
+## RC2 deadline and performance correction
+
+- Install the trace/signal instrumentation before starting the callback clock.
+  A deterministic delayed-setup regression test fails on RC1 and passes on RC2.
+- Check elapsed time when an untraced C/builtin callback returns, before committing
+  commands, including hosts without a POSIX timer. Sleeping/runaway scripts still
+  fail under the same 100ms wall and 20,000-line limits; no automatic retry runs
+  player side effects twice.
+- Distinguish line-budget and wall-deadline failures, recording callback-scoped
+  wall/thread CPU, non-CPU time and line-event count separately from host work.
+- Replace ambiguous live timing comparisons with an additional matched-work CPU
+  gate, preserving raw live frame/presentation and CPU measurements separately.
+
+The historical 101.83ms incident has no recoverable CPU/scheduling trace. RC2 fixes
+a reproduced setup-accounting defect; it does not prove that defect caused the
+historical event. A process suspended during actual player execution can still
+hit the deliberately enforced wall deadline.

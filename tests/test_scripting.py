@@ -663,3 +663,65 @@ def test_budget_restores_collection_policy_after_callback(enabled, fails):
         assert gc.isenabled() is enabled
     finally:
         (gc.enable if original else gc.disable)()
+
+
+def test_budget_excludes_instrumentation_setup_delay(script, monkeypatch):
+    import scriptfall.scripting.runtime as engine
+    game, path, runtime = script
+    path.write_text('from scriptfall import player\ndef update():\n    player.stop()\n')
+    clock = [0.0]
+    monkeypatch.setattr(engine, 'monotonic', lambda: clock[0])
+    original = engine.sys.settrace
+    def delayed_setup(trace):
+        original(trace)
+        if trace is not None:
+            clock[0] += .2  # host was descheduled while installing instrumentation
+    monkeypatch.setattr(engine.sys, 'settrace', delayed_setup)
+    runtime.update()
+    assert runtime.state == ScriptState.RUNNING
+    assert game.commands.pending() == (Stop(),)
+
+
+def test_late_untraced_callback_is_rejected_before_command_commit(script, monkeypatch):
+    import scriptfall.scripting.runtime as engine
+    game, path, runtime = script
+    clock = [0.0]
+    monkeypatch.setattr(engine, 'monotonic', lambda: clock[0])
+    monkeypatch.setattr(engine, 'current_thread', lambda: None)  # no POSIX timer
+    def callback():
+        scriptfall.player.stop()
+        clock[0] = .2  # stand-in for a blocking C call with no Python trace event
+    with pytest.raises(engine.ExecutionLimit) as caught:
+        runtime._execute(callback, filename='<untraced-builtin>')
+    assert caught.value.reason == 'wall_deadline'
+    assert caught.value.budget['wall_ms'] == 200
+    assert caught.value.budget['line_events'] == 0
+    assert game.commands.pending() == ()
+
+
+def test_line_limit_has_distinct_budget_diagnostics(script):
+    game, path, runtime = script
+    runtime.lines = 100
+    path.write_text('def update():\n    while True:\n        pass\n')
+    runtime.update(19)
+    diagnostic = runtime.limit_diagnostic
+    assert diagnostic['limit_reason'] == 'line_budget'
+    assert diagnostic['budget']['line_events'] == 100
+    assert diagnostic['budget']['thread_cpu_ms'] >= 0
+    assert diagnostic['budget']['non_cpu_ms'] >= 0
+    assert runtime.state == ScriptState.ERROR
+
+
+@pytest.mark.skipif(not hasattr(signal, 'setitimer'), reason='POSIX timer required')
+def test_sleep_remains_a_wall_timeout_with_separate_callback_diagnostics(script):
+    game, path, runtime = script
+    runtime.seconds = .02
+    path.write_text('from time import sleep\nfrom scriptfall import player\ndef update():\n    player.stop()\n    sleep(.2)\n')
+    runtime.update()
+    diagnostic = runtime.limit_diagnostic
+    assert runtime.state == ScriptState.ERROR
+    assert diagnostic['limit_reason'] == 'wall_deadline'
+    assert diagnostic['budget']['wall_ms'] >= 19
+    assert diagnostic['budget']['thread_cpu_ms'] < diagnostic['budget']['wall_ms']
+    assert diagnostic['budget']['non_cpu_ms'] > 0
+    assert game.commands.pending() == ()

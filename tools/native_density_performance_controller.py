@@ -9,7 +9,7 @@ import json
 import os
 from pathlib import Path
 import sys
-from time import perf_counter
+from time import perf_counter, thread_time
 import pygame
 import scriptfall
 from scriptfall.ui import app as host
@@ -22,6 +22,10 @@ _render_times=[]
 _callback_times=[]
 _runtime_errors=[]
 _tick_times=[]
+_render_cpu=[]
+_callback_cpu=[]
+_tick_cpu=[]
+_present_times=[]
 _last_flip=None
 _driver=None
 _script_deadline_seconds=None
@@ -57,9 +61,10 @@ def measured_draw(original, legacy):
         # still places the bound Simulation at the same pre-render boundary.
         game=args[1] if legacy else scriptfall._bound_simulation()
         prepare_scene(game)
-        before=perf_counter();result=original(*args,**kwargs)
+        before=perf_counter();cpu=thread_time();result=original(*args,**kwargs)
         if _placed:
             _render_times.append(perf_counter()-before)
+            _render_cpu.append(thread_time()-cpu)
             _visible.append(len(game.snapshot().enemies))
             _health.append(game.player.hp)
             _counts.append((len(game.enemies),len(game.snapshot().hazards),len(game.events.views()),len(game.logs)))
@@ -69,9 +74,11 @@ def measured_draw(original, legacy):
 
 def flip():
     global _last_flip,_driver
+    before=perf_counter()
     result=_original_flip()
     _driver=pygame.display.get_driver()
     now=perf_counter()
+    if _placed:_present_times.append(now-before)
     if _placed and _last_flip is not None:_frame_times.append(now-_last_flip)
     _last_flip=now
     return result
@@ -80,16 +87,22 @@ def flip():
 def update(runtime,*args,**kwargs):
     global _script_deadline_seconds
     _script_deadline_seconds=runtime.seconds
-    before=perf_counter();result=_original_update(runtime,*args,**kwargs)
-    if _placed:_callback_times.append(perf_counter()-before)
+    executions=getattr(runtime,'executions',0)
+    before=perf_counter();cpu=thread_time();result=_original_update(runtime,*args,**kwargs)
+    # A stopped/paused update is not an executed player callback sample.
+    if _placed and getattr(runtime,'executions',0)>executions:
+        _callback_times.append(perf_counter()-before)
+        _callback_cpu.append(thread_time()-cpu)
     if runtime.last_error and runtime.last_error not in _runtime_errors:
         _runtime_errors.append(runtime.last_error)
     return result
 
 
 def tick(game,*args,**kwargs):
-    before=perf_counter();result=_original_tick(game,*args,**kwargs)
-    if _placed:_tick_times.append(perf_counter()-before)
+    before=perf_counter();cpu=thread_time();result=_original_tick(game,*args,**kwargs)
+    if _placed:
+        _tick_times.append(perf_counter()-before)
+        _tick_cpu.append(thread_time()-cpu)
     return result
 
 
@@ -120,6 +133,13 @@ def receipt():
     facts=dict(frozen=bool(getattr(sys,'frozen',False)),driver=_driver,
         placed=_placed,frame=stats(_frame_times),render=stats(_render_times),
         callback=stats(_callback_times),simulation=stats(_tick_times),
+        cpu=dict(clock='thread_time',render=stats(_render_cpu),
+                 runtime_update=stats(_callback_cpu),simulation=stats(_tick_cpu)),
+        presentation_wait=stats(_present_times),
+        raw_seconds=dict(frame=_frame_times,render_wall=_render_times,render_cpu=_render_cpu,
+                         runtime_update_wall=_callback_times,runtime_update_cpu=_callback_cpu,
+                         simulation_wall=_tick_times,simulation_cpu=_tick_cpu,presentation=_present_times),
+        timing_scope='Frame intervals include pacing; runtime_update includes host preparation/commit. Wall minus thread CPU is non-CPU time, not proof of scheduler delay.',
         peak_visible=max(_visible,default=0),dense_frames=sum(n>=3 for n in _visible),
         layout_population=len(_game.world.layout.monsters) if _game and _game.world.layout else None,
         script_errors=_runtime_errors,

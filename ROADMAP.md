@@ -8,7 +8,7 @@ transition into Python automation and continue experimenting with endgame builds
 Manual input and Python retain identical simulation authority. Preserve existing
 characters and scripts. No accounts, telemetry, multiplayer or live service.
 
-Current application version is 1.0.0rc1 (API 1.0, save schema 16). Source includes
+Current application version is 1.0.0rc2 (API 1.0, save schema 16). Source includes
 nine classes, ten normal tiers, fifteen Abyss Trials, four dungeon themes (two
 art families), ranked skills, Talents, Sets, economy, crafting, stash, presets and
 Paragon. These systems need integration and validation more than additional

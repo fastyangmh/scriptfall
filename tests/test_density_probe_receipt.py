@@ -60,3 +60,36 @@ def test_density_receipt_does_not_invent_unobserved_host_facts(density_controlle
     assert result['driver'] is None
     assert result['script_deadline_seconds'] is None
     assert result['frame'] is None and not result['placed']
+
+
+def test_density_probe_separates_cpu_work_from_wall_delay(density_controller):
+    namespace, output = density_controller
+    namespace['_placed'] = True
+    namespace['_original_tick'] = lambda game: None
+    wall, cpu = iter((1.0, 1.05)), iter((2.0, 2.002))
+    namespace['perf_counter'] = lambda: next(wall)
+    namespace['thread_time'] = lambda: next(cpu)
+    namespace['tick'](None)
+    namespace['receipt']()
+    result = json.loads(output.read_text())
+    assert result['simulation']['mean_ms'] == pytest.approx(50)
+    assert result['cpu']['simulation']['mean_ms'] == pytest.approx(2)
+    assert result['raw_seconds']['simulation_cpu'] == pytest.approx([.002])
+
+
+def test_paused_runtime_updates_are_not_callback_samples(density_controller):
+    from scriptfall.scripting.runtime import ScriptRuntime
+    namespace, output = density_controller
+    namespace['_placed'] = True
+    runtime = SimpleNamespace(seconds=.1, last_error='', executions=0)
+    ScriptRuntime.update(runtime)
+    namespace['receipt']()
+    assert json.loads(output.read_text())['callback'] is None
+    def execute(runtime):
+        runtime.executions += 1
+    namespace['_original_update'] = execute
+    ScriptRuntime.update(runtime)
+    namespace['receipt']()
+    result = json.loads(output.read_text())
+    assert result['callback']['samples'] == 1
+    assert result['cpu']['runtime_update']['samples'] == 1

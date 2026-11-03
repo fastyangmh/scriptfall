@@ -1,7 +1,7 @@
 # Scriptfall architecture
 
 Scriptfall is an offline Python 3.12+ ARPG. The current application version is
-`1.0.0rc1` in `src/scriptfall/version.py`; scripting API 1.0 is independent.
+`1.0.0rc2` in `src/scriptfall/version.py`; scripting API 1.0 is independent.
 
 ## Simulation and command boundary
 

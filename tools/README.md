@@ -195,3 +195,20 @@ Existing legacy-display native controllers retain that compatibility path until
 the main host migrates coherently to the Window API. Do not suppress its warnings
 or replace it with private APIs; main/secondary window identity and focus must be
 revalidated with that migration.
+
+## Deadline and performance regression checks
+
+`python -m tools.compare_runtime_work --baseline CHECKOUT --output NEW_DIRECTORY`
+runs two serial ABBA cycles against the baseline source using the same interpreter,
+6,000 ticks per scene and unchanged script limits. Periodic public-state/RNG hashes
+must match. The gate compares median per-run thread-CPU mean/p50/p95/p99 values
+with a 10% allowance; every raw sample, including unfavorable samples, is retained.
+Run it without other deliberate CPU-heavy local tests. Native CI compares RC1 to
+the current candidate. This does not establish physical frame rate.
+
+Native density receipts distinguish thread CPU, wall time, presentation blocking
+and frame intervals. Paused/stopped updates are not callback samples. Runtime-update
+measurements include host preparation and commit; exception diagnostics instead
+include the separately bounded callback's wall/thread-CPU time, non-CPU time and
+line-event count. Non-CPU time includes sleeping, I/O and descheduling; it cannot
+identify which of those caused a historical stall.
