@@ -39,7 +39,6 @@ select = ["F401", "F811", "F821", "F841"]
 # These payloads run with native_events.py and explicit controller bindings.
 # Keep other lint checks active; ordinary Python modules get no namespace exemption.
 "tools/native_programming_controller.py" = ["F821"]
-"tools/native_controls_controller.py" = ["F821"]
 "tools/native_content_controller.py" = ["F821"]
 "tools/native_density_controller.py" = ["F821"]
 "tools/native_encounter_controller.py" = ["F821"]

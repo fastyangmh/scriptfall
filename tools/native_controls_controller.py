@@ -8,12 +8,18 @@ import ctypes as C
 import json
 from pathlib import Path
 import subprocess
+from typing import TYPE_CHECKING
 import pygame
 from scriptfall.ui.programming_window import ProgrammingWindow
 from scriptfall.ui.items import ItemPanel
 from scriptfall.ui.builds import BuildPanel
 from scriptfall.ui.services import TownServicePanel
 from scriptfall.ui.host_state import current_host
+
+if TYPE_CHECKING:
+    from tools.native_events import cg, native, objc, send
+    OUTPUT_PATH: str = ''
+    SCREENSHOT_DIR: str = ''
 
 real_get = pygame.event.get
 frame = 0
@@ -50,10 +56,9 @@ def click_world(shell, position):
     """Dispatch a real Cocoa mouse down/up to this isolated game window."""
     global last_click_count
     last_click_count = mouse_events_seen
-    from scriptfall.ui.presentation import Presentation
     from scriptfall.ui.display import DisplayTransform
     from scriptfall.ui.game_screen import SIZE, WORLD_RECT
-    presentation = next(o for o in gc.get_objects() if isinstance(o, Presentation))
+    presentation = current_host().view.presentation
     ox, oy = presentation.offset
     embedded = shell.ui.expanded and not shell.ui.detached
     logical = shell.ui.size if embedded else SIZE
@@ -112,8 +117,7 @@ def events():
         for text, code in (('w', 13), ('a', 0), ('s', 1), ('d', 2)):
             hold(text, code, True)
     if frame == 50:
-        from scriptfall.ui.bindings import GameKeys
-        keys = next(o for o in gc.get_objects() if isinstance(o, GameKeys))
+        keys = host.input.game_keys
         assert keys.movement().dx == keys.movement().dy == 0
         assert game.player.view().position == position
         for text, code in (('w', 13), ('a', 0), ('s', 1), ('d', 2)):
