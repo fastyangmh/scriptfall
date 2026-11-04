@@ -2,8 +2,8 @@
 from dataclasses import replace
 import pygame
 import pytest
-from test_controls import host, key, tap
-from test_review_repairs import RecordingFont, RecordingSurface
+from tests.support.controls import host, key, tap
+from tests.support.review_repairs import RecordingFont, RecordingSurface
 from scriptfall.game.classes import CLASSES
 from scriptfall.game.combat.effects import StatusView
 from scriptfall.game.dungeon.objectives import ObjectiveView

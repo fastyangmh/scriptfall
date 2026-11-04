@@ -64,7 +64,6 @@ def scenario(class_id='warrior', seed=123):
             if game.player.hp < game.player.max_hp: break
         assert 0 < game.player.hp < game.player.max_hp
         game.clear_navigation()
-        before = game.player.hp
         scriptfall.player.use_consumable(); app.tick()
         events = [e for e in game.events.views() if e.type == 'consumable_used']
         assert events and events[-1].data['healed'] > 0 and scriptfall.player.potion_count() == 0

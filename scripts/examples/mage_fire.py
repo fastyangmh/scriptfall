@@ -133,7 +133,6 @@ def update() -> None:
 
 
 def combat(enemy):
-    distance = dist(player.position, enemy.position)
     targets = world.enemies() or (enemy,)
     unburned = [e for e in targets if not any(s.id == 'burn' and s.remaining > 1 for s in e.effects)]
     target = min(unburned or targets, key=lambda e: dist(player.position, e.position))

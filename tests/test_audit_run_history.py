@@ -1,7 +1,7 @@
 """A completed encounter must be observed before the next run can begin."""
 import pytest
 
-from test_dungeon_objectives import kill
+from tests.support.dungeon_objectives import kill
 from scriptfall.application import Application
 from scriptfall.game.commands import EnterDungeon, ExitDungeon, Interact, Move, ReturnToTown, Stop
 from scriptfall.game.dungeon.generation import DungeonConfig

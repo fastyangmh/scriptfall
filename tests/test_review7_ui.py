@@ -67,7 +67,7 @@ def test_discovered_object_behind_corner_cannot_hide_reachable_interaction():
 @pytest.mark.parametrize('mouse', [False, True], ids=['keyboard', 'HUD'])
 def test_host_interaction_and_hud_use_the_reachable_target(monkeypatch, tmp_path, mouse):
     from scriptfall.ui.game_screen import MESSAGE
-    from test_controls import host, tap
+    from tests.support.controls import host, tap
 
     game, blocked, reachable = interaction_pair()
     if mouse:

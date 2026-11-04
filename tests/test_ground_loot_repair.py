@@ -1,4 +1,5 @@
 """Final-resolution loot labels, fixed combat facts and unchanged pickup rules."""
+from tests.support.ground_loot_repair import physical
 from dataclasses import replace
 from random import Random
 import pygame
@@ -8,13 +9,12 @@ from scriptfall.game.combat.assassin import MarkView
 from scriptfall.game.items.generation import generate_item
 from scriptfall.game.items.models import GroundItem, Rarity
 from scriptfall.game.simulation import Simulation
-from scriptfall.ui.display import DisplayTransform
 from scriptfall.ui.game_screen import GameScreen, SIZE, WORLD_RECT, CLASS_STATUS
 from scriptfall.ui.presentation import Presentation
 from scriptfall.ui.game_info import combat_status_lines
 from scriptfall.ui.world import draw_world, draw_world_labels
-from test_controls import host, tap
-from test_game_screen_host import capture_panels
+from tests.support.controls import host, tap
+from tests.support.game_screen_host import capture_panels
 
 
 @pytest.fixture(autouse=True)
@@ -35,11 +35,6 @@ def loot_game():
         item=generate_item('iron_sword',Rarity.RARE,30,Random(i+1))
         game.items.ground[item.id]=GroundItem(i+1,item,(130+i*10,105))
     return game
-
-
-def physical(point,window):
-    view=DisplayTransform(SIZE,window).rect
-    return view.x+point[0]*view.width/SIZE[0],view.y+point[1]*view.height/SIZE[1]
 
 
 @pytest.mark.parametrize('window',[(640,360),(1280,720),(1920,1080),(1100,800)])
@@ -149,7 +144,7 @@ def test_host_label_click_and_escape_are_live_without_opening_pause(monkeypatch,
 
 
 def test_decline_text_matches_consumption_while_close_keeps_event():
-    from test_dungeon_events import event_game
+    from tests.support.dungeon_events import event_game
     from scriptfall.ui.dungeon_events import DungeonEventPanel
     game,obj=event_game();panel=DungeonEventPanel();assert panel.open_nearby(game.snapshot())
     assert 'Decline this run' in [c.label for c in panel.controls(panel.current(game.snapshot()))]

@@ -1,4 +1,5 @@
 """Fixed F17 geometry, placement, movement and compatibility contracts."""
+from tests.support.f17_themes import entered
 from dataclasses import asdict, replace
 from hashlib import sha256
 import json
@@ -22,13 +23,6 @@ from tools.f17_measurements import SEEDS, THEMES, OBJECTIVES, topology
 
 NEW = THEMES[1:]
 OLD = json.loads((Path(__file__).parent/'data/f17_old_layouts.json').read_text())
-
-
-def entered(theme, seed=7, objective='boss_hunt', cls='warrior', tier=3):
-    g=Simulation(cls, seed, start='town',progression=Progression(20),dungeon_config=DungeonConfig(objective=objective))
-    g._command(EnterDungeon(seed=seed,tier=tier,theme=theme))
-    assert g.world.layout.theme==theme
-    return g
 
 
 def open_geometry(g):

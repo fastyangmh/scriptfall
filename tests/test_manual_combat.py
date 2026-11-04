@@ -6,8 +6,7 @@ from random import Random
 
 import pytest
 
-from scriptfall.game.commands import (Attack, CastSkill, CommandQueue, Evade,
-    FocusMinions, Interact, Move, MoveTo, PickupItem, RegroupMinions, command_batch)
+from scriptfall.game.commands import (Attack, CastSkill, CommandQueue, FocusMinions, Interact, Move, MoveTo, PickupItem, RegroupMinions, command_batch)
 from scriptfall.game.dungeon.maps import Tile, TileMap
 from scriptfall.game.items.generation import generate_item
 from scriptfall.game.items.models import Rarity

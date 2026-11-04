@@ -2,7 +2,7 @@
 import math
 import pygame
 import pytest
-from test_controls import host, key, tap
+from tests.support.controls import host, key, tap
 from scriptfall.game.commands import Move, MoveTo
 from scriptfall.game.simulation import Simulation
 from scriptfall.ui.bindings import GameKeys, Keymap
@@ -106,7 +106,7 @@ def test_programming_key_release_inside_panel_allows_next_fresh_press(monkeypatc
 
 
 def test_dungeon_choice_keyboard_is_live_and_escape_only_closes_choice(monkeypatch, tmp_path):
-    from test_dungeon_events import event_game
+    from tests.support.dungeon_events import event_game
     game, obj = event_game()
     hp = game.player.hp
     frames = host(monkeypatch, tmp_path, game, [tap(pygame.K_e), [], tap(pygame.K_ESCAPE), [],

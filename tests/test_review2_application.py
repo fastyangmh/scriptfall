@@ -91,7 +91,7 @@ def trial_fixture():
 
 
 def test_main_hud_trial_preview_matches_the_actual_wrapped_entry(monkeypatch, tmp_path):
-    from test_controls import host, tap
+    from tests.support.controls import host, tap
 
     game = trial_fixture()
     previews = []

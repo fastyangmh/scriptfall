@@ -10,7 +10,7 @@ from scriptfall.game.items.models import RolledAffix
 from scriptfall.game.items.slots import EquipmentSlot
 from scriptfall.persistence import MissingCharacterError, PersistenceError
 from scriptfall.persistence.database import Database
-from scriptfall.persistence.mappers import Preferences, RunRecord, SaveState, _ValidatedRunHistory, _timestamp, reconstruct_item, validate
+from scriptfall.persistence.mappers import validate_preference_fields, Preferences, RunRecord, SaveState, _ValidatedRunHistory, _timestamp, reconstruct_item, validate
 from scriptfall.persistence.models import (Character, Item, Affix, InventorySlot,
     EquipmentSlotRow, StashSlot, Waypoint, DungeonRun, Setting, MaterialBalance, LegendaryUnlock)
 
@@ -20,18 +20,6 @@ def _unique_object(pairs):
     if len(result) != len(pairs):
         raise ValueError('Duplicate saved JSON key')
     return result
-
-
-def _preference_fields(selected: Iterable[str] | None) -> frozenset[str]:
-    """Validate an explicit write set; omitted selection means all preferences."""
-    available = frozenset(field.name for field in fields(Preferences))
-    try:
-        requested = available if selected is None else frozenset(selected)
-        if not requested <= available:
-            raise ValueError('Unknown preference field')
-        return requested
-    except (TypeError, ValueError) as error:
-        raise PersistenceError('Invalid preference field selection') from error
 
 
 @dataclass(frozen=True)
@@ -62,7 +50,7 @@ class SaveRepository:
         stamp = now()
         validate(SaveState(str(uuid4()), 'Preferences', 'warrior', stamp, stamp,
                            0, 0, 0, (), (), preferences=preferences))
-        selected = _preference_fields(preference_fields)
+        selected = validate_preference_fields(preference_fields)
         try:
             with self.database.sessions.begin() as session:
                 for field in fields(Preferences):
@@ -259,7 +247,7 @@ class SaveRepository:
     def save(self, state: SaveState, *, preference_fields: Iterable[str] | None = None) -> None:
         """Commit character state and the explicitly selected global preferences."""
         validate(state, _history=self._validated_history)
-        selected = _preference_fields(preference_fields)
+        selected = validate_preference_fields(preference_fields)
         try:
             with self.database.sessions.begin() as session:
                 existing = session.get(Character, state.character_id)

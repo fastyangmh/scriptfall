@@ -1,6 +1,7 @@
 """Validated immutable save data and reconstruction without RNG or ORM entities."""
 from scriptfall.game.challenges import MAX_CHALLENGE
-from dataclasses import dataclass
+from collections.abc import Iterable
+from dataclasses import dataclass, fields
 from typing import ClassVar
 from datetime import datetime, timezone
 from math import isfinite
@@ -80,6 +81,18 @@ class Preferences:
         object.__setattr__(self, 'control_bindings', normalize_bindings(self.control_bindings, notices=notices))
         object.__setattr__(self, 'control_notices', tuple(notices))
 
+
+
+def validate_preference_fields(selected: Iterable[str] | None) -> frozenset[str]:
+    """Validate an explicit write set; omitted selection means all preferences."""
+    available = frozenset(field.name for field in fields(Preferences))
+    try:
+        requested = available if selected is None else frozenset(selected)
+        if not requested <= available:
+            raise ValueError('Unknown preference field')
+        return requested
+    except (TypeError, ValueError) as error:
+        raise PersistenceError('Invalid preference field selection') from error
 
 
 @dataclass(frozen=True)

@@ -449,7 +449,7 @@ def test_command_transport_rejects_non_string_identity(command):
 
 @pytest.mark.parametrize('stash', [False, True])
 def test_host_search_focus_blocks_gameplay_global_shortcuts_and_programming(monkeypatch, tmp_path, stash):
-    from test_controls import host, tap
+    from tests.support.controls import host, tap
     game = town(Simulation(start='town'))
     position = game.player.view().position
     events = [tap(pygame.K_e if stash else pygame.K_i), tap(pygame.K_SLASH),

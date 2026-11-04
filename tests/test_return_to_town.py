@@ -1,26 +1,25 @@
 """Living dungeon departures share authoritative input, cleanup and save rules."""
+from tests.support.return_to_town import entered
 from math import dist
 from random import Random
 
 import pygame
 import pytest
 
-from test_controls import host, key, tap
-from test_dungeon_events import event_game
-from test_dungeon_objectives import kill
+from tests.support.controls import host, key, tap
+from tests.support.dungeon_events import event_game
+from tests.support.dungeon_objectives import kill
 from scriptfall.application import Application
 from scriptfall.game.combat.effects import StatusEffect
 from scriptfall.game.commands import (
     CastSkill, ChooseDungeonEvent, EnterDungeon, EquipItem, ExitDungeon,
     Move, PickupItem, ReturnToTown,
 )
-from scriptfall.game.dungeon.generation import DungeonConfig
 from scriptfall.game.dungeon.world import INTERACTION_RANGE
 from scriptfall.game.items.currency import Gold
 from scriptfall.game.items.generation import generate_item
 from scriptfall.game.items.materials import MaterialDrop
 from scriptfall.game.items.models import Rarity
-from scriptfall.game.progression import Progression
 from scriptfall.game.simulation import Simulation
 from scriptfall.game.stats import StatModifier
 from scriptfall.persistence import PersistenceError
@@ -34,17 +33,6 @@ def default_controls():
     KEYMAP.configure()
     yield
     KEYMAP.configure()
-
-
-def entered(*, objective='boss_hunt', class_id='warrior', challenge=False):
-    game = Simulation(class_id, start='town', progression=Progression(40 if challenge else 1),
-                      dungeon_config=DungeonConfig(objective=objective))
-    if challenge:
-        game.world.normal_completed.add(7)
-    game.commands.submit(EnterDungeon(seed=2, tier=7 if challenge else 1, challenge=int(challenge)))
-    game.tick()
-    assert game.world.kind == 'dungeon'
-    return game
 
 
 def submitted_commands(monkeypatch, game):
@@ -395,20 +383,18 @@ def test_host_manual_return_pauses_automation_until_explicit_resume(monkeypatch,
 
 
 def test_host_dead_training_player_keeps_existing_restart_lifecycle(monkeypatch, tmp_path):
-    from scriptfall.ui import app
     game = Simulation()
     game.player.hp = 0
     restored = []
+    initial = [game]
 
     def restart(*args, **kwargs):
+        if initial:
+            return initial.pop()
         replacement = Simulation(*args, **kwargs)
         restored.append(replacement)
         return replacement
 
-    def press_restart(shell):
-        monkeypatch.setattr(app, 'Simulation', restart)
-        return tap(pygame.K_r)
-
-    host(monkeypatch, tmp_path, game, [press_restart, []])
+    host(monkeypatch, tmp_path, game, [tap(pygame.K_r), []], simulation_factory=restart)
     assert len(restored) == 1 and restored[0] is not game
     assert restored[0].world.kind == 'training' and restored[0].player.hp > 0

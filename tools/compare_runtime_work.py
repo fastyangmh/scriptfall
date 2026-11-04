@@ -9,6 +9,7 @@ from collections.abc import Mapping
 from dataclasses import fields, is_dataclass
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import platform
@@ -20,6 +21,71 @@ from time import perf_counter, thread_time
 
 ROOT = Path(__file__).resolve().parents[1]
 METRICS = ('mean_ms', 'p50_ms', 'p95_ms', 'p99_ms')
+PHASES = ('callback_cpu', 'callback_wall', 'simulation_cpu', 'simulation_wall')
+ABBA = ('baseline', 'candidate', 'candidate', 'baseline')
+
+
+def finite_number(value, *, minimum=0):
+    return type(value) in (int, float) and math.isfinite(value) and value >= minimum
+
+
+def digest(value):
+    return isinstance(value, str) and len(value) == 64 and all(c in '0123456789abcdef' for c in value)
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError('Invalid runtime-work receipt: ' + message)
+
+
+def validate_scenario(row, ticks, theme):
+    from tools.density_scenarios import summary
+    require(isinstance(row, dict) and row.get('theme') == theme, 'scenario identity/order differs')
+    states = row.get('states')
+    require(isinstance(states, list) and len(states) == (ticks + 599) // 600
+            and all(digest(state) for state in states), 'missing or invalid state checkpoints')
+    raw, summaries = row.get('raw_seconds'), row.get('summaries')
+    require(isinstance(raw, dict) and set(raw) == set(PHASES), 'missing raw phases')
+    require(isinstance(summaries, dict) and set(summaries) == set(PHASES), 'missing summaries')
+    for phase in PHASES:
+        values, stated = raw[phase], summaries[phase]
+        count = (ticks + 5) // 6 if phase.startswith('callback') else ticks
+        require(isinstance(values, list) and len(values) == count
+                and all(finite_number(v) for v in values), 'invalid raw samples: ' + phase)
+        expected = summary(values)
+        require(isinstance(stated, dict) and type(stated.get('samples')) is int
+                and stated['samples'] == count, 'invalid sample count: ' + phase)
+        for metric in (*METRICS, 'max_ms'):
+            value = stated.get(metric)
+            require(finite_number(value) and value > 0
+                    and math.isclose(value, expected[metric], rel_tol=1e-12, abs_tol=0),
+                    'non-finite, zero or inconsistent summary: ' + phase + '/' + metric)
+
+
+def validate_runs(runs, threshold):
+    from tools.density_scenarios import THEMES
+    require(finite_number(threshold), 'threshold must be finite and nonnegative')
+    require(isinstance(runs, list) and len(runs) > 0 and len(runs) % 4 == 0, 'complete ABBA cycles required')
+    require(all(isinstance(run, dict) for run in runs), 'runs must be objects')
+    require(tuple(run.get('side') for run in runs) == ABBA * (len(runs) // 4), 'ABBA order differs')
+    first, sources = runs[0], {}
+    for run in runs:
+        require(type(run.get('receipt_version')) is int and run['receipt_version'] == 1, 'unsupported receipt version')
+        ticks = run.get('ticks')
+        require(type(ticks) is int and ticks >= 600 and ticks == first.get('ticks'), 'tick counts differ or are invalid')
+        source = run.get('source_sha256')
+        require(digest(source) and source == run.get('source_sha256_before'), 'source changed while sampling')
+        previous = sources.setdefault(run['side'], source)
+        require(source == previous, 'source changed within ' + run['side'])
+        require(digest(run.get('tool_sha256')), 'invalid tool digest')
+        for key in ('tool_sha256', 'python', 'platform', 'cpu_clock'):
+            require(isinstance(run.get(key), str) and bool(run[key]) and run[key] == first.get(key),
+                    'incompatible ' + key)
+        require(run['cpu_clock'] == 'thread_time', 'thread CPU clock required')
+        rows = run.get('results')
+        require(isinstance(rows, list) and len(rows) == len(THEMES), 'missing or extra scenarios')
+        for row, theme in zip(rows, THEMES):
+            validate_scenario(row, ticks, theme)
 
 
 def plain(value):
@@ -39,6 +105,9 @@ def sample(output, ticks):
     from scriptfall.scripting.runtime import ScriptRuntime
     from tools.density_scenarios import initialize, strategy, summary, THEMES
     from tools.source_identity import source_identity
+    root = Path(scriptfall.__file__).resolve().parents[2]
+    source_before = source_identity(root)['sha256']
+    tool_before = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
     rows = []
     for theme in THEMES:
         game = initialize('warrior_defensive', 15)
@@ -47,7 +116,7 @@ def sample(output, ticks):
             path = Path(directory)/'policy.py'
             path.write_text(strategy('warrior_defensive', 7, 15, theme, 123))
             runtime = ScriptRuntime(path, game.logs.append)
-            values = {k: [] for k in ('callback_cpu', 'callback_wall', 'simulation_cpu', 'simulation_wall')}
+            values = {k: [] for k in PHASES}
             states = []
             for tick in range(ticks):
                 if tick % 6 == 0:
@@ -66,13 +135,17 @@ def sample(output, ticks):
                     states.append(hashlib.sha256(json.dumps(state, sort_keys=True).encode()).hexdigest())
             rows.append(dict(theme=theme, states=states, raw_seconds=values,
                              summaries={k: summary(v) for k, v in values.items()}))
-    root = Path(scriptfall.__file__).resolve().parents[2]
-    output.write_text(json.dumps(dict(module=scriptfall.__file__, source_sha256=source_identity(root)['sha256'],
-        tool_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(), ticks=ticks,
-        python=sys.version, platform=platform.platform(), cpu_clock='thread_time', results=rows), indent=2)+'\n')
+    source_after = source_identity(root)['sha256']
+    tool_after = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+    require(source_after == source_before and tool_after == tool_before, 'source/tool changed while sampling')
+    output.write_text(json.dumps(dict(receipt_version=1, module=scriptfall.__file__,
+        source_sha256_before=source_before, source_sha256=source_after,
+        tool_sha256=tool_after, ticks=ticks, python=sys.version,
+        platform=platform.platform(), cpu_clock='thread_time', results=rows), indent=2, allow_nan=False)+'\n')
 
 
 def compare(runs, threshold):
+    validate_runs(runs, threshold)
     comparisons = []
     for index, scenario in enumerate(runs[0]['results']):
         states = [r['results'][index]['states'] for r in runs]
@@ -99,11 +172,13 @@ def main():
     p.add_argument('--threshold', type=float, default=10)
     p.add_argument('--sample', action='store_true')
     a = p.parse_args()
-    if a.ticks < 600 or a.cycles < 1 or a.threshold < 0:
+    if a.ticks < 600 or a.cycles < 1 or not finite_number(a.threshold):
         p.error('ticks >= 600, cycles >= 1 and threshold >= 0 are required')
     if a.sample:
         sample(a.output, a.ticks)
         return
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
     if not a.baseline:
         p.error('--baseline is required')
     a.output.mkdir(parents=True, exist_ok=False)

@@ -1,9 +1,9 @@
 """F4 authoritative minions; all saves are isolated pytest fixtures."""
+from tests.support.summoner import game, summon
 from dataclasses import FrozenInstanceError
 from unittest.mock import patch
 import pytest
 from scriptfall.application import Application
-from scriptfall.game.simulation import Simulation
 from scriptfall.game.progression import Progression
 from scriptfall.game.commands import CastSkill, FocusMinions, RegroupMinions, UnequipSkill, LearnSkill, EquipSkill, UpgradeSkill, SaveBuildPreset, ApplyBuildPreset
 from scriptfall.game.stats import StatModifier
@@ -13,19 +13,6 @@ from scriptfall.game.combat.damage import DamageRequest
 from scriptfall.game.skills import DamageType
 from scriptfall.scripting.api import PlayerAPI
 from scriptfall.ui.input import ManualCombat
-
-
-def game(level=1, town=False):
-    return Simulation('summoner', start='town' if town else 'training', progression=Progression(level))
-
-
-def summon(g, skill='summon_guard'):
-    previous_ids = {m.actor.id for m in g.minions.owned}
-    g._command(CastSkill(skill))
-    created = [m for m in g.minions.owned if m.actor.id not in previous_ids]
-    assert len(created) == 1, tuple(g.logs)[-1:]
-    assert created[0].type == {'summon_guard': 'guard', 'summon_spirit': 'spirit'}[skill]
-    return created[0]
 
 
 def test_summon_fixture_rejects_failed_cast_instead_of_returning_existing_guard():

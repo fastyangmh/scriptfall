@@ -14,8 +14,8 @@ from scriptfall.ui.bindings import KEYMAP
 from scriptfall.ui.display import DisplayTransform
 from scriptfall.persistence.mappers import Preferences
 from scriptfall.ui.settings import SettingsPanel, SETTINGS_ROWS
-from test_controls import host, key, tap
-from test_game_screen_host import capture_commands, capture_panels
+from tests.support.controls import host, key, tap
+from tests.support.game_screen_host import capture_commands, capture_panels
 
 
 @pytest.fixture(autouse=True)

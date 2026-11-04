@@ -9,7 +9,6 @@ requested = False
 
 def update():
     global requested
-    stored, capacity = player.stash(), player.stash_capacity
     if ITEM_ID is None or requested or not world.in_town() or player.hp <= 0:
         return
     chest = next(n for n in world.town_npcs() if 'stash' in n.services)

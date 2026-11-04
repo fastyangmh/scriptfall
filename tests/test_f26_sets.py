@@ -5,7 +5,7 @@ from scriptfall.game.items.sets import EQUIPMENT_SETS, SECOND_SET_ROUTES, genera
 from scriptfall.game.combat.actions import prepare_skill
 from scriptfall.game.combat.effects import advance_effects
 from scriptfall.game.commands import UnequipItem
-from tests.test_sets import arena, cast
+from tests.support.sets import arena, cast
 
 
 @pytest.mark.parametrize('id', SECOND_SET_ROUTES)

@@ -11,10 +11,10 @@ from scriptfall.game.progression import Progression
 from scriptfall.game.simulation import Simulation
 from scriptfall.ui.game_screen import GameScreen, SIZE, SKILLS, WORLD_RECT
 from scriptfall.ui.presentation import Presentation
-from test_controls import host, tap
-from test_game_screen_host import capture_panels
-from test_ground_loot_repair import physical
-from test_repair_skill_contracts import learn
+from tests.support.controls import host, tap
+from tests.support.game_screen_host import capture_panels
+from tests.support.ground_loot_repair import physical
+from tests.support.repair_skill_contracts import learn
 
 
 @pytest.fixture(autouse=True)

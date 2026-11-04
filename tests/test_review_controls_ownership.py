@@ -14,8 +14,8 @@ from scriptfall.ui.builds import BuildPanel
 from scriptfall.ui.display import DisplayTransform
 from scriptfall.ui.items import ItemPanel
 from scriptfall.ui.services import TownServicePanel
-from test_character_workspace_host import capture_workspace
-from test_controls import host, key, tap
+from tests.support.character_workspace_host import capture_workspace
+from tests.support.controls import host, key, tap
 
 
 def item_game():

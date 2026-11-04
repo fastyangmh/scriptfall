@@ -5,7 +5,7 @@ from unittest.mock import patch
 import json
 from pathlib import Path
 import pytest
-from test_f16_encounters import fixture, step, kill, AFFIXES
+from tests.support.f16_encounters import fixture, step, kill, AFFIXES
 from scriptfall.game.monsters.archetypes import IDS, WEIGHTS, SUPPORT_CAP
 from scriptfall.game.monsters.definitions import MONSTERS
 from scriptfall.game.monsters.spawning import spawn_monster
@@ -175,7 +175,7 @@ def test_keeper_mitigation_composes_with_warden_without_mutating_stats():
 
 
 def keeper_fog_fixture():
-    from test_dungeon import arena, terrain
+    from tests.support.dungeon import arena, terrain
     g=arena()
     g.world.terrain=terrain(('############','#..........#','#..........#','#..........#','############'))
     g.player.x,g.player.y=g.world.terrain.center((4,2))
@@ -246,7 +246,7 @@ def test_elite_generic_once_rewards_and_lifecycle(kind,affix):
 @pytest.mark.parametrize('kind', IDS)
 @pytest.mark.parametrize('killer', ['guard', 'spirit'])
 def test_summoner_guard_spirit_target_and_owner_paragon_attribution(kind, killer):
-    from test_summoner import game, summon
+    from tests.support.summoner import game, summon
     from scriptfall.game.commands import LearnSkill, EquipSkill, FocusMinions
     g=game(40,True)
     g._command(LearnSkill('summon_spirit'));g._command(EquipSkill('summon_spirit',2))
@@ -288,7 +288,7 @@ def test_barbarian_drawback_and_assassin_mark_unchanged(kind):
 @pytest.mark.parametrize('kind', IDS)
 @pytest.mark.parametrize('objective', ('purge','boss_hunt','seal_breaker'))
 def test_ordinary_objective_membership_and_reward_once(kind,objective):
-    from test_f17_themes import entered
+    from tests.support.f17_themes import entered
     g=entered('winding_ossuary',objective=objective)
     e=next(e for e in g.enemies if not e.is_boss)
     replacement=spawn_monster(e.id,MonsterPlacement(kind,g.world.terrain.cell(e.x,e.y),0,level=e.level,tier=e.dungeon_tier),g.world.terrain)
@@ -363,7 +363,7 @@ def test_schema16_save_discards_all_f18_transients(tmp_path):
 
 
 def test_brute_frozen_heavy_hit_procs_belong_to_minion_target():
-    from test_summoner import summon
+    from tests.support.summoner import summon
     g,e,b=fixture(('frozen',),kind='ossuary_brute',cls='summoner')
     m=summon(g);m.actor.x,m.actor.y=e.x+8,e.y
     g.player.x,g.player.y=e.x-40,e.y

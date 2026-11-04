@@ -1,87 +1,19 @@
 """Exercise character deletion through the title's real keyboard and pointer input."""
+from tests.support.character_deletion_ui import choose_for_deletion, click, run_title, saved_characters, tap
 from uuid import uuid4
 import pygame
 import pytest
 
 from scriptfall.application import Application
-from scriptfall.diagnostics import configure_logging
 from scriptfall.paths import UserPaths
 from scriptfall.persistence import MissingCharacterError, PersistenceError
 from scriptfall.persistence.database import Database
 from scriptfall.persistence.repositories import SaveRepository
 from scriptfall.persistence.mappers import SaveState
-from scriptfall.ui.display import DisplayTransform
-from scriptfall.ui.release import Menu, title
-
-
-@pytest.fixture
-def display(monkeypatch):
-    monkeypatch.setenv('SDL_VIDEODRIVER', 'dummy')
-    pygame.display.init(); pygame.font.init()
-    yield
-    pygame.quit()
-
-
-def tap(key):
-    return [pygame.event.Event(pygame.KEYDOWN, key=key, mod=0),
-            pygame.event.Event(pygame.KEYUP, key=key)]
-
-
-def click(menu, index):
-    transform = DisplayTransform(menu._size, pygame.display.get_window_size())
-    x = menu.padding + 10
-    y = menu.option_y + (index - menu.scroll) * menu._row_height + menu._row_height // 2
-    position = (round(transform.rect.x + x * transform.rect.width / menu._size[0]),
-                round(transform.rect.y + y * transform.rect.height / menu._size[1]))
-    return [pygame.event.Event(kind, button=1, pos=position)
-            for kind in (pygame.MOUSEBUTTONDOWN, pygame.MOUSEBUTTONUP)]
-
-
-def saved_characters(paths, count):
-    for _ in range(count):
-        app = Application.open(paths.database, new=True, name='Same', log=lambda _: None)
-        app.close()
-    database = Database(paths.database, lambda _: None)
-    try:
-        return SaveRepository(database).characters()
-    finally:
-        database.close()
-
-
-def run_title(paths, monkeypatch, batches, *, frame_seconds=.6, notice=None):
-    schedule = iter(batches)
-    current = [None]
-    screens = []
-    elapsed = [0.0]
-    draw = Menu.draw
-
-    def record(menu, surface, font):
-        draw(menu, surface, font)
-        current[0] = menu
-        screens.append((menu.title, menu.options, menu.lines, menu.selected))
-
-    def events():
-        elapsed[0] += frame_seconds
-        batch = next(schedule, [])
-        return batch(current[0]) if callable(batch) else batch
-
-    monkeypatch.setattr(Menu, 'draw', record)
-    monkeypatch.setattr(pygame.event, 'get', events)
-    monkeypatch.setattr('scriptfall.ui.release.monotonic', lambda: elapsed[0])
-    result = title(paths, paths.database, configure_logging(paths), frames=len(batches) + 1, notice=notice)
-    return result, screens
-
-
-def choose_for_deletion(index=0):
-    return [
-        [*tap(pygame.K_DOWN), *tap(pygame.K_RETURN)],
-        [*tap(pygame.K_END), *tap(pygame.K_UP), *tap(pygame.K_RETURN)],
-        [*(event for _ in range(index) for event in tap(pygame.K_DOWN)), *tap(pygame.K_RETURN)],
-    ]
 
 
 @pytest.mark.parametrize('cancel', [pygame.K_RETURN, pygame.K_ESCAPE])
-def test_cancel_deletion_keeps_characters_and_selection(display, tmp_path, monkeypatch, cancel):
+def test_cancel_deletion_keeps_characters_and_selection(title_display, tmp_path, monkeypatch, cancel):
     paths = UserPaths(tmp_path)
     rows = saved_characters(paths, 2)
     before = paths.database.read_bytes()
@@ -95,7 +27,7 @@ def test_cancel_deletion_keeps_characters_and_selection(display, tmp_path, monke
     assert paths.database.read_bytes() == before
 
 
-def test_double_click_across_frames_cannot_delete_character(display, tmp_path, monkeypatch):
+def test_double_click_across_frames_cannot_delete_character(title_display, tmp_path, monkeypatch):
     paths = UserPaths(tmp_path)
     saved_characters(paths, 4)
     before = paths.database.read_bytes()
@@ -113,7 +45,7 @@ def test_double_click_across_frames_cannot_delete_character(display, tmp_path, m
 
 
 @pytest.mark.parametrize('last', [False, True])
-def test_stale_title_selection_and_open_reject_deleted_uuid_without_creation(display, tmp_path, monkeypatch, last):
+def test_stale_title_selection_and_open_reject_deleted_uuid_without_creation(title_display, tmp_path, monkeypatch, last):
     paths = UserPaths(tmp_path)
     rows = saved_characters(paths, 1 if last else 2)
     script = paths.prepare_script(rows[0][0])
@@ -138,7 +70,7 @@ def test_stale_title_selection_and_open_reject_deleted_uuid_without_creation(dis
 
 
 @pytest.mark.parametrize('last', [False, True])
-def test_external_delete_refreshes_once_discards_queued_confirmation_and_preserves_others(display, tmp_path, monkeypatch, last):
+def test_external_delete_refreshes_once_discards_queued_confirmation_and_preserves_others(title_display, tmp_path, monkeypatch, last):
     paths = UserPaths(tmp_path)
     rows = saved_characters(paths, 1 if last else 2)
     scripts = {row[0]: paths.prepare_script(row[0]) for row in rows}
@@ -184,7 +116,7 @@ def test_external_delete_refreshes_once_discards_queued_confirmation_and_preserv
     assert {identity: script.read_bytes() for identity, script in scripts.items()} == before_scripts
 
 
-def test_missing_target_refresh_read_failure_is_not_empty_save_and_can_retry(display, tmp_path, monkeypatch):
+def test_missing_target_refresh_read_failure_is_not_empty_save_and_can_retry(title_display, tmp_path, monkeypatch):
     paths = UserPaths(tmp_path)
     rows = saved_characters(paths, 2)
     read = SaveRepository.character_summaries
@@ -222,7 +154,7 @@ def test_missing_target_refresh_read_failure_is_not_empty_save_and_can_retry(dis
 
 @pytest.mark.parametrize('pointer', [False, True])
 @pytest.mark.parametrize('index', [0, 1])
-def test_duplicate_labels_show_progress_and_identity_in_list_and_confirmation(display, tmp_path, monkeypatch, pointer, index):
+def test_duplicate_labels_show_progress_and_identity_in_list_and_confirmation(title_display, tmp_path, monkeypatch, pointer, index):
     paths = UserPaths(tmp_path)
     database = Database(paths.database, lambda _: None)
     stamp = '2026-01-01T00:00:00+00:00'
@@ -257,7 +189,7 @@ def test_duplicate_labels_show_progress_and_identity_in_list_and_confirmation(di
     assert {identity: script.read_bytes() for identity, script in scripts.items()} == before_scripts
 
 
-def test_title_notice_is_visible_without_creating_character(display, tmp_path, monkeypatch):
+def test_title_notice_is_visible_without_creating_character(title_display, tmp_path, monkeypatch):
     paths = UserPaths(tmp_path)
     notice = 'This character is no longer in this save. Choose another character or create a new one.'
     result, screens = run_title(paths, monkeypatch, [[], tap(pygame.K_ESCAPE)], notice=notice)
@@ -270,7 +202,7 @@ def test_title_notice_is_visible_without_creating_character(display, tmp_path, m
 
 
 @pytest.mark.parametrize('index', [0, 1])
-def test_delete_duplicate_named_character_refreshes_list_and_continue(display, tmp_path, monkeypatch, index):
+def test_delete_duplicate_named_character_refreshes_list_and_continue(title_display, tmp_path, monkeypatch, index):
     paths = UserPaths(tmp_path)
     rows = saved_characters(paths, 2)
     script = paths.prepare_script(rows[index][0])
@@ -295,7 +227,7 @@ def test_delete_duplicate_named_character_refreshes_list_and_continue(display, t
     assert script.read_bytes() == source
 
 
-def test_delete_last_character_returns_to_new_character_flow(display, tmp_path, monkeypatch):
+def test_delete_last_character_returns_to_new_character_flow(title_display, tmp_path, monkeypatch):
     paths = UserPaths(tmp_path)
     saved_characters(paths, 1)
     result, screens = run_title(paths, monkeypatch, [*choose_for_deletion(),
@@ -312,7 +244,7 @@ def test_delete_last_character_returns_to_new_character_flow(display, tmp_path, 
         database.close()
 
 
-def test_delete_failure_stays_in_confirmation_and_can_retry(display, tmp_path, monkeypatch):
+def test_delete_failure_stays_in_confirmation_and_can_retry(title_display, tmp_path, monkeypatch):
     paths = UserPaths(tmp_path)
     rows = saved_characters(paths, 1)
     delete = SaveRepository.delete_character
@@ -334,7 +266,7 @@ def test_delete_failure_stays_in_confirmation_and_can_retry(display, tmp_path, m
     assert screens[4][1][0] == 'New Character'
 
 
-def test_pointer_can_choose_and_confirm_character_deletion(display, tmp_path, monkeypatch):
+def test_pointer_can_choose_and_confirm_character_deletion(title_display, tmp_path, monkeypatch):
     paths = UserPaths(tmp_path)
     saved_characters(paths, 1)
     _, screens = run_title(paths, monkeypatch, [[],
@@ -347,7 +279,7 @@ def test_pointer_can_choose_and_confirm_character_deletion(display, tmp_path, mo
 
 
 @pytest.mark.parametrize('pointer', [False, True])
-def test_queued_input_cannot_confirm_before_warning_is_drawn(display, tmp_path, monkeypatch, pointer):
+def test_queued_input_cannot_confirm_before_warning_is_drawn(title_display, tmp_path, monkeypatch, pointer):
     paths = UserPaths(tmp_path)
     saved_characters(paths, 4)
     before = paths.database.read_bytes()
