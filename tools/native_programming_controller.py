@@ -44,7 +44,7 @@ frame_times = []
 render_times = []
 last_frame = None
 main_render_times = []
-from scriptfall.ui import app as _host
+from scriptfall.ui import host_frames as _host
 _main_draw_hooks = []
 
 

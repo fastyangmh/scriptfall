@@ -56,9 +56,21 @@ class ExecutionLimit(BaseException):
 
 class Console(TextIOBase):
     def __init__(self, log: Callable[[str], None]) -> None:
+        super().__init__()
         self.log, self.pending, self.remaining = log, '', 8192
 
+    def _ensure_open(self) -> None:
+        if self.closed:
+            raise ValueError('I/O operation on closed file')
+
+    def writable(self) -> bool:
+        self._ensure_open()
+        return True
+
     def write(self, value: str) -> int:
+        self._ensure_open()
+        if not isinstance(value, str):
+            raise TypeError('write() argument must be str')
         size = len(value)
         if size > self.remaining:
             raise ExecutionLimit('stdout exceeded 8192 characters per execution')
@@ -70,6 +82,7 @@ class Console(TextIOBase):
         return size
 
     def flush(self) -> None:
+        self._ensure_open()
         if self.pending:
             self.log('[Python] ' + self.pending)
             self.pending = ''
@@ -221,9 +234,11 @@ class ScriptRuntime:
                         raise TypeError('update() must be synchronous; async and generator results are not supported')
                     return result
         finally:
-            console.flush()
-            self.last_execution_ms = (monotonic() - started) * 1000
-            self.last_execution_cpu_ms = (process_time() - cpu_started) * 1000
+            try:
+                console.close()
+            finally:
+                self.last_execution_ms = (monotonic() - started) * 1000
+                self.last_execution_cpu_ms = (process_time() - cpu_started) * 1000
 
     def _error(self, error: BaseException) -> None:
         self.state = ScriptState.ERROR

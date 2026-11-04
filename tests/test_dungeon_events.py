@@ -1,30 +1,11 @@
 """F5.1 choices, seeded placement, costs, completion and manual/API parity."""
+from tests.support.dungeon_events import decide, event_game
 from dataclasses import FrozenInstanceError
 import pytest
-from scriptfall.game.commands import ChooseDungeonEvent, EnterDungeon, Interact
+from scriptfall.game.commands import ChooseDungeonEvent, Interact
 from scriptfall.game.dungeon.events import DUNGEON_EVENTS, update_events
-from scriptfall.game.simulation import Simulation
 from scriptfall.scripting.api import PlayerAPI, WorldAPI
 from scriptfall.ui.dungeon_events import ACCEPT, LEAVE, event_click
-
-
-def event_game(effect='blood_altar', seed=123):
-    game = Simulation(start='town', seed=seed)
-    game.commands.submit(EnterDungeon(seed=seed))
-    game.tick()
-    obj = next(o for o in game.world.objects.values() if o.kind == 'event')
-    obj.effect = effect
-    obj.name = DUNGEON_EVENTS[effect].name
-    game.enemies.clear()
-    game.player.x, game.player.y = game.world.terrain.center(obj.cell)
-    game.world.discovered.add(obj.cell)
-    game.world.changed()
-    return game, obj
-
-
-def decide(game, obj, choice):
-    # Exercise authoritative world routing without advancing buff/combat time.
-    game._command(ChooseDungeonEvent(obj.id, choice))
 
 
 def test_seeded_placement_is_bounded_safe_varied_and_repeatable():

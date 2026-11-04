@@ -13,7 +13,7 @@ requires-python = ">=3.12"
 dependencies = ["pygame-ce>=2.5,<3", "SQLAlchemy>=2.0,<3", "platformdirs>=4,<5"]
 
 [project.optional-dependencies]
-dev = ["pytest>=8,<10"]
+dev = ["pytest>=8,<10", "ruff==0.17.3"]
 build = ["pyinstaller>=6.16,<7"]
 
 [tool.setuptools.dynamic]
@@ -28,6 +28,24 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+
+[tool.ruff]
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["F401", "F811", "F821", "F841"]
+
+[tool.ruff.lint.per-file-ignores]
+# These payloads run with native_events.py and explicit controller bindings.
+# Keep other lint checks active; ordinary Python modules get no namespace exemption.
+"tools/native_programming_controller.py" = ["F821"]
+"tools/native_content_controller.py" = ["F821"]
+"tools/native_density_controller.py" = ["F821"]
+"tools/native_encounter_controller.py" = ["F821"]
+"tools/native_editor_acceptance.py" = ["F821"]
+"tools/native_set_economy_controller.py" = ["F821"]
+"tools/native_mobility_controller.py" = ["F821"]
+"tools/native_clipboard_acceptance.py" = ["F821"]
 
 [tool.setuptools.package-data]
 scriptfall = ["assets/manifest.json", "assets/*/*.png", "assets/audio/*.wav", "assets/LICENSE.md", "resources/*.md", "resources/examples/*.py", "resources/examples/*.json", "resources/*.py", "resources/licenses/*.txt", "resources/licenses/*.md", "resources/licenses/native/*.txt", "resources/licenses/python-native/*.txt", "resources/licenses/python-native/*.json"]

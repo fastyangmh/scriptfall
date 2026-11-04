@@ -10,8 +10,7 @@ from scriptfall.persistence.repositories import CharacterSummary
 from scriptfall.ui.display import DisplayTransform
 from scriptfall.ui.fonts import glyph_supported, resolve_menu_font
 from scriptfall.ui.release import Menu, _character_menu, _delete_confirmation
-from test_character_deletion_ui import (choose_for_deletion, click, display, run_title,
-                                        saved_characters, tap)
+from tests.support.character_deletion_ui import choose_for_deletion, click, run_title, saved_characters, tap
 
 
 def physical(point, transform):
@@ -19,7 +18,7 @@ def physical(point, transform):
             round(transform.rect.y + point[1] * transform.rect.height / transform.logical[1]))
 
 
-def test_title_24_character_first_wheel_without_motion_and_page_navigation(display, tmp_path, monkeypatch):
+def test_title_24_character_first_wheel_without_motion_and_page_navigation(title_display, tmp_path, monkeypatch):
     paths = UserPaths(tmp_path)
     saved_characters(paths, 24)
     before = paths.database.read_bytes()
@@ -50,7 +49,7 @@ def test_title_24_character_first_wheel_without_motion_and_page_navigation(displ
 
 
 @pytest.mark.parametrize('window_size', [(640, 360), (1280, 720), (1920, 1080)])
-def test_wrapped_text_and_list_have_independent_focus_and_scaled_wheel(display, monkeypatch, window_size):
+def test_wrapped_text_and_list_have_independent_focus_and_scaled_wheel(title_display, monkeypatch, window_size):
     canvas = pygame.Surface((480, 270))
     font = pygame.font.Font(None, 14)
     menu = Menu('Mixed information', tuple(f'Character {index}' for index in range(24)),
@@ -82,7 +81,7 @@ def test_wrapped_text_and_list_have_independent_focus_and_scaled_wheel(display, 
     assert menu.selected == 23 and menu.text_scroll == 0
 
 
-def test_subsurface_menu_wheel_uses_translated_position_and_preserves_letterboxes(display, monkeypatch):
+def test_subsurface_menu_wheel_uses_translated_position_and_preserves_letterboxes(title_display, monkeypatch):
     parent = pygame.Surface((900, 700))
     canvas = parent.subsurface(pygame.Rect(310, 330, 480, 270))
     menu = Menu('Embedded information', tuple(f'Option {index}' for index in range(24)),
@@ -106,7 +105,7 @@ def test_subsurface_menu_wheel_uses_translated_position_and_preserves_letterboxe
     assert menu.selected == 1 and menu.text_scroll == 3
 
 
-def test_short_status_uses_list_keys_and_long_back_page_uses_text_keys(display):
+def test_short_status_uses_list_keys_and_long_back_page_uses_text_keys(title_display):
     canvas = pygame.Surface((480, 270)); font = pygame.font.Font(None, 14)
     for line in ('Choose a character to delete.', 'Deleted Same.'):
         menu = Menu('Characters', tuple(str(i) for i in range(24)), (line,))
@@ -124,7 +123,7 @@ def test_short_status_uses_list_keys_and_long_back_page_uses_text_keys(display):
     assert menu.text_scroll == 0
 
 
-def test_font_coverage_rejects_real_replacement_bitmap_and_handles_unloadable_candidates(display, monkeypatch):
+def test_font_coverage_rejects_real_replacement_bitmap_and_handles_unloadable_candidates(title_display, monkeypatch):
     base = pygame.font.Font(None, 14)
     # SDL may provide metrics for the replacement. The actual bitmap must decide.
     assert not glyph_supported(base, '\U0010ffff')
@@ -138,7 +137,7 @@ def test_font_coverage_rejects_real_replacement_bitmap_and_handles_unloadable_ca
     assert menu._display_lines[0].startswith('Font missing glyphs:')
 
 
-def test_long_missing_name_confirmation_scrolls_warning_without_arming_delete(display, monkeypatch):
+def test_long_missing_name_confirmation_scrolls_warning_without_arming_delete(title_display, monkeypatch):
     monkeypatch.setattr('scriptfall.ui.fonts.menu_font_candidates', lambda: iter(()))
     stamp = '2026-01-01T00:00:00+00:00'
     characters = tuple(CharacterSummary('00000000-0000-4000-8000-' + suffix, '戰' * 24,
@@ -165,7 +164,7 @@ def test_long_missing_name_confirmation_scrolls_warning_without_arming_delete(di
 
 
 @pytest.mark.parametrize('fallback_available', [False, True])
-def test_textinput_save_reopen_and_delete_cancel_preserve_unicode_names(display, tmp_path, monkeypatch, fallback_available):
+def test_textinput_save_reopen_and_delete_cancel_preserve_unicode_names(title_display, tmp_path, monkeypatch, fallback_available):
     paths = UserPaths(tmp_path)
     base = pygame.font.Font(None, 14)
     monkeypatch.setattr('scriptfall.ui.fonts.ui_font', lambda size=14: base)

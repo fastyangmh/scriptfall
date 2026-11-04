@@ -8,7 +8,7 @@ import pytest
 from scriptfall.ui.bindings import ACTION_REGISTRY, DEFAULT_BINDINGS, KEYMAP, Keymap, GameKeys
 from scriptfall.ui.controls import ControlsPanel
 from scriptfall.persistence.mappers import Preferences
-from test_controls import key, tap, host
+from tests.support.controls import key, tap, host
 
 
 @pytest.fixture(autouse=True)

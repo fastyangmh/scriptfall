@@ -1,5 +1,4 @@
 """Default 1280×720 windows and fitted, crisp coordinate-preserving display."""
-from dataclasses import replace
 import pygame
 import pytest
 from scriptfall.persistence.mappers import Preferences

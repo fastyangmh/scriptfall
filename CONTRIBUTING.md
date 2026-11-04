@@ -22,6 +22,7 @@ workflow builds an artifact; it does not publish or notarize a release.
 | `src/scriptfall/resources/` | Packaged guides and dependency notices |
 | `scripts/` | Copyable public strategies and their shared policy helpers |
 | `tests/` | Regression and deterministic behavior checks |
+| `tests/support/`, `tests/conftest.py` | Shared drivers/helpers and opt-in fixtures; tests do not import other test modules |
 | `tools/` | Build, audit and acceptance tools; see [the tool guide](tools/README.md) |
 | `docs/gameplay/`, `docs/controls/` | Current gameplay rules and generated controls |
 | `build/validation/`, `dist/` | Ignored generated evidence and build output |
@@ -64,7 +65,10 @@ Extend shared lifecycle and validation boundaries instead of duplicating setup:
 | --- | --- |
 | Simulation restoration and transaction callbacks | `Application._restore_simulation()` in `application.py`; new persistent domains need coverage after restart and reload |
 | World command validation and object dispatch | `WorldActions.execute()` in `game/dungeon/interactions.py`; preserve rejection precedence, seeded streams and event order |
-| CLI definitions and launch policy | `ui/launch_options.py`; bootstrap and full parsing share startup options, while `ui/app.py` owns logging, recovery and SDL lifecycle |
+| CLI definitions and launch policy | `ui/launch_options.py`; `ui/app.py` assembles the desktop and owns logging/recovery |
+| Desktop input and frame scheduling | `ui/host_input.py` routes modal decisions/commands; `ui/host_frames.py` advances and renders frames using explicit `host_state.py` records |
+| Resource release | `ui/lifecycle.py` attempts every host cleanup even after failure; database release also survives encounter cleanup errors |
+| Save revision acknowledgements | `SaveRepository` owns loaded/committed state; Application receives the same initialized repository through its constructor |
 
 For transaction coverage, read committed state through an independent database
 connection before another tick or shutdown can autosave. Exercise commit failure
@@ -82,6 +86,7 @@ multi-monitor or human gameplay acceptance.
 Run checks from the repository root:
 
 ```sh
+.venv/bin/ruff check src tests tools scripts
 .venv/bin/python -m tools.run_tests
 .venv/bin/python tools/check_docs.py
 .venv/bin/python -m tools.controls_docs --check
@@ -93,6 +98,13 @@ Use targeted pytest cases while developing, then run the complete suite for
 changes spanning shared code. `tools.run_tests` verifies that every collected case
 ran exactly once, with no skips. Additional gameplay, save and native checks are
 documented in [tools/README.md](tools/README.md).
+
+The locked Ruff rules reject unused imports/locals, redefinitions and unresolved
+names. Only the explicitly composed native-controller payload files exempt F821;
+their declared launcher namespace is not a general exemption for production code.
+Keep shared test helpers in `tests/support` and shared fixtures in `conftest.py`.
+Retain behavior assertions in each test; avoid asserting private implementation
+details or replacing real persistence/host boundaries with mocks unnecessarily.
 
 Update current guides alongside behavior. Regenerate both API references after
 catalog changes:

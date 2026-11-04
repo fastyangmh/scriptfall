@@ -274,7 +274,7 @@ def test_forge_empty_space_does_not_select_or_confirm(page):
 
 
 def test_event_keyboard_select_cancel_and_accept_preserve_live_simulation():
-    from tests.test_dungeon_events import event_game
+    from tests.support.dungeon_events import event_game
     g, obj = event_game(); panel = DungeonEventPanel(); before = g.snapshot()
     assert panel.open_nearby(before)
     panel.handle(key(pygame.K_ESCAPE), before, g.commands.submit)

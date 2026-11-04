@@ -1,4 +1,5 @@
 """Named action, modal, edge and real-host input regressions."""
+from tests.support.controls import host, key, tap
 import pygame
 import pytest
 from scriptfall.game.simulation import Simulation
@@ -8,14 +9,6 @@ from scriptfall.ui.bindings import KEYMAP, Keymap, GameKeys, controls_lines
 from scriptfall.ui.input import interaction_prompt, skill_slot
 from scriptfall.ui.services import TownServicePanel
 from scriptfall.ui.items import ItemPanel
-
-
-def key(value, mod=0, repeat=False):
-    return pygame.event.Event(pygame.KEYDOWN, key=value, mod=mod, repeat=repeat)
-
-
-def tap(value):
-    return [key(value), pygame.event.Event(pygame.KEYUP, key=value)]
 
 
 def test_build_smoke_learns_equips_upgrades_and_reloads_with_current_controls(tmp_path, monkeypatch):
@@ -136,42 +129,18 @@ def test_service_escape_cancels_confirmation_before_closing(service):
     assert not panel.open
 
 
-def host(monkeypatch, tmp_path, game, schedule):
-    """Actual event loop and domain ticks, with a deterministic SDL event source."""
-    from scriptfall.ui import app
-    monkeypatch.setenv('SDL_VIDEODRIVER', 'dummy')
-    monkeypatch.setattr(app, 'Simulation', lambda *a, **kw: game)
-    shells = []; frames = []; batch = iter(schedule)
-    original = app.ProgrammingWindow
-    def shell(*a, **kw):
-        result = original(*a, **kw); result.focused_id = result.main.id
-        shells.append(result); return result
-    monkeypatch.setattr(app, 'ProgrammingWindow', shell)
-    def events():
-        entry = next(batch, [])
-        return entry(shells[0]) if callable(entry) else entry
-    monkeypatch.setattr(pygame.event, 'get', events)
-    class Clock:
-        def tick(self, fps): return 100
-    monkeypatch.setattr(pygame.time, 'Clock', Clock)
-    monkeypatch.setattr(pygame.display, 'flip', lambda: frames.append(game.snapshot()))
-    monkeypatch.setattr('sys.argv', ['scriptfall', '--training', '--no-audio', '--script', str(tmp_path/'test.py'), '--frames', str(len(schedule))])
-    app.main()
-    return frames
-
-
 def test_host_render_reuses_post_command_state_without_retaining_it_between_frames(monkeypatch, tmp_path):
     from random import Random
     from scriptfall.game.commands import EquipItem
     from scriptfall.game.items.generation import generate_item
     from scriptfall.game.items.models import Rarity
-    from scriptfall.ui import app
+    from scriptfall.ui import app, host_frames
 
     game = Simulation('mage', start='town')
     item = generate_item('oak_staff', Rarity.RARE, 1, Random(7))
     game.items.inventory.add(item)
     snapshots, rendered, renderers = [], [], []
-    original_snapshot, original_draw = game.snapshot, app.draw
+    original_snapshot, original_draw = game.snapshot, host_frames.draw
     original_game_draw, original_workspace_draw = app.GameScreen.draw, app.CharacterWorkspace.draw
     def snapshot():
         state = original_snapshot()
@@ -193,7 +162,7 @@ def test_host_render_reuses_post_command_state_without_retaining_it_between_fram
         renderers.append(name)
         return result
     monkeypatch.setattr(game, 'snapshot', snapshot)
-    monkeypatch.setattr(app, 'draw', draw)
+    monkeypatch.setattr(host_frames, 'draw', draw)
     monkeypatch.setattr(app.GameScreen, 'draw', lambda *a, **kw: native_draw('game', original_game_draw, *a, **kw))
     monkeypatch.setattr(app.CharacterWorkspace, 'draw', lambda *a, **kw: native_draw('workspace', original_workspace_draw, *a, **kw))
     def equip(shell):
@@ -366,7 +335,6 @@ def test_enhance_back_click_cannot_confirm_transaction():
     assert not game.commands.pending()
     panel.handle(back_click, game.snapshot(), game.commands.submit)
     assert not panel.open
-
 
 
 def test_fresh_movement_press_in_focus_gain_batch_is_not_lost(monkeypatch, tmp_path):

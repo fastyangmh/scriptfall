@@ -1,4 +1,5 @@
 """Set identity, actual combat transitions, economy and historical saves."""
+from tests.support.sets import arena, cast, execute, wear
 from dataclasses import replace, FrozenInstanceError
 from random import Random
 import sqlite3
@@ -17,7 +18,6 @@ from scriptfall.game.items.views import item_view
 from scriptfall.game.economy import sell_price, OFFERS
 from scriptfall.game.crafting import salvage_yield, reroll_options
 from scriptfall.game.simulation import Simulation
-from scriptfall.game.progression import Progression
 from scriptfall.game.models import Entity
 from scriptfall.game.stats import CharacterStats, Stats
 from scriptfall.game.town import NPCS
@@ -26,53 +26,6 @@ from scriptfall.persistence import PersistenceError
 from scriptfall.persistence.mappers import validate, logical_snapshot
 from scriptfall.ui.items import set_tooltip_lines, comparison_data
 from scriptfall.ui.forge import ForgePanel
-from scriptfall.ui.input import equip_selected
-
-
-def execute(game, command):
-    game.commands.submit(command)
-    game.tick()
-
-
-def wear(game, set_id, count=4, manual=False):
-    items = []
-    for index, piece in enumerate(EQUIPMENT_SETS[set_id].pieces[:count]):
-        item = generate_set_piece(set_id, piece.id, 20, Random(100 + index))
-        game.items.inventory.add(item)
-        if manual:
-            execute(game, equip_selected(item_view(item)))
-        else:
-            PlayerAPI(game.snapshot, game.commands.submit).equip(item.id)
-            game.tick()
-        items.append(item)
-    return items
-
-
-def arena(class_id, set_id=None):
-    game = Simulation(class_id, start='town', progression=Progression(20, 0))
-    game.player.x, game.player.y = 120, 168
-    game.enemies = [Entity(1, 'Target', 132, 168,
-        CharacterStats(Stats(max_health=100000, attack_power=0, movement_speed=0)))]
-    if set_id:
-        wear(game, set_id)
-    game.enemies[:] = [e for e in game.enemies if e.id == 1]
-    game.player.stats.resource = 0
-    return game
-
-
-def cast(game, skill_id, *, direction=None):
-    if skill_id not in game.skills.ranks:
-        game.skills.ranks[skill_id] = 1
-    game.skills.slots = [skill_id, None, None, None]
-    game.skills.cooldowns[skill_id] = 0
-    from scriptfall.game.skills import Targeting
-    if direction:
-        command = CastSkill(skill_id, direction=direction)
-    elif game.skills.definition(skill_id).targeting in (Targeting.AROUND_PLAYER, Targeting.SELF):
-        command = CastSkill(skill_id)
-    else:
-        command = CastSkill(skill_id, target_id=1)
-    return cast_skill(command, game.player, game.enemies, game.skills, game.rng, sets=game.sets)
 
 
 @pytest.mark.parametrize('set_id', EQUIPMENT_SETS)
@@ -150,7 +103,7 @@ def test_manual_and_python_equipment_use_same_domain_and_effects(set_id):
 
 def test_mage_stats_and_comparison_immediately_include_threshold():
     game = Simulation('mage', start='town')
-    items = wear(game, 'ashwalker', 2)
+    wear(game, 'ashwalker', 2)
     third = generate_set_piece('ashwalker', 'ashwalker:gloves', 20, Random(102))
     game.items.inventory.add(third)
     api = PlayerAPI(game.snapshot, game.commands.submit)
@@ -439,7 +392,6 @@ def test_set_source_filter_preserves_custom_table_and_no_empty_base_is_generated
 
 
 def test_missed_set_casts_grant_no_resource_combo_or_flow_rewards():
-    from scriptfall.game.skills import Targeting
     for set_id, skill_id in [('stormforged', 'whirlwind'), ('volleyguard', 'multishot'), ('flowweaver', 'roundhouse')]:
         game = arena(EQUIPMENT_SETS[set_id].class_id, set_id)
         game.enemies.clear(); game.player.stats.resource = 50

@@ -5,8 +5,8 @@ import pytest
 from scriptfall.game.simulation import Simulation
 from scriptfall.ui.bindings import KEYMAP
 from scriptfall.ui.character_workspace import PAGES
-from test_character_workspace_host import capture_workspace, click
-from test_controls import host, key, tap
+from tests.support.character_workspace_host import capture_workspace, click
+from tests.support.controls import host, key, tap
 
 
 @pytest.fixture(autouse=True)

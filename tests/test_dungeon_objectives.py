@@ -1,4 +1,5 @@
 """F5.3 authoritative objectives, detached facts and independent generation."""
+from tests.support.dungeon_objectives import interact, kill
 from dataclasses import FrozenInstanceError
 import pytest
 from scriptfall.game.commands import EnterDungeon, Interact, ExitDungeon, ChooseDungeonEvent
@@ -16,17 +17,6 @@ def entered(kind='boss_hunt', seed=2):
     game = Simulation(start='town', dungeon_config=DungeonConfig(objective=kind))
     game._command(EnterDungeon(seed=seed))
     return game
-
-
-def kill(game, enemy, source=0):
-    enemy.hp = 0
-    game._record_damage(DamageEvent(source, enemy.id, DamageType.PHYSICAL, 100, False))
-
-
-def interact(game, obj):
-    game.player.x, game.player.y = game.world.terrain.center(obj.cell)
-    game.world.discover((game.player.x, game.player.y))
-    game._command(Interact(obj.id))
 
 
 def test_selection_repeatable_distribution_and_stream_independence():

@@ -7,7 +7,7 @@ import warnings
 import pygame
 import pytest
 from scriptfall.persistence.mappers import Preferences
-from scriptfall.ui.bindings import ACTION_REGISTRY, DEFAULT_BINDINGS, GameKeys, KEYMAP, Keymap, normalize_bindings
+from scriptfall.ui.bindings import ACTION_REGISTRY, GameKeys, KEYMAP, Keymap, normalize_bindings
 from scriptfall.ui.controls import ControlsPanel
 from scriptfall.ui.display import DisplayTransform
 from scriptfall.ui.release import Menu

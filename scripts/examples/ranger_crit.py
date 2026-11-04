@@ -133,7 +133,6 @@ def update() -> None:
 
 
 def combat(enemy):
-    distance = dist(player.position, enemy.position)
     visible = world.enemies()
     isolated = [e for e in visible if not any(o.id != e.id and dist(o.position, e.position) <= 45 for o in visible)]
     priority = min(isolated or visible or (enemy,), key=lambda e: e.hp)

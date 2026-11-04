@@ -2,7 +2,7 @@
 import pygame
 import pytest
 
-from test_controls import host, key, tap
+from tests.support.controls import host, key, tap
 from scriptfall.diagnostics import configure_logging
 from scriptfall.game.simulation import Simulation
 from scriptfall.paths import UserPaths

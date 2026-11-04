@@ -1,11 +1,12 @@
 """Native HUD controls routed through the actual SDL host and domain ticks."""
+from tests.support.game_screen_host import capture_commands, capture_panels
 from dataclasses import replace
 
 import pygame
 import pytest
 
-from test_controls import host, key, tap
-from test_dungeon_events import event_game
+from tests.support.controls import host, key, tap
+from tests.support.dungeon_events import event_game
 from scriptfall.game.commands import Attack, CastSkill, ChooseDungeonEvent, Move, MoveTo
 from scriptfall.game.progression import Progression
 from scriptfall.game.simulation import Simulation
@@ -22,29 +23,6 @@ def physical(point, window):
     fitted = DisplayTransform(SIZE, window).rect
     return (fitted.x + point[0] * fitted.width / SIZE[0],
             fitted.y + point[1] * fitted.height / SIZE[1])
-
-
-def capture_panels(monkeypatch):
-    from scriptfall.ui import app
-    captured = {}
-    for name in ('ItemPanel', 'BuildPanel', 'SettingsPanel', 'WorldInfoPanel', 'DungeonEventPanel', 'GameScreen'):
-        original = getattr(app, name)
-        def construct(*args, _name=name, _original=original, **kwargs):
-            instance = _original(*args, **kwargs)
-            captured[_name] = instance
-            return instance
-        monkeypatch.setattr(app, name, construct)
-    return captured
-
-
-def capture_commands(monkeypatch, game):
-    submitted = []
-    original = game.commands.submit
-    def submit(command):
-        submitted.append(command)
-        return original(command)
-    monkeypatch.setattr(game.commands, 'submit', submit)
-    return submitted
 
 
 @pytest.mark.parametrize('point,owner', [
@@ -168,7 +146,7 @@ def test_hidden_legacy_event_accept_area_cannot_choose_until_explicit_interactio
 
 
 def test_normal_host_draws_world_once_and_reuses_same_map_minimap_layer(monkeypatch, tmp_path):
-    from scriptfall.ui import app, game_screen, world
+    from scriptfall.ui import host_frames, game_screen, world
     game = Simulation(start='town')
     draws, minimaps, tiles = [], [], []
     original_world, original_minimap, original_tiles = world.draw_world, world.draw_minimap, world._draw_minimap_tiles
@@ -182,7 +160,7 @@ def test_normal_host_draws_world_once_and_reuses_same_map_minimap_layer(monkeypa
     def draw_tiles(surface, view, area, *args, **kwargs):
         tiles.append((view, area.size))
         return original_tiles(surface, view, area, *args, **kwargs)
-    for module in (app, game_screen):
+    for module in (host_frames, game_screen):
         monkeypatch.setattr(module, 'draw_world', draw_world)
         monkeypatch.setattr(module, 'draw_minimap', draw_minimap)
     monkeypatch.setattr(world, '_draw_minimap_tiles', draw_tiles)

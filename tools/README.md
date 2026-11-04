@@ -203,6 +203,12 @@ runs two serial ABBA cycles against the baseline source using the same interpret
 6,000 ticks per scene and unchanged script limits. Periodic public-state/RNG hashes
 must match. The gate compares median per-run thread-CPU mean/p50/p95/p99 values
 with a 10% allowance; every raw sample, including unfavorable samples, is retained.
+Before comparison, versioned receipts must contain complete ABBA cycles, the
+expected ordered scenes, matching tick/interpreter/platform/clock/tool metadata,
+and stable source identities within each side and throughout each sample. The
+baseline and candidate source identities may differ. Checkpoint and raw-sample
+counts are validated; summaries must agree with finite, nonnegative raw values
+and have positive CPU costs. Malformed receipts raise an error rather than pass.
 Run it without other deliberate CPU-heavy local tests. Native CI compares RC1 to
 the current candidate. This does not establish physical frame rate.
 

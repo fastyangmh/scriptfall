@@ -9,17 +9,15 @@ from scriptfall.game.seeds import checked_seed
 from scriptfall.game.simulation import Simulation
 from scriptfall.persistence import MissingCharacterError, PersistenceError
 from scriptfall.persistence.database import DEFAULT_DATABASE, Database
-from scriptfall.persistence.mappers import Preferences, RunRecord, SaveState, now, restore
-from scriptfall.persistence.repositories import SaveRepository, _preference_fields
+from scriptfall.persistence.mappers import Preferences, RunRecord, SaveState, now, restore, validate_preference_fields
+from scriptfall.persistence.repositories import SaveRepository
 
 
 class Application:
-    def __init__(self, database: Database, state: SaveState) -> None:
-        self.database = database
-        self.repository = SaveRepository(database)
+    def __init__(self, repository: SaveRepository, state: SaveState) -> None:
+        self.database = repository.database
+        self.repository = repository
         self.state = state
-        self.repository._loaded_timestamps[state.character_id] = state.last_played_at
-        self.repository._committed_runs = (state.character_id, state.last_played_at, state.runs)
         self.preferences = state.preferences
         self.simulation = self._restore_simulation()
         try:
@@ -101,7 +99,7 @@ class Application:
                 state = SaveState(character_id or str(uuid4()), name.strip(), class_id or 'warrior',
                                   timestamp, timestamp, 0 if seed is None else seed, 0, 0, (), (), preferences=repository.preferences())
                 # Validate and construct before writing a new active character.
-                app = cls(database, state)
+                app = cls(repository, state)
                 state = app.capture()
                 app.state = state
                 app.repository.save(state, preference_fields=())
@@ -111,9 +109,7 @@ class Application:
                     raise PersistenceError(f'Saved class is {state.class_id}; use --new --class {class_id} for a separate character')
                 if seed is not None:
                     state = replace(state, seed=seed)
-                app = cls(database, state)
-                # Retain the loaded identity so another session's deletion cannot be undone.
-                app.repository = repository
+                app = cls(repository, state)
                 app.simulation.logs.append(f'[Load] Loaded {app.simulation.class_definition.name}; '
                                            f'{len(state.inventory)} inventory items and {len(state.equipment)} equipment slots restored')
             return app
@@ -257,7 +253,7 @@ class Application:
         explicit = {name: value for name, value in dict(automation=automation, show_log=show_log,
                     editor_visible=editor_visible, console_visible=console_visible).items() if value is not None}
         updated = replace(presentation or self.preferences, **explicit)
-        selected = _preference_fields(preference_fields) | explicit.keys() | {
+        selected = validate_preference_fields(preference_fields) | explicit.keys() | {
             field.name for field in fields(Preferences)
             if getattr(updated, field.name) != getattr(self.preferences, field.name)}
         self.preferences = updated
@@ -280,5 +276,7 @@ class Application:
         try:
             return self.save()
         finally:
-            self._discard_encounter()
-            self.database.close()
+            try:
+                self._discard_encounter()
+            finally:
+                self.database.close()

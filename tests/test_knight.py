@@ -73,7 +73,7 @@ def test_ineligible_sources(mode):
     if mode=='zero':e.stats=CharacterStats(Stats(attack_power=0,critical_chance=0))
     if mode=='unknown':g.enemies=[]
     if mode=='coincident':e.x,e.y=g.player.x,g.player.y
-    event=g.enemy_damage(e,dtype,direct=mode!='ground')
+    g.enemy_damage(e,dtype,direct=mode!='ground')
     assert g.player.stats.resource==0
     assert effect(g).resolve_generated==0
     assert not g.events.count('knight_guarded')

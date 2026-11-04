@@ -1,10 +1,11 @@
 """Review regressions through legal builds, authoritative casts and visible UI facts."""
+from tests.support.repair_skill_contracts import learn
 from random import Random
 
 import pygame
 import pytest
 
-from scriptfall.game.commands import AllocateTalent, CastSkill, EquipSkill, LearnSkill, UpgradeSkill
+from scriptfall.game.commands import AllocateTalent, CastSkill, UpgradeSkill
 from scriptfall.game.combat.actions import prepare_skill
 from scriptfall.game.combat.effects import StatusEffect
 from scriptfall.game.items.sets import EQUIPMENT_SETS, generate_set_piece
@@ -15,17 +16,6 @@ from scriptfall.game.stats import CharacterStats, Stats, StatModifier
 from scriptfall.ui.bindings import GameKeys
 from scriptfall.ui.builds import BuildPanel, skill_detail_lines
 from scriptfall.ui.hud import slot_status
-
-
-def learn(game, skill, rank, slot):
-    commands = [] if skill in game.skills.ranks else [LearnSkill(skill)]
-    commands += [UpgradeSkill(skill)] * (rank - game.skills.ranks.get(skill, 1))
-    commands.append(EquipSkill(skill, slot))
-    for command in commands:
-        game.commands.submit(command)
-    game.flush_management()
-    game.skills.validate_build()
-    assert game.skills.ranks[skill] == rank and game.skills.slots[slot] == skill
 
 
 def sweep_build(rank, proportional):

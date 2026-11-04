@@ -4,7 +4,7 @@ import pytest
 
 from scriptfall.game.commands import ApplyLegendaryPower, MoveTo
 from scriptfall.ui.bindings import Keymap
-from tests.test_editor_pointer_selection import session, draw, event
+from tests.support.editor_pointer_selection import draw, event
 
 
 class RecordedSurface(pygame.Surface):
@@ -40,8 +40,8 @@ def record_fonts(monkeypatch, surface):
 
 @pytest.mark.parametrize('size,detached', [((480, 320), True), ((960, 640), True), ((640, 520), False)])
 @pytest.mark.parametrize('body_size', [10, 28])
-def test_debug_glyphs_and_zoom_hint_fit_without_overlapping_error(session, monkeypatch, size, detached, body_size):
-    ui, game, runtime = session
+def test_debug_glyphs_and_zoom_hint_fit_without_overlapping_error(editor_session, monkeypatch, size, detached, body_size):
+    ui, game, runtime = editor_session
     ui.detached = detached
     ui.editor.set_font_size(body_size)
     runtime.last_error = 'Traceback (most recent call last):\n  File "/a/very/long/path/player.py", line 42\nValueError: ' + 'long message '*20
@@ -67,8 +67,8 @@ def test_debug_glyphs_and_zoom_hint_fit_without_overlapping_error(session, monke
     assert ui.editor.font_size == body_size
 
 
-def test_debug_snapshot_keyboard_mouse_scroll_and_close_preserve_session(session):
-    ui, game, runtime = session
+def test_debug_snapshot_keyboard_mouse_scroll_and_close_preserve_session(editor_session):
+    ui, game, runtime = editor_session
     font, body, _, _ = draw(ui, game, runtime, (480, 320))
     for _ in range(10):
         game.commands.submit(MoveTo(1, 2))
@@ -96,7 +96,7 @@ def test_debug_snapshot_keyboard_mouse_scroll_and_close_preserve_session(session
     assert (ui.editor.text, ui.editor.path.read_bytes(), game.ticks, game.commands.pending(), runtime.state) == before
 
 
-def test_debug_shortcuts_follow_the_actual_internal_keymap(session, monkeypatch):
+def test_debug_shortcuts_follow_the_actual_internal_keymap(editor_session, monkeypatch):
     # Programming controls are fixed in user preferences. Substitute an internal
     # mapping to protect the shared hint/handler contract without enabling rebinds.
     import scriptfall.ui.programming as programming
@@ -104,7 +104,7 @@ def test_debug_shortcuts_follow_the_actual_internal_keymap(session, monkeypatch)
     keymap._codes['pause_simulation'] = (pygame.K_F2,)
     keymap._codes['step_simulation'] = (pygame.K_F3,)
     monkeypatch.setattr(programming, 'KEYMAP', keymap)
-    ui, game, runtime = session
+    ui, game, runtime = editor_session
     canvas = RecordedSurface((480, 320))
     font = record_fonts(monkeypatch, canvas)
     ui.detached = True
@@ -117,8 +117,8 @@ def test_debug_shortcuts_follow_the_actual_internal_keymap(session, monkeypatch)
     assert ui.step_requested
 
 
-def test_plain_plus_and_d_insert_text_while_modified_shortcuts_keep_their_roles(session):
-    ui, game, runtime = session
+def test_plain_plus_and_d_insert_text_while_modified_shortcuts_keep_their_roles(editor_session):
+    ui, game, runtime = editor_session
     draw(ui, game, runtime, (480, 320))
     original = ui.editor.text
     event(ui, game, runtime, pygame.KEYDOWN, key=pygame.K_PLUS, mod=0)
@@ -132,10 +132,10 @@ def test_plain_plus_and_d_insert_text_while_modified_shortcuts_keep_their_roles(
 
 @pytest.mark.parametrize('physical_size', [(640, 360), (1280, 720), (1920, 1080)])
 @pytest.mark.parametrize('dialog', ['debug', 'examples', 'guard'])
-def test_first_wheel_reaches_embedded_modal_local_text_without_mouse_motion(session, monkeypatch, physical_size, dialog):
+def test_first_wheel_reaches_embedded_modal_local_text_without_mouse_motion(editor_session, monkeypatch, physical_size, dialog):
     from scriptfall.ui.app import coding_event
     from scriptfall.ui.display import DisplayTransform
-    ui, game, runtime = session
+    ui, game, runtime = editor_session
     ui.detached = False
     if dialog == 'debug':
         runtime.last_error = 'ValueError: ' + 'complete traceback detail '*40
@@ -165,8 +165,8 @@ def test_first_wheel_reaches_embedded_modal_local_text_without_mouse_motion(sess
     assert abs(menu.pointer[0]-local[0]) <= 1 and abs(menu.pointer[1]-local[1]) <= 1
 
 
-def test_first_wheel_reaches_detached_debug_local_text_without_mouse_motion(session, monkeypatch):
-    ui, game, runtime = session
+def test_first_wheel_reaches_detached_debug_local_text_without_mouse_motion(editor_session, monkeypatch):
+    ui, game, runtime = editor_session
     ui.detached = True
     runtime.last_error = 'ValueError: ' + 'complete detail '*40
     ui.open_debug(game, runtime)

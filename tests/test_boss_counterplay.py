@@ -2,7 +2,7 @@
 from dataclasses import FrozenInstanceError
 
 import pytest
-from test_dungeon import arena, apis, terrain
+from tests.support.dungeon import arena, apis, terrain
 from scriptfall.game.combat.actions import apply_damage
 from scriptfall.game.combat.damage import DamageRequest
 from scriptfall.game.combat.effects import StatusEffect

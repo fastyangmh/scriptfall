@@ -13,8 +13,8 @@ from scriptfall.game.simulation import Simulation
 from scriptfall.scripting.api import WorldAPI
 from scriptfall.ui.game_info import info_sections
 from scriptfall.ui.world_info import WorldInfoPanel
-from test_controls import key
-from test_dungeon_objectives import kill, interact
+from tests.support.controls import key
+from tests.support.dungeon_objectives import kill, interact
 
 
 @pytest.mark.parametrize('class_id', CLASSES)
@@ -144,7 +144,7 @@ def test_town_hud_exposes_next_goal_without_replacing_combat_objectives():
 
 
 def test_trial_clear_does_not_claim_normal_tier_clear():
-    from test_return_to_town import entered
+    from tests.support.return_to_town import entered
     game = entered(challenge=True)
     kill(game, next(enemy for enemy in game.enemies if enemy.is_boss))
     interact(game, next(obj for obj in game.world.objects.values() if obj.kind == 'exit'))
@@ -176,7 +176,7 @@ def test_journey_through_bounded_public_python_runtime(tmp_path):
 
 
 def test_host_journey_page_pauses_both_world_and_python(monkeypatch, tmp_path):
-    from test_controls import host, tap
+    from tests.support.controls import host, tap
     game = Simulation(start='town')
     frames = host(monkeypatch, tmp_path, game,
         [[], tap(pygame.K_m), tap(pygame.K_LEFTBRACKET), tap(pygame.K_PAGEDOWN),

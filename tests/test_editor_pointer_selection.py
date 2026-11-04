@@ -1,35 +1,9 @@
 """Real Programming event sequences preserve text while selecting across layouts."""
+from tests.support.editor_pointer_selection import draw, event
 import pygame
 import pytest
 
-from scriptfall.game.simulation import Simulation
-from scriptfall.scripting.runtime import ScriptRuntime
-from scriptfall.ui.fonts import programming_font
-from scriptfall.ui.programming import ProgrammingUI
 from scriptfall.ui.programming_window import ProgrammingWindow
-
-
-@pytest.fixture
-def session(tmp_path, monkeypatch):
-    monkeypatch.setenv('SDL_VIDEODRIVER', 'dummy')
-    pygame.display.init()
-    pygame.font.init()
-    pygame.display.set_mode((960, 640))
-    path = tmp_path/'player.py'
-    path.write_text('\n'.join('abc def ghi jkl ' + 'x'*80 for _ in range(30)))
-    ui = ProgrammingUI(path, editor_visible=True)
-    game = Simulation()
-    runtime = ScriptRuntime(path, game.logs.append, auto_start=False)
-    yield ui, game, runtime
-    runtime.stop()
-    pygame.quit()
-
-
-def draw(ui, game, runtime, size, detached=True):
-    ui.detached = detached
-    surface = pygame.Surface(size)
-    ui.draw(surface, game, runtime, programming_font(14), gameplay_hud=False, detached_layout=detached)
-    return ui.editor._layout(ui.editor_rect(size), programming_font(14))
 
 
 def point(editor, font, body, row, column):
@@ -38,17 +12,10 @@ def point(editor, font, body, row, column):
             body.y + (row-editor.scroll)*max(12, font.get_linesize()) + 2)
 
 
-def event(ui, game, runtime, kind, pos=None, **kwargs):
-    values = dict(kwargs)
-    if pos is not None:
-        values['pos'] = pos
-    return ui.handle(pygame.event.Event(kind, values), runtime, game)
-
-
 @pytest.mark.parametrize('size,detached', [((480, 320), True), ((960, 640), True), ((640, 520), False)])
 @pytest.mark.parametrize('font_size', [10, 14, 28])
-def test_drag_selects_forward_reverse_and_multiple_rows_without_edits(session, size, detached, font_size):
-    ui, game, runtime = session
+def test_drag_selects_forward_reverse_and_multiple_rows_without_edits(editor_session, size, detached, font_size):
+    ui, game, runtime = editor_session
     editor = ui.editor
     editor.set_font_size(font_size)
     font, body, _, _ = draw(ui, game, runtime, size, detached)
@@ -72,8 +39,8 @@ def test_drag_selects_forward_reverse_and_multiple_rows_without_edits(session, s
 
 
 @pytest.mark.parametrize('font_size', [10, 28])
-def test_drag_uses_existing_scroll_and_clamps_outside_body(session, font_size):
-    ui, game, runtime = session
+def test_drag_uses_existing_scroll_and_clamps_outside_body(editor_session, font_size):
+    ui, game, runtime = editor_session
     editor = ui.editor
     editor.set_font_size(font_size)
     font, body, _, _ = draw(ui, game, runtime, (480, 320))
@@ -96,8 +63,8 @@ def test_drag_uses_existing_scroll_and_clamps_outside_body(session, font_size):
     assert not ui.editor_dragging and editor.selection == selection
 
 
-def test_drag_selection_supports_clipboard_replace_undo_redo_and_shift(session, monkeypatch):
-    ui, game, runtime = session
+def test_drag_selection_supports_clipboard_replace_undo_redo_and_shift(editor_session, monkeypatch):
+    ui, game, runtime = editor_session
     editor = ui.editor
     font, body, _, _ = draw(ui, game, runtime, (960, 640))
     start, end = point(editor, font, body, 0, 2), point(editor, font, body, 1, 6)
@@ -132,8 +99,8 @@ def test_drag_selection_supports_clipboard_replace_undo_redo_and_shift(session, 
     assert editor.selection == (2, 9)
 
 
-def test_first_body_press_from_game_focus_starts_drag(session):
-    ui, game, runtime = session
+def test_first_body_press_from_game_focus_starts_drag(editor_session):
+    ui, game, runtime = editor_session
     font, body, _, _ = draw(ui, game, runtime, (640, 520), False)
     ui.focused = False
     event(ui, game, runtime, pygame.MOUSEBUTTONDOWN, point(ui.editor, font, body, 0, 2), button=1)
@@ -143,8 +110,8 @@ def test_first_body_press_from_game_focus_starts_drag(session):
 
 
 @pytest.mark.parametrize('boundary', ['focus', 'modal', 'panel', 'detach', 'missed_release', 'hide'])
-def test_drag_cancels_at_input_owner_boundaries(session, boundary):
-    ui, game, runtime = session
+def test_drag_cancels_at_input_owner_boundaries(editor_session, boundary):
+    ui, game, runtime = editor_session
     font, body, _, _ = draw(ui, game, runtime, (960, 640))
     start = point(ui.editor, font, body, 0, 2)
     event(ui, game, runtime, pygame.MOUSEBUTTONDOWN, start, button=1)
@@ -167,8 +134,8 @@ def test_drag_cancels_at_input_owner_boundaries(session, boundary):
     assert not ui.editor_dragging
 
 
-def test_only_body_starts_drag_and_native_shell_observes_foreign_release(session):
-    ui, game, runtime = session
+def test_only_body_starts_drag_and_native_shell_observes_foreign_release(editor_session):
+    ui, game, runtime = editor_session
     font, body, footer, _ = draw(ui, game, runtime, (960, 640))
     for position in ((body.x-5, body.y+2), footer.center, (30, 110)):
         selection = ui.editor.selection

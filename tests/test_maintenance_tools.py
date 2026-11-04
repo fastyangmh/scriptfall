@@ -1,6 +1,5 @@
 """Regression boundaries for maintained tools, using disposable tiny fixtures."""
 import ast
-from dataclasses import replace
 import json
 from pathlib import Path
 from random import Random
@@ -203,7 +202,7 @@ def test_native_economy_two_slot_clicks_unequip_both_items_through_host(tmp_path
     from scriptfall.game.commands import EquipItem
     from scriptfall.game.items.sets import EQUIPMENT_SETS, generate_set_piece
     from scriptfall.game.simulation import Simulation
-    from test_controls import host, tap
+    from tests.support.controls import host, tap
     game = Simulation(start='town')
     for index, piece in enumerate(EQUIPMENT_SETS['stormforged'].pieces):
         item = generate_set_piece('stormforged', piece.id, 10, Random(index))

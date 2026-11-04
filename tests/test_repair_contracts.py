@@ -186,7 +186,7 @@ def test_duplicate_consumable_keys_refuse_ambiguous_save_and_preserve_disk(tmp_p
 @pytest.mark.parametrize('operation', ['preflight', 'import'])
 @pytest.mark.parametrize('fail_backup', [False, True])
 def test_sqlite_connections_close_with_real_backup_and_exception(tmp_path, monkeypatch, operation, fail_backup):
-    from test_persistence import older_database
+    from tests.support.persistence import older_database
     source = tmp_path/'old.db'; older_database(source)
     original_connect = sqlite3.connect; opened = []
     class Connection(sqlite3.Connection):

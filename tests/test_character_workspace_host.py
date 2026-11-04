@@ -1,4 +1,5 @@
 """Character pages retain the real host's pause, decision and input ownership."""
+from tests.support.character_workspace_host import capture_workspace, click
 from random import Random
 
 import pygame
@@ -10,34 +11,8 @@ from scriptfall.game.items.models import Rarity
 from scriptfall.game.progression import Progression
 from scriptfall.game.simulation import Simulation
 from scriptfall.ui.builds import BuildPanel
-from scriptfall.ui.character_workspace import CONTENT, SIZE
-from scriptfall.ui.display import DisplayTransform
-from test_controls import host, key, tap
-
-
-def capture_workspace(monkeypatch):
-    from scriptfall.ui import app
-    captured = {}
-    for name in ('ItemPanel', 'BuildPanel', 'CharacterWorkspace'):
-        original = getattr(app, name)
-        def factory(*args, _name=name, _original=original, **kwargs):
-            result = _original(*args, **kwargs)
-            captured[_name] = result
-            return result
-        monkeypatch.setattr(app, name, factory)
-    return captured
-
-
-def physical(point, window):
-    viewport = DisplayTransform(SIZE, window).rect
-    return (viewport.x + point[0] * viewport.width / SIZE[0],
-            viewport.y + point[1] * viewport.height / SIZE[1])
-
-
-def click(point, window=SIZE):
-    position = physical(point, window)
-    return [pygame.event.Event(kind, button=1, pos=position)
-            for kind in (pygame.MOUSEBUTTONDOWN, pygame.MOUSEBUTTONUP)]
+from scriptfall.ui.character_workspace import CONTENT
+from tests.support.controls import host, key, tap
 
 
 @pytest.mark.parametrize('tab,pending,value', [

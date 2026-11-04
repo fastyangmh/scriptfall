@@ -1,4 +1,5 @@
 """MVP-3 geometry, visibility, interactions, AI and public-script run tests."""
+from tests.support.dungeon import apis, arena, terrain
 from dataclasses import FrozenInstanceError
 from random import Random
 import pytest
@@ -9,18 +10,12 @@ from scriptfall.game.dungeon.pathfinding import find_path
 from scriptfall.game.dungeon.world import WorldObject, WorldState
 from scriptfall.game.items.generation import generate_item
 from scriptfall.game.items.models import Rarity
-from scriptfall.game.monsters.ai import MonsterAI
 from scriptfall.game.monsters.definitions import ELITES, MONSTERS
 from scriptfall.game.monsters.spawning import spawn_monster
 from scriptfall.game.simulation import Simulation
-from scriptfall.scripting.api import PlayerAPI, WorldAPI
+from scriptfall.scripting.api import WorldAPI
 from scriptfall.scripting.runner import run_dungeon
 from scriptfall.ui.input import click, interact_nearest
-
-
-def terrain(rows: tuple[str, ...]) -> TileMap:
-    symbols = {'#': Tile.WALL, '.': Tile.FLOOR, 'D': Tile.DOOR}
-    return TileMap(len(rows[0]), len(rows), 16, tuple(tuple(symbols[c] for c in row) for row in rows))
 
 
 def test_discovery_revisits_follow_door_changes_reset_and_map_replacement():
@@ -293,23 +288,6 @@ def test_exploration_tracks_same_size_discovery_changes_and_frontier_origins():
     first, second = world.terrain.center((1, 1)), world.terrain.center((2, 1))
     assert exploration_goal(world, first) is None
     assert exploration_goal(world, second) == first
-
-
-def arena(class_id: str = 'warrior') -> Simulation:
-    game = Simulation(class_id)
-    game.world = WorldState()
-    game.world.kind, game.world.name = 'dungeon', 'Test dungeon'
-    game.world.terrain = terrain(('########', '#......#', '#......#', '#......#', '#......#', '########'))
-    game.world.discovered = {(x, y) for y in range(6) for x in range(8)}
-    game.width, game.height = 128, 96
-    game.player.x, game.player.y = game.world.terrain.center((2, 2))
-    game.enemies.clear()
-    game.ai = MonsterAI()
-    return game
-
-
-def apis(game: Simulation) -> tuple[PlayerAPI, WorldAPI]:
-    return PlayerAPI(game.snapshot, game.commands.submit), WorldAPI(game.snapshot, game.commands.submit)
 
 
 def test_legendary_audit_all_four_affixes_reach_api():

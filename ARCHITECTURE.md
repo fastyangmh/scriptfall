@@ -3,6 +3,29 @@
 Scriptfall is an offline Python 3.12+ ARPG. The current application version is
 `1.0.0rc2` in `src/scriptfall/version.py`; scripting API 1.0 is independent.
 
+## Desktop responsibilities
+
+`ui/app.py` is the composition root: it resolves the session and assembles the
+desktop. `host_state.py` separates session, view, input and frame state, with
+explicit factories for restarts. `host_input.py` owns event routing and nested
+decisions; `host_frames.py` owns fixed-step scheduling and post-command rendering.
+These modules submit the same authoritative commands and reuse one post-tick
+snapshot for a frame. `lifecycle.py` handles partial assembly and shutdown:
+each cleanup is attempted even if an earlier one raises, including final save,
+database release and pygame shutdown. Exceptions retain their chained causes.
+The native controls driver uses the scoped `host_state.current_host()` context to
+observe active panels, without scanning GC objects or reading caller locals.
+The context remains available during cleanup and is released even on failure.
+Render profiling hooks the rendering module directly, including hooks installed
+by a controller after desktop assembly.
+
+Application receives the already initialized `SaveRepository`; only the
+repository maintains loaded timestamps and committed run acknowledgements.
+Preference-field validation is a public operation beside the immutable save
+values, shared by Application and persistence. The bounded `Console` implements
+the writable text-stream contract, including closed-state checks and idempotent
+close; a player closing it does not close host stdout or mask a callback failure.
+
 ## Simulation and command boundary
 
 Manual input and trusted local Python submit immutable intentions to the same

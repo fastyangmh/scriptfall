@@ -9,8 +9,8 @@ from scriptfall.game.items.generation import generate_item
 from scriptfall.game.items.models import Rarity
 from scriptfall.game.simulation import Simulation
 from scriptfall.ui.bindings import KEYMAP
-from test_controls import host, key, tap
-from test_game_screen_host import capture_panels
+from tests.support.controls import host, key, tap
+from tests.support.game_screen_host import capture_panels
 
 
 @pytest.fixture(autouse=True)

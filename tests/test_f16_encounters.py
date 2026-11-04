@@ -1,47 +1,18 @@
 """Bounded F16 encounter contracts on disposable deterministic combat state."""
+from tests.support.f16_encounters import AFFIXES, fixture, kill, step
 from random import Random
 from unittest.mock import patch
 
 import pytest
-from test_dungeon import arena, terrain, apis
+from tests.support.dungeon import terrain, apis
 from scriptfall.game.combat.actions import apply_damage
 from scriptfall.game.combat.damage import DamageRequest
 from scriptfall.game.combat.effects import advance_effects, StatusEffect
-from scriptfall.game.dungeon.generation import DungeonGenerator, MonsterPlacement
+from scriptfall.game.dungeon.generation import DungeonGenerator
 from scriptfall.game.dungeon.world import WorldObject
-from scriptfall.game.monsters.ai import Brain, GroundEffect
+from scriptfall.game.monsters.ai import GroundEffect
 from scriptfall.game.monsters.definitions import ELITE_DEFINITIONS
-from scriptfall.game.monsters.spawning import spawn_monster
 from scriptfall.game.skills import DamageType
-
-AFFIXES = ('volatile', 'warden', 'pursuer', 'arcane_zone')
-
-
-def fixture(affixes=(), kind='skeleton', cls='warrior'):
-    g = arena(cls)
-    g.rng = Random(16)
-    e = spawn_monster(101, MonsterPlacement(kind, (3, 2), 0, elite_modifiers=affixes), g.world.terrain)
-    e.cooldown = 100
-    g.enemies.append(e)
-    g._enemy_id = e.id
-    g.world.objects['exit'] = WorldObject('exit', 'exit', 'Exit', (6, 4), 'locked')
-    b = Brain((e.x, e.y))
-    g.ai.brains[e.id] = b
-    return g, e, b
-
-
-def step(g, n=1):
-    for _ in range(n):
-        for e in g.enemies:
-            advance_effects(e, 1/60)
-        g.ai.update(g, 1/60)
-
-
-def kill(g, e, source=None):
-    source = source or g.player
-    event = apply_damage(DamageRequest(source.id, e.id, DamageType.PHYSICAL, 10000), source, e, g.rng)
-    g._record_damage(event)
-    return event
 
 
 def test_assignment_seed_count_eligibility_and_plain_stats():
@@ -370,7 +341,7 @@ def test_phase_and_hazards_are_transient_in_existing_save_policy(tmp_path):
 
 
 def test_optional_volatile_completion_and_rewards_once_excluded_from_purge():
-    from test_dungeon_events import event_game, decide
+    from tests.support.dungeon_events import event_game, decide
     from scriptfall.game.dungeon.events import update_events
     g,obj=event_game('elite_hunt')
     before=g.world.objective.progress

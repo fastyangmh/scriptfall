@@ -1,7 +1,7 @@
 """Phase 2 geometry, timing, bounded support and population contracts."""
 from dataclasses import FrozenInstanceError
 import pytest
-from test_dungeon import arena, terrain, apis
+from tests.support.dungeon import arena, terrain, apis
 from scriptfall.game.dungeon.generation import DungeonGenerator, MonsterPlacement
 from scriptfall.game.dungeon.themes import ENCOUNTERS, DUNGEON_THEMES
 from scriptfall.game.monsters.spawning import spawn_monster

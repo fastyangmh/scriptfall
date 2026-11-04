@@ -6,7 +6,7 @@ import pygame
 import pytest
 
 from scriptfall.game.classes import CLASSES
-from scriptfall.game.commands import EnterDungeon, Move
+from scriptfall.game.commands import EnterDungeon
 from scriptfall.game.dungeon.generation import DungeonConfig
 from scriptfall.game.items.generation import generate_item
 from scriptfall.game.items.models import Rarity
@@ -23,7 +23,7 @@ from scriptfall.ui.hud import slot_status
 from scriptfall.ui.presentation import Presentation
 from scriptfall.ui.programming import ProgrammingUI
 from scriptfall.ui.services import TownServicePanel
-from test_controls import host, key, tap
+from tests.support.controls import host, key
 
 
 @pytest.fixture(autouse=True)

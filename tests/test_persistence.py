@@ -1,4 +1,5 @@
 """Real SQLite round trips, atomic failures, migrations and public application runs."""
+from tests.support.persistence import IDENTITY, older_database
 from dataclasses import replace
 from collections import deque
 from pathlib import Path
@@ -7,7 +8,7 @@ import sqlite3
 from uuid import uuid4
 import pytest
 import scriptfall
-from sqlalchemy import create_engine, inspect, select, text
+from sqlalchemy import inspect, select, text
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from scriptfall.application import Application
 from scriptfall.game.commands import EnterDungeon, EquipItem, PickupItem
@@ -19,12 +20,10 @@ from scriptfall.game.stats import StatModifier
 from scriptfall.persistence import PersistenceError
 from scriptfall.persistence.database import Database
 from scriptfall.persistence import migrations
-from scriptfall.persistence.mappers import RunRecord, logical_snapshot, now, restore
+from scriptfall.persistence.mappers import RunRecord, logical_snapshot, restore
 from scriptfall.persistence.models import Character, SchemaVersion
 from scriptfall.persistence.repositories import SaveRepository
 from scriptfall.scripting.runtime import ScriptRuntime
-
-IDENTITY = '00000000-0000-4000-8000-000000000001'
 
 
 def dump(path):
@@ -72,18 +71,6 @@ def test_database_initialization_foreign_keys_and_idempotence(tmp_path):
     assert dump(path) == before
     assert len(logs) == migrations.CURRENT_VERSION
     database.close()
-
-
-def older_database(path):
-    engine = create_engine(f'sqlite:///{path}')
-    with engine.begin() as connection:
-        SchemaVersion.__table__.create(connection)
-        connection.execute(SchemaVersion.__table__.insert().values(id=1, version=1))
-        migrations.version_one(connection)
-        timestamp = now()
-        connection.execute(migrations.Character.__table__.insert().values(id=IDENTITY, name='Old', class_id='warrior',
-            created_at=timestamp, last_played_at=timestamp, seed=7, entered_runs=0, completed_runs=0))
-    engine.dispose()
 
 
 def test_migration_upgrades_and_preserves_old_rows(tmp_path):

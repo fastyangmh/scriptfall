@@ -11,7 +11,7 @@ from scriptfall.ui.game_screen import GameScreen, SIZE
 from scriptfall.ui.input import ManualCombat
 from scriptfall.ui.presentation import Presentation
 from scriptfall.ui.world_info import WorldInfoPanel
-from test_controls import host, key, tap
+from tests.support.controls import host, key, tap
 
 
 @pytest.fixture
