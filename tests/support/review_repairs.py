@@ -1,14 +1,7 @@
 """Reusable setup and drivers for review repairs tests."""
 import pygame
-import pytest
-from scriptfall.ui.fonts import ui_font
 
 
-@pytest.fixture
-def font():
-    pygame.font.init()
-    yield ui_font(14)
-    pygame.font.quit()
 
 
 class RecordingFont:

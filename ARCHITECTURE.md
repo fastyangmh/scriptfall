@@ -13,6 +13,11 @@ These modules submit the same authoritative commands and reuse one post-tick
 snapshot for a frame. `lifecycle.py` handles partial assembly and shutdown:
 each cleanup is attempted even if an earlier one raises, including final save,
 database release and pygame shutdown. Exceptions retain their chained causes.
+Trusted native drivers use the scoped `host_state.current_host()` context to
+observe active panels, without scanning GC objects or reading caller locals.
+The context remains available during cleanup and is released even on failure.
+Render profiling hooks the rendering module directly, including hooks installed
+by a controller after desktop assembly.
 
 Application receives the already initialized `SaveRepository`; only the
 repository maintains loaded timestamps and committed run acknowledgements.

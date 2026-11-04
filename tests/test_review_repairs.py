@@ -3,6 +3,7 @@ from tests.support.review_repairs import RecordingFont, RecordingSurface
 from pathlib import Path
 import pygame
 import pytest
+from scriptfall.ui.fonts import ui_font
 from scriptfall.application import Application
 from scriptfall.game.classes import CLASSES
 from scriptfall.game.commands import EnterDungeon
@@ -18,6 +19,13 @@ from scriptfall.ui.display import DisplayTransform
 from scriptfall.ui.input import interaction_prompt
 from scriptfall.ui.presentation import Presentation
 from scriptfall.ui.world import draw_world
+
+
+@pytest.fixture
+def font():
+    pygame.font.init()
+    yield ui_font(14)
+    pygame.font.quit()
 
 
 def test_pending_save_retries_latest_state_while_management_freezes_ticks(tmp_path, monkeypatch):

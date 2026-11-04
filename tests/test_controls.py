@@ -134,13 +134,13 @@ def test_host_render_reuses_post_command_state_without_retaining_it_between_fram
     from scriptfall.game.commands import EquipItem
     from scriptfall.game.items.generation import generate_item
     from scriptfall.game.items.models import Rarity
-    from scriptfall.ui import app
+    from scriptfall.ui import app, host_frames
 
     game = Simulation('mage', start='town')
     item = generate_item('oak_staff', Rarity.RARE, 1, Random(7))
     game.items.inventory.add(item)
     snapshots, rendered, renderers = [], [], []
-    original_snapshot, original_draw = game.snapshot, app.draw
+    original_snapshot, original_draw = game.snapshot, host_frames.draw
     original_game_draw, original_workspace_draw = app.GameScreen.draw, app.CharacterWorkspace.draw
     def snapshot():
         state = original_snapshot()
@@ -162,7 +162,7 @@ def test_host_render_reuses_post_command_state_without_retaining_it_between_fram
         renderers.append(name)
         return result
     monkeypatch.setattr(game, 'snapshot', snapshot)
-    monkeypatch.setattr(app, 'draw', draw)
+    monkeypatch.setattr(host_frames, 'draw', draw)
     monkeypatch.setattr(app.GameScreen, 'draw', lambda *a, **kw: native_draw('game', original_game_draw, *a, **kw))
     monkeypatch.setattr(app.CharacterWorkspace, 'draw', lambda *a, **kw: native_draw('workspace', original_workspace_draw, *a, **kw))
     def equip(shell):

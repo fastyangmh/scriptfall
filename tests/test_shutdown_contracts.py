@@ -10,6 +10,7 @@ from scriptfall.paths import UserPaths
 from scriptfall.persistence.database import Database
 from scriptfall.persistence.repositories import SaveRepository
 from scriptfall.ui import app as host
+from scriptfall.ui.host_state import current_host
 
 
 @pytest.mark.parametrize('component', ['window', 'runtime'])
@@ -51,6 +52,8 @@ def test_host_cleanup_failure_still_saves_and_closes_database(tmp_path, monkeypa
         app = opened[0]
         assert app.database in closed
         assert not pygame.display.get_init() and not pygame.font.get_init()
+        with pytest.raises(RuntimeError, match='No active desktop host'):
+            current_host()
         database = Database(paths.database, lambda _: None)
         try:
             assert SaveRepository(database).load(app.state.character_id).gold == 123

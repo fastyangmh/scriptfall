@@ -5,17 +5,15 @@ The launcher supplies OUTPUT_PATH, SCREENSHOT_DIR and the native_events payload.
 """
 from scriptfall.persistence.migrations import CURRENT_VERSION
 import ctypes as C
-import gc
 import json
 from pathlib import Path
 import subprocess
-import sys
 import pygame
 from scriptfall.ui.programming_window import ProgrammingWindow
 from scriptfall.ui.items import ItemPanel
 from scriptfall.ui.builds import BuildPanel
 from scriptfall.ui.services import TownServicePanel
-from scriptfall.application import Application
+from scriptfall.ui.host_state import current_host
 
 real_get = pygame.event.get
 frame = 0
@@ -79,13 +77,14 @@ def click_world(shell, position):
 
 def events():
     global frame, position, script_text, editor_before_game, mouse_events_seen
-    shell = next(o for o in gc.get_objects() if isinstance(o, ProgrammingWindow))
-    application = next(o for o in gc.get_objects() if isinstance(o, Application))
+    host = current_host()
+    shell = host.view.programming_window
+    assert isinstance(shell, ProgrammingWindow)
+    application = host.session.application
+    assert application is not None
     game = application.simulation
-    # Service panes also own ItemPanels. Observe the actual host controllers,
-    # not whichever cached pane happens to appear first in the GC generation.
-    host = sys._getframe(1).f_locals
-    inventory, build, service = host['panel'], host['builds'], host['forge']
+    # The explicit desktop context identifies live panels, including after restart.
+    inventory, build, service = host.view.panel, host.view.builds, host.view.forge
     assert isinstance(inventory, ItemPanel) and isinstance(build, BuildPanel)
     assert isinstance(service, TownServicePanel)
     wants_programming = 129 <= frame < 158 or 177 <= frame < 186
@@ -304,8 +303,7 @@ def events():
         pygame.event.post(pygame.event.Event(pygame.QUIT))
     batch = real_get()
     mouse_events_seen += sum(event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 for event in batch)
-    from scriptfall.ui.bindings import GameKeys
-    keys = next(o for o in gc.get_objects() if isinstance(o, GameKeys))
+    keys = host.input.game_keys
     with Path(OUTPUT_PATH + '.events').open('a') as output:
         output.write(json.dumps(dict(frame=frame, pressed=sorted(keys.pressed), focused=shell.game_focused, service=service.service, enhancing=service.enhancing, confirmation=repr(service.enhancement.confirmation) if service.enhancement else None, input=[dict(type=e.type, key=getattr(e, 'key', None), repeat=getattr(e, 'repeat', None), window=getattr(getattr(e, 'window', None), 'id', None)) for e in batch])) + '\n')
     return batch

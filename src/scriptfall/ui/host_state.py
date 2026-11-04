@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from argparse import Namespace
 from collections.abc import Callable
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -91,14 +93,13 @@ class FrameState:
 
 @dataclass(frozen=True)
 class HostFactories:
-    """Construction and embedded rendering dependencies supplied by the launch root."""
+    """Construction dependencies supplied by the launch root for session restarts."""
     simulation: Callable[..., Simulation]
     runtime: Callable[..., ScriptRuntime]
     presentation: Callable[..., Presentation]
     items: Callable[..., ItemPanel]
     forge: Callable[..., TownServicePanel]
     window_size: Callable[[int], tuple[int, int]]
-    draw: Callable[..., None]
 
 
 @dataclass
@@ -108,3 +109,24 @@ class HostContext:
     input: InputState
     frame: FrameState
     factories: HostFactories
+
+
+_ACTIVE_HOST: ContextVar[HostContext | None] = ContextVar('scriptfall_desktop_host', default=None)
+
+
+def current_host() -> HostContext:
+    """Return the active desktop for trusted host diagnostics and native drivers."""
+    host = _ACTIVE_HOST.get()
+    if host is None:
+        raise RuntimeError('No active desktop host')
+    return host
+
+
+@contextmanager
+def host_scope(host: HostContext):
+    """Retain no host after shutdown; nested hosts restore their caller's scope."""
+    token = _ACTIVE_HOST.set(host)
+    try:
+        yield host
+    finally:
+        _ACTIVE_HOST.reset(token)

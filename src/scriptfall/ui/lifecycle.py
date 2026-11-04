@@ -2,6 +2,7 @@
 from contextlib import ExitStack
 
 import pygame
+from scriptfall.ui.host_state import host_scope
 
 
 class HostLifecycle:
@@ -10,14 +11,21 @@ class HostLifecycle:
         self.session = session
         self.logger = logger
         self.programming_window = None
+        self.scope = ExitStack()
+
+    def bind(self, host):
+        self.scope.enter_context(host_scope(host))
 
     def __enter__(self):
         return self
 
     def __exit__(self, *_):
-        close_host(application=self.session.application, simulation=self.session.simulation,
-                   runtime=self.session.runtime, programming_window=self.programming_window,
-                   logger=self.logger)
+        try:
+            close_host(application=self.session.application, simulation=self.session.simulation,
+                       runtime=self.session.runtime, programming_window=self.programming_window,
+                       logger=self.logger)
+        finally:
+            self.scope.close()
 
 
 def _close_application(application, logger):

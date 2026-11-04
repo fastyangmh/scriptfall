@@ -29,7 +29,7 @@ from scriptfall.ui.launch_options import bootstrap_parser, launch_parser, user_d
 from scriptfall.ui.host_state import GameSession, HostView, InputState, FrameState, HostFactories, HostContext
 from scriptfall.ui.lifecycle import HostLifecycle
 from scriptfall.ui.host_input import route_event
-from scriptfall.ui.host_frames import prepare_frame, advance_frame, render_frame, draw
+from scriptfall.ui.host_frames import prepare_frame, advance_frame, render_frame, draw as draw
 from scriptfall.ui.host_frames import (draw_keyboard_aim as draw_keyboard_aim,
     potion_hud as potion_hud, POTION_HUD_Y as POTION_HUD_Y)
 from scriptfall.ui.host_input import (submit_player_command as submit_player_command,
@@ -149,7 +149,7 @@ def _create_host(session, lifecycle):
             last_feedback=last_feedback,
         ),
         factories=HostFactories(Simulation, ScriptRuntime, Presentation, ItemPanel,
-                                TownServicePanel, game_window_size, draw),
+                                TownServicePanel, game_window_size),
     )
 
 
@@ -229,6 +229,7 @@ def _launch(paths, logger, force_title=False) -> bool:
     session = GameSession(args, application, simulation, preferences, automation, show_log)
     with HostLifecycle(session, logger) as lifecycle:
         host = _create_host(session, lifecycle)
+        lifecycle.bind(host)
         while session.running:
             transform = prepare_frame(host)
             for event in pygame.event.get():

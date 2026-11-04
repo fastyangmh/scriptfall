@@ -246,7 +246,6 @@ def render_frame(host: HostContext, overlays_paused):
     view = host.view
     controls = host.input
     frame = host.frame
-    factories = host.factories
     if view.surface.get_size() != view.programming.size:
         view.surface = pygame.Surface(view.programming.size)
         # A page/editor transition must not resize the user's window.
@@ -275,7 +274,7 @@ def render_frame(host: HostContext, overlays_paused):
             pending_save=bool(session.application and session.application.pending_save),
             simulation_paused=view.programming.simulation_paused)
     else:
-        factories.draw(view.surface, session.simulation, view.font, session.automation, session.show_log, None, controls.selected_tier, controls.selected_theme, view.presentation, controls.selected_challenge, state=state)
+        draw(view.surface, session.simulation, view.font, session.automation, session.show_log, None, controls.selected_tier, controls.selected_theme, view.presentation, controls.selected_challenge, state=state)
         if not overlays_paused and not view.programming.captures_keyboard and not view.event_panel.open:
             draw_keyboard_aim(view.surface, state, view.presentation, controls.combat, controls.aim_slot, view.font)
         if session.application and session.application.pending_save:

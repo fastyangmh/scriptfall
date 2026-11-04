@@ -77,7 +77,7 @@ def test_potion_purchase_expiry_death_load_and_character_isolation(tmp_path):
 
 
 def test_binding_and_complete_stats(monkeypatch):
-    import scriptfall.ui.app as ui
+    import scriptfall.ui.host_frames as ui
     monkeypatch.setattr(ui, 'KEYMAP', Keymap({'use_health_potion': ('h',), 'regroup_minions': ('j',)}))
     game = Simulation('mage', start='town')
     game.player.stats.recalculate((StatModifier('poison_damage', flat=.125),
