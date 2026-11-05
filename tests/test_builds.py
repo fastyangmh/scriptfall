@@ -170,6 +170,31 @@ def test_iron_fortress_is_conditional_and_cache_tracks_only_equipment():
     assert not game.powers.active
 
 
+def test_nearby_armor_checks_sight_only_until_two_living_visible_enemies():
+    dead, far, unknown, blocked = (110, 100), (161, 100), (130, 100), (140, 100)
+    first, boundary, spare = (155, 100), (160, 100), (111, 100)
+    game = arena(positions=(dead, far, unknown, blocked, first, boundary, spare))
+    game.enemies[0].hp = 0
+    game.world.known = lambda position: position != unknown
+    occluded = {blocked}
+    sight_checks = []
+
+    def visible(viewer, position):
+        sight_checks.append(position)
+        return position not in occluded
+
+    game.world.visible = visible
+    equip(game, 'iron_fortress')
+    assert sight_checks == [blocked, first, boundary]
+    assert any(effect.id == 'power:iron_fortress' for effect in game.player.effects)
+
+    sight_checks.clear()
+    occluded.update((boundary, spare))
+    game.sync_powers()
+    assert sight_checks == [blocked, first, boundary, spare]
+    assert not any(effect.id == 'power:iron_fortress' for effect in game.player.effects)
+
+
 @pytest.mark.parametrize('id,skill,class_id,stat,value', [
     ('battle_cry', 'war_cry', 'warrior', 'attack_speed', .4),
     ('endless_volley', 'multishot', 'ranger', 'attack_speed', .35),

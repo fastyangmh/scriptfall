@@ -300,10 +300,8 @@ class Simulation:
 
     def sync_powers(self, *, refresh_proximity=True) -> None:
         self.sets.sync(self)
-        needs_enemies = (self.powers.revision != self.items.equipment.revision or
-                         any(p.hook == PowerHook.NEARBY_ARMOR for p in self.powers.active))
-        self.powers.sync(self.items.equipment, self.player, self._visible_enemies() if needs_enemies else [],
-                         refresh_proximity=refresh_proximity)
+        self.powers.sync(self.items.equipment, self.player, self.enemies,
+                         refresh_proximity=refresh_proximity, can_observe=self._can_observe)
         active_ids = {'power:' + p.id for p in self.powers.active}
         for minion in self.minions.owned:
             minion.actor.effects[:] = [e for e in minion.actor.effects

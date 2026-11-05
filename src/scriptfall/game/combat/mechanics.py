@@ -11,7 +11,7 @@ from scriptfall.game.combat.assassin import TargetMark
 from scriptfall.game.combat.damage import DamageRequest
 from scriptfall.game.combat.effects import StatusEffect
 from scriptfall.game.combat.targeting import CastRejected
-from scriptfall.game.skills import DamageType, F19_SKILLS, skill_resource_cost, skill_resource_efficiency
+from scriptfall.game.skills import DamageType, F19_SKILLS, SKILLS, skill_resource_cost, skill_resource_efficiency
 from scriptfall.game.stats import StatModifier
 
 
@@ -89,8 +89,8 @@ class CombatMechanics:
 
     @staticmethod
     def value(book, hook):
-        return sum(book.definition(s).passive_value for s in book.equipped_ids if s and
-                   book.level >= book.definition(s).unlock_level and book.definition(s).passive_hook == hook)
+        return sum(book.definition(s).passive_value for s in book.equipped_ids
+                   if SKILLS[s].passive_hook == hook and book.level >= SKILLS[s].unlock_level)
 
     def prepare(self, skill, book, caster=None):
         factor = 1
@@ -102,21 +102,24 @@ class CombatMechanics:
             if not self.flow:
                 raise CastRejected('skill requires Flow')
             factor *= 1 + .35 * self.flow
-        if 'flow' in skill.tags:
+        tags = skill.tags
+        if 'flow' in tags:
             factor *= 1 + self.flow * self.value(book, 'flow_damage')
-        if 'multihit' in skill.tags:
+        if 'multihit' in tags:
             factor *= 1 + .08 * self.flow
         venom = self.value(book, 'poison_mastery')
-        traps = self.value(book, 'trap_mastery') if 'trap' in skill.tags else 0
-        counter = self.value(book, 'counter_mastery')
-        passives = tuple(book.definition(s) for s in book.equipped_ids if s and book.level >= book.definition(s).unlock_level)
+        traps = self.value(book, 'trap_mastery') if 'trap' in tags else 0
+        counter = self.value(book, 'counter_mastery') if skill.counter_window else 0
+        passives = tuple(book.definition(s) for s in book.equipped_ids
+                         if SKILLS[s].passive_hook in ('tag_efficiency', 'spirit_efficiency')
+                         and book.level >= SKILLS[s].unlock_level)
         conditional = self.conditional_efficiency(skill, book, caster) if caster is not None and any(pair[1] in book.equipped_ids for pair in F19_SKILLS.values()) else 0
-        ordinary = skill_resource_efficiency(skill, passives)
         cost = skill_resource_cost(skill, passives)
         if conditional:
             # A single 50% ceiling includes ordinary tag discounts.
+            ordinary = skill_resource_efficiency(skill, passives)
             cost *= (1 - min(.5, ordinary + conditional)) / (1 - min(.5, ordinary))
-        return replace(skill, damage=skill.damage * factor * (1 + traps),
+        changes = dict(damage=skill.damage * factor * (1 + traps),
             resource_cost=cost,
             damage_multiplier=skill.damage_multiplier * factor * (1 + traps),
             poison_duration=skill.poison_duration + (venom * 5 if skill.poison_duration else 0),
@@ -124,6 +127,12 @@ class CombatMechanics:
             area_of_effect=skill.area_of_effect + traps * 30,
             trap_lifetime=skill.trap_lifetime + traps * 5,
             counter_window=skill.counter_window + (counter * 1.25 if skill.counter_window else 0))
+        # Public observations serialize integers and floats distinctly.
+        for name, value in changes.items():
+            old = getattr(skill, name)
+            if old != value or type(old) is not type(value):
+                return replace(skill, **changes)
+        return skill
 
     def conditional_efficiency(self, skill, book, caster):
         def active(id):

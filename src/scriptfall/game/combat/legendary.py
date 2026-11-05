@@ -38,7 +38,8 @@ class LegendaryEffects:
         self.class_id, self.revision = class_id, -1
         self.active: tuple[LegendaryPowerDefinition, ...] = ()
 
-    def sync(self, equipment: 'Equipment', caster: 'Entity', enemies: list['Entity'], *, refresh_proximity=True) -> None:
+    def sync(self, equipment: 'Equipment', caster: 'Entity', enemies: list['Entity'], *,
+             refresh_proximity=True, can_observe=None) -> None:
         if self.revision != equipment.revision:
             ids = {item.legendary_power_id for _, item in equipment.items() if item.legendary_power_id}
             self.active = tuple(p for p in LEGENDARY_POWERS.values() if p.id in ids and p.class_id == self.class_id)
@@ -49,12 +50,18 @@ class LegendaryEffects:
             return
         for power in self.active:
             if power.hook == PowerHook.NEARBY_ARMOR:
-                id = 'power:' + power.id
-                nearby = sum(e.hp > 0 and caster.distance(e) <= power.radius for e in enemies)
-                if nearby >= 2:
-                    self._buff(caster, power, (StatModifier('armor', flat=power.value),), .2)
+                nearby = 0
+                for enemy in enemies:
+                    if not (enemy.hp > 0 and caster.distance(enemy) <= power.radius):
+                        continue
+                    if can_observe is not None and not can_observe((enemy.x, enemy.y)):
+                        continue
+                    nearby += 1
+                    if nearby == 2:
+                        self._buff(caster, power, (StatModifier('armor', flat=power.value),), .2)
+                        break
                 else:
-                    caster.effects[:] = [e for e in caster.effects if e.id != id]
+                    caster.effects[:] = [e for e in caster.effects if e.id != 'power:' + power.id]
 
     @staticmethod
     def _buff(caster: 'Entity', power: LegendaryPowerDefinition,
