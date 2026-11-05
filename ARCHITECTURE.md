@@ -1,7 +1,7 @@
 # Scriptfall architecture
 
 Scriptfall is an offline Python 3.12+ ARPG. The current application version is
-`1.0.0rc3` in `src/scriptfall/version.py`; scripting API 1.0 is independent.
+`1.0.0rc4` in `src/scriptfall/version.py`; scripting API 1.0 is independent.
 
 ## Desktop responsibilities
 
@@ -135,8 +135,8 @@ Martial Artist, Summoner, Knight, Barbarian and Assassin. Composition selects re
 mechanic metadata. `game/skills.py` owns skill/passive definitions, rank resolution
 and `combat/actions.py` owns `SkillBook`; no class-specific engine subclasses are required.
 
-Warrior/Ranger/Mage have nine actives and nine passives; Rogue/Martial Artist
-have nine actives and eleven passives. Summoner/Knight/Barbarian/Assassin have five actives
+Warrior/Ranger/Mage have ten actives and nine passives each. Rogue/Martial Artist
+have ten actives and eleven passives each. Summoner/Knight/Barbarian/Assassin have six actives
 and four passives. The earned point budget is two per character level, with ranks 1–10 and
 one authoritative 5×5 gem board per character. `game/gems.py` owns footprints,
 placements, orthogonal links, inventory and shape variants. The equipped roster comes

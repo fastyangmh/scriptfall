@@ -105,6 +105,8 @@ class SkillDefinition:
     rank_cooldown: tuple[float, ...] = (1, 1, .95, .9, .85)
 
     extra_projectiles: int = 0
+    inner_radius_ratio: float = 0.0
+    close_range: float = 0.0
 
     @property
     def max_rank(self) -> int:
@@ -196,9 +198,61 @@ F19_SKILLS = MappingProxyType({
     'barbarian': ('fury_surge', 'calm_cycle'),
     'assassin': ('prepared_dart', 'mobile_preparation'),
 })
-CLASS_ACTIVES = MappingProxyType({c: ids + (F19_SKILLS[c][0],) for c, ids in CLASS_ACTIVES.items()})
+EXPANSION_ACTIVES = MappingProxyType({
+    'warrior': 'cinder_reach',
+    'ranger': 'shatterline_arrow',
+    'mage': 'rime_halo',
+    'rogue': 'gall_bloom',
+    'martial_artist': 'thunder_relay',
+    'summoner': 'lantern_concord',
+    'knight': 'vesper_ring',
+    'barbarian': 'crater_fist',
+    'assassin': 'veil_needle',
+})
+CLASS_ACTIVES = MappingProxyType({
+    c: ids + (F19_SKILLS[c][0], EXPANSION_ACTIVES[c]) for c, ids in CLASS_ACTIVES.items()
+})
 
 _ACTIVE_SKILLS = {
+    'cinder_reach': SkillDefinition('cinder_reach', 'Cinder Reach', 4, 20, 0, .95, 24, 0, Targeting.SINGLE,
+        DamageType.FIRE, unlock_level=10, chain_jumps=2, chain_range=34, burn_duration=2, burn_multiplier=.18,
+        factual_tags=('melee', 'chain', 'status'),
+        description='Strike within 24 units. Fire jumps to up to two new enemies within 34 units of the last. '
+                    'At base rank, each survivor burns for 2s at 18% attack damage per second.'),
+    'shatterline_arrow': SkillDefinition('shatterline_arrow', 'Shatterline Arrow', 3.8, 17, 0, .95, 150, 0,
+        Targeting.SINGLE, DamageType.COLD, unlock_level=10, chain_jumps=1, chain_range=45,
+        required_status='frost_slow', status_bonus=.55, factual_tags=('projectile', 'chain'),
+        description='Shoot within 150 units. The arrow jumps once to a new enemy within 45 units of the first. '
+                    'Each hit deals 55% more damage if its own target was already slowed.'),
+    'rime_halo': SkillDefinition('rime_halo', 'Rime Halo', 4.8, 22, 0, 1.20, 0, 48, Targeting.AROUND_PLAYER,
+        DamageType.COLD, unlock_level=10, inner_radius_ratio=.5, slow_duration=2, slow_multiplier=.65,
+        factual_tags=('ring', 'status'), description='A cold ring around you hits enemies 24–48 units away at '
+                    'base size and slows survivors by 35% for 2s. Area links scale both edges.'),
+    'gall_bloom': SkillDefinition('gall_bloom', 'Gall Bloom', 7, 28, 0, .65, 90, 44, Targeting.POSITION,
+        DamageType.POISON, unlock_level=10, trap_lifetime=7, poison_duration=4, poison_multiplier=.32,
+        factual_tags=('trap', 'area', 'status'),
+        description='Plant within 90 units. At base rank it arms in 0.5s and lasts 7s. An enemy entering '
+                    'its 44-unit radius triggers one burst. Survivors take poison for 4s at 32% attack per second.'),
+    'thunder_relay': SkillDefinition('thunder_relay', 'Thunder Relay', 4.5, 18, 0, .80, 24, 0, Targeting.SINGLE,
+        DamageType.LIGHTNING, unlock_level=10, chain_jumps=2, chain_range=38, flow_spender=True,
+        factual_tags=('melee', 'flow', 'spirit', 'chain'),
+        description='Strike within 24 units, then relay lightning to up to two new enemies within 38 units '
+                    'of the last. Spend Flow on a hit for 35% more damage per point.'),
+    'lantern_concord': SkillDefinition('lantern_concord', 'Lantern Concord', 5, 21, 0, 1, 0, 34,
+        Targeting.AROUND_PLAYER, DamageType.LIGHTNING, unlock_level=10, factual_tags=('summon', 'area'),
+        description='Your living summons emit lightning pulses with a base radius of 34 units. '
+                    'A visible enemy in overlapping pulses takes one hit.'),
+    'vesper_ring': SkillDefinition('vesper_ring', 'Vesper Ring', 5, 22, 0, 1.65, 82, 32, Targeting.POSITION,
+        unlock_level=10, inner_radius_ratio=.5, factual_tags=('resolve', 'ring'),
+        description='Spend Resolve to strike a ring around a point within 82 units. The base ring hits '
+                    '16–32 units from its center. Area links scale both edges.'),
+    'crater_fist': SkillDefinition('crater_fist', 'Crater Fist', 3.5, 21, 0, 1.20, 40, 0, Targeting.DIRECTION,
+        unlock_level=10, cone_cosine=.5, close_range=16, status_bonus=.45, factual_tags=('melee', 'spender'),
+        description='Spend Fury to strike a 40-unit frontal cone. Enemies within 16 units take 45% more damage.'),
+    'veil_needle': SkillDefinition('veil_needle', 'Veil Needle', 3.2, 16, 0, .65, 108, 0, Targeting.SINGLE,
+        unlock_level=10, hits=2, close_range=22, status_bonus=.40, factual_tags=('projectile', 'multihit'),
+        description='Strike a target within 108 units with two needles. Each hit gains 40% damage '
+                    'if the victim is within 22 units of you.'),
     'pressing_advance': SkillDefinition('pressing_advance', 'Pressing Advance', 5, 18, 0, .65, 35, 0, Targeting.SINGLE,
         unlock_level=8, movement_distance=35, hits=2, factual_tags=('melee', 'mobility', 'multihit'),
         description='Validated short approach and two physical hits. Bulwark or War Cry enables Tempered Rhythm cost relief.'),

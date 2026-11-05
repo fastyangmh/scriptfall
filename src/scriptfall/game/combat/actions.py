@@ -1,5 +1,6 @@
 """Skill state and execution; all victims go through the damage pipeline."""
 from dataclasses import replace
+from math import hypot
 from random import Random
 from scriptfall.game.commands import CastSkill
 from scriptfall.game.gems import GemBoard
@@ -8,7 +9,7 @@ from scriptfall.game.combat.damage import DamageEvent, DamageRequest, calculate_
 from scriptfall.game.combat.effects import StatusEffect
 from scriptfall.game.combat.targeting import CastRejected, select_targets, fork_targets
 from scriptfall.game.models import Entity
-from scriptfall.game.skills import SKILLS, SkillView, SkillCategory, CLASS_PASSIVES, CLASS_ACTIVES, F19_SKILLS, rank_requirement, rank_point_cost
+from scriptfall.game.skills import SKILLS, SkillView, SkillCategory, Targeting, CLASS_PASSIVES, CLASS_ACTIVES, F19_SKILLS, rank_requirement, rank_point_cost
 from scriptfall.game.combat.legendary import LegendaryEffects
 from scriptfall.game.combat.mechanics import CombatMechanics
 
@@ -310,9 +311,40 @@ def skill_cooldown(skill, caster):
     return duration
 
 
+def cast_targets(skill, command, caster, enemies, *, summon_centers=(), prepare_placement=None, area_facts=None):
+    """Resolve the same visible victims for automatic preflight and the committed cast."""
+    if skill.id == 'lantern_concord':
+        if command.target_id is not None or command.position is not None or command.direction is not None or command.target_self:
+            raise CastRejected('Lantern Concord pulses from owned summons; no target required')
+        centers = summon_centers
+        if not centers:
+            raise CastRejected('Lantern Concord requires living owned summons')
+        # Iterate victims, not pulses: overlapping summon areas produce one hero hit.
+        targets = tuple(enemy for enemy in enemies if enemy.hp > 0 and any(
+            hypot(enemy.x - x, enemy.y - y) <= skill.area_of_effect for x, y in centers))
+    else:
+        targets = select_targets(skill, command, caster, enemies)
+        if not skill.inner_radius_ratio:
+            return targets
+        if skill.targeting == Targeting.POSITION:
+            if prepare_placement is None:
+                raise CastRejected('ring requires map validation')
+            prepare_placement(command.position)
+            centers = (command.position,)
+        else:
+            centers = ((caster.x, caster.y),)
+    if not targets:
+        raise CastRejected('no visible enemy inside the effect area')
+    if area_facts is not None:
+        area_facts.update(area_centers=centers, area_radius=skill.area_of_effect,
+                          inner_radius=skill.area_of_effect * skill.inner_radius_ratio)
+    return targets
+
+
 def cast_skill(command: CastSkill, caster: Entity, enemies: list[Entity],
                book: SkillBook, rng: Random, prepare_movement=None,
-               powers: LegendaryEffects | None = None, basic_attack: bool = False, prepare_placement=None, sets=None, prepare_summon=None) -> tuple[DamageEvent, ...]:
+               powers: LegendaryEffects | None = None, basic_attack: bool = False, prepare_placement=None, sets=None, prepare_summon=None,
+               summon_centers=(), area_facts=None) -> tuple[DamageEvent, ...]:
     if caster.hp <= 0:
         raise CastRejected('player is dead')
     if command.skill_id not in book.ranks and command.skill_id not in book.equipped_ids:
@@ -329,7 +361,8 @@ def cast_skill(command: CastSkill, caster: Entity, enemies: list[Entity],
     skill = prepare_skill(skill, caster, book, powers, sets)
     if caster.stats.resource < skill.resource_cost:
         raise CastRejected('insufficient resource')
-    targets = select_targets(skill, command, caster, enemies)
+    targets = cast_targets(skill, command, caster, enemies, summon_centers=summon_centers,
+                          prepare_placement=prepare_placement, area_facts=area_facts)
     if skill.extra_projectiles:
         targets = fork_targets(skill, command, caster, enemies, targets)
     if skill.id == 'prepared_dart' and command.target_id != book.mechanics.mark.target_id:

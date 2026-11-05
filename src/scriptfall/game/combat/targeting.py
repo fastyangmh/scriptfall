@@ -10,6 +10,12 @@ class CastRejected(ValueError):
     pass
 
 
+def _radial_targets(skill, enemies, x, y):
+    outer = skill.area_of_effect
+    inner = outer * skill.inner_radius_ratio
+    return tuple(enemy for enemy in enemies if inner <= hypot(enemy.x - x, enemy.y - y) <= outer)
+
+
 def select_targets(skill: SkillDefinition, command: CastSkill, caster: Entity,
                    enemies: list[Entity]) -> tuple[Entity, ...]:
     selectors = sum((command.target_id is not None, command.position is not None,
@@ -35,8 +41,10 @@ def select_targets(skill: SkillDefinition, command: CastSkill, caster: Entity,
             raise CastRejected('target required')
     if mode not in (skill.targeting, *skill.alternate_targeting):
         raise CastRejected('unsupported targeting mode')
-    if mode in (Targeting.SELF, Targeting.AROUND_PLAYER):
+    if mode == Targeting.SELF:
         return tuple(e for e in alive if caster.distance(e) <= skill.area_of_effect)
+    if mode == Targeting.AROUND_PLAYER:
+        return _radial_targets(skill, alive, caster.x, caster.y)
     if mode == Targeting.SINGLE:
         assert target is not None
         if caster.distance(target) > skill.range:
@@ -59,7 +67,7 @@ def select_targets(skill: SkillDefinition, command: CastSkill, caster: Entity,
             raise CastRejected('invalid position')
         if hypot(x - caster.x, y - caster.y) > skill.range:
             raise CastRejected('position out of range')
-        return tuple(e for e in alive if hypot(e.x - x, e.y - y) <= skill.area_of_effect)
+        return _radial_targets(skill, alive, x, y)
     if target:
         if caster.distance(target) > skill.range:
             raise CastRejected('target out of range')

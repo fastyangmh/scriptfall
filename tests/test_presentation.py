@@ -8,7 +8,7 @@ import pygame
 import pytest
 import scriptfall
 from scriptfall.application import Application
-from scriptfall.game.commands import Attack, CastSkill
+from scriptfall.game.commands import Attack, CastSkill, EquipSkill, LearnSkill
 from scriptfall.game.classes import CLASSES
 from scriptfall.game.events import EventBuffer
 from scriptfall.game.items.generation import generate_item
@@ -17,6 +17,8 @@ from scriptfall.game.items.slots import EquipmentSlot
 from scriptfall.game.items.views import item_view
 from scriptfall.game.models import EntityView
 from scriptfall.game.simulation import Simulation
+from scriptfall.game.progression import Progression
+from scriptfall.game.skills import SKILLS
 from scriptfall.persistence import PersistenceError
 from scriptfall.persistence.mappers import Preferences
 from scriptfall.scripting.runtime import ScriptRuntime
@@ -112,8 +114,13 @@ def test_camera_bounds_smoothing_and_pause():
 def test_all_skill_feedback_from_facts_not_collision(display, skill):
     game = Simulation()
     state = game.snapshot()
+    definition = SKILLS[skill]
+    area = {}
+    if SKILL_EFFECTS[skill][0] == 'area_boundary':
+        area = dict(area_centers=((90, 140),), area_radius=definition.area_of_effect,
+                    inner_radius=definition.area_of_effect * definition.inner_radius_ratio)
     event = EventBuffer().emit('skill_cast', 1, 0, skill_id=skill, origin=(65, 140),
-        position=(90, 140), aim=(145, 140), direction=(1, 0), hits=((1, (145, 140)),), powers=())
+        position=(90, 140), aim=(145, 140), direction=(1, 0), hits=((1, (145, 140)),), powers=(), **area)
     state = replace(state, tick=1, events=(event,))
     scene = Presentation(audio=False)
     scene.update(state)
@@ -533,3 +540,51 @@ def test_real_starter_skill_commits_and_renders(display, class_id):
     assert scene.effects
     draw_world(pygame.Surface((480, 270)), state, pygame.font.Font(None, 14), scene)
     assert game.snapshot() == state
+
+
+@pytest.mark.parametrize(('class_id', 'spell', 'center', 'inner_ratio'), [
+    ('mage', 'rime_halo', (100, 100), .5),
+    ('knight', 'vesper_ring', (118, 100), .5),
+    ('summoner', 'lantern_concord', (150, 100), 0),
+])
+def test_linked_area_renders_cast_time_center_and_both_hit_boundaries(display, class_id, spell, center, inner_ratio):
+    game = Simulation(class_id, 123, progression=Progression(10))
+    book = game.skills
+    book.execute(LearnSkill(spell), in_town=True)
+    book.execute(EquipSkill(spell, 0), in_town=True)
+    # Slot zero occupies the top left corner. Attach Spread along its bottom edge.
+    board = book.board.place('wide_link', 1, 1, learned=book.ranks)
+    assert 'wide_link' in board.links(spell)
+    book.set_board(board)
+    game.player.x, game.player.y = 100, 100
+    if class_id == 'summoner':
+        game._command(CastSkill('summon_guard', target_self=True))
+        summon = game.minions.owned[0].actor
+        summon.x, summon.y = center
+    for i, enemy in enumerate(game.enemies):
+        enemy.x, enemy.y = center[0] + SKILLS[spell].area_of_effect * .85 + i, center[1]
+
+    scene = Presentation(audio=False)
+    scene.update(game.snapshot())
+    game._command(CastSkill(spell, position=center) if class_id == 'knight' else CastSkill(spell))
+    game.player.x += 15
+    if class_id == 'summoner':
+        summon.x += 20
+    state = game.snapshot()
+    scene.update(state)
+    boundary, = [effect for effect in scene.effects if effect.kind == 'area_boundary']
+    assert boundary.origin == center
+    assert boundary.radius == pytest.approx(SKILLS[spell].area_of_effect * 1.4)
+    assert boundary.inner_radius == pytest.approx(boundary.radius * inner_ratio)
+
+    # Inspect only this cast's outline; hit numbers and previous summons may overlap.
+    scene.effects.clear()
+    scene.effects.append(boundary)
+    scene.offset = (0, 0)
+    canvas = pygame.Surface((360, 210))
+    scene.draw_effects(canvas, state, pygame.font.Font(None, 12))
+    x, y = center
+    assert canvas.get_at((x - round(boundary.radius), y))[:3] == boundary.color
+    if inner_ratio:
+        assert canvas.get_at((x - round(boundary.inner_radius), y))[:3] == boundary.color
+        assert canvas.get_at(center)[:3] == (0, 0, 0)

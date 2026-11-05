@@ -19,6 +19,7 @@ Source-controlled tools contain procedures and fixtures, not validation receipts
 | `run_tests` | CI and local full-suite runner; verifies every collected case ran exactly once with no skips. Defaults to one worker and a unique `build/validation/tests-<UTC>-<nonce>/` directory; explicit `--output` must not exist. Invocation/summary retain initial source identity and environment, including on failure/interruption. Completed worker results also record final source identity and changed paths; differing source bytes reject acceptance. `--workers N` is an explicitly parallel diagnostic; `--timings previous.xml` balances shards without filtering cases. |
 | `check_docs` | Check Markdown links/anchors, both generated API/Controls copies, Python snippet/example syntax and direct canonical API members/call signatures, current schema/example counts, required notices and validation-output locations. Both CI workflows run this command; it never executes snippets. Aliases and argument values are not inferred; dynamic `*args`/`**kwargs` defer signature checks. |
 | `controls_docs` | Generate both Controls copies from the keymap and interaction contract; `--check` detects drift. |
+| `skill_catalog_docs` | Check the Traditional Chinese player catalog against class definitions. Use `--write` to regenerate only the class counts and skill tables. |
 | `sync_examples` | Generate packaged examples from the canonical example catalog; `--check` detects drift. |
 | `validate_examples --output NEW_FILE` | Execute maintained player examples through the public runtime on matching classes. Salvage, reroll and both stash transfers use isolated legal item/material fixtures and require successful events plus exact ownership/resource outcomes; stash IDs are injected only into temporary copies. |
 | `generate_assets` | Rebuild the original pixel-art and synthesized audio assets offline. This writes product assets; inspect the resulting diff. |
@@ -200,7 +201,24 @@ revalidated with that migration.
 
 `python -m tools.compare_runtime_work --baseline CHECKOUT --output NEW_DIRECTORY`
 runs two serial ABBA cycles against the baseline source using the same interpreter,
-6,000 ticks per scene and unchanged script limits. Each run retains complete public-state/RNG hashes. Two revisions using the same board format must match in full. Across an old four-slot checkout and a gem-board checkout, the scripted fixture uses the same four bound skills, with autocast disabled and no supports equipped. Its RC2-compatible hashes include every legacy observation and the full RNG state. Only the added board, equivalent socket indicators and zero extra-projectile declarations are removed from that comparison. The complete new hashes must also match on repeated runs of each side. This fixture measures legacy-equivalent work. Exercise native autocast, gem acquisition and linked attacks in separate gameplay scenarios. The gate compares median per-run thread-CPU mean/p50/p95/p99 values
+6,000 ticks per scene and unchanged script limits. Each version 3 receipt keeps
+complete public-state/RNG hashes, which must repeat within each side. Revisions
+using the same layout format must also match in full across sides.
+
+When one checkout predates the gem board, the fixture runs the same four bound
+skills with autocast off and no linked supports. The `RC2-compatible combat`
+comparison checks every legacy combat observation and the full RNG state. It
+removes the board and redundant socket indicators only after checking the
+layout. Historical skills must retain zero extra projectiles, inner-radius ratio
+and close-range cutoff. Only the class's new, unused catalog entry can be
+omitted. The fixture starts with zero expansion loot, monitors kills and gem
+counts every tick, and records each side's earned copies by ID at every
+checkpoint. An expansion gem must stay unmastered and unsocketed throughout.
+Each side must reproduce its own loot counts, and same-layout runs must agree
+across sides. Native autocast, linked attacks and use of new gems are exercised
+in separate gameplay scenarios.
+
+The gate compares median per-run thread-CPU mean/p50/p95/p99 values
 with a 10% allowance; every raw sample, including unfavorable samples, is retained.
 Before comparison, versioned receipts must contain complete ABBA cycles, the
 expected ordered scenes, matching tick/interpreter/platform/clock/tool metadata,

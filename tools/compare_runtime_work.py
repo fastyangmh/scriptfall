@@ -38,18 +38,39 @@ def require(condition, message):
         raise ValueError('Invalid runtime-work receipt: ' + message)
 
 
+def expansion_actives():
+    # This probe is imported against each checkout's actual catalog, including RC1.
+    from scriptfall.game import skills
+    return getattr(skills, 'EXPANSION_ACTIVES', {})
+
+
+def validate_expansion_loot(rows, checkpoints, layout):
+    require(isinstance(rows, list) and len(rows) == checkpoints + 1 and rows[0] == {},
+            'expansion loot needs an empty start and every checkpoint')
+    allowed = expansion_actives().get('warrior') if layout == 'gem-board' else None
+    previous = 0
+    for stock in rows:
+        require(isinstance(stock, dict) and all(allowed is not None and key == allowed and type(count) is int and count > 0
+                for key, count in stock.items()), 'unexpected expansion loot')
+        count = stock.get(allowed, 0)
+        require(count >= previous, 'expansion loot decreased')
+        previous = count
+
+
 def validate_scenario(row, ticks, theme, version, layout):
     from tools.density_scenarios import summary
     require(isinstance(row, dict) and row.get('theme') == theme, 'scenario identity/order differs')
     states = row.get('states')
     require(isinstance(states, list) and len(states) == (ticks + 599) // 600
             and all(digest(state) for state in states), 'missing or invalid state checkpoints')
-    if version == 2:
+    if version >= 2:
         compatibility = row.get('rc2_states')
         require(isinstance(compatibility, list) and len(compatibility) == len(states)
                 and all(digest(state) for state in compatibility), 'invalid RC2 state checkpoints')
         if layout == 'legacy-slots':
             require(compatibility == states, 'legacy snapshots must be compared in full')
+    if version >= 3:
+        validate_expansion_loot(row.get('expansion_loot'), len(states), layout)
     raw, summaries = row.get('raw_seconds'), row.get('summaries')
     require(isinstance(raw, dict) and set(raw) == set(PHASES), 'missing raw phases')
     require(isinstance(summaries, dict) and set(summaries) == set(PHASES), 'missing summaries')
@@ -77,10 +98,10 @@ def validate_runs(runs, threshold):
     first, sources, layouts = runs[0], {}, {}
     for run in runs:
         version = run.get('receipt_version')
-        require(type(version) is int and version in (1, 2) and version == first.get('receipt_version'),
+        require(type(version) is int and version in (1, 2, 3) and version == first.get('receipt_version'),
                 'unsupported or mixed receipt versions')
         layout = run.get('layout')
-        if version == 2:
+        if version >= 2:
             require(layout in ('legacy-slots', 'gem-board'), 'unknown layout format')
             previous_layout = layouts.setdefault(run['side'], layout)
             require(previous_layout == layout, 'layout format changed within one side')
@@ -118,7 +139,60 @@ def state_digest(snapshot, rng):
     return hashlib.sha256(json.dumps(state, sort_keys=True).encode()).hexdigest()
 
 
-def state_checkpoints(snapshot, rng):
+class FixtureExpansionLoot:
+    """Observe the fixed warrior policy each tick, outside its measured work."""
+    def __init__(self, game):
+        self.skill_id = expansion_actives().get(game.class_definition.id)
+        self.copies = 0
+        self.deaths = game.events.count('enemy_died')
+        self.observe(game)
+
+    def observe(self, game):
+        if self.skill_id is None:
+            return
+        book, key = game.skills, self.skill_id
+        board = book.board
+        require(key not in board.placed_skills and key not in board.bindings
+                and not book.ranks.get(key) and not book.cooldowns.get(key),
+                'fixture used an expansion skill')
+        copies = dict(board.stock).get(key, 0)
+        deaths = game.events.count('enemy_died')
+        require(copies >= self.copies, 'fixture spent expansion loot')
+        if copies > self.copies:
+            require(game.world.kind == 'dungeon' and copies - self.copies <= deaths - self.deaths,
+                    'expansion loot must come from a dungeon kill during the fixture')
+        self.copies, self.deaths = copies, deaths
+
+    def stock(self):
+        return {self.skill_id: self.copies} if self.copies else {}
+
+
+def legacy_skill_catalog(state, board, additions, observed_loot):
+    """Separate unused new catalog entries and independently observed loot from combat."""
+    added_ids = set(additions.values())
+    stock = {key: count for key, count in board.get('stock', ()) if key in added_ids and count}
+    require(stock == (observed_loot or {}),
+            'legacy comparison cannot omit an owned expansion gem')
+    require(not any(key in added_ids for key, _ in board.get('mastery_shapes', ())),
+            'legacy comparison cannot omit a reshaped expansion mastery')
+    require(not any(key in added_ids for key, *_ in board.get('variant_stock', ())),
+            'legacy comparison cannot omit crafted expansion loot')
+    require(not any(view['definition'].get('id') in added_ids for view in state['skills']),
+            'legacy comparison cannot omit a socketed expansion gem')
+    retained = []
+    for view in state['skill_catalog']:
+        if view['definition'].get('id') not in added_ids:
+            retained.append(view)
+        else:
+            require(view['definition']['id'] == additions.get(state.get('class_id')),
+                    'legacy comparison found a different class expansion skill')
+            require(view.get('rank') == 0 and view.get('slot') is None and view.get('socketed') is False
+                    and view.get('remaining_cooldown') == 0,
+                    'legacy comparison requires an unused expansion skill')
+    return retained
+
+
+def state_checkpoints(snapshot, rng, *, observed_loot=None):
     """Keep the full hash; additionally express a legacy-equivalent build in RC2's vocabulary."""
     state = plain(snapshot)
     full = state_digest(state, rng)
@@ -132,6 +206,7 @@ def state_checkpoints(snapshot, rng):
     skills = {sid for sid in state['skill_slots'] if sid is not None}
     require({placement['gem_id'] for placement in board['placements']} == skills,
             'legacy comparison requires only the original bound skills on the board')
+    state['skill_catalog'] = legacy_skill_catalog(state, board, expansion_actives(), observed_loot)
     for view in (*state['skills'], *state['skill_catalog']):
         require(view.pop('socketed') == (view['slot'] is not None),
                 'socketed skill differs from legacy binding')
@@ -140,6 +215,10 @@ def state_checkpoints(snapshot, rng):
             if definition is not None:
                 require(definition.pop('extra_projectiles') == 0,
                         'forked projectiles cannot be compared with a legacy build')
+                for field in ('inner_radius_ratio', 'close_range'):
+                    if field in definition:
+                        require(definition.pop(field) == 0,
+                                'legacy comparison requires unchanged historical targeting')
     return 'gem-board', full, state_digest(state, rng)
 
 
@@ -155,6 +234,8 @@ def sample(output, ticks):
     sample_layout = None
     for theme in THEMES:
         game = initialize('warrior_defensive', 15)
+        loot = FixtureExpansionLoot(game)
+        loot_checkpoints = [loot.stock()]
         scriptfall.bind(game)
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory)/'policy.py'
@@ -174,18 +255,22 @@ def sample(output, ticks):
                 game.tick()
                 values['simulation_cpu'].append(thread_time()-cpu)
                 values['simulation_wall'].append(perf_counter()-wall)
+                loot.observe(game)
                 if (tick+1) % 600 == 0 or tick+1 == ticks:
-                    layout, full, compatible = state_checkpoints(game.snapshot(), game.rng.getstate())
+                    observed = loot.stock()
+                    layout, full, compatible = state_checkpoints(game.snapshot(), game.rng.getstate(),
+                                                                observed_loot=observed)
                     require(sample_layout in (None, layout), 'snapshot layout changed while sampling')
                     sample_layout = layout
                     states.append(full)
                     rc2_states.append(compatible)
-            rows.append(dict(theme=theme, states=states, rc2_states=rc2_states, raw_seconds=values,
+                    loot_checkpoints.append(observed)
+            rows.append(dict(theme=theme, states=states, rc2_states=rc2_states, expansion_loot=loot_checkpoints, raw_seconds=values,
                              summaries={k: summary(v) for k, v in values.items()}))
     source_after = source_identity(root)['sha256']
     tool_after = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
     require(source_after == source_before and tool_after == tool_before, 'source/tool changed while sampling')
-    output.write_text(json.dumps(dict(receipt_version=2, layout=sample_layout, module=scriptfall.__file__,
+    output.write_text(json.dumps(dict(receipt_version=3, layout=sample_layout, module=scriptfall.__file__,
         source_sha256_before=source_before, source_sha256=source_after,
         tool_sha256=tool_after, ticks=ticks, python=sys.version,
         platform=platform.platform(), cpu_clock='thread_time', results=rows), indent=2, allow_nan=False)+'\n')
@@ -202,6 +287,18 @@ def compare(runs, threshold):
         mixed_layouts = len({run.get('layout') for run in runs}) > 1
         key = 'rc2_states' if mixed_layouts else 'states'
         states = [run['results'][index][key] for run in runs]
+        comparison_kind = 'rc2-compatible' if mixed_layouts else 'full'
+        loot_report = {}
+        loot_reproducible = True
+        if runs[0]['receipt_version'] >= 3:
+            if mixed_layouts:
+                comparison_kind = 'RC2-compatible combat'
+            for side in ('baseline', 'candidate'):
+                loot = [run['results'][index]['expansion_loot'] for run in runs if run['side'] == side]
+                loot_report[side] = loot[0]
+                loot_reproducible &= all(observation == loot[0] for observation in loot)
+            if not mixed_layouts:
+                loot_reproducible &= loot_report['baseline'] == loot_report['candidate']
         costs = {}
         for phase in ('callback_cpu', 'simulation_cpu'):
             costs[phase] = {}
@@ -209,9 +306,12 @@ def compare(runs, threshold):
                 before = statistics.median(r['results'][index]['summaries'][phase][metric] for r in runs if r['side']=='baseline')
                 after = statistics.median(r['results'][index]['summaries'][phase][metric] for r in runs if r['side']=='candidate')
                 costs[phase][metric] = dict(before=before, after=after, percent_change=(after/before-1)*100)
-        comparisons.append(dict(theme=scenario['theme'], full_states_reproducible=reproducible,
-            state_comparison='rc2-compatible' if mixed_layouts else 'full',
-            states_equal=reproducible and all(s==states[0] for s in states), costs=costs))
+        comparison = dict(theme=scenario['theme'], full_states_reproducible=reproducible,
+            state_comparison=comparison_kind,
+            states_equal=reproducible and loot_reproducible and all(s==states[0] for s in states), costs=costs)
+        if loot_report:
+            comparison.update(expansion_loot=loot_report, expansion_loot_reproducible=loot_reproducible)
+        comparisons.append(comparison)
     maximum = max(m['percent_change'] for c in comparisons for p in c['costs'].values() for m in p.values())
     return dict(status='passed' if maximum <= threshold and all(c['states_equal'] for c in comparisons) else 'failed',
         threshold_percent=threshold, maximum_increase_percent=maximum, comparisons=comparisons,

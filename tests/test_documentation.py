@@ -174,6 +174,10 @@ def test_generated_controls_are_checked_by_main_documentation_gate(monkeypatch, 
         (tmp_path / name).write_text(expected, encoding='utf-8')
     # The combined documentation command should reject stale controls even if
     # the standalone --check command was not run by the contributor.
+    from tools.skill_catalog_docs import GUIDE, START, END, tables
+    catalog = tmp_path / GUIDE
+    catalog.parent.mkdir(parents=True)
+    catalog.write_text(f'{START}\n\n{tables()}\n\n{END}\n', encoding='utf-8')
     monkeypatch.setattr(check_docs, 'ROOT', tmp_path)
     monkeypatch.setattr(check_docs, 'documentation_files', lambda: [])
     monkeypatch.setattr(check_docs, 'check_validation_destinations', lambda: [])
@@ -233,3 +237,13 @@ def test_documented_api_checks_allow_valid_calls_without_executing_them(source):
 
     # enemy/args/kwargs/other need not exist: this must never run a player snippet.
     assert check_api_usage(ast.parse(source), 'guide.md:snippet-1') == []
+
+
+def test_chinese_player_skill_index_rejects_stale_names_and_ids(tmp_path):
+    from tools.skill_catalog_docs import check, GUIDE, START, END, tables
+    catalog = tmp_path / GUIDE
+    catalog.parent.mkdir(parents=True)
+    catalog.write_text(f'{START}\n\n{tables()}\n\n{END}\n')
+    assert check(tmp_path) == []
+    catalog.write_text(catalog.read_text().replace('Cinder Reach | `cinder_reach`', 'Old Name | `old_skill`'))
+    assert any('catalog differs' in message for message in check(tmp_path))

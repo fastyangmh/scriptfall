@@ -13,6 +13,20 @@ import pygame
 ROOT = Path(__file__).resolve().parents[1] / 'src/scriptfall/assets'
 SKILL_ALIASES = {'spirit_bolt': 'fireball', 'summon_guard': 'war_cry', 'summon_spirit': 'chain_lightning', 'spirit_ward': 'war_cry', 'knight_strike': 'slash', 'shield_guard': 'counter', 'judgment': 'heavy_strike', 'sanctuary': 'bulwark', 'fury_strike': 'slash', 'heavy_swing': 'heavy_strike', 'ground_slam': 'bulwark', 'berserk': 'counter', 'assassin_cut': 'quick_strike', 'patient_mark': 'finisher', 'precision_strike': 'quick_strike', 'measured_step': 'shadowstep'}
 
+# Sixteen-pixel silhouettes: strokes follow the action, rings mark its centres.
+# Each entry contains the accent, polylines, and (x, y, radius) rings.
+GEM_SKILL_GLYPHS = {
+    'cinder_reach': ((249, 146, 78), (((2, 12), (6, 6), (9, 9), (13, 3)),), ((6, 6, 2), (12, 4, 2))),
+    'shatterline_arrow': ((155, 221, 246), (((2, 13), (12, 3), (8, 3)), ((12, 3), (12, 7)), ((6, 9), (3, 7)), ((8, 7), (10, 11))), ()),
+    'rime_halo': ((144, 225, 239), (((8, 1), (8, 3)), ((8, 12), (8, 14)), ((1, 8), (3, 8)), ((12, 8), (14, 8))), ((8, 8, 5), (8, 8, 3))),
+    'gall_bloom': ((155, 218, 111), (((6, 11), (8, 8), (10, 11)), ((8, 8), (8, 12))), ((5, 7, 2), (8, 4, 2), (11, 7, 2))),
+    'thunder_relay': ((208, 194, 249), (((2, 12), (7, 6), (7, 9), (13, 3)), ((7, 9), (12, 11))), ((2, 12, 1), (13, 3, 1), (12, 11, 1))),
+    'lantern_concord': ((151, 231, 210), (((3, 7), (5, 3), (7, 7), (5, 11), (3, 7)), ((9, 9), (11, 5), (13, 9), (11, 13), (9, 9)), ((6, 8), (10, 9))), ()),
+    'vesper_ring': ((242, 204, 132), (((3, 12), (5, 10)), ((11, 5), (13, 3))), ((8, 8, 5), (8, 8, 2))),
+    'crater_fist': ((232, 153, 95), (((2, 7), (5, 4), (8, 7), (5, 10), (2, 7)), ((8, 7), (13, 3)), ((9, 8), (14, 8)), ((8, 9), (13, 13))), ()),
+    'veil_needle': ((232, 169, 225), (((2, 11), (10, 3), (7, 4)), ((5, 13), (13, 5), (12, 8))), ()),
+}
+
 def generate(root=ROOT):
     """Generate a complete asset tree only when explicitly invoked."""
     ROOT = Path(root)
@@ -271,6 +285,15 @@ def generate(root=ROOT):
             pygame.draw.lines(s, color, False, [(2, 12), (8, 8), (5, 6), (13, 2)], 2)
         else:
             pygame.draw.polygon(s, (237, 149, 77), [(3, 13), (3, 8), (8, 2), (9, 7), (13, 10), (10, 14)])
+        save('icon_' + name, s, 'ui')
+    for name, (color, strokes, rings) in GEM_SKILL_GLYPHS.items():
+        s = pygame.Surface((16, 16), pygame.SRCALPHA)
+        s.fill(INK)
+        pygame.draw.rect(s, (64, 61, 75), s.get_rect(), 1)
+        for stroke in strokes:
+            pygame.draw.lines(s, color, False, stroke)
+        for x, y, radius in rings:
+            pygame.draw.circle(s, color, (x, y), radius, 1)
         save('icon_' + name, s, 'ui')
     for name in ('sword', 'axe', 'bow', 'staff', 'wand', 'helmet', 'chest', 'gloves', 'boots', 'shield', 'focus', 'amulet', 'ring'):
         s = pygame.Surface((8, 8), pygame.SRCALPHA)

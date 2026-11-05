@@ -12,6 +12,15 @@ from scriptfall.persistence.mappers import Preferences
 from scriptfall.game.items.powers import LEGENDARY_POWERS
 
 SKILL_EFFECTS = {
+    'cinder_reach': ('lightning', (249, 146, 78), 4),
+    'shatterline_arrow': ('chain_shot', (155, 221, 246), 4),
+    'rime_halo': ('area_boundary', (144, 225, 239), 0),
+    'gall_bloom': ('trap_marker', (155, 218, 111), 7),
+    'thunder_relay': ('lightning', (208, 194, 249), 4),
+    'lantern_concord': ('area_boundary', (151, 231, 210), 0),
+    'vesper_ring': ('area_boundary', (242, 204, 132), 0),
+    'crater_fist': ('slash', (232, 153, 95), 40),
+    'veil_needle': ('paired_shot', (232, 169, 225), 3),
     'prepared_dart': ('arrow', (199, 173, 226), 4),
     'fury_surge': ('pulse', (249, 111, 76), 24),
     'resolve_wave': ('pulse', (119, 211, 224), 32),
@@ -144,6 +153,7 @@ class Effect:
     radius: float = 12
     duration: int = 30
     label: str = ''
+    inner_radius: float = 0
 
 
 class Presentation:
@@ -174,8 +184,8 @@ class Presentation:
         self.preferences = preferences
         self.audio.configure(preferences)
 
-    def spawn(self, kind, tick, origin, aim=None, color=(232, 205, 156), radius=12, duration=30, label=''):
-        self.effects.append(Effect(kind, tick, origin, aim or origin, color, radius, duration, label))
+    def spawn(self, kind, tick, origin, aim=None, color=(232, 205, 156), radius=12, duration=30, label='', *, inner_radius=0):
+        self.effects.append(Effect(kind, tick, origin, aim or origin, color, radius, duration, label, inner_radius))
 
     def _skill(self, event):
         data, tick = event.data, event.tick
@@ -192,12 +202,29 @@ class Presentation:
         actor = self.actors.get(0)
         if actor:
             actor.face(direction)
-            actor.react(skill if skill in ('dash', 'charge') else 'cast' if skill in ('fireball', 'frost_nova', 'teleport', 'chain_lightning', 'war_cry') else 'attack', tick)
-        if kind == 'lightning':
+            animation = 'attack'
+            if skill in ('dash', 'charge'):
+                animation = skill
+            elif kind in ('area_boundary', 'trap_marker') or skill in ('fireball', 'frost_nova', 'teleport', 'chain_lightning', 'war_cry'):
+                animation = 'cast'
+            actor.react(animation, tick)
+        if kind in ('lightning', 'chain_shot'):
             start = origin
             for _, position in data['hits']:
-                self.spawn(kind, tick, start, position, color, duration=20)
+                self.spawn('arrow' if kind == 'chain_shot' else kind, tick, start, position, color, duration=20)
                 start = position
+        elif kind == 'area_boundary':
+            for center in data['area_centers']:
+                self.spawn(kind, tick, center, color=color, radius=data['area_radius'], duration=18,
+                           inner_radius=data['inner_radius'])
+        elif kind == 'trap_marker':
+            # Marks placement only. The actual detonation has its own event.
+            self.spawn('pulse', tick, aim, color=color, radius=radius, duration=18)
+        elif kind == 'paired_shot':
+            trace_offset = -1
+            for _, position in data['hits']:
+                self.spawn('arrow', tick, (origin[0], origin[1] + trace_offset), position, color, duration=18)
+                trace_offset *= -1
         elif kind == 'spread':
             angle = atan2(direction[1], direction[0])
             for delta in (-.42, 0, .42):
@@ -403,6 +430,11 @@ class Presentation:
                 angle = atan2(end[1] - y, end[0] - x)
                 points = [(round(x + cos(angle - .9 + i * .18) * effect.radius), round(y + sin(angle - .9 + i * .18) * effect.radius)) for i in range(11)]
                 pygame.draw.lines(surface, color, False, points, 2)
+            elif effect.kind == 'area_boundary':
+                width = 1 if self.preferences.reduced_flashes else 2
+                pygame.draw.circle(surface, color, (x, y), max(1, round(effect.radius)), width)
+                if effect.inner_radius:
+                    pygame.draw.circle(surface, color, (x, y), max(1, round(effect.inner_radius)), width)
             elif effect.kind == 'rain':
                 pygame.draw.circle(surface, color, (x, y), round(effect.radius), 1)
                 for i in range(7):

@@ -15,11 +15,11 @@ Learned but unequipped skills still consume points. Free town respec restores th
 starter build. See [skill rules](SKILL_SYSTEM.md), [class mechanics](CLASS_MECHANICS.md)
 and [progression](PROGRESSION.md) for targeting, resource and level requirements.
 
-The core active/passive tables below cover Warrior, Ranger, Mage, Rogue and Martial
-Artist. Summoner, Knight, Barbarian and Assassin core rosters are in
-[Class mechanics](CLASS_MECHANICS.md); the [sequencing choices](#sequencing-and-positioning)
-complete all nine catalogs. Skills displays current learned, ranked and effective
-facts; learning never silently equips a new skill.
+The core tables below cover Warrior, Ranger, Mage, Rogue and Martial Artist.
+Summoner, Knight, Barbarian and Assassin have their own [class mechanics](CLASS_MECHANICS.md).
+The [bilingual skill index](SKILL_CATALOG.zh-TW.md) includes every class's core skills,
+[sequencing choices](#sequencing-and-positioning) and level-ten active. The Skills
+workspace shows the learned rank and effective cast facts for each selected gem.
 
 ## Core active choices
 

@@ -14,12 +14,12 @@ Git metadata records provenance separately.
 ```sh
 uv sync --locked --extra dev --extra build --python 3.13.2
 PYINSTALLER_CONFIG_DIR="$PWD/build/pyinstaller-cache" .venv/bin/python -m tools.build_release --platform macos
-codesign --verify --deep --strict dist/Scriptfall-macOS-1.0.0rc3/Scriptfall.app
+codesign --verify --deep --strict dist/Scriptfall-macOS-1.0.0rc4/Scriptfall.app
 ```
 
 The builder ad-hoc signs the app; it does not notarize or publish it. Output names
 use the application version from `src/scriptfall/version.py`. The commands above
-use the current version, 1.0.0rc3. Results and signatures can differ across hosts.
+use the current version, 1.0.0rc4. Results and signatures can differ across hosts.
 
 Install a compatible replacement into the locked environment **after** syncing,
 then build. Another locked sync can restore the original dependency wheel.

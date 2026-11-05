@@ -1,11 +1,13 @@
 """Choose at most one legal board cast per automatic decision, without spending or rolling RNG."""
 from scriptfall.game.commands import CastSkill
-from scriptfall.game.combat.actions import prepare_skill
-from scriptfall.game.combat.targeting import CastRejected, select_targets
+from scriptfall.game.geometry import ring_aim_points
+from scriptfall.game.combat.actions import cast_targets, prepare_skill
+from scriptfall.game.combat.targeting import CastRejected
 from scriptfall.game.skills import SkillCategory, Targeting
 
 
-def _aims(skill, enemies, book):
+def _aims(skill, enemies, game):
+    caster, book = game.player, game.skills
     if skill.targeting == Targeting.SELF:
         yield CastSkill(skill.id, target_self=True)
     elif skill.targeting == Targeting.AROUND_PLAYER:
@@ -15,14 +17,23 @@ def _aims(skill, enemies, book):
             if skill.id == 'prepared_dart' and enemy.id != book.mechanics.mark.target_id:
                 continue
             if skill.targeting == Targeting.POSITION:
-                yield CastSkill(skill.id, position=(enemy.x, enemy.y))
+                if skill.inner_radius_ratio:
+                    terrain = game.world.terrain
+                    for center in ring_aim_points((caster.x, caster.y), (enemy.x, enemy.y), skill.range,
+                                                  skill.area_of_effect, skill.inner_radius_ratio,
+                                                  terrain.tile_size if terrain else None):
+                        yield CastSkill(skill.id, position=center)
+                else:
+                    yield CastSkill(skill.id, position=(enemy.x, enemy.y))
             else:
                 yield CastSkill(skill.id, target_id=enemy.id)
 
 
 def _legal_aim(game, skill, command, enemies):
     try:
-        victims = select_targets(skill, command, game.player, enemies)
+        centers = game.minions.pulse_centers(game) if skill.id == 'lantern_concord' else ()
+        victims = cast_targets(skill, command, game.player, enemies, summon_centers=centers,
+                               prepare_placement=game._validate_skill_placement)
         if not victims and (skill.damage or skill.damage_multiplier) and not skill.trap_lifetime:
             return False
         if skill.trap_lifetime:
@@ -55,7 +66,7 @@ def auto_cast_command(game):
             continue
         if game.player.stats.resource < skill.resource_cost:
             continue
-        for command in _aims(skill, enemies, book):
+        for command in _aims(skill, enemies, game):
             if _legal_aim(game, skill, command, enemies):
                 return command
     return None

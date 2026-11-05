@@ -142,8 +142,11 @@ class CombatMechanics:
 
     def target_factor(self, target, enemies, book, skill=None, caster=None):
         factor = 1
-        if skill and skill.spacing_threshold and caster and caster.distance(target) >= skill.spacing_threshold:
-            factor *= 1 + skill.status_bonus
+        if skill and caster and (skill.spacing_threshold or skill.close_range):
+            distance = caster.distance(target)
+            if ((skill.spacing_threshold and distance >= skill.spacing_threshold) or
+                    (skill.close_range and distance <= skill.close_range)):
+                factor *= 1 + skill.status_bonus
         if any(e.id in ('poison', 'burn', 'frost_slow') and e.remaining > 1e-9 for e in target.effects):
             status = self.value(book, 'status_damage')
             factor *= 1 + status

@@ -2,6 +2,10 @@
 
 Every class builds on a **5×5 board**. A skill works when its gem occupies legal cells. A passive contributes while socketed and unlocked. A socketed active can be cast by the automatic planner, a manual shortcut or a Python command. Four numbered shortcuts give quick access to part of the board. A fifth socketed skill can still be used by gem autocast or by ID in Python.
 
+See the [完整技能圖鑑 / bilingual skill catalog](SKILL_CATALOG.zh-TW.md) for
+each class's complete roster. It includes the nine level-ten additions and two
+legal starter-to-level-ten board layouts.
+
 ## Arrange a build
 
 Open **Skills** with **B** in town. Select a gem in the collection, choose **Place / move**, rotate its footprint and choose its origin on the grid. The whole footprint must fit within the board and avoid occupied cells. Placing a gem again moves its existing stone. Unsocketing returns it to the collection and clears its shortcut. Each gem ID can occupy the board once. Select a socketed skill and choose a numbered binding to move its manual shortcut. Current bindings, legal cells and linked supports are visible before going back to combat. Use **Mastery details** to inspect class skills and their rank progression. The [Controls guide](../controls/CONTROLS.md) covers keyboard and mouse navigation.

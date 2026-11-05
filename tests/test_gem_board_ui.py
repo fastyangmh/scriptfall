@@ -152,3 +152,30 @@ def test_cycle_owned_forms_uses_real_inventory_and_shared_place_rules():
     board = e.game.snapshot().gem_board
     assert board.selected_shape('swift_link', ()) == 'base'
     assert len(board.shape('swift_link')) == 2 and board.copies('swift_link', ()) == 2
+
+
+def test_ring_inspector_shows_both_effective_edges_after_linking_spread():
+    from scriptfall.game.progression import XP_TABLE
+
+    editor = Editor()
+    editor.game.grant_xp(sum(XP_TABLE[:9]), 'test')
+    editor.select('rime_halo')
+    editor.key(pygame.K_l)
+    editor.select('fireball')
+    editor.key(pygame.K_u)
+    editor.select('rime_halo')
+    editor.press('place')
+    editor.click((GRID.x + CELL // 2, GRID.y + CELL // 2))
+    state = editor.game.snapshot()
+    assert 'rime_halo' in state.gem_board.placed_skills
+    assert any('24–48 hit band' in row for row in editor.ui._details(state, None))
+
+    editor.click(_row_rect(0).center)
+    editor.select('wide_link')
+    editor.press('place')
+    editor.click((GRID.x + CELL // 2, GRID.y + CELL * 2.5))
+    editor.click(_row_rect(0).center)
+    editor.select('rime_halo')
+    state = editor.game.snapshot()
+    assert state.gem_board.links('rime_halo') == ('wide_link',)
+    assert any('33.6–67.2 hit band' in row for row in editor.ui._details(state, None))

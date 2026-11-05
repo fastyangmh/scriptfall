@@ -8,7 +8,7 @@ transition into Python automation and continue experimenting with endgame builds
 Manual input and Python retain identical simulation authority. Preserve existing
 characters and scripts. No accounts, telemetry, multiplayer or live service.
 
-Current application version is 1.0.0rc3 (API 1.0, save schema 17). Source includes
+Current application version is 1.0.0rc4 (API 1.0, save schema 17). Source includes
 nine classes, ten normal tiers, fifteen Abyss Trials, four dungeon themes (two
 art families), class skill gems, a shared 5×5 board with adjacency supports,
 Talents, Sets, economy, crafting, stash, presets and Paragon. These systems need integration and validation more than additional
@@ -27,6 +27,7 @@ and the remaining release gates are recorded in [candidate readiness](docs/V1_RE
 | 0.8 — Comfortable play and programming | Long sessions remain readable and recoverable | First-hour onboarding, clear resource/skill failures, item comparison and management feedback. Validate keyboard-only use, rebinding, all window scales, CJK/IME, clipboard, editor unsaved changes and multi-monitor placement on macOS. Resolve clipped critical information and focus traps; preserve explicit pause and trusted-local-Python contracts. |
 | 0.9 — Presentation and performance | A coherent, responsive release candidate | Review silhouettes, animation, ground loot, elite/boss telegraphs, audio hierarchy and reduced-flash behavior. Replace ambiguous placeholders with original/license-tracked assets. Profile crowded combat, callbacks, snapshot allocation and save/load; compare same-machine median/p95/p99 to 0.4. Any regression above 10% requires explanation or a fix; never hide it by raising script budgets. Run extended lifecycle soak and recovery checks. |
 | RC3 — Skill gem builds | Arrange gems, learn why a support changes the next cast, and play with manual, automatic or scripted input | Convert all nine classes and existing saves. Verify footprints, legal links, shape variants, owned inventory, save/reload and preset rollback. Play a mixed pack and a boss with different layouts and check targeting, cost, range and cooldown on both manual and automatic casts. |
+| RC4 — Class skill expansion | Nine level-10 active gems introduce annuli, relays, traps, minion-centered pulses and close-range bonuses | Verify acquisition, casts through the shared combat path, linked effects and existing save compatibility. |
 | 1.0 RC → 1.0 | A reproducible installable game with preserved player data | Freeze features, finish mandatory acceptance below, fix release blockers, build exact macOS candidate, run frozen-host and human/native checks, verify dependency source/relink kit and checksums, then tag/publish the verified candidate. Release notes must list platform and known limitations. |
 
 The 10% performance threshold is a proposed regression budget, not a measured

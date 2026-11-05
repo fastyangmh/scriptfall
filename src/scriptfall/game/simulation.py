@@ -23,7 +23,7 @@ from scriptfall.game.skills import SKILLS, DamageType
 from scriptfall.game.dungeon.generation import DungeonConfig
 from scriptfall.game.dungeon.interactions import WorldActions
 from scriptfall.game.dungeon.navigation import Navigator, exploration_goal
-from scriptfall.game.dungeon.world import INTERACTION_RANGE, WorldState
+from scriptfall.game.dungeon.world import INTERACTION_RANGE, WorldState, visible_ground_placement
 from scriptfall.game.monsters.ai import MonsterAI
 from scriptfall.game.monsters.definitions import MONSTERS
 from scriptfall.game.items.loot import LOOT_PROFILES
@@ -457,10 +457,8 @@ class Simulation:
         x, y = position
         terrain = self.world.terrain
         if terrain is not None:
-            cell = terrain.cell(x, y)
-            if (cell not in self.world.discovered or not self.world.visible((self.player.x, self.player.y), position)
-                    or not terrain.can_stand(x, y, self.world.closed_doors)
-                    or not terrain.line_clear(terrain.cell(self.player.x, self.player.y), cell, self.world.closed_doors)):
+            if not visible_ground_placement(terrain, (self.player.x, self.player.y), position,
+                                            self.world.discovered, self.world.closed_doors):
                 raise CastRejected('placement blocked or undiscovered')
         elif not (8 <= x <= self.width - 8 and 8 <= y <= self.height - 8):
             raise CastRejected('placement outside map')
@@ -675,7 +673,14 @@ class Simulation:
             target = next((e for e in visible_enemies if e.id == command.target_id), None)
             aim = command.position or ((target.x, target.y) if target else origin)
             before_resource = self.player.stats.resource
-            events = cast_skill(command, self.player, visible_enemies, self.skills, self.rng, self._prepare_skill_movement, self.powers, basic_attack=basic_attack, prepare_placement=self._validate_skill_placement, sets=self.sets, prepare_summon=lambda skill: self.minions.prepare(self, skill))
+            area_facts = {}
+            summon_centers = self.minions.pulse_centers(self) if command.skill_id == 'lantern_concord' else ()
+            events = cast_skill(command, self.player, visible_enemies, self.skills, self.rng, self._prepare_skill_movement,
+                self.powers, basic_attack=basic_attack, prepare_placement=self._validate_skill_placement, sets=self.sets,
+                prepare_summon=lambda skill: self.minions.prepare(self, skill), summon_centers=summon_centers,
+                area_facts=area_facts)
+            if summon_centers and area_facts:
+                area_facts['area_centers'] = tuple(p for p in summon_centers if self._can_observe(p))
             if self.skills.mechanics.mark is not None:
                 self.skills.mechanics.mark.run = self.world.run
             self.sync_effect_stats()
@@ -697,7 +702,7 @@ class Simulation:
                 self.training.mechanic('legendary_activations', len(triggered))
             self.emit('skill_cast', 0, command.target_id if target else None,
                       skill_id=command.skill_id, origin=origin, position=(self.player.x, self.player.y),
-                      aim=aim, direction=command.direction,
+                      aim=aim, direction=command.direction, **area_facts,
                       hits=tuple((event.target_id, (enemy_by_id[event.target_id].x, enemy_by_id[event.target_id].y))
                                  for event in events),
                       powers=triggered)

@@ -9,6 +9,7 @@ are checked against the code. Test receipts and screenshots belong under ignored
 
 | Task | Guide |
 | --- | --- |
+| Find every class skill, English name, Python ID, starting gem and unlock level | [完整技能圖鑑 / bilingual skill catalog](gameplay/SKILL_CATALOG.zh-TW.md) |
 | Learn controls, mouse alternatives and confirmation flows | [Controls](controls/CONTROLS.md) |
 | Place and link skill gems, reforge shapes, assign shortcuts and use gem autocast | [Skill system](gameplay/SKILL_SYSTEM.md) |
 | Allocate attributes, save presets and choose build policies | [Builds](gameplay/BUILDS.md) |
