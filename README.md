@@ -17,12 +17,15 @@ def update():
 
 See the [release candidate notes](docs/RELEASE_NOTES.md).
 
-The application version is **1.0.0rc3**, scripting API **1.0**, save schema **17**.
+The application version is **1.0.0rc4**, scripting API **1.0**, save schema **17**.
 The nine classes are Warrior, Ranger, Mage, Rogue, Martial Artist, Summoner,
 Knight, Barbarian and Assassin. Every class uses a **5×5 skill gem board**. Fit learned active and passive gems on the board,
 then put compatible supports against their edges. Four quick bindings give direct manual
 access. An unbound active still works through gem autocast or a Python strategy. See the
 [gem board guide](docs/gameplay/SKILL_SYSTEM.md) for placement, linking and progression.
+The [完整技能圖鑑 / bilingual skill catalog](docs/gameplay/SKILL_CATALOG.zh-TW.md) lists
+135 distinct class skills by name, Python ID, starting ownership, level and cost.
+Six support gems and the Prism are listed separately.
 Normal levels end at 40, dungeon tiers at 10, Trials at 15 and Paragon at 20.
 See the [gameplay guides](docs/README.md#play-and-build-a-character) for the rules.
 

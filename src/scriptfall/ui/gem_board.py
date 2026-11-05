@@ -315,8 +315,11 @@ class GemBoardPanel:
                 lines.append('Found gem: socket to use at base rank. Mastery can be learned separately.')
             if skill.effective_definition and skill.category == 'active':
                 definition = skill.effective_definition
+                radius = definition.area_of_effect
+                area = (f'{radius * definition.inner_radius_ratio:g}–{radius:g} hit band'
+                        if definition.inner_radius_ratio else f'{radius:g} area')
                 lines.append(f'Effective: {definition.resource_cost:g} {state.resource_name}, '
-                             f'{skill.effective_cooldown:.2f}s cooldown, {definition.area_of_effect:g} area')
+                             f'{skill.effective_cooldown:.2f}s cooldown, {area}')
                 lines.append(f'Direct damage ×{definition.damage_multiplier:g} / range {definition.range:g}')
             lines.append(f'Mastery {skill.rank} / {skill.definition.max_rank}. ' +
                          (f'Next: {skill.next_rank_cost} point(s) at Lv {skill.next_rank_level}.'

@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from scriptfall.application import Application
 from scriptfall.game.classes import CLASSES
-from scriptfall.game.skills import SKILLS, CLASS_ACTIVES, F19_SKILLS, skill_resource_cost
+from scriptfall.game.skills import SKILLS, CLASS_ACTIVES, EXPANSION_ACTIVES, F19_SKILLS, skill_resource_cost
 from scriptfall.game.commands import CastSkill, LearnSkill, EquipSkill, UpgradeSkill, RespecSkills, SalvageItem, ApplyLegendaryPower, EquipItem
 from scriptfall.game.combat.actions import cast_skill
 from scriptfall.game.combat.effects import advance_effects
@@ -52,20 +52,26 @@ def command_for(game, id):
     if d.targeting in ('single','direction'):
         return CastSkill(id, target_id=1)
     if d.targeting=='position':
+        if d.inner_radius_ratio:
+            return CastSkill(id, position=(game.player.x, game.player.y))
         return CastSkill(id, position=game.enemies[0].view().position)
     return CastSkill(id)
 
 
 def cast(game,id):
     return cast_skill(command_for(game,id), game.player,game._visible_enemies(),game.skills,
-        game.rng,game._prepare_skill_movement,game.powers,prepare_placement=game._validate_skill_placement, prepare_summon=lambda skill: game.minions.prepare(game,skill))
+        game.rng,game._prepare_skill_movement,game.powers,prepare_placement=game._validate_skill_placement,
+        prepare_summon=lambda skill: game.minions.prepare(game,skill),
+        summon_centers=game.minions.pulse_centers(game))
 
 
 @pytest.mark.parametrize('class_id', CLASSES)
 def test_expanded_rosters_preserve_starters_points_and_four_slots(class_id):
     game=arena(class_id)
     definition=CLASSES[class_id]
-    assert len(definition.active_skills)==1+(4 if class_id in ('summoner', 'knight', 'barbarian', 'assassin') else 8)
+    smaller_roster = class_id in ('summoner', 'knight', 'barbarian', 'assassin')
+    assert len(definition.active_skills) == (6 if smaller_roster else 10)
+    assert EXPANSION_ACTIVES[class_id] in definition.active_skills
     assert len(definition.passives) in ((4,) if class_id in ('summoner', 'knight', 'barbarian', 'assassin') else (9,11))
     assert set(game.skills.ranks)==set(definition.skills)
     assert game.skills.slots==list(definition.skills[:4])+[None]*max(0,4-len(definition.skills))
@@ -103,9 +109,21 @@ def test_new_active_all_ranks_authoritative_cast_and_rejection_atomicity(id,rank
     game.skills.mechanics.combo_points=game.skills.mechanics.max_combo_points
     game.skills.mechanics.flow=game.skills.mechanics.max_flow
     game.skills.mechanics.flow_remaining=2.5
-    events=cast(game,id)
     definition=game.skills.definition(id)
-    assert len(events)==definition.hits if definition.damage_multiplier else not events
+    if definition.inner_radius_ratio:
+        # The hitbox is an annulus, so place the target between its two edges.
+        distance = definition.area_of_effect * (1 + definition.inner_radius_ratio) / 2
+        game.enemies[0].x = game.player.x + distance
+    if id == 'lantern_concord':
+        cast(game, 'summon_guard')
+    events=cast(game,id)
+    if definition.trap_lifetime:
+        assert not events and len(game.skills.mechanics.traps) == 1
+        game.skills.mechanics.advance(.5, game)
+        assert [event.target_id for event in game.damage_events] == [game.enemies[0].id]
+        assert any(effect.id == 'poison' for effect in game.enemies[0].effects)
+    else:
+        assert len(events)==definition.hits if definition.damage_multiplier else not events
     assert 0 <= game.player.stats.resource <= game.player.stats.derived.max_resource
     assert game.skills.cooldowns[id]>0
     if definition.burn_duration:

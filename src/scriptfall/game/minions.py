@@ -66,11 +66,18 @@ class Minions:
         self.owned.clear()
         self.order, self.focus = 'follow', None
 
+    def _eligible(self, game, m):
+        return (m.owner is game.player and m.owner_id == game.character_id and game.player.hp > 0
+                and m.actor.hp > 0 and m.lifetime == self.lifetime(game)
+                and m.source_skill in game.skills.equipped_ids and game.skills.level >= SKILLS[m.source_skill].unlock_level)
+
+    def pulse_centers(self, game):
+        """Pure query: a rejected command must not reconcile or mutate the roster."""
+        return tuple((m.actor.x, m.actor.y) for m in self.owned if self._eligible(game, m))
+
     def reconcile(self, game):
         for m in tuple(self.owned):
-            if (m.owner is not game.player or m.owner_id != game.character_id or game.player.hp <= 0
-                    or m.lifetime != self.lifetime(game) or m.source_skill not in game.skills.equipped_ids
-                    or game.skills.level < SKILLS[m.source_skill].unlock_level or m.actor.hp <= 0):
+            if not self._eligible(game, m):
                 self.owned.remove(m)
                 game.navigator.clear(m.actor.id)
         guards = {m.actor.id for m in self.owned if m.type == 'guard'}
@@ -124,9 +131,7 @@ class Minions:
         """Validate placement and return the deferred action without committing a summon."""
         if skill.id == 'directed_ward':
             # Validate without mutation: rejected commands are atomic.
-            recipients = tuple(m for m in self.owned if m.actor.hp > 0 and m.owner is game.player
-                and m.owner_id == game.character_id and m.lifetime == self.lifetime(game)
-                and m.source_skill in game.skills.equipped_ids)
+            recipients = tuple(m for m in self.owned if self._eligible(game, m))
             if game.class_definition.id != 'summoner' or not recipients:
                 raise CastRejected('Directed Ward requires existing living owned summons')
             def command():

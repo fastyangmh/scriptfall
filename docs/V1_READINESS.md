@@ -1,6 +1,6 @@
 # v1 candidate readiness
 
-The candidate source is **1.0.0rc3**, scripting API **1.0**, save schema **17**. RC3 introduces skill gem boards for all nine classes. A final 1.0 release needs current source, packaging and human acceptance evidence. See [release notes](RELEASE_NOTES.md) and [the roadmap](../ROADMAP.md).
+The candidate source is **1.0.0rc4**, scripting API **1.0**, save schema **17**. RC4 adds a level-10 active skill for each of the nine classes on the RC3 gem board. A final 1.0 release needs current source, packaging and human acceptance evidence. See [release notes](RELEASE_NOTES.md) and [the roadmap](../ROADMAP.md).
 
 ## Gem board acceptance
 
@@ -34,7 +34,7 @@ The candidate source is **1.0.0rc3**, scripting API **1.0**, save schema **17**.
   upstream build recipes. The candidate-bound kit contains 29 archives and
   deliberately retains a pending content review until reconstruction is checked.
 
-Four dungeon layouts, nine classes, region roles, bosses and optional events form the existing campaign for RC3 gem builds.
+Four dungeon layouts, nine classes, region roles, bosses and optional events form the existing campaign for RC4 gem builds.
 
 ## Historical RC1/RC2 evidence
 

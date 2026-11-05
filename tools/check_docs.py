@@ -171,6 +171,8 @@ def main():
 
     files = documentation_files()
     errors = check_links(files) + check_anchors(files) + check_validation_destinations() + check_current_claims()
+    from tools.skill_catalog_docs import check as check_skill_catalog
+    errors.extend(check_skill_catalog(ROOT))
     for name in ('API_REFERENCE.md', 'src/scriptfall/resources/API_REFERENCE.md'):
         if (ROOT / name).read_text() != markdown():
             errors.append(f'{name}: differs from the canonical API catalog')

@@ -19,7 +19,11 @@ class SetEffects:
 
     def prepare(self, skill, mechanics, caster=None):
         bonuses = self.active
-        skill = replace(skill, resource_cost=set_resource_cost(skill, skill.resource_cost, bonuses, mechanics.combo_points))
+        if not bonuses:
+            return skill
+        cost = set_resource_cost(skill, skill.resource_cost, bonuses, mechanics.combo_points)
+        if cost != skill.resource_cost or type(cost) is not type(skill.resource_cost):
+            skill = replace(skill, resource_cost=cost)
         for bonus in bonuses:
             hook, value = bonus.hook, bonus.value
             primed = caster is not None and any(e.id == 'set:' + bonus.id and e.remaining > 1e-9 for e in caster.effects)

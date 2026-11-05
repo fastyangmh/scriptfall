@@ -10,6 +10,14 @@ INTERACTION_RANGE = 26
 PERCEPTION_RANGE = 112
 
 
+def visible_ground_placement(terrain, viewer, position, discovered, closed_doors):
+    """A ground spell needs known floor, standing room and current sight from the hero."""
+    cell = terrain.cell(*position)
+    return (cell in discovered and dist(viewer, position) <= PERCEPTION_RANGE
+            and terrain.can_stand(*position, closed_doors)
+            and terrain.line_clear(terrain.cell(*viewer), cell, closed_doors))
+
+
 @lru_cache(maxsize=16)
 def _discovery_rays(radius: int):
     """Translation-invariant Bresenham geometry in the original scan order."""

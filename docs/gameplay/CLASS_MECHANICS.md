@@ -28,7 +28,7 @@ the damage type alone does not determine a build's damage or survivability.
 | Ranger | Dexterity | 80 Energy / 8 per second | Ranged single-target, cone and ground attacks with validated repositioning. |
 | Mage | Intelligence | 100 Mana / 10 per second | Elemental damage/control, short-range Mana generation and teleportation. |
 
-These classes have nine actives and nine passives each. Their four starter skills
+These classes have ten actives and nine passives each. Their four starter skills
 are free rank-one grants. Equipped passives and optional powers/Sets change the
 shown preparation values; ordinary Mage attack still spends Mana. See the
 [core skill tables and rank milestones](BUILDS.md#core-active-choices) and
@@ -115,10 +115,10 @@ rules; there is no frame-perfect input requirement.
 Retaliatory Guard uses the same physical sight eligibility during Bulwark or War
 Cry, with hidden identities redacted.
 
-Rogue and Martial Artist each have nine actives and eleven passives, including
-Endurance. Rogue also has Crippling Cut, Venom Burst and Venom Throw; Martial
-Artist also has Palm Strike, Centering and Turning Sweep.
-See the [complete current roster](BUILDS.md) for these skills, additional passives
+Rogue and Martial Artist each have ten actives and eleven passives, including
+Endurance. Rogue also has Crippling Cut, Venom Burst, Venom Throw and Gall Bloom. Martial
+Artist also has Palm Strike, Centering, Turning Sweep and Thunder Relay.
+See the [complete current roster](SKILL_CATALOG.zh-TW.md) for these skills, additional passives
 and rank milestones. The tables above describe the six foundational actives.
 
 ## Ranks, builds and Python
@@ -197,7 +197,7 @@ Summoner (`summoner`) uses Mana and Intelligence. Base stats: 80 HP, 100 Mana,
 85 movement speed, 5% critical chance and 9 Mana/second. Each normal level adds
 8 HP, 3 Intelligence, 3 maximum Mana and 1 attack power. Normal progression,
 Paragon, equipment, town services, Trials and build resets use the common systems.
-Summoner has five actives and four passives. The core roster below is completed
+Summoner has six actives and four passives. The core roster below is supplemented
 by Directed Ward and Paired Binding in the [sequencing table](BUILDS.md#sequencing-and-positioning).
 
 | Skill | Unlock/grant | Rank-one effect |
@@ -409,7 +409,7 @@ changes keep absolute HP/Fury and clamp to new maxima, never refill them.
 | Berserk / `berserk` | Learn at level 5 | Self effect, 30 Fury, nominal 14s cooldown; +25% attack-power modifier and +20% eligible incoming damage for 3s. |
 
 Fury Strike follows existing basic-attack semantics: equipped uses learned rank;
-unequipped ordinary Attack uses rank one. The five actives and four passives,
+unequipped ordinary Attack uses rank one. The six actives and four passives,
 including Fury Surge and Calm Cycle, compete for gem board space.
 Free grants spend none of the two initial Skill Points. The shared rank 1–10
 level gates, incremental costs and damage/cost/cooldown/duration tables apply.

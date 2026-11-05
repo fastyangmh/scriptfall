@@ -114,6 +114,11 @@ catalog changes:
 .venv/bin/python -m scriptfall.scripting.reference --write src/scriptfall/resources/API_REFERENCE.md
 ```
 
+After changing a skill name, unlock level, cost or class membership, regenerate the
+[bilingual player catalog](docs/gameplay/SKILL_CATALOG.zh-TW.md) with
+`.venv/bin/python -m tools.skill_catalog_docs --write`. The documentation check
+compares its tables with the definitions used in play.
+
 Regenerate both controls copies with
 `.venv/bin/python -m tools.controls_docs`. `tools/check_docs.py` checks local links
 and anchors, both API and Controls copies, Python snippet/example syntax and

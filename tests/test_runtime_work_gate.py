@@ -145,6 +145,52 @@ def test_cross_generation_gate_only_projects_declared_board_additions():
             state_checkpoints(dict(candidate, gem_board=board), 42)
 
 
+def test_expansion_projection_requires_unused_unowned_catalog_entries():
+    from scriptfall.game.skills import EXPANSION_ACTIVES
+    from tools.compare_runtime_work import state_checkpoints
+
+    old = dict(slot=0, rank=1, remaining_cooldown=0, definition={'id': 'slash', 'damage': 7},
+               next_rank=None, effective_definition=None, next_effective_definition=None)
+    legacy = dict(class_id='warrior', skills=[old], skill_catalog=[old],
+                  skill_slots=['slash', None, None, None])
+    historical = dict(old, socketed=True, definition=dict(old['definition'],
+                          extra_projectiles=0, close_range=0, inner_radius_ratio=0))
+    new_id = EXPANSION_ACTIVES['warrior']
+    unused = dict(historical, slot=None, rank=0, socketed=False,
+                  definition=dict(historical['definition'], id=new_id))
+    board = dict(auto_cast=False, placements=[{'gem_id': 'slash'}], stock=[['swift_link', 2]])
+    current = dict(legacy, skills=[historical], skill_catalog=[historical, unused], gem_board=board)
+    _, old_full, _ = state_checkpoints(legacy, 42)
+    _, full, compatibility = state_checkpoints(current, 42)
+    assert full != old_full and compatibility == old_full
+
+    for change in ({'rank': 1}, {'slot': 1}, {'socketed': True}, {'remaining_cooldown': .5}):
+        with pytest.raises(ValueError, match='unused expansion'):
+            state_checkpoints(dict(current, skill_catalog=[historical, dict(unused, **change)]), 42)
+    with pytest.raises(ValueError, match='owned expansion'):
+        state_checkpoints(dict(current, gem_board=dict(board, stock=[(new_id, 1)])), 42)
+    found = dict(current, gem_board=dict(board, stock=[(new_id, 1)]))
+    _, found_full, found_combat = state_checkpoints(found, 42, observed_loot={new_id: 1})
+    assert found_full != full and found_combat == old_full
+    with pytest.raises(ValueError, match='owned expansion'):
+        state_checkpoints(found, 42, observed_loot={new_id: 2})
+    with pytest.raises(ValueError, match='crafted expansion loot'):
+        crafted = dict(found['gem_board'], variant_stock=[(new_id, 'compact', 1)])
+        state_checkpoints(dict(found, gem_board=crafted), 42, observed_loot={new_id: 1})
+    with pytest.raises(ValueError, match='reshaped expansion mastery'):
+        state_checkpoints(dict(current, gem_board=dict(board, mastery_shapes=[(new_id, 'compact')])), 42)
+    with pytest.raises(ValueError, match='socketed expansion'):
+        state_checkpoints(dict(current, skills=[historical, unused]), 42)
+    with pytest.raises(ValueError, match='different class'):
+        state_checkpoints(dict(current, class_id='ranger'), 42)
+    for field in ('close_range', 'inner_radius_ratio'):
+        altered = dict(historical, definition=dict(historical['definition'], **{field: .5}))
+        with pytest.raises(ValueError, match='unchanged historical targeting'):
+            state_checkpoints(dict(current, skill_catalog=[altered, unused]), 42)
+    unknown = dict(unused, definition=dict(unused['definition'], id='unrecognized_added_skill'))
+    assert state_checkpoints(dict(current, skill_catalog=[historical, unknown]), 42)[2] != old_full
+
+
 def test_full_board_changes_still_fail_same_generation_and_within_side(receipts):
     for run in receipts:
         run.update(receipt_version=2, layout='gem-board' if run['side'] == 'candidate' else 'legacy-slots')
@@ -165,3 +211,62 @@ def test_full_board_changes_still_fail_same_generation_and_within_side(receipts)
         run['layout'] = 'gem-board'
     result = compare(receipts, 10)
     assert result['status'] == 'failed' and result['comparisons'][0]['state_comparison'] == 'full'
+
+
+def test_expansion_tracking_requires_a_new_dungeon_kill_and_an_untouched_build():
+    from dataclasses import replace
+    from tools.compare_runtime_work import FixtureExpansionLoot
+    from tools.density_scenarios import initialize
+    from scriptfall.game.skills import EXPANSION_ACTIVES
+
+    game = initialize('warrior_defensive', 15)
+    tracking = FixtureExpansionLoot(game)
+    key = EXPANSION_ACTIVES['warrior']
+    board = game.skills.board
+    game.skills.set_board(replace(board, stock=board.stock + ((key, 1),)))
+    assert tracking.stock() == {}
+    with pytest.raises(ValueError, match='dungeon kill'):
+        FixtureExpansionLoot(game)
+    with pytest.raises(ValueError, match='dungeon kill'):
+        tracking.observe(game)
+
+    game.world.kind = 'dungeon'
+    game.emit('enemy_died', 0, 20)
+    tracking.observe(game)
+    assert tracking.stock() == {key: 1}
+    game.skills.ranks[key] = 1
+    with pytest.raises(ValueError, match='used an expansion skill'):
+        tracking.observe(game)
+    del game.skills.ranks[key]
+    game.skills.set_board(board)
+    with pytest.raises(ValueError, match='spent expansion loot'):
+        tracking.observe(game)
+
+
+def test_expansion_reports_are_validated_and_reproduced_separately(receipts):
+    from scriptfall.game.skills import EXPANSION_ACTIVES
+    from tools.compare_runtime_work import validate_expansion_loot
+
+    key = EXPANSION_ACTIVES['warrior']
+    for run in receipts:
+        candidate = run['side'] == 'candidate'
+        run.update(receipt_version=3, layout='gem-board' if candidate else 'legacy-slots')
+        for row in run['results']:
+            row['rc2_states'] = list(row['states'])
+            row['expansion_loot'] = [{}, {key: 1} if candidate else {}]
+            if candidate:
+                row['states'] = ['f' * 64]
+    result = compare(receipts, 10)
+    comparison = result['comparisons'][0]
+    assert result['status'] == 'passed' and comparison['state_comparison'] == 'RC2-compatible combat'
+    assert comparison['expansion_loot'] == dict(baseline=[{}, {}], candidate=[{}, {key: 1}])
+    assert comparison['expansion_loot_reproducible']
+    receipts[2]['results'][0]['expansion_loot'][-1][key] = 2
+    assert compare(receipts, 10)['status'] == 'failed'
+    for invalid in ([{key: 1}, {key: 1}], [{}, {'other_skill': 1}], [{}, {key: True}], [{}]):
+        with pytest.raises(ValueError, match='expansion loot'):
+            validate_expansion_loot(invalid, 1, 'gem-board')
+    with pytest.raises(ValueError, match='decreased'):
+        validate_expansion_loot([{}, {key: 1}, {}], 2, 'gem-board')
+    with pytest.raises(ValueError, match='unexpected expansion loot'):
+        validate_expansion_loot([{}, {key: 1}], 1, 'legacy-slots')

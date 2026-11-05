@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 from scriptfall.game.commands import Attack, CastSkill, DropItem, EquipItem, Move, PickupItem, UnequipItem, Interact, EnterDungeon
 from scriptfall.game.models import Snapshot
+from scriptfall.game.geometry import ring_aim_points
 from math import hypot
 from scriptfall.game.skills import Targeting
 from scriptfall.game.items.models import ItemView
@@ -44,14 +45,35 @@ def target_candidates(state: Snapshot):
                                                   enemy.position[1] - origin[1]), enemy.id)))
 
 
+def _ring_shortcut(state, skill, target):
+    from scriptfall.game.dungeon.maps import Tile, TileMap
+    from scriptfall.game.dungeon.world import visible_ground_placement
+    origin = state.player.position
+    view = state.map_view
+    terrain = None
+    if view:
+        known_tiles = tuple(tuple(tile or Tile.WALL for tile in row) for row in view.tiles)
+        terrain = TileMap(view.width, view.height, view.tile_size, known_tiles)
+    for point in ring_aim_points(origin, target.position, skill.range, skill.area_of_effect,
+                                 skill.inner_radius_ratio, view.tile_size if view else None):
+        x, y = point
+        if view:
+            if not visible_ground_placement(terrain, origin, point, view.discovered, view.closed_doors):
+                continue
+        elif not (8 <= x <= state.width - 8 and 8 <= y <= state.height - 8):
+            continue
+        return CastSkill(skill.id, position=point)
+    return None
+
+
 @dataclass
 class ManualCombat:
     """Host-owned keyboard target/facing state; never changes domain data.
 
     An explicit pointer supplies aim only for that action. Keyboard direction
     skills use held movement, selected target, then last facing; ground skills
-    use the selected position or a point along movement/last facing. Evade uses
-    movement/last facing. Target locks survive pointer movement, not lost sight.
+    aim at a selected target or along movement/last facing. Ground rings place
+    the selected target inside their band. Evade uses movement/last facing. Target locks survive pointer movement, not lost sight.
     """
     selected_id: int | None = None
     facing: tuple[float, float] = (1.0, 0.0)
@@ -123,6 +145,8 @@ class ManualCombat:
         if definition.targeting in (Targeting.SELF, Targeting.AROUND_PLAYER):
             return CastSkill(definition.id)
         if definition.targeting == Targeting.POSITION:
+            if target and definition.inner_radius_ratio:
+                return _ring_shortcut(state, selected.effective_definition or definition, target)
             return CastSkill(definition.id, position=target.position if target else self.aim_point(state, definition.range))
         if definition.targeting == Targeting.DIRECTION:
             if any(self.move_direction):

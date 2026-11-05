@@ -1,4 +1,15 @@
-# Scriptfall 1.0.0rc3
+# Scriptfall 1.0.0rc4
+
+This candidate adds one original level-ten active for each of the nine classes. Learn one with a mastery point or find its class stone as a level-eligible drop. None is granted to new or migrated characters automatically. The schema is 17 and the scripting API is 1.0.
+
+- Cinder Reach and Thunder Relay jump between nearby enemies. Shatterline Arrow travels farther and rewards shooting enemies that are already slowed.
+- Rime Halo hits a ring around the Mage, while Vesper Ring places a ring around a chosen point. Area supports move the inner and outer edges together.
+- Gall Bloom plants an arming poison trap. Lantern Concord pulses from living summons, with one hit per visible enemy even where the pulses overlap.
+- Crater Fist rewards fighting in the inner part of a frontal cone. Veil Needle hits twice and deals more damage at close range.
+
+Find the 74 active skills, 61 distinct passives, starter grants, exact Python IDs, nine new skill descriptions and two spatial builds in the [繁體中文 / bilingual skill catalog](gameplay/SKILL_CATALOG.zh-TW.md). The six support gems and Prism belong to their own collection. Final release and native acceptance are tracked separately in [readiness](V1_READINESS.md).
+
+## RC3 skill gem boards
 
 RC3 introduces a 5×5 skill gem board for Warrior, Ranger, Mage, Rogue, Martial Artist, Summoner, Knight, Barbarian and Assassin. Moving a support to a different edge can change which active it modifies. Socketing an extra active beyond the four quick bindings works through native autocast or Python. Start with the [Mage pack/boss layouts](gameplay/SKILL_SYSTEM.md#arrange-a-build) to see the tradeoff in play.
 

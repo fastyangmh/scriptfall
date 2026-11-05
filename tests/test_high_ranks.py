@@ -1,6 +1,6 @@
 """F2 costs, live gates, old effects, high-rank recipes and pure observations."""
 import pytest
-from scriptfall.game.skills import SKILLS, F19_SKILLS, rank_point_cost
+from scriptfall.game.skills import SKILLS, EXPANSION_ACTIVES, F19_SKILLS, rank_point_cost
 from scriptfall.game.classes import CLASSES
 from scriptfall.game.combat.actions import SkillBook
 from scriptfall.game.commands import UpgradeSkill, RespecSkills
@@ -208,6 +208,7 @@ def test_historical_rank_one_to_five_definition_receipt():
     from dataclasses import asdict
     later_fields = {'summon_type', 'summon_power', 'guard_duration', 'zone_duration', 'spacing_threshold'}
     later_skills = {skill_id for pair in F19_SKILLS.values() for skill_id in pair}
+    later_skills.update(EXPANSION_ACTIVES.values())
     for class_id in ('summoner', 'knight', 'barbarian', 'assassin'):
         later_skills.update(CLASSES[class_id].active_skills)
         later_skills.update(CLASSES[class_id].passives)
@@ -219,8 +220,9 @@ def test_historical_rank_one_to_five_definition_receipt():
         records[skill_id] = []
         for rank in range(1, 6):
             record = asdict(definition.at_rank(rank))
-            # An unlinked historical skill must never gain a fork from the board.
-            assert record.pop('extra_projectiles') == 0
+            # Historical rank definitions must not acquire later targeting or fork effects.
+            for addition in ('extra_projectiles', 'inner_radius_ratio', 'close_range'):
+                assert record.pop(addition) == 0
             records[skill_id].append({key: value for key, value in record.items() if key not in later_fields})
 
     # GP-07/08 and the retaliation visibility review authorize these prose corrections. Assert
