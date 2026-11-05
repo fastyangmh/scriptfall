@@ -200,7 +200,7 @@ def test_schema15_defaults_preserve_rows(tmp_path):
     assert not item.protected
     app.database.close()
     with sqlite3.connect(path) as db:
-        assert db.execute('SELECT version FROM schema_version').fetchone()[0]==16
+        assert db.execute('SELECT version FROM schema_version').fetchone()[0] == 17
         assert [r[:-1] for r in db.execute('SELECT * FROM item_instances')]==before
         assert db.execute('SELECT protected FROM item_instances').fetchone()==(0,)
 

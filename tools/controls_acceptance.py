@@ -20,7 +20,7 @@ from tools.native_payload import controller_source
 
 def fixture(data):
     application = Application.open(data/'scriptfall.db', new=True, seed=124, log=lambda _: None)
-    application.simulation = restore(replace(application.capture(), level=20, skill_points=None, skill_ranks=(), skill_slots=()))
+    application.simulation = restore(replace(application.capture(), level=20, skill_points=None, skill_ranks=(), skill_slots=(), gem_board=None))
     game = application.simulation
     for slot, skill in enumerate(('slash', 'whirlwind', 'war_cry', 'bulwark')):
         if skill not in game.skills.ranks:

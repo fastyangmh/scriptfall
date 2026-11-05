@@ -39,7 +39,7 @@ the matching complete strategies to study target selection, generator choice,
 passive choices and setup timing. Both sets use the same public API and ordinary
 command rules; starter here describes the policy, not a guaranteed level-1 loadout.
 
-`tools.check_docs` statically checks all 51 Python examples; it does not run them.
+`tools.check_docs` statically checks all 52 Python examples; it does not run them.
 For bounded execution on matching classes and isolated fixtures, run:
 
 ```sh
@@ -81,7 +81,7 @@ Review the items and stop the example when your intended changes are complete.
   two guards, nearest-target focus and one regroup after combat. No purchases,
   attributes, gear or Paragon required.
 - `summoner_mixed_tactical`: level three or higher, rank-one Spirit Bolt, Summon
-  Guard, Summon Spirit and Spirit Training in the four shared slots. Learn the
+  Guard, Summon Spirit and Spirit Training on the board. Learn the
   latter two in town for two points. One guard and two spirits focus the lowest
   visible HP target. Below 35% owner HP, regroup while using a ready potion,
   approaching a discovered healing shrine or returning through an open exit;
@@ -90,7 +90,7 @@ Review the items and stop the example when your intended changes are complete.
 
 Both run in a dungeon or active training session, activate required seals, explore/open nearby doors and
 return through an unlocked exit. Enter a dungeon yourself; these scripts leave
-town build management to you. Unmet slots print a requirement message and stop
+town build management to you. Missing required gems print a requirement message and stop
 movement. Neither script reallocates points, equips gear or changes your build.
 Cooldown/Mana/cap checks defer casting; placement rejection spends nothing and
 attempts back off ten callbacks. Dead minions free capacity for paid resummoning.
@@ -100,7 +100,7 @@ characters and the public runtime; it never overwrites `scripts/player.py`.
 
 ## Catalog and loading
 
-`catalog.json` is the authoritative metadata allowlist for all 51 examples.
+`catalog.json` is the authoritative metadata allowlist for all 52 examples.
 Introductory snippets, standalone strategies, class/build policies, inventory/economy
 and exploration/objective lessons have distinct labels. A snippet is not a complete
 bot. Requirements distinguish mandatory Summoner loadouts from suggested full-build
@@ -148,3 +148,5 @@ on every seed or modifies the user's player.py automatically.
 - [Assassin mobile](assassin_mobile.py): level-five Mark/Precision/Step/Energy Reserve;
   explicitly configure in town, then enable. Basic attack uses its legal rank-one
   fallback. Both use public APIs and never edit a build or load automatically.
+
+`mage_gem_board.py` uses a Mage’s actual board to preview legal rotations for a stored Spread support in town. It places the support only when Fireball gains a link, then uses the socketed spell by ID. Pause the script to try the same arrangement with native Auto-cast enabled.

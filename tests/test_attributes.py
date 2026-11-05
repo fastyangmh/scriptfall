@@ -1,5 +1,5 @@
 """F1 allocation contracts across domain, presentation, API and fresh readers."""
-from dataclasses import FrozenInstanceError
+from dataclasses import FrozenInstanceError, replace
 import pytest
 import pygame
 from scriptfall.application import Application
@@ -246,7 +246,7 @@ def test_schema11_migration_preserves_fields_and_scripts_exactly(tmp_path, class
     app.simulation.economy.wallet.gain(57)
     app.simulation.crafting.balances['scrap'] = 8
     app.close()
-    expected = app.state
+    expected = replace(app.state, gem_board=replace(app.state.gem_board, auto_cast=False))
     historical_fixture(tmp_path/'old.db', 11)
     script = tmp_path/'personal.py'
     content = b'# Unicode \xe7\xad\x96\xe7\x95\xa5\r\ndef update(): pass\r\n'

@@ -18,7 +18,7 @@ def update():
     if not player.hp:
         return
     required = {'spirit_bolt', 'summon_guard', 'summon_spirit', 'spirit_training'}
-    if not required <= set(player.skill_slots()):
+    if not required <= set(player.gem_board().placed_skills):
         if not _warned:
             print('Mixed policy requires level 3+ and equipped Bolt, Guard, Spirit, Training; configure in town.')
             _warned = True

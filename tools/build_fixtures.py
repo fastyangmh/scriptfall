@@ -53,5 +53,5 @@ def prepare(name):
         game.tick()
     game.skills.validate_build()
     state = replace(state, skill_points=game.skills.skill_points,
-                    skill_ranks=tuple(sorted(game.skills.ranks.items())), skill_slots=tuple(game.skills.slots))
+                    skill_ranks=tuple(sorted(game.skills.ranks.items())), skill_slots=tuple(game.skills.slots), gem_board=game.skills.board)
     return game, runtime, state

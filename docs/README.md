@@ -10,7 +10,7 @@ are checked against the code. Test receipts and screenshots belong under ignored
 | Task | Guide |
 | --- | --- |
 | Learn controls, mouse alternatives and confirmation flows | [Controls](controls/CONTROLS.md) |
-| Learn, rank and equip skills; understand cooldowns and Evade | [Skill system](gameplay/SKILL_SYSTEM.md) |
+| Place and link skill gems, reforge shapes, assign shortcuts and use gem autocast | [Skill system](gameplay/SKILL_SYSTEM.md) |
 | Allocate attributes, save presets and choose build policies | [Builds](gameplay/BUILDS.md) |
 | Understand each class's resource and combat mechanics | [Class mechanics](gameplay/CLASS_MECHANICS.md) |
 | Find your next goal and track the seven-chapter journey | [Journey](gameplay/JOURNEY.md) |

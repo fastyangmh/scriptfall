@@ -1,4 +1,4 @@
-# martial_counter: Watch nearby threats, arm Counter, restore Spirit on success. Four shared slots.
+# martial_counter: Watch nearby threats, arm Counter, restore Spirit on success. Uses four manual shortcuts.
 """Public combat, build and loot strategy. Enable with F5 or --auto."""
 from math import dist
 from scriptfall import EquipmentSlot, ObjectView, player, world

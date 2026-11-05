@@ -257,6 +257,23 @@
     "intended_build_level": null
   },
   {
+    "id": "mage_gem_board",
+    "title": "Mage Gem Board",
+    "purpose": "Fit an owned Spread support beside Fireball in town, then drive the socketed attack from Python.",
+    "category": "Class/build",
+    "classes": [
+      "mage"
+    ],
+    "kind": "snippet",
+    "minimum_level": 1,
+    "skills": [
+      "fireball"
+    ],
+    "setup": "A living Mage with Fireball placed and Spread in storage. Pausing the policy hands combat back to native gem Auto-cast when enabled.",
+    "resource": "mage_gem_board.py",
+    "intended_build_level": 1
+  },
+  {
     "id": "mage_build",
     "title": "Mage Build",
     "purpose": "Example Mage policy: favor Intelligence/attack/resource and preserve health.",
@@ -354,7 +371,7 @@
   {
     "id": "martial_counter_starter",
     "title": "Martial Counter Starter",
-    "purpose": "Martial Counter \u2014 public API strategy, four shared slots.",
+    "purpose": "Martial Counter — public API strategy, four chosen shortcuts.",
     "category": "Class/build",
     "classes": [
       "martial_artist"
@@ -394,7 +411,7 @@
   {
     "id": "martial_flurry_starter",
     "title": "Martial Flurry Starter",
-    "purpose": "Martial Flurry \u2014 public API strategy, four shared slots.",
+    "purpose": "Martial Flurry — public API strategy, four chosen shortcuts.",
     "category": "Class/build",
     "classes": [
       "martial_artist"
@@ -434,7 +451,7 @@
   {
     "id": "martial_spirit_starter",
     "title": "Martial Spirit Starter",
-    "purpose": "Martial Spirit \u2014 public API strategy, four shared slots.",
+    "purpose": "Martial Spirit — public API strategy, four chosen shortcuts.",
     "category": "Class/build",
     "classes": [
       "martial_artist"
@@ -549,7 +566,7 @@
   {
     "id": "rogue_crit_starter",
     "title": "Rogue Crit Starter",
-    "purpose": "Rogue Crit \u2014 public API strategy, four shared slots.",
+    "purpose": "Rogue Crit — public API strategy, four chosen shortcuts.",
     "category": "Class/build",
     "classes": [
       "rogue"
@@ -589,7 +606,7 @@
   {
     "id": "rogue_poison_starter",
     "title": "Rogue Poison Starter",
-    "purpose": "Rogue Poison \u2014 public API strategy, four shared slots.",
+    "purpose": "Rogue Poison — public API strategy, four chosen shortcuts.",
     "category": "Class/build",
     "classes": [
       "rogue"
@@ -629,7 +646,7 @@
   {
     "id": "rogue_trap_starter",
     "title": "Rogue Trap Starter",
-    "purpose": "Rogue Trap \u2014 public API strategy, four shared slots.",
+    "purpose": "Rogue Trap — public API strategy, four chosen shortcuts.",
     "category": "Class/build",
     "classes": [
       "rogue"

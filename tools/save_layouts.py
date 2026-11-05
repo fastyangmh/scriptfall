@@ -22,7 +22,7 @@ def main():
         for cls in classes[:3] if layout == 'original_classes' else classes:
             state = benchmark_state(cls)
             skills = restore(state).skills
-            state = replace(state, skill_points=skills.skill_points, skill_ranks=tuple(sorted(skills.ranks.items())), skill_slots=tuple(skills.slots))
+            state = replace(state, skill_points=skills.skill_points, skill_ranks=tuple(sorted(skills.ranks.items())), skill_slots=tuple(skills.slots), gem_board=skills.board)
             if layout in ('skill_builds', 'build_editor'):
                 _, _, state = prepare(builds[cls])
             if layout in ('editor_preferences', 'skill_builds', 'build_editor'):

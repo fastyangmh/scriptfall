@@ -42,7 +42,7 @@ def scenario(set_id):
         app = Application.open(path, new=True, class_id=definition.class_id, seed=123,
             character_id=str(UUID(int=124, version=4)), log=lambda _: None)
         state = replace(app.capture(), equipment=equipment_fixture(definition.class_id),
-            level=20, skill_points=None, skill_ranks=(), skill_slots=())
+            level=20, skill_points=None, skill_ranks=(), skill_slots=(), gem_board=None)
         app.simulation = restore(state, loot_profiles=profiles)
         game = app.simulation
         starting_item_ids = {item.id for _, item in (*game.items.inventory.slots(), *game.items.equipment.items()) if item}

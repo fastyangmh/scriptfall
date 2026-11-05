@@ -1,4 +1,4 @@
-"""One 1280×720 character sheet: equipment, final stats and four skill slots.
+"""One 1280×720 character sheet: equipment, final stats and four manual shortcuts.
 
 The workspace owns its header (y < 80), pause policy and page switching. This
 view never opens another window or advances the simulation. Management writes
@@ -317,7 +317,7 @@ class CharacterOverview:
             if skill is None:
                 return messages+[f'Skill slot {self.selected_skill_slot+1}: empty.',
                                  slot_status(None, state),
-                                 'Manage skills opens learning, ranks and the four active/passive slots in this workspace.']
+                                 'Skill gems opens your board, links and manual shortcuts.']
             font = font or self._body_font()
             return messages+[f'Slot {self.selected_skill_slot+1} / {skill.category} / rank {skill.rank}',
                              slot_status(skill, state),
@@ -348,7 +348,7 @@ class CharacterOverview:
         if self._heading_font is None: self._heading_font = ui_font(24)
         heading = self._heading_font
         pygame.draw.rect(surface, BACKGROUND, CONTENT)
-        for rect, title in ((EQUIPMENT, 'Equipment'), (ATTRIBUTES, 'Character attributes'), (SKILLS, 'Four skill slots'), (DETAILS, 'Selected details')):
+        for rect, title in ((EQUIPMENT, 'Equipment'), (ATTRIBUTES, 'Character attributes'), (SKILLS, 'Manual skill shortcuts'), (DETAILS, 'Selected details')):
             pygame.draw.rect(surface, PANEL, rect, border_radius=3)
             pygame.draw.rect(surface, (57, 69, 89), rect, 1, border_radius=3)
             surface.blit(heading.render(title, False, TEXT), (rect.x+12, rect.y+9))

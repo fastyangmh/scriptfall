@@ -1,4 +1,4 @@
-# mage_frost: Establish slow before Ice Lance payoff. Four shared slots.
+# mage_frost: Establish slow before Ice Lance payoff. Uses four manual shortcuts.
 """Public combat, build and loot strategy. Enable with F5 or --auto."""
 from math import dist
 from scriptfall import EquipmentSlot, ObjectView, player, world

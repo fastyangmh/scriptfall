@@ -27,7 +27,9 @@ def scenario(seed=123, class_id='warrior'):
         path = Path(directory)/'save.db'
         app = Application.open(path, new=True, class_id=class_id, seed=seed,
             character_id=str(UUID(int=seed + 1, version=4)), log=lambda _: None)
-        game = app.simulation; scriptfall.bind(game)
+        game = app.simulation
+        game.script_controls_combat = True
+        scriptfall.bind(game)
         runtime = ScriptRuntime(Path('scripts/examples/08_full_bot.py'), game.logs.append)
         gold_earned = 0; last_event = 0
         for tick in range(40000):

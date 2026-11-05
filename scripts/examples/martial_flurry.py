@@ -1,4 +1,4 @@
-# martial_flurry: Alternate generators, sustain Flow, spend multihits. Four shared slots.
+# martial_flurry: Alternate generators, sustain Flow, spend multihits. Uses four manual shortcuts.
 """Public combat, build and loot strategy. Enable with F5 or --auto."""
 from math import dist
 from scriptfall import EquipmentSlot, ObjectView, player, world

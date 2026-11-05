@@ -1,4 +1,4 @@
-# Rogue Trap — public API strategy, four shared slots.
+# Rogue Trap — public API strategy, four chosen shortcuts.
 """Public combat, build and loot strategy. Enable with F5 or --auto."""
 from math import dist
 from scriptfall import EquipmentSlot, ObjectView, player, world

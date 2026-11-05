@@ -163,6 +163,11 @@ def test_schema9_migration_preserves_every_row_and_checks(tmp_path,monkeypatch):
         assert all(json.loads(row.pop('paragon_json')) == {'level': 0, 'xp': 0, 'allocations': dict(ZERO)}
                    for row in after['characters'])
         assert all(row.pop("protected") == 0 for row in after["item_instances"])
+        for row in after['characters']:
+            gems = json.loads(row.pop('gem_board_json'))
+            assert gems['auto_cast'] is False
+            if row['skill_build_json'] is not None:
+                assert gems['bindings'] == json.loads(row['skill_build_json'])['slots']
         assert after == before
         db.execute('UPDATE characters SET level=40')
         with pytest.raises(sqlite3.IntegrityError): db.execute('UPDATE characters SET level=41')

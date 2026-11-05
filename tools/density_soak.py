@@ -57,7 +57,7 @@ def initialized_state(app, name='warrior_whirlwind', trial=15):
         level_at_completion=40,challenge=n) for n in range(trial))
     return replace(app.state, class_id=game.class_definition.id,seed=123,level=40,experience=0,
         inventory=(),equipment=game.items.equipment.items(),skill_points=game.skills.skill_points,
-        skill_ranks=tuple(sorted(game.skills.ranks.items())),skill_slots=tuple(game.skills.slots),
+        skill_ranks=tuple(sorted(game.skills.ranks.items())),skill_slots=tuple(game.skills.slots), gem_board=game.skills.board,
         runs=history,entered_runs=trial,completed_runs=trial)
 
 

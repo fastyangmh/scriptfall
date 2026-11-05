@@ -1,7 +1,7 @@
 # Scriptfall architecture
 
 Scriptfall is an offline Python 3.12+ ARPG. The current application version is
-`1.0.0rc2` in `src/scriptfall/version.py`; scripting API 1.0 is independent.
+`1.0.0rc3` in `src/scriptfall/version.py`; scripting API 1.0 is independent.
 
 ## Desktop responsibilities
 
@@ -138,10 +138,12 @@ and `combat/actions.py` owns `SkillBook`; no class-specific engine subclasses ar
 Warrior/Ranger/Mage have nine actives and nine passives; Rogue/Martial Artist
 have nine actives and eleven passives. Summoner/Knight/Barbarian/Assassin have five actives
 and four passives. The earned point budget is two per character level, with ranks 1–10 and
-exactly four persistent active/passive slots. Living characters learn, upgrade,
-equip, unequip and freely respec in town through shared commands. Only equipped
-passives apply. Ordinary attack works without occupying a slot. Loadout changes
-retain cooldowns; starter grants/loadouts are preserved when supported saves migrate.
+one authoritative 5×5 gem board per character. `game/gems.py` owns footprints,
+placements, orthogonal links, inventory and shape variants. The equipped roster comes
+from socketed skill gems. Four quick bindings point into that roster for manual use.
+Living characters learn, rank and rearrange gems in town. Ordinary attack remains
+available even when its skill has no socket. Both script and manual casts use the
+same resolved definitions and combat checks as gem autocast.
 
 `game/combat/mechanics.py` centralizes Rogue Combo Points and Martial Artist Flow
 state. Rogue uses Energy, poison and traps; Martial Artist uses hit-generated
@@ -156,9 +158,9 @@ See the [build roster](docs/gameplay/BUILDS.md) and
 
 `application.py` owns simulation startup, durable capture/restore and autosave.
 `persistence/` owns SQLAlchemy/SQLite models, mapping, validation and transactional
-migrations; domain objects contain no ORM state. Current save schema is **16**,
-computed by the migration registry. It stores explicit points, ranks and four-slot
-loadouts along with characters, exact gear and Set identity, Gold, consumables,
+migrations; domain objects contain no ORM state. Current save schema is **17**,
+computed by the migration registry. It stores gem placements, bindings, inventory,
+shape variants, Ash and autocast preference, together with points and ranks along with characters, exact gear and Set identity, Gold, consumables,
 materials, unlocks, progression,
 settings and run history. Final stats are recomputed after restore.
 
@@ -346,7 +348,7 @@ contract: simulation and Python remain frozen while permitted commands validate,
 apply and save without advancing time.
 
 `ui/character_overview.py` reads detached snapshots to show all nine gear slots,
-all final stat groups and four skill slots in parallel. Selection changes the
+all final stat groups and the four quick bindings in parallel. Selection changes the
 same-page, scrollable details region; management actions submit existing domain
 commands or select a workspace section. Other sections reuse the existing
 480×270 Inventory/Build controllers in a 960×540 pane at (16, 88), alongside a

@@ -42,7 +42,7 @@ def test_skill_views_stay_fresh_after_build_level_and_cooldown_changes():
                 book.slots.index(s) if s in book.slots else None,
                 book._rank_definition(s, book.ranks.get(s, 0) + 1)
                 if book.ranks.get(s, 0) < SKILLS[s].max_rank else None,
-                next_rank_level=rank_requirement(SKILLS[s], book.ranks.get(s, 0)+1),
+                socketed=s in book.equipped_ids, next_rank_level=rank_requirement(SKILLS[s], book.ranks.get(s, 0)+1),
                 next_rank_cost=rank_point_cost(book.ranks.get(s, 0)+1),
                 upgrade_reason=(f'Requires level {rank_requirement(SKILLS[s], book.ranks.get(s, 0)+1)}'
                     if book.level < rank_requirement(SKILLS[s],book.ranks.get(s,0)+1) else
@@ -50,7 +50,7 @@ def test_skill_views_stay_fresh_after_build_level_and_cooldown_changes():
                 for s in book.catalog)
             assert book.catalog_views() == expected
             assert book.views() == tuple(next(v for v in expected if v.id == s)
-                for s in book.slots if s is not None)
+                for s in book.equipped_ids)
 
         old = book.catalog_views()
         check()

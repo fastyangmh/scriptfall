@@ -89,7 +89,7 @@ class CombatMechanics:
 
     @staticmethod
     def value(book, hook):
-        return sum(book.definition(s).passive_value for s in book.slots if s and
+        return sum(book.definition(s).passive_value for s in book.equipped_ids if s and
                    book.level >= book.definition(s).unlock_level and book.definition(s).passive_hook == hook)
 
     def prepare(self, skill, book, caster=None):
@@ -109,8 +109,8 @@ class CombatMechanics:
         venom = self.value(book, 'poison_mastery')
         traps = self.value(book, 'trap_mastery') if 'trap' in skill.tags else 0
         counter = self.value(book, 'counter_mastery')
-        passives = tuple(book.definition(s) for s in book.slots if s and book.level >= book.definition(s).unlock_level)
-        conditional = self.conditional_efficiency(skill, book, caster) if caster is not None and any(pair[1] in book.slots for pair in F19_SKILLS.values()) else 0
+        passives = tuple(book.definition(s) for s in book.equipped_ids if s and book.level >= book.definition(s).unlock_level)
+        conditional = self.conditional_efficiency(skill, book, caster) if caster is not None and any(pair[1] in book.equipped_ids for pair in F19_SKILLS.values()) else 0
         ordinary = skill_resource_efficiency(skill, passives)
         cost = skill_resource_cost(skill, passives)
         if conditional:
@@ -132,8 +132,8 @@ class CombatMechanics:
             ('tempered_rhythm', ('heavy_strike', 'pressing_advance'), active('bulwark') or active('war_cry')),
             ('ranging_discipline', ('aimed_shot', 'spacing_shot'), active('reposition')),
             ('counter_cadence', ('flurry', 'turning_sweep'), active('counter_ready')),
-            ('paired_binding', ('spirit_ward', 'directed_ward'), {'summon_guard', 'summon_spirit'} <= set(book.slots)),
-            ('sanctuary_momentum', ('judgment', 'resolve_wave'), 'sanctuary' in book.slots and any(
+            ('paired_binding', ('spirit_ward', 'directed_ward'), {'summon_guard', 'summon_spirit'} <= set(book.equipped_ids)),
+            ('sanctuary_momentum', ('judgment', 'resolve_wave'), 'sanctuary' in book.equipped_ids and any(
                 e.id == 'sanctuary' and e.source == caster.id and e.remaining > 1e-9 and e.position is not None
                 and dist(e.position, (caster.x, caster.y)) <= e.radius for e in caster.effects)),
             ('mobile_preparation', ('patient_mark', 'prepared_dart'), active('passive:mobile_preparation')),
@@ -264,7 +264,7 @@ class CombatMechanics:
                 if self.measure:
                     self.measure('multihit_count', len(events))
             # High-rank refund investment must not turn paid multihits into generators.
-            if any(book.ranks.get(s, 0) > 5 for s in book.slots if s and
+            if any(book.ranks.get(s, 0) > 5 for s in book.equipped_ids if s and
                    book.definition(s).passive_hook == 'multihit_refund'):
                 refund = min(refund, skill.resource_cost * .75)
             refund = self.bounded_refund(refund)
@@ -353,7 +353,7 @@ class CombatMechanics:
             return
         if (game.player.hp <= 0 or mark.owner_id != game.player.id or
                 (mark.run is not None and mark.run != game.world.run) or
-                'patient_mark' not in game.skills.slots or
+                'patient_mark' not in game.skills.equipped_ids or
                 not any(e.id == mark.target_id and e.hp > 0 for e in game.enemies)):
             self.cancel_mark('owner, source, run or target invalid')
 

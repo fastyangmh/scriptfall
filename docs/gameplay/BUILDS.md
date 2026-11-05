@@ -1,11 +1,11 @@
 # Builds, attributes and saved presets
 
-All nine classes share four active/passive slots, ranks 1–10 and the same
-Skill Point budget. Press **B** to open Skills or **I** to open Inventory in the
+All nine classes build on a 5×5 gem board, earn mastery ranks 1–10 and share
+the same Skill Point budget. Press **B** to open Skills or **I** to open Inventory in the
 Character workspace. Its seven direct sections are Overview, Inventory, Skills,
 Attributes, Presets, Paragon and Talents. Click a header or use [ / ]; Tab/Shift+Tab
 moves focus inside the current section. Overview shows nine gear slots, all final
-stat groups and four skills together, with full descriptions in one scrolling
+stat groups and four quick bindings together, with full descriptions in one scrolling
 detail area. Management pauses simulation and Python. Finish or cancel a search,
 name entry or confirmation before switching sections.
 
@@ -71,7 +71,7 @@ applies. Entries without a later level are usable from level one.
 
 ## Core passive choices
 
-Only equipped, unlocked passives apply. The per-rank values below apply through
+Only socketed, unlocked passives apply. A manual binding is optional. The per-rank values below apply through
 rank five; each rank from six through ten adds half of that increment. Shared
 Endurance counts once in each class catalog. See [rank progression](SKILL_SYSTEM.md#rank-progression).
 
@@ -204,7 +204,9 @@ vitals. Unrelated valid changes remain eligible for normal autosave retry.
 Each character can save at most **three** presets. A preset is a versioned build
 recipe with a stable UUID, name, owning character/class, all three attribute
 allocations, **every learned skill and rank** (including unequipped investments),
-four ordered active/passive slots and current Talent allocations. Optional equipment
+gem placements, rotations, four ordered quick bindings and current Talent allocations.
+The recipe applies to the gems the character currently owns. Reapplying a preset
+cannot duplicate gems, restore spent Ash or rewind a shape reroll. Optional equipment
 capture records exact item IDs for nine slots, including empty slots. Available
 point counters are recalculated.
 Names are NFC-normalized and trimmed, 1–24 Unicode characters; controls/format
@@ -246,7 +248,7 @@ does not mutate, use RNG, emit events, save or alter pending-save revisions.
 Stat changes are factual values, not equivalent DPS percentages or build scores.
 
 Application validates ownership/class, stable content IDs, current level/unlocks,
-rank limits, free starter grants, the full attribute/skill investments, four slots
+rank limits, free starter grants, the full attribute/skill investments, board layout and four quick bindings
 and duplicate-skill restrictions before changing anything. Current skill costs
 are reused from SkillBook: free starters begin at rank one, other learning and
 ranks 2–5 cost one point and ranks 6–10 cost 2/2/3/3/4 points, with two Skill Points earned per
@@ -317,7 +319,7 @@ Full presets can resolve exact items across equipment, carried inventory and sta
 ## Sequencing and positioning
 
 Each class has an optional sequencing active/passive pair. These actives unlock
-at level 8 and use normal ranks 1–10, learning/upgrade costs and four shared slots. Costs, damage
+at level 8 and use normal ranks 1–10, mastery costs and the shared gem board. Costs, damage
 and windows below are rank-one nominal values; Build/API views show current ranked
 and effective values. These are optional choices, with no additional grants or
 Skill Point income.
@@ -336,24 +338,24 @@ Skill Point income.
 
 Each passive affects an existing skill; mixing with core skills is supported independently
 of owning any Legendary power or Set. Ordinary Attack remains the existing
-rank-one fallback when its starter is unequipped; explicit casts need a slot.
+rank-one fallback when its starter is unequipped; explicit casts need a socketed active gem.
 
-| Class | Build direction / slot tradeoff |
+| Class | Build direction / board-space tradeoff |
 | --- | --- |
-| Warrior | Short advancing multi-hit pressure under Bulwark versus stationary Heavy Strike burst; cost relief occupies a damage/utility slot. |
+| Warrior | Short advancing multi-hit pressure under Bulwark versus stationary Heavy Strike burst; the cost-relief passive occupies a cell that could support another attack. |
 | Ranger | Maintain 75-unit shot spacing through Binding Arrow and Reposition versus Aimed Shot burst; efficiency replaces a second damaging skill. |
-| Mage | Ignite with Flame Wave, then cold conversion with Thermal Exchange versus repeated Ice Lance; refund investment replaces a direct spell slot. |
+| Mage | Ignite with Flame Wave, then cold conversion with Thermal Exchange versus repeated Ice Lance; the refund passive competes for space with another direct spell or support. |
 | Rogue | Prepare owned poison and spend Combo at range versus melee finishers/area poison; extension replaces another generator/finisher. |
-| Martial Artist | Counter readiness followed by a forward Flow spender versus multihit Flurry; reserve Spirit for timing and trade a generator slot for efficiency. |
-| Summoner | Temporarily accelerate an existing mixed Guard/Spirit group versus owner Bolt/Ward; Paired Binding requires both summon slots and gives up equipped owner offense. |
-| Knight | Positional Sanctuary then forward Resolve spending versus direct Judgment/frontal Guard; cost relief uses the free strike slot. |
-| Barbarian | Alternate Fury Strike and paid attacks/speed spending outside Berserk versus vulnerable attack-power windows; Calm Cycle gives up an area/burst slot. |
+| Martial Artist | Counter readiness followed by a forward Flow spender versus multihit Flurry; reserve Spirit for timing and compare generator and efficiency footprints. |
+| Summoner | Temporarily accelerate an existing mixed Guard/Spirit group versus owner Bolt/Ward; Paired Binding requires both summon gems and competes for space with owner offense. |
+| Knight | Positional Sanctuary then forward Resolve spending versus direct Judgment/frontal Guard; cost relief occupies a passive gem cell. |
+| Barbarian | Alternate Fury Strike and paid attacks/speed spending outside Berserk versus vulnerable attack-power windows; Calm Cycle takes board space that could strengthen an area attack. |
 | Assassin | Spend Energy on the preparing target at range after Measured Step versus save Energy for ready-Mark Precision; the passive displaces an equipped strike, with ordinary Cut still available. |
 
 ## Talents and Paragon
 
 Talents add class-specific conditions to existing skills without occupying a
-skill slot. Points arrive at levels 20/24/28/32/36/40; each class has two three-node
+board cell. Points arrive at levels 20/24/28/32/36/40; each class has two three-node
 paths costing 1/1/2 points. Six points cannot complete both paths. Preview before
 allocation or a free town reset. New presets capture Talents in both capture
 modes. See [Talent rules and observations](../../SCRIPTING.md#class-talents).

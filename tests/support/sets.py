@@ -43,10 +43,20 @@ def arena(class_id, set_id=None):
     return game
 
 
+def socket_skills(game, *skill_ids):
+    book = game.skills
+    board = book.board
+    for skill_id in board.placed_skills:
+        board = board.remove(skill_id)
+    for index, skill_id in enumerate(skill_ids):
+        board = board.legacy_equip(skill_id, index, learned=book.ranks)
+    book.set_board(board)
+
+
 def cast(game, skill_id, *, direction=None):
     if skill_id not in game.skills.ranks:
         game.skills.ranks[skill_id] = 1
-    game.skills.slots = [skill_id, None, None, None]
+    socket_skills(game, skill_id)
     game.skills.cooldowns[skill_id] = 0
     from scriptfall.game.skills import Targeting
     if direction:

@@ -123,7 +123,7 @@ def persisted_lifecycle(output, cycles):
     app = Application.open(path, new=True, seed=123, log=lambda _: None)
     # Initialize level 10 explicitly to unlock both themes.
     app.repository.save(replace(app.state, level=10, skill_points=None,
-                                skill_ranks=(), skill_slots=()))
+                                skill_ranks=(), skill_slots=(), gem_board=None))
     app.database.close()
     app = Application.open(path, log=lambda _: None)
     rows = []

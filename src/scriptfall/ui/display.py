@@ -40,6 +40,11 @@ class DisplayTransform:
         return ((position[0] - rect.x) * self.logical[0] / rect.width,
                 (position[1] - rect.y) * self.logical[1] / rect.height)
 
-    def draw(self, canvas, window):
+    def draw(self, canvas, window, *, text_canvas=False):
         window.fill((8, 9, 15))
-        pygame.transform.scale(canvas, self.rect.size, window.subsurface(self.rect))
+        # Downsampling the full-resolution gem editor with nearest-neighbour
+        # drops entire single-pixel letter strokes at the 640×360 window size.
+        if text_canvas and self.scale < 1:
+            window.blit(pygame.transform.smoothscale(canvas, self.rect.size), self.rect)
+        else:
+            pygame.transform.scale(canvas, self.rect.size, window.subsurface(self.rect))

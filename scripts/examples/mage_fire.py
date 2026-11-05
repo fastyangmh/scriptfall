@@ -1,4 +1,4 @@
-# mage_fire: Maintain burn on visible groups. Four shared slots.
+# mage_fire: Maintain burn on visible groups. Uses four manual shortcuts.
 """Public combat, build and loot strategy. Enable with F5 or --auto."""
 from math import dist
 from scriptfall import EquipmentSlot, ObjectView, player, world

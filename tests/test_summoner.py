@@ -66,7 +66,7 @@ def test_ranks_and_fixed_caps(rank):
 @pytest.mark.parametrize('failure', ['blocked','unequipped','cooldown','resource','dead'])
 def test_cast_rejection_atomic(failure):
     g=game()
-    if failure=='unequipped':g.skills.slots[1]=None
+    if failure=='unequipped':g.skills.set_board(g.skills.board.remove('summon_guard'))
     if failure=='cooldown':g.skills.cooldowns['summon_guard']=2
     if failure=='resource':g.player.stats.resource=0
     if failure=='dead':g.player.hp=0
@@ -143,7 +143,7 @@ def test_cleanup(reason):
     if reason=='owner_death':g.player.hp=0
     if reason=='map':g.world.run+=1
     if reason=='detached':m.owner_id='other'
-    if reason=='skill':g.skills.slots[1]=None
+    if reason=='skill':g.skills.set_board(g.skills.board.remove('summon_guard'))
     if reason=='clear':g.clear_navigation()
     g.minions.reconcile(g)
     assert not g.minions.owned and m.actor.id not in g.navigator.routes

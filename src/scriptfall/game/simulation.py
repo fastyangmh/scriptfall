@@ -1,5 +1,6 @@
 """Fixed-step room combat; all state mutations occur on the simulation thread."""
 from collections import deque
+from dataclasses import replace
 from math import ceil, hypot, isfinite
 from scriptfall.game.geometry import unit_direction
 from random import Random
@@ -8,7 +9,7 @@ from scriptfall.game.stats import StatModifier
 from scriptfall.game.dungeon.mutators import recovery, views as mutator_views, challenge_value, reward_percent
 from scriptfall.game.challenges import available_challenges, ChallengeView, modifier_labels, MAX_CHALLENGE
 from scriptfall.game.training import TrainingMeasurement
-from scriptfall.game.commands import CRAFT_COMMAND_TYPES, BUILD_COMMAND_TYPES
+from scriptfall.game.commands import CRAFT_COMMAND_TYPES, BUILD_COMMAND_TYPES, GEM_COMMAND_TYPES
 from scriptfall.game.items.powers import LEGENDARY_POWERS
 from scriptfall.game.classes import CLASSES
 from scriptfall.game.commands import Attack, CastSkill, Command, CommandQueue, ITEM_COMMAND_TYPES, WORLD_COMMAND_TYPES, Move, MoveTo, Evade, PickupItem, ReturnToTown, Stop
@@ -43,11 +44,12 @@ STEP = 1 / 60
 class Simulation:
     def __init__(self, class_id: str = 'warrior', seed: int = 0, *, start: str = 'training',
                  dungeon_config: DungeonConfig = DungeonConfig(), loot_namespace: int = 0,
-                 progression: Progression | None = None, loot_profiles=None) -> None:
+                 progression: Progression | None = None, loot_profiles=None, gem_autocast: bool = False) -> None:
         if start not in ('training', 'town'):
             raise ValueError('Start must be training or town')
         self.seed, self.dungeon_config = checked_seed(seed), dungeon_config
         self._halted = False
+        self.script_controls_combat = False
         self.loot_namespace = loot_namespace
         self.crafting = Crafting(loot_namespace)
         from scriptfall.game.attributes import Attributes
@@ -87,6 +89,8 @@ class Simulation:
         self.player.level = self.progression.level
         self.skills = SkillBook(self.class_definition.skills[:2] if start == 'training' and progression is None else self.class_definition.skills,
                                 level=self.progression.level, class_id=class_id)
+        if gem_autocast:
+            self.skills.set_board(replace(self.skills.board, auto_cast=True))
         self.player.stats.set_level_modifiers(self.progression.growth(class_id))
         self.player.hp = self.player.max_hp
         self.player.stats.resource = self.player.stats.derived.max_resource
@@ -274,14 +278,14 @@ class Simulation:
         self.skills.mechanics.reconcile_mark(self)
         self.player.effects[:] = [e for e in self.player.effects
             if e.id not in ('shield_guard', 'sanctuary', 'berserk') or
-            (self.player.hp > 0 and e.id in self.skills.slots)]
+            (self.player.hp > 0 and e.id in self.skills.equipped_ids)]
         self.sync_effect_stats()
 
     def sync_effect_stats(self) -> None:
         from scriptfall.game.combat.effects import knight_position_modifiers
         position_modifiers = knight_position_modifiers(self.player.effects,
-            (self.player.x, self.player.y), self.skills.slots, self.skills.ranks)
-        modifiers = position_modifiers + self.skills.passive_modifiers() + tuple(m for e in self.player.effects if e.id != 'berserk' or e.id in self.skills.slots for m in e.stat_modifiers)
+            (self.player.x, self.player.y), self.skills.equipped_ids, self.skills.ranks)
+        modifiers = position_modifiers + self.skills.passive_modifiers() + tuple(m for e in self.player.effects if e.id != 'berserk' or e.id in self.skills.equipped_ids for m in e.stat_modifiers)
         if 'drought' in self.world.mutator_ids:
             stats = self.player.stats
             ordinary = (stats.modifiers + stats.level_modifiers + stats.equipment_modifiers +
@@ -334,12 +338,12 @@ class Simulation:
         visible_enemies = self._visible_enemies()
         visible_enemy_ids = {enemy.id for enemy in visible_enemies}
         catalog = self.skills.catalog_views(self.player, self.powers, self.sets)
-        equipped = tuple(v for slot in self.skills.slots if slot is not None
-                         for v in catalog if v.id == slot)
+        by_id = {view.id: view for view in catalog}
+        equipped = tuple(by_id[gem_id] for gem_id in self.skills.equipped_ids)
         from scriptfall.game.presets import preset_views
         presets = preset_views(self.presets.records, self.character_id, self.class_definition.id,
                                self.progression.level, self.attributes.allocations,
-                               tuple(self.skills.ranks.items()), tuple(self.skills.slots), self.items.equipment.items(), self.talents.allocations)
+                               tuple(self.skills.ranks.items()), tuple(self.skills.slots), self.items.equipment.items(), self.talents.allocations, board=self.skills.board)
         from scriptfall.game.talents import modifiers as talent_modifiers
         talent_effects = list(self.player.stats.effect_modifiers)
         for modifier in talent_modifiers(self.talents.allocations):
@@ -381,7 +385,7 @@ class Simulation:
                         self.player.stats.equipment_modifiers + self.player.stats.effect_modifiers + self.player.stats.paragon_modifiers,
                         self.character_id, self.character_name, presets,
                         self.player.stats.modifiers + self.player.stats.level_modifiers + self.player.stats.equipment_modifiers + self.player.stats.paragon_modifiers,
-                        tuple(m for e in self.player.effects if e.id != 'berserk' or e.id in self.skills.slots for m in e.stat_modifiers), self.paragon.view(),
+                        tuple(m for e in self.player.effects if e.id != 'berserk' or e.id in self.skills.equipped_ids for m in e.stat_modifiers), self.paragon.view(),
                         self.player.stats.modifiers + self.player.stats.level_modifiers + self.player.stats.equipment_modifiers +
                         self.player.stats.effect_modifiers + self.player.stats.allocation_modifiers,
                         talent_allocations=self.talents.allocations, talent_preview_modifiers=talent_preview_modifiers,
@@ -400,7 +404,7 @@ class Simulation:
                         preset_intrinsic_modifiers=self.player.stats.modifiers + self.player.stats.level_modifiers + self.player.stats.paragon_modifiers,
                         mutators=mutator_views(self.world.mutator_ids),
                         mutator_challenge=challenge_value(self.world.mutator_ids),
-                        mutator_reward_percent=reward_percent(self.world.mutator_ids))
+                        mutator_reward_percent=reward_percent(self.world.mutator_ids), gem_board=self.skills.board)
 
     def grant_xp(self, amount: int, source: str) -> None:
         old_level = self.progression.level
@@ -633,6 +637,8 @@ class Simulation:
             self.items.monster_died(target, source=reward_source)
             return
 
+        from scriptfall.game.gem_actions import award_dungeon_gems
+        award_dungeon_gems(self, target)
         definition = MONSTERS[target.monster_id]
         profile = 'elite' if target.elite else definition.loot_profile
         table, rolls = self.loot_profiles[profile]
@@ -932,30 +938,9 @@ class Simulation:
         if isinstance(command, ATTRIBUTE_COMMAND_TYPES):
             self.attributes.execute(self, command)
             return
-        if isinstance(command, BUILD_COMMAND_TYPES):
-            old = (dict(self.skills.ranks), list(self.skills.slots), self.skills.skill_points,
-                   self.player.stats.effect_modifiers, self.player.stats.derived,
-                   self.player.stats.health, self.player.stats.resource)
-            try:
-                self.skills.execute(command, in_town=self.world.kind == 'town' and self.player.hp > 0)
-                self.sync_effect_stats()
-                if not self.skills.persist():
-                    raise ValueError('Build save failed')
-                if self.class_definition.id == "assassin":
-                    self.skills.mechanics.cancel_mark("successful skill build change")
-                if self.class_definition.id in ("knight", "barbarian", "assassin"):
-                    self.reconcile_knight()
-                else:
-                    self.reset_mechanics()
-                self.minions.reconcile(self)
-                self.emit('build_changed', 0, action=type(command).__name__)
-                self.logs.append('[Build] ' + type(command).__name__)
-            except Exception as error:
-                (self.skills.ranks, self.skills.slots, self.skills.skill_points,
-                 self.player.stats.effect_modifiers, self.player.stats.derived,
-                 self.player.stats.health, self.player.stats.resource) = old
-                self.logs.append(f'[Build] rejected: {error}')
-                self.emit('build_rejected', 0, message=str(error))
+        if isinstance(command, (*BUILD_COMMAND_TYPES, *GEM_COMMAND_TYPES)):
+            from scriptfall.game.gem_actions import apply_build_change
+            apply_build_change(self, command)
             return
         if isinstance(command, CRAFT_COMMAND_TYPES):
             self.crafting.execute(self, command)
@@ -1105,6 +1090,13 @@ class Simulation:
             self.recover_from_death()
             self.observe()
             return
+        automatic = None
+        if (self.skills.board.auto_cast and not self.script_controls_combat and self.ticks % 6 == 0
+                and not any(isinstance(c, (CastSkill, Attack, Stop, Evade, *WORLD_COMMAND_TYPES)) for c in pending)):
+            from scriptfall.game.gem_autocast import auto_cast_command
+            automatic = auto_cast_command(self)
+            if automatic is not None:
+                self._cast(automatic, report_failure=False)
         if self._exploring and self._visible_enemies():
             self._destination, self._exploring = None, False
             self.navigator.clear(self.player.id)
@@ -1117,7 +1109,7 @@ class Simulation:
             primary = SKILLS[self.skills.skill_ids[0]]
             if self.player.distance(target) > primary.range:
                 self.navigator.advance(self.player, (target.x, target.y), dt, self.world, self._move, player=True, chase=True)
-            if self.player.distance(target) <= primary.range:
+            if automatic is None and self.player.distance(target) <= primary.range:
                 self._cast(CastSkill(primary.id, target_id=target.id), report_failure=False, basic_attack=True)
         elif self._destination:
             x, y = self._destination

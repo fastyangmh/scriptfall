@@ -151,7 +151,7 @@ def test_all_mutations_require_living_town(kind, hp, operation):
 ])
 def test_invalid_recipe_preview_rejects_atomically(change, reason):
     game = game_for()
-    recipe = replace(save(game), **change)
+    recipe = replace(save(game), gem_layout=None, **change)
     game.presets.records = (recipe,)
     before = active(game), game.presets.records
     preview = preview_preset(game.snapshot(), recipe.id)
@@ -294,6 +294,7 @@ def test_save_reload_migration_and_character_isolation(tmp_path,class_id):
     app.simulation._command(AllocateAttribute('strength',4))
     app.close();old=app.state
     historical_fixture(path,12)
+    old = replace(old, gem_board=replace(old.gem_board, auto_cast=False))
     app=Application.open(path,character_id=old.character_id,log=lambda _:None)
     assert app.state == old and not app.simulation.presets.records
     a,b,a_state,_=two_recipes(app.simulation)
@@ -463,7 +464,7 @@ def test_unlock_duplicate_and_overbudget_specific_rejections():
         ({'skill_ranks':tuple(sorted(dict(original.skill_ranks,slash=4).items()))},'budget'),
         ({'skill_slots':('charge','slash','whirlwind','war_cry')},'requires level'),
         ({'skill_slots':('slash','slash',None,None)},'Invalid skill build')]:
-        invalid=replace(original,**change);game.presets.records=(invalid,)
+        invalid=replace(original,gem_layout=None,**change);game.presets.records=(invalid,)
         assert reason in preview_preset(game.snapshot(),invalid.id).reason
         old=active(game);game._command(ApplyBuildPreset(invalid.id));assert active(game)==old
 

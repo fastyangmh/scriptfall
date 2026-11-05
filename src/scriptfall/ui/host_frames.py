@@ -23,7 +23,7 @@ def draw_keyboard_aim(surface, state, presentation, combat, slot, font):
     """Preview the exact keyboard ground point for a labelled equipped slot."""
     if combat.selected_id is not None:
         return
-    ground = [skill for skill in state.skills if skill.category == 'active'
+    ground = [skill for skill in state.skills if skill.slot is not None and skill.category == 'active'
               and skill.definition.targeting == 'position']
     skill = next((skill for skill in ground if skill.slot == slot), next(iter(ground), None))
     if skill is None:
@@ -113,13 +113,13 @@ def draw(surface: pygame.Surface, simulation: Simulation, font: pygame.font.Font
             pygame.draw.rect(surface, (38, 40, 51), (x, y, 112, 30))
             pygame.draw.rect(surface, (65, 65, 76), (x, y, 112, 30), 1)
             text(KEYMAP.label(f'skill_slot_{index+1}') + ' Empty', x+4, y+3)
-            text('Equip in Skills', x+4, y+16, (150, 154, 163))
+            text('Bind in Skill gems', x+4, y+16, (150, 154, 163))
             continue
         pygame.draw.rect(surface, (38, 40, 51), (x, y, 112, 30))
         color = (206, 209, 194) if skill.unlocked else (115, 117, 130)
         if presentation and skill.category == 'active':
             surface.blit(presentation.assets.sprite('icon_' + skill.id), (x + 2, y + 3))
-        slot_number = KEYMAP.label(f'skill_slot_{(skill.slot if skill.slot is not None else index) + 1}')
+        slot_number = KEYMAP.label(f'skill_slot_{index+1}')
         name = summary(f'{slot_number} {skill.name} R{skill.rank}', font, 88)
         text(name, x + 21, y + 3, color)
         text(summary(slot_status(skill, state), font, 88), x + 21, y + 16, color)
@@ -227,6 +227,7 @@ def advance_frame(host: HostContext):
         elif controls.was_moving:
             session.simulation.commands.submit(Stop())
         controls.was_moving = moving
+        session.simulation.script_controls_combat = session.runtime.state.value in ('Running', 'Error')
         if session.application:
             session.application.tick()
         else:
@@ -310,7 +311,9 @@ def render_frame(host: HostContext, overlays_paused):
         if controls.pause is not None:
             controls.pause.draw(view.surface, view.font)
         visible = view.surface
-    DisplayTransform(visible.get_size(), view.window.get_size()).draw(visible, view.window)
+    gem_editor_visible = (view.builds.open and view.builds.tab_index == 0 and not view.workspace.gems.mastery
+                          and not view.settings.open and controls.pause is None)
+    DisplayTransform(visible.get_size(), view.window.get_size()).draw(visible, view.window, text_canvas=gem_editor_visible)
     pygame.display.flip()
     view.programming_window.draw(session.simulation, session.runtime, view.detached_font)
 

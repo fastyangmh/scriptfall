@@ -32,6 +32,8 @@ jobs:
       # substitute for physical keyboard, IME or human first-hour playtesting.
       - name: Frozen Cocoa controls and persistence
         run: uv run --no-sync python -m tools.controls_acceptance --executable "$CANDIDATE_BUNDLE/Contents/MacOS/Scriptfall" --output build/validation/candidate-controls
+      - name: Native gem board placement, links and save/reload
+        run: uv run --no-sync python -m tools.native_build_smoke --data "$RUNNER_TEMP/scriptfall-gem-board" --output build/validation/candidate-gem-board.json
       - name: Frozen Programming save and discard lifecycle
         run: uv run --no-sync python -m tools.programming_acceptance --executable "$CANDIDATE_BUNDLE/Contents/MacOS/Scriptfall" --output-dir build/validation/candidate-programming
       - name: Frozen clean install clipboard and Continue

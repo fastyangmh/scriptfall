@@ -1,4 +1,4 @@
-# warrior_whirlwind: Rage generation and area spending. Four shared slots.
+# warrior_whirlwind: Rage generation and area spending. Uses four manual shortcuts.
 """Public combat, build and loot strategy. Enable with F5 or --auto."""
 from math import dist
 from scriptfall import EquipmentSlot, ObjectView, player, world

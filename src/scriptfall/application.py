@@ -5,6 +5,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from time import monotonic
 from uuid import uuid4
+from scriptfall.game.classes import CLASSES
+from scriptfall.game.gems import GemBoard
 from scriptfall.game.seeds import checked_seed
 from scriptfall.game.simulation import Simulation
 from scriptfall.persistence import MissingCharacterError, PersistenceError
@@ -98,6 +100,9 @@ class Application:
                 timestamp = now()
                 state = SaveState(character_id or str(uuid4()), name.strip(), class_id or 'warrior',
                                   timestamp, timestamp, 0 if seed is None else seed, 0, 0, (), (), preferences=repository.preferences())
+                if state.class_id in CLASSES:
+                    starters = CLASSES[state.class_id].skills[:4]
+                    state = replace(state, gem_board=GemBoard.from_legacy(state.class_id, starters, auto_cast=True))
                 # Validate and construct before writing a new active character.
                 app = cls(repository, state)
                 state = app.capture()
@@ -122,7 +127,7 @@ class Application:
         return (self.simulation.paragon.view(), self.simulation.presets.records, self.simulation.attributes.allocations, items.inventory.slots(), items.stash.slots(), tuple((view.slot, view.item if view.item else None)
                                                for view in items.equipment.views()), tuple(self.simulation.crafting.balances.items()),
                 tuple(sorted(self.simulation.crafting.unlocked)), self.simulation.crafting.sequence, self.simulation.skills.skill_points,
-                tuple(sorted(self.simulation.skills.ranks.items())), tuple(self.simulation.skills.slots), self.simulation.economy.wallet.gold, self.simulation.economy.sequence, tuple(self.simulation.consumables.quantities.items()))
+                tuple(sorted(self.simulation.skills.ranks.items())), self.simulation.skills.board, self.simulation.economy.wallet.gold, self.simulation.economy.sequence, tuple(self.simulation.consumables.quantities.items()))
 
     def _timestamp(self) -> str:
         """Keep save revisions and run chronology increasing across clock corrections."""
@@ -171,7 +176,7 @@ class Application:
                        level=game.progression.level, experience=game.progression.xp, materials=tuple(game.crafting.balances.items()),
                        legendary_library=tuple(sorted(game.crafting.unlocked)), crafting_sequence=game.crafting.sequence,
                        skill_points=game.skills.skill_points, skill_ranks=tuple(sorted(game.skills.ranks.items())),
-                       skill_slots=tuple(game.skills.slots), gold=game.economy.wallet.gold, economy_sequence=game.economy.sequence,
+                       skill_slots=tuple(game.skills.slots), gem_board=game.skills.board, gold=game.economy.wallet.gold, economy_sequence=game.economy.sequence,
                        consumables=tuple((v.definition.id, v.quantity, v.remaining_cooldown) for v in game.consumables.views()))
 
     def save(self, *, transaction: bool = False) -> bool:

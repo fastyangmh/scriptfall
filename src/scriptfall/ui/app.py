@@ -180,7 +180,7 @@ def _launch(paths, logger, force_title=False) -> bool:
         parser.error('--training does not create persistent characters; omit --new')
     application = None
     if args.training:
-        simulation = Simulation(args.class_id or 'warrior', args.seed or 0)
+        simulation = Simulation(args.class_id or 'warrior', args.seed or 0, gem_autocast=True)
         automation, show_log = bool(args.auto), bool(args.log)
     else:
         from scriptfall.persistence import MissingCharacterError

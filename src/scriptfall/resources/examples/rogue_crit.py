@@ -1,4 +1,4 @@
-# rogue_crit: Generate Combo, approach priority victim, spend. Four shared slots.
+# rogue_crit: Generate Combo, approach priority victim, spend. Uses four manual shortcuts.
 """Public combat, build and loot strategy. Enable with F5 or --auto."""
 from math import dist
 from scriptfall import EquipmentSlot, ObjectView, player, world

@@ -120,3 +120,48 @@ def test_source_change_during_sampling_leaves_no_receipt(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match='changed while sampling'):
         sample(output, 600)
     assert not output.exists()
+
+
+def test_cross_generation_gate_only_projects_declared_board_additions():
+    from tools.compare_runtime_work import state_checkpoints
+
+    old_view = dict(slot=0, definition={'damage': 7}, next_rank=None, effective_definition=None,
+                    next_effective_definition=None)
+    legacy = dict(skills=[old_view], skill_catalog=[old_view], skill_slots=['slash', None, None, None],
+                  player={'hp': 100})
+    new_view = dict(old_view, socketed=True, definition={'damage': 7, 'extra_projectiles': 0})
+    candidate = dict(legacy, skills=[new_view], skill_catalog=[new_view],
+                     gem_board={'auto_cast': False, 'placements': [{'gem_id': 'slash'}]})
+    kind, legacy_full, legacy_compat = state_checkpoints(legacy, 42)
+    new_kind, new_full, new_compat = state_checkpoints(candidate, 42)
+    assert (kind, new_kind) == ('legacy-slots', 'gem-board')
+    assert legacy_full == legacy_compat == new_compat and legacy_full != new_full
+    for changed_state, rng in ((dict(candidate, player={'hp': 99}), 42),
+                               (dict(candidate, new_unrecognized_fact=True), 42), (candidate, 43)):
+        assert state_checkpoints(changed_state, rng)[2] != new_compat
+    for board in (dict(candidate['gem_board'], auto_cast=True),
+                  dict(candidate['gem_board'], placements=[{'gem_id': 'swift_link'}])):
+        with pytest.raises(ValueError, match='legacy comparison'):
+            state_checkpoints(dict(candidate, gem_board=board), 42)
+
+
+def test_full_board_changes_still_fail_same_generation_and_within_side(receipts):
+    for run in receipts:
+        run.update(receipt_version=2, layout='gem-board' if run['side'] == 'candidate' else 'legacy-slots')
+        for row in run['results']:
+            row['rc2_states'] = list(row['states'])
+            if run['side'] == 'candidate':
+                row['states'] = ['f' * 64]
+
+    result = compare(receipts, 10)
+    assert result['status'] == 'passed'
+    assert result['comparisons'][0]['state_comparison'] == 'rc2-compatible'
+
+    changed = deepcopy(receipts)
+    changed[2]['results'][0]['states'] = ['e' * 64]
+    assert compare(changed, 10)['status'] == 'failed'
+
+    for run in receipts:
+        run['layout'] = 'gem-board'
+    result = compare(receipts, 10)
+    assert result['status'] == 'failed' and result['comparisons'][0]['state_comparison'] == 'full'

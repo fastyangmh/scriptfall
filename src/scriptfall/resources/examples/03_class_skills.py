@@ -6,7 +6,7 @@ def update():
     enemy = world.nearest_enemy()
     if not enemy:
         return
-    # Slots may be empty, reordered or passive. Readiness excludes passives.
+    # The board can hold unbound skills or passives. Readiness excludes passives.
     ready = [skill for skill in player.skills() if player.skill_ready(skill.id)]
     distance = world.distance(player.position, enemy)
     # Cones use range; nearby area skills use their radius. Reserve both for groups.

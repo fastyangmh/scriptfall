@@ -1,6 +1,7 @@
 """Second wave contracts through real action preparation and commitment."""
 from random import Random
 import pytest
+from tests.support.sets import socket_skills
 from scriptfall.game.items.sets import EQUIPMENT_SETS, SECOND_SET_ROUTES, generate_set_piece, equipped_sets
 from scriptfall.game.combat.actions import prepare_skill
 from scriptfall.game.combat.effects import advance_effects
@@ -40,7 +41,8 @@ def test_sequence_cost_gate_consumption_cleanup(id, arm, power_index):
     # Summon and Ward callbacks are owned by Simulation; use its command path.
     if id == 'wardcaller':
         from scriptfall.game.commands import CastSkill
-        g.skills.ranks[primer] = 1; g.skills.slots = [primer, followup, None, None]
+        g.skills.ranks[primer] = g.skills.ranks[followup] = 1
+        socket_skills(g, primer, followup)
         g._command(CastSkill(primer))
     else:
         cast(g, primer)
@@ -55,7 +57,7 @@ def test_sequence_cost_gate_consumption_cleanup(id, arm, power_index):
     g.sets._effect(g.player, key, 3)
     g.player.stats.resource = 100
     if id == 'wardcaller':
-        g.skills.slots = [primer, followup, None, None]
+        socket_skills(g, primer, followup)
         g._command(CastSkill(followup))
     else:
         cast(g, followup)

@@ -139,19 +139,55 @@ DETAILS = {
         "print(player.learned_skills())",
     ),
     "player.equipped_skills": (
-        "Nonempty equipped slots in slot order; active and passive.",
+        "All skill gems on the board, including passives and active gems without a quick binding.",
         "print(player.equipped_skills())",
     ),
     "player.skill_slots": (
-        "Exactly four immutable slot IDs or None; indices 0 through 3.",
+        "The four manual quick bindings (indices 0–3). A bound socketed skill ID or None occupies each position. The board can hold more than four skill gems.",
         "print(player.skill_slots())",
     ),
+    "player.gem_board": (
+        "Immutable 5×5 skill board. placements exposes gem_id, x, y and rotation; bindings exposes four optional shortcuts. placed_skills includes unbound socketed skills. links(skill_id) reports compatible edge-adjacent support IDs once per support. stock (physical copies), variants, ash and auto_cast describe this character's configuration.",
+        'board = player.gem_board()\nprint(board.placements, board.links("fireball"))',
+    ),
+    "player.place_gem": (
+        "Queue placement or movement of an owned gem on the board. Coordinates are zero-based from the top left, rotation is 0–3 quarter turns. Placement requires a living character in town and an eligible owned gem. A new skill fills a free shortcut when available. Moving a placed gem preserves its binding. Illegal overlaps and out-of-bounds footprints reject the change.",
+        'player.place_gem("wide_link", 2, 2)',
+    ),
+    "player.preview_gem": (
+        "Return a detached proposed board using the actual placement and link rules. An invalid proposal raises ValueError. No materials are spent, commands submitted or game state changed. place_gem revalidates when its command runs.",
+        'try:\n    proposed = player.preview_gem("wide_link", 2, 2)\n    print(proposed.links("fireball"))\nexcept ValueError as reason:\n    print(reason)',
+    ),
+    "player.remove_gem": (
+        "Queue removal of a placed gem in town. The gem can be placed again. Removing a skill gem also clears its quick binding.",
+        'player.remove_gem("wide_link")',
+    ),
+    "player.gem_shapes": (
+        "Shape IDs currently owned for this gem type, including base when available. The selected shape is independent of the other owned copies.",
+        'print(player.gem_shapes("wide_link"))',
+    ),
+    "player.select_gem_shape": (
+        "Queue selection of an owned shape in town. A placed gem keeps its anchor, rotation and shortcut when the selected footprint fits. Invalid selections leave the layout intact; remove the gem before switching if its new shape needs more room.",
+        'if "compact" in player.gem_shapes("wide_link"):\n    player.select_gem_shape("wide_link", "compact")',
+    ),
+    "player.bind_gem": (
+        "Assign a placed skill to one of four manual quick bindings (0–3) in town. Replacing a binding keeps both gems on the board; pass None to clear just that shortcut.",
+        'player.bind_gem("fireball", 0)',
+    ),
+    "player.reroll_gem": (
+        "Queue a shape reforge in town. The recipe consumes three copies of the same eligible gem and 1,000 ash, and returns one gem with the new footprint to storage. Insufficient materials reject the change.",
+        'player.reroll_gem("wide_link")',
+    ),
+    "player.set_gem_autocast": (
+        "Queue enabling or disabling native casting for placed active gems. An active Python policy owns combat while it is running. Pausing the policy allows native casting to resume if enabled. Explicit combat actions take priority.",
+        'player.set_gem_autocast(True)',
+    ),
     "player.skill_rank": (
-        "Rank of a class skill; zero when unknown or unlearned.",
+        "Paid mastery rank (zero when unknown or unlearned). A level-eligible physical skill gem can be placed and cast at base power without buying rank one.",
         'print(player.skill_rank("fireball"))',
     ),
     "player.learn_skill": (
-        "Queue learning for one point in town, respecting class and level.",
+        "Learn a class skill gem for one point in town, respecting class and level. Place it on the board to use it.",
         'player.learn_skill("burning_soul")',
     ),
     "player.upgrade_skill": (
@@ -159,15 +195,15 @@ DETAILS = {
         'player.upgrade_skill("fireball")',
     ),
     "player.equip_skill": (
-        "Queue learned skill into slot 0-3 in town, replacing its occupant.",
+        "Compatibility command to equip a learned gem at quick binding 0–3, replacing its previous occupant. Use place_gem and bind_gem for explicit board layouts.",
         'player.equip_skill("burning_soul", 3)',
     ),
     "player.unequip_skill": (
-        "Queue clearing a slot in town; learned ranks remain.",
+        "Compatibility command that removes the bound gem from the board in town. Learned mastery remains. To clear only the shortcut, use bind_gem(None, slot).",
         "player.unequip_skill(3)",
     ),
     "player.build_presets": (
-        "Immutable owned recipes with valid/reason and matches_current; at most three per character. Recipes include ID/name/owner/class, allocations, all learned ranks, four slots, format_version and optional exact equipment identities; equipment_captured is factual. Valid/reason covers the build; preview checks equipment availability.",
+        "Immutable owned recipes with valid/reason and matches_current; at most three per character. Recipes include ID/name/owner/class, allocations, all mastery ranks, gem layout, four quick bindings, format_version and optional exact equipment identities; equipment_captured is factual. Valid/reason covers the build; preview checks equipment availability.",
         "print(player.build_presets())",
     ),
     "player.save_build_preset": (
@@ -183,7 +219,7 @@ DETAILS = {
         "player.overwrite_build_preset(player.build_presets()[0].id)",
     ),
     "player.preview_build_preset": (
-        "Pure preview: mode='full' checks captured exact equipment across this character's equipped/inventory/stash locations; mode='build_only' intentionally keeps current gear. Returns equipment_captured, equipment_changes, equipment_reasons, resulting_sets, Talent changes/effects/available points, build differences and before/after Stats. Missing/invalid/capacity failures reject full application; no mutation/save/RNG.",
+        "Pure preview: mode='full' checks captured exact equipment across this character's equipped/inventory/stash locations; mode='build_only' intentionally keeps current gear. Returns equipment_captured, equipment_changes, equipment_reasons, resulting_sets, Talent changes/effects/available points, gem_layout_before and gem_layout_after, build differences and before/after Stats. Missing/invalid/capacity failures reject full application; no mutation/save/RNG.",
         "print(player.preview_build_preset(player.build_presets()[0].id))",
     ),
     "player.apply_build_preset": (
@@ -285,7 +321,7 @@ DETAILS = {
         'player.cast("fireball", world.nearest_enemy())',
     ),
     "player.skills": (
-        "Frozen equipped skill views in slot order, including locked starter skills. Empty slots are omitted, so the tuple can be empty; skill_slots() retains all four positions. definition, resource_cost and cooldown are ranked nominal values. effective_definition, effective_resource_cost and effective_cooldown describe current pre-target cast preparation; None with preview_reason means a mechanic requirement is inactive, or a passive has no cast preview. remaining_cooldown is the existing countdown. Berserk exposes active_remaining and recovery_remaining (countdown minus active window); its paired effect grants +25% attack power and +20% eligible incoming combat damage. Fury Strike generates ranked Fury on positive owner hits once per action, capped at 15. Effective values do not promise cast eligibility, target damage, refunds or future procs.",
+        "Frozen views of all skill gems placed on the board, including locked starter gems. The tuple can be empty. slot is the optional manual quick binding; an unbound gem still works. definition, resource_cost and cooldown reflect rank and linked supports. effective_definition, effective_resource_cost and effective_cooldown describe current pre-target cast preparation; None with preview_reason means a mechanic requirement is inactive, or a passive has no cast preview. remaining_cooldown is the existing countdown. Berserk exposes active_remaining and recovery_remaining (countdown minus active window); its paired effect grants +25% attack power and +20% eligible incoming combat damage. Fury Strike generates ranked Fury on positive owner hits once per action, capped at 15. Effective values do not promise cast eligibility, target damage, refunds or future procs.",
         "for skill in player.skills(): print(skill.id, skill.unlocked)",
     ),
     "player.unlocked_skills": (
@@ -297,7 +333,7 @@ DETAILS = {
         'if player.skill_ready("fireball"): print("ready")',
     ),
     "player.cooldown": (
-        "Remaining simulation seconds for any learned skill, including unequipped skills. Reads do not advance or reset cooldowns; unknown or unlearned skills raise ValueError.",
+        "Remaining simulation seconds for an owned skill gem, including stored or unmastered drops. Reading preserves the cooldown; unavailable skills raise ValueError.",
         "for skill in player.learned_skills(): print(skill.id, player.cooldown(skill.id))",
     ),
     "player.inventory": (
@@ -684,6 +720,15 @@ SKILLS = {
     "learned_skills",
     "equipped_skills",
     "skill_slots",
+    "gem_board",
+    "preview_gem",
+    "gem_shapes",
+    "select_gem_shape",
+    "place_gem",
+    "remove_gem",
+    "bind_gem",
+    "reroll_gem",
+    "set_gem_autocast",
     "skill_rank",
     "learn_skill",
     "upgrade_skill",
@@ -866,6 +911,14 @@ def markdown() -> str:
                     "```",
                     "",
                 ]
+    from scriptfall.game.gems import SUPPORTS
+    output += ["## Support and special gem catalog", "",
+               "A support must touch a compatible skill horizontally or vertically. A class-specific support from another class activates when it also touches Prism. Effects apply once per support/skill pair.", "",
+               "| ID | Name | Required skill tag | Native class | Effect |",
+               "| --- | --- | --- | --- | --- |"]
+    for key, gem in SUPPORTS.items():
+        output.append(f"| `{key}` | {gem.name} | {gem.required_tag or '—'} | {gem.class_id or 'Any'} | {gem.description} |")
+    output.append("")
     from scriptfall.game.items.powers import LEGENDARY_POWERS
     output += ["## Legendary power catalog", "",
                "Static power IDs persist without reroll on load. Power eligibility uses class, equipment type and minimum item level. Different powers follow their explicit mechanics; identical equipped IDs activate once. Set pieces cannot carry powers.", "",
@@ -876,7 +929,7 @@ def markdown() -> str:
         output.append(f"| `{power.id}` | {power.class_id} | {types} | {power.min_item_level} | {power.description} |")
     from scriptfall.game.items.sets import EQUIPMENT_SETS
     output += ["", "## Equipment Set catalog", "",
-               "Rare helmet/chest/gloves/boots; cumulative 2/3/4-piece thresholds require valid equipped pieces and the matching class. Inventory and stash do not count. IDs persist under schema 16 without migration.", "",
+               "Rare helmet/chest/gloves/boots; cumulative 2/3/4-piece thresholds require valid equipped pieces and the matching class. Inventory and stash do not count. Set IDs are preserved in supported saved builds.", "",
                "| ID | Name | Class | 2 pieces | 3 pieces | 4 pieces |",
                "| --- | --- | --- | --- | --- | --- |"]
     for definition in EQUIPMENT_SETS.values():
@@ -884,7 +937,7 @@ def markdown() -> str:
         output.append(f"| `{definition.id}` | {definition.name} | {definition.class_id} | {descriptions} |")
     from scriptfall.game.skills import F19_SKILLS, SKILLS
     output += ["", "## F19 skill additions", "",
-               "One optional active/passive per class. All use the existing four shared slots and ranks 1–10. Values below are rank-one nominal facts; effective_definition/effective_resource_cost and next-rank views remain authoritative for the current build. Old characters receive no new grants. Use the generic player.cast(id, ...) API for equipped actives.", "",
+               "One optional active/passive per class. Placed gems of ranks 1–10 can be used independently of the four manual quick bindings. Values below are rank-one nominal facts; effective_definition/effective_resource_cost and next-rank views remain authoritative for the current build. Old characters receive no new grants. Use the generic player.cast(id, ...) API for equipped actives.", "",
                "| Class | ID / name | Type / level gate | Target; resource cost; cooldown; range / radius | Contract |",
                "| --- | --- | --- | --- | --- |"]
     for class_id, ids in F19_SKILLS.items():

@@ -114,13 +114,14 @@ def elide(label, font, width):
 def draw_text_view(surface, font, rect, messages, scroll=0):
     lines = wrapped_lines(messages, font, rect.width-8)
     height = max(11, font.get_linesize())
-    count = max(1, (rect.height-14)//height)
+    footer_height = max(12, font.get_linesize() + 2)
+    count = max(1, (rect.height-footer_height)//height)
     scroll = max(0, min(scroll, max(0, len(lines)-count)))
     old = surface.get_clip()
     surface.set_clip(old.clip(rect))
     for index, line in enumerate(lines[scroll:scroll+count]):
         surface.blit(font.render(line, False, (220, 215, 199)), (rect.x+4, rect.y+index*height))
     surface.blit(font.render(f'PgUp/PgDn  {scroll+1}-{min(len(lines), scroll+count)}/{len(lines)}', False,
-                            (163, 175, 192)), (rect.x+4, rect.bottom-12))
+                            (163, 175, 192)), (rect.x+4, rect.bottom-footer_height))
     surface.set_clip(old)
     return scroll

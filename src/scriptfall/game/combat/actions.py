@@ -1,43 +1,72 @@
 """Skill state and execution; all victims go through the damage pipeline."""
-from dataclasses import dataclass, field, replace
+from dataclasses import replace
 from random import Random
 from scriptfall.game.commands import CastSkill
+from scriptfall.game.gems import GemBoard
 from scriptfall.game.progression import SKILL_POINTS_PER_LEVEL
 from scriptfall.game.combat.damage import DamageEvent, DamageRequest, calculate_damage
 from scriptfall.game.combat.effects import StatusEffect
-from scriptfall.game.combat.targeting import CastRejected, select_targets
+from scriptfall.game.combat.targeting import CastRejected, select_targets, fork_targets
 from scriptfall.game.models import Entity
 from scriptfall.game.skills import SKILLS, SkillView, SkillCategory, CLASS_PASSIVES, CLASS_ACTIVES, F19_SKILLS, rank_requirement, rank_point_cost
 from scriptfall.game.combat.legendary import LegendaryEffects
 from scriptfall.game.combat.mechanics import CombatMechanics
 
 
-@dataclass
 class SkillBook:
-    skill_ids: tuple[str, ...]
-    cooldowns: dict[str, float] = field(default_factory=dict)
-    level: int = 20
-
-    ranks: dict[str, int] = field(default_factory=dict)
-    slots: list[str | None] = field(default_factory=list)
-    skill_points: int | None = None
-    class_id: str = ''
-    mechanics: CombatMechanics = field(init=False, repr=False)
-    persist: object = field(default=lambda: True, repr=False, compare=False)
-    talent_allocations: tuple[tuple[str, int], ...] = ()
-    action_sequence: int = field(default=0, init=False, repr=False)
-    _definitions: dict = field(default_factory=dict, init=False, repr=False)
-    _views: dict = field(default_factory=dict, init=False, repr=False, compare=False)
-
-    def __post_init__(self):
-        self.mechanics = CombatMechanics(self.class_id)
-        if not self.ranks:
-            self.ranks = dict.fromkeys(self.skill_ids, 1)
-        if not self.slots:
-            self.slots = list(self.skill_ids[:4]) + [None] * (4 - len(self.skill_ids[:4]))
-        if self.skill_points is None:
-            self.skill_points = SKILL_POINTS_PER_LEVEL * self.level
+    """Own mastery and the equipped board. Four manual keys are board bindings."""
+    def __init__(self, skill_ids, cooldowns=None, level=20, ranks=None, slots=None,
+                 skill_points=None, class_id='', persist=None, talent_allocations=(), board=None):
+        from scriptfall.game.classes import CLASSES
+        if not class_id:
+            class_id = next((key for key, definition in CLASSES.items()
+                             if set(skill_ids) <= set(definition.skills)), '')
+        self.class_id, self.skill_ids, self.level = class_id, skill_ids, level
+        self.cooldowns = {} if cooldowns is None else cooldowns
+        self.ranks = ranks if ranks else dict.fromkeys(skill_ids, 1)
+        self.skill_points = SKILL_POINTS_PER_LEVEL * level if skill_points is None else skill_points
+        self.persist = persist if persist is not None else lambda: True
+        self.talent_allocations = talent_allocations
+        self.mechanics = CombatMechanics(class_id)
+        self.action_sequence = 0
+        self._definitions, self._views = {}, {}
+        if board is None:
+            initial = tuple(skill_ids[:4])
+            bindings = slots if slots is not None else initial + (None,) * (4 - len(initial))
+            board = GemBoard.from_legacy(class_id, bindings)
+        self.restore_board(board, slots)
         self.validate_build()
+
+    @property
+    def slots(self):
+        """Detached legacy projection of the four manual key bindings."""
+        return list(self.board.bindings)
+
+    @property
+    def equipped_ids(self):
+        return self._equipped_ids
+
+    def restore_board(self, board, slots=None):
+        if slots is not None and tuple(slots) != board.bindings:
+            raise ValueError('Quick bindings do not match the saved gem board')
+        self.set_board(board)
+
+    def set_board(self, board):
+        if board.class_id != self.class_id:
+            raise ValueError('Skill gems belong to a different class')
+        board.validate(self.ranks)
+        for skill_id in board.placed_skills:
+            if skill_id not in self.skill_ids and self.level < SKILLS[skill_id].unlock_level:
+                raise ValueError(f'Skill gem requires level {SKILLS[skill_id].unlock_level}')
+        old = getattr(self, 'board', None)
+        self.board = board
+        self._equipped_ids = board.placed_skills
+        # Currency and spare copies from a kill cannot change the combat plan.
+        if old is None or old.placements != board.placements or old.variants != board.variants:
+            self._definitions.clear()
+            self._views.clear()
+        elif old.bindings != board.bindings:
+            self._views.clear()
 
     @property
     def catalog(self):
@@ -45,12 +74,10 @@ class SkillBook:
 
     def validate_build(self):
         if (type(self.skill_points) is not int or self.skill_points < 0
-            or len(self.slots) != 4
             or any(type(r) is not int or s not in self.catalog or not 1 <= r <= SKILLS[s].max_rank for s, r in self.ranks.items())
-            or any(s not in self.ranks for s in self.slots if s is not None)
-            or len([s for s in self.slots if s is not None]) != len(set(s for s in self.slots if s is not None))
             or any(self.ranks.get(s, 0) < 1 for s in self.skill_ids)):
             raise ValueError('Invalid skill build')
+        self.board.validate(self.ranks)
         for s, rank in self.ranks.items():
             if (rank > 1 or s not in self.skill_ids) and self.level < rank_requirement(SKILLS[s], rank):
                 raise ValueError(f'{s} requires level {rank_requirement(SKILLS[s], rank)}')
@@ -68,11 +95,11 @@ class SkillBook:
     def _rank_definition(self, skill_id, rank):
         key = (skill_id, rank)
         if key not in self._definitions:
-            self._definitions[key] = SKILLS[skill_id].at_rank(rank)
+            self._definitions[key] = self.board.effective(SKILLS[skill_id].at_rank(rank))
         return self._definitions[key]
 
     def passive_modifiers(self):
-        return tuple(m for s in self.slots if s is not None and self.level >= SKILLS[s].unlock_level
+        return tuple(m for s in self.equipped_ids if self.level >= SKILLS[s].unlock_level
                      and SKILLS[s].category == SkillCategory.PASSIVE
                      for m in self.definition(s).passive_modifiers)
 
@@ -81,15 +108,21 @@ class SkillBook:
         if not in_town:
             raise ValueError('Build changes require town')
         if isinstance(command, RespecSkills):
-            self.ranks = dict.fromkeys(self.skill_ids, 1)
-            self.slots = list(self.skill_ids[:4]) + [None] * (4 - len(self.skill_ids[:4]))
+            ranks = dict.fromkeys(self.skill_ids, 1)
+            board = replace(self.board, placements=(), bindings=(None,) * 4)
+            for index, skill_id in enumerate(self.skill_ids[:4]):
+                board = board.legacy_equip(skill_id, index, learned=ranks)
+            self.ranks = ranks
+            self.set_board(board)
             self.skill_points = SKILL_POINTS_PER_LEVEL * self.level
             return
         if isinstance(command, (EquipSkill, UnequipSkill)):
             if type(command.slot) is not int or not 0 <= command.slot < 4:
                 raise ValueError('Skill slot must be 0 through 3')
             if isinstance(command, UnequipSkill):
-                self.slots[command.slot] = None
+                old = self.board.bindings[command.slot]
+                if old is not None:
+                    self.set_board(self.board.remove(old))
                 return
         s = command.skill_id
         if s not in self.catalog:
@@ -98,11 +131,7 @@ class SkillBook:
             raise ValueError('Skill level requirement not met')
         rank = self.ranks.get(s, 0)
         if isinstance(command, EquipSkill):
-            if not rank:
-                raise ValueError('Skill must be learned')
-            if s in self.slots:
-                self.slots[self.slots.index(s)] = None
-            self.slots[command.slot] = s
+            self.set_board(self.board.legacy_equip(s, command.slot, learned=self.ranks))
         elif isinstance(command, (LearnSkill, UpgradeSkill)):
             if isinstance(command, LearnSkill) and rank:
                 raise ValueError('Skill already learned; use upgrade')
@@ -122,14 +151,14 @@ class SkillBook:
     def _view_context(self, caster, powers, sets):
         if caster is None:
             return None
-        return (caster.stats.derived, tuple(self.ranks.items()), tuple(self.slots), self.level,
+        return (caster.stats.derived, tuple(self.ranks.items()), self.board.bindings, self.level,
                 self.talent_allocations,
                 (self.mechanics.mark.owner_id, self.mechanics.mark.preparation_remaining > 1e-9,
                  self.mechanics.mark.ready_remaining > 1e-9) if self.talent_allocations and self.mechanics.mark else None,
                 self.mechanics.talent_previous, self.mechanics.talent_sequence_remaining > 1e-9,
                 self.mechanics.talent_counter_remaining > 1e-9, self.mechanics.talent_command_remaining > 1e-9,
                 self.mechanics.combo_points, self.mechanics.flow, self.mechanics.mark is not None,
-                (caster.x, caster.y) if 'sanctuary_momentum' in self.slots or self.talent_allocations else None,
+                (caster.x, caster.y) if 'sanctuary_momentum' in self.equipped_ids or self.talent_allocations else None,
                 tuple((e.id, e.remaining > 1e-9) for e in caster.effects),
                 tuple(powers.active) if powers else (), tuple(sets.active) if sets else ())
 
@@ -142,7 +171,8 @@ class SkillBook:
         rank = self.ranks.get(s, 0)
         cooldown = self.cooldowns.get(s, 0)
         unlocked = self.level >= SKILLS[s].unlock_level
-        slot = self.slots.index(s) if s in self.slots else None
+        slot = self.board.bindings.index(s) if s in self.board.bindings else None
+        socketed = s in self.equipped_ids
         effective = None
         effective_cooldown = None
         reason = ''
@@ -151,7 +181,7 @@ class SkillBook:
                 context = self._view_context(caster, powers, sets)
             context = (context, self.mechanics.mark.preparation_remaining > 1e-9
                        if s == 'prepared_dart' and self.mechanics.mark else None)
-            if slot is not None and SKILLS[s].category == SkillCategory.PASSIVE and rank < SKILLS[s].max_rank:
+            if socketed and SKILLS[s].category == SkillCategory.PASSIVE and rank < SKILLS[s].max_rank:
                 # Equal current stats can have different next-rank results.
                 # Retain immutable resolver inputs, not just their derived sum.
                 stats = caster.stats
@@ -174,7 +204,7 @@ class SkillBook:
         view = SkillView(self.definition(s), cooldown, unlocked, rank, slot,
             self._rank_definition(s, rank + 1) if rank < SKILLS[s].max_rank else None,
             effective, effective_cooldown, reason, active_remaining=active,
-            recovery_remaining=max(0, cooldown-active) if s == 'berserk' else 0)
+            recovery_remaining=max(0, cooldown-active) if s == 'berserk' else 0, socketed=socketed)
         if view.next_rank:
             required = rank_requirement(SKILLS[s], rank + 1)
             cost = rank_point_cost(rank + 1)
@@ -190,7 +220,7 @@ class SkillBook:
                     pass
             next_stats = None
             capped = ()
-            if caster is not None and slot is not None and SKILLS[s].category == SkillCategory.PASSIVE:
+            if caster is not None and socketed and SKILLS[s].category == SkillCategory.PASSIVE:
                 from scriptfall.game.stats import calculate_stats, StatModifier
                 current_mods = view.definition.passive_modifiers
                 next_mods = view.next_rank.passive_modifiers
@@ -198,8 +228,8 @@ class SkillBook:
                 if s == 'steadfast':
                     from scriptfall.game.combat.effects import knight_position_modifiers
                     position = (caster.x, caster.y)
-                    old_position = knight_position_modifiers(caster.effects, position, self.slots, self.ranks)
-                    next_position = knight_position_modifiers(caster.effects, position, self.slots, {**self.ranks, s: rank+1})
+                    old_position = knight_position_modifiers(caster.effects, position, self.equipped_ids, self.ranks)
+                    next_position = knight_position_modifiers(caster.effects, position, self.equipped_ids, {**self.ranks, s: rank+1})
                     delta += tuple(StatModifier(m.stat, -m.flat, -m.percent) for m in old_position) + next_position
                 stats = caster.stats
                 next_stats = calculate_stats(stats.base, stats.primary, stats.modifiers + stats.level_modifiers +
@@ -219,7 +249,7 @@ class SkillBook:
             self.cooldowns[skill_id] = max(0, self.cooldowns[skill_id] - dt)
 
     def views(self) -> tuple[SkillView, ...]:
-        return tuple(self._view(s) for s in self.slots if s is not None)
+        return tuple(self._view(s) for s in self.equipped_ids)
 
 
 def apply_damage(request: DamageRequest, attacker: Entity, target: Entity,
@@ -285,11 +315,11 @@ def cast_skill(command: CastSkill, caster: Entity, enemies: list[Entity],
                powers: LegendaryEffects | None = None, basic_attack: bool = False, prepare_placement=None, sets=None, prepare_summon=None) -> tuple[DamageEvent, ...]:
     if caster.hp <= 0:
         raise CastRejected('player is dead')
-    if command.skill_id not in book.ranks:
+    if command.skill_id not in book.ranks and command.skill_id not in book.equipped_ids:
         raise CastRejected('unknown or unlearned skill')
-    if command.skill_id not in book.slots and not (basic_attack and command.skill_id == book.skill_ids[0]):
+    if command.skill_id not in book.equipped_ids and not (basic_attack and command.skill_id == book.skill_ids[0]):
         raise CastRejected('skill is not equipped')
-    skill = SKILLS[command.skill_id] if basic_attack and command.skill_id not in book.slots else book.definition(command.skill_id)
+    skill = SKILLS[command.skill_id] if basic_attack and command.skill_id not in book.equipped_ids else book.definition(command.skill_id)
     if skill.category == SkillCategory.PASSIVE:
         raise CastRejected('passive skills cannot be cast')
     if book.level < skill.unlock_level:
@@ -300,6 +330,8 @@ def cast_skill(command: CastSkill, caster: Entity, enemies: list[Entity],
     if caster.stats.resource < skill.resource_cost:
         raise CastRejected('insufficient resource')
     targets = select_targets(skill, command, caster, enemies)
+    if skill.extra_projectiles:
+        targets = fork_targets(skill, command, caster, enemies, targets)
     if skill.id == 'prepared_dart' and command.target_id != book.mechanics.mark.target_id:
         raise CastRejected('Prepared Dart requires the preparing Mark target')
     movement = None
@@ -324,17 +356,17 @@ def cast_skill(command: CastSkill, caster: Entity, enemies: list[Entity],
         command = replace(command, target_id=None, direction=(target.x-caster.x, target.y-caster.y))
     poisoned = any(any(e.id == 'poison' for e in t.effects) for t in targets)
     burning_before = {t.id for t in targets if any(e.id == 'burn' and e.remaining > 1e-9 for e in t.effects)}
-    poison_before = {t.id for t in targets if any(e.id == 'poison' and e.source == caster.id and e.remaining > 1e-9 for e in t.effects)} if 'poison_extension' in book.slots else set()
+    poison_before = {t.id for t in targets if any(e.id == 'poison' and e.source == caster.id and e.remaining > 1e-9 for e in t.effects)} if 'poison_extension' in book.equipped_ids else set()
     talent_nodes = ()
     if book.talent_allocations:
         from scriptfall.game.talents import active_nodes
         talent_nodes = active_nodes(skill,book,caster)
     book.mechanics.talent_refund_remaining = skill.resource_cost * .75 if book.talent_allocations else None
     caster.stats.resource -= skill.resource_cost
-    if any(pair[1] in book.slots for pair in F19_SKILLS.values()) and book.mechanics.conditional_efficiency(skill, book, caster):
+    if any(pair[1] in book.equipped_ids for pair in F19_SKILLS.values()) and book.mechanics.conditional_efficiency(skill, book, caster):
         book.mechanics.fact('passive_triggered', 'passive_triggers', hook='conditional_efficiency', skill_id=skill.id, action_id=book.action_sequence + 1)
     if skill.resource_cost and any(book.definition(s).passive_hook == 'tag_efficiency' and
-            book.definition(s).passive_tag in skill.tags for s in book.slots if s and book.level >= book.definition(s).unlock_level):
+            book.definition(s).passive_tag in skill.tags for s in book.equipped_ids if s and book.level >= book.definition(s).unlock_level):
         book.mechanics.fact('passive_triggered', 'passive_triggers', hook='tag_efficiency', skill_id=skill.id)
     if book.mechanics.measure:
         book.mechanics.measure('resource_spent', skill.resource_cost)
@@ -375,7 +407,7 @@ def cast_skill(command: CastSkill, caster: Entity, enemies: list[Entity],
         from scriptfall.game.talents import committed
         committed(skill, book, caster, talent_nodes, events)
     book.mechanics.after_cast(command, skill, caster, targets, events, book, poisoned, action_id=book.action_sequence)
-    if any(pair[1] in book.slots for pair in F19_SKILLS.values()):
+    if any(pair[1] in book.equipped_ids for pair in F19_SKILLS.values()):
         book.mechanics.expansion_outcome(skill, caster, targets, events, book, burning_before, poison_before)
     if sets is not None:
         sets.after_cast(skill, caster, events, book.mechanics, burning_before)

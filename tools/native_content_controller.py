@@ -63,6 +63,8 @@ def events():
         for _ in range(game.skills.catalog.index(slots[0])):
             native('',125) # Scroll to a newly learned active, through native input.
     if frame == 192:
+        assert host.view.builds.open and not host.view.workspace.gems.mastery
+        assert host.view.workspace.gems.selected in game.skills.catalog or host.view.workspace.gems.selected in dict(game.skills.board.stock)
         assert all(game.skills.ranks[s]==3 for s in game.skills.slots)
         assets = __import__('scriptfall.ui.assets',fromlist=['Assets']).Assets()
         for id in game.class_definition.active_skills:

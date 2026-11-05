@@ -1,4 +1,4 @@
-# mage_lightning: Close-range Mana generation and multi-target chains. Four shared slots.
+# mage_lightning: Close-range Mana generation and multi-target chains. Uses four manual shortcuts.
 """Public combat, build and loot strategy. Enable with F5 or --auto."""
 from math import dist
 from scriptfall import EquipmentSlot, ObjectView, player, world

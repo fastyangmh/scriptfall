@@ -13,7 +13,7 @@ Use [Start coding](#start-coding) and [Examples](#browse-maintained-examples) fo
 the editor workflow, [Lifecycle](#lifecycle-errors-and-reload) for failures/reload,
 and [immutable views](#api-discovery-and-immutable-views) for observation rules.
 The [generated reference](API_REFERENCE.md) lists exact signatures. Later sections
-cover [builds](#ranked-skills-and-builds), [presets](#saved-build-presets),
+cover [builds](#skill-gems-the-board-and-spellcasting), [presets](#saved-build-presets),
 [Paragon](#paragon), [Talents](#class-talents), [events](#optional-dungeon-events)
 and [item transactions](#item-protection-and-bulk-salesalvage).
 
@@ -121,7 +121,7 @@ not change Python or simulation pause policy; preview shows runtime state. Pendi
 loads are canceled when leaving the browser, hiding the window or changing the
 character/session. Existing character-switch dirty-script protection still applies.
 
-Source and packaged apps read the same generated allowlisted resources: 51 examples
+Source and packaged apps read the same generated allowlisted resources: 52 examples
 and their single canonical catalog in `scripts/examples/catalog.json`. The bundled
 `build_strategy` and `loot_filter` helpers are generated from their maintained
 repository sources, so examples 09–12 and 14 need no checkout imports. There is no
@@ -394,7 +394,7 @@ exits do not delay the rest of the batch.
 I opens Inventory and B opens Skills in the single Character workspace. Its
 visible sections are Overview, Inventory, Skills, Attributes, Presets, Paragon and
 Talents; [ / ] cycles those sections and Tab/Shift+Tab changes their focus regions.
-Overview shows nine equipment slots, all grouped final stats and four skill slots
+Overview shows nine equipment slots, all grouped final stats and four manual skill shortcuts
 side by side, with complete descriptions in the same scrolling details area.
 Inventory/Skills retain a persistent gear or stats/skills summary. Search, names
 and pending confirmations block section changes until completed or cancelled.
@@ -417,6 +417,7 @@ inventory, dictionary or list leaks through the payloads.
 | evade_started | player source ID, resulting position, actual distance and remaining charges |
 | evade_rejected | player source ID and factual message; repeated identical rejection is suppressed |
 | evade_dodged | player target ID, damage_type, source ID only if currently visible; no successful-hit damage event or proc |
+| gem_board_changed, gem_board_rejected | successful edit action and gem_id (when applicable), or rejection message |
 | enemy_died, boss_killed | observable target ID and frozen dead enemy view; an unobservable hostile source has ID None |
 | player_died, run_failed | preceding run, map_kind, position; seed/tier/theme/challenge when a layout exists; death damage_type only when known, unseen/unknown source ID None; run_failed covers dungeon death and voluntary return, with `reason='returned_to_town'` on return and no player_died event |
 | player_healed | amount; source shrine/exit ID, or player ID on voluntary return to town |
@@ -499,6 +500,8 @@ rather than gameplay API actions.
 | Town salvage/reroll/power replacement | Both | Approach Blacksmith; E, confirm action | player.salvage/reroll/apply_legendary_power |
 | Finite challenge selection | Both | N, [ ], T, E/click | world.enter_challenge |
 | Dummy measurement | Both | Approach dummy; E resets, ordinary attack/cast | world.start_training/training_dummy/training_results |
+| Place/remove/bind/reroll skill or support gems | Both | Character skill board | player.place_gem/remove_gem/bind_gem/reroll_gem |
+| Enable or disable native gem casting | Both | Character skill board | player.set_gem_autocast |
 | Learn/upgrade/equip/respec skills | Both | B Skills in the Character workspace | player.learn_skill/upgrade_skill/equip_skill/unequip_skill/respec_skills |
 | Merchant buy/sell | Buy manual; batch sell both | E near Merchant; [ / ] pages; select explicit IDs, Enter preview/confirm | preview_sell() / sell_batch(); read-only merchant_offers() |
 | Change tier in an active dungeon | Not currently supported | None | Tier is fixed on validated entry |
@@ -530,7 +533,7 @@ rather than gameplay API actions.
 
 ## Examples and a realistic session
 
-The [example progression](scripts/examples/README.md) describes all 51 maintained examples.
+The [example progression](scripts/examples/README.md) describes all 52 maintained examples.
 `scripts/examples/` contains 01_basic_combat, 02_health_and_survival,
 03_class_skills, 04_loot_pickup, 05_auto_equip, 06_dungeon_explorer, 07_events,
 08_full_bot, plus warrior_build, ranger_build and mage_build. The latter teach
@@ -799,19 +802,62 @@ status views including Counter's reaction window. No direct mutations are allowe
 remain shared with manual controls. See [class mechanics](docs/gameplay/CLASS_MECHANICS.md) for the
 public strategies, timing rules and stacking policies.
 
-## Ranked skills and builds
+## Skill gems, the board and spellcasting
 
-Warrior, Ranger, Mage, Rogue and Martial Artist each have nine active skills;
-Summoner, Knight, Barbarian and Assassin each have five. Nonstarter skills are
-unlearned until purchased for one skill point in town. Exactly four slots share
-active and passive skills. `player.skills()` and `player.equipped_skills()` omit
-empty slots and can return an empty tuple; use stable skill IDs instead of assuming
-two entries or fixed positions. `player.skill_slots()` preserves all four positions,
-including `None` for empty slots. Ordinary `player.attack()` retains the class basic
-attack when that skill is unequipped.
-Ranks 2–5 cost one point each; ranks 6–10 cost 2/2/3/3/4 points,
-and free town respec restores the class starter build. New skills are never
-auto-equipped into an existing save. See [roster and rank milestones](docs/gameplay/BUILDS.md).
+Each character uses a 5×5 gem board. A skill can be learned but stored, placed
+without any shortcut, or placed and assigned to a manual shortcut. Only placed
+skill gems supply casts and passives. A support links to compatible active gems
+touching an edge. Several touching cells count once for that support/skill pair.
+The ordinary class basic attack is available even if its gem is stored.
+
+`player.gem_board()` returns an immutable observation. It exposes the placed
+gem IDs, zero-based anchors and rotations, four optional shortcut bindings,
+owned copies, current variants, ash and the native Auto-cast preference.
+`rotation` accepts 0, 1, 2 or 3 quarter turns. Query `board.shape(id, rotation)`
+for the footprint and `board.links(skill_id)` for effective support IDs.
+
+```python
+board = player.gem_board()
+for placement in board.placements:
+    print(placement.gem_id, placement.x, placement.y, placement.rotation)
+if 'fireball' in board.placed_skills:
+    print(board.links('fireball'))
+```
+
+Previewing a placement is read-only. `player.preview_gem(id, x, y, rotation)`
+returns a proposed board or raises `ValueError` for an illegal placement.
+`player.place_gem` queues that intent; the live game checks it again when it
+executes. The current callback keeps its original observation; inspect the next
+callback or a `gem_board_changed` event for the committed result. A newly
+placed skill fills a free shortcut if one exists. Moving or rotating an already
+placed gem preserves its binding, including an intentionally unbound gem.
+Use `player.remove_gem(id)` to return a placed gem to storage and
+`player.bind_gem(id, slot)` to assign a placed skill to manual shortcut 0–3.
+Replacing a shortcut leaves the displaced skill on the board. Pass `None` to clear only that shortcut.
+`player.reroll_gem(id)` spends three eligible copies and 1,000 ash on a new
+shape. Extra copies retain their own shapes. `player.gem_shapes(id)` lists
+the shapes you own, and `player.select_gem_shape(id, variant)` selects one
+without moving the anchor. A larger shape must fit its current location.
+Each gem ID can occupy one board position. Layout and shape changes, binding
+and crafting require a living player in town.
+
+The board supplies native Auto-cast when enabled. An active Python policy takes
+control of combat; use `player.cast` for explicit targeting. Pausing the policy
+allows the game to use native Auto-cast again when enabled. Use `player.set_gem_autocast(True)` to enable that preference for when the policy relinquishes combat.
+
+`player.skills()` and `player.equipped_skills()` include all placed active and
+passive skill gems, including skills without a binding. Use `skill.id` as their
+identity. `player.skill_slots()` retains the four manual shortcuts, including
+`None` for an empty binding. `player.skill_ready(id)` and `player.cast(id, ...)`
+work for eligible placed actives regardless of their shortcut.
+
+A class starter gem arrives with its first rank. A dropped class gem can be
+placed at base power once its level requirement is met. Its paid mastery
+(`player.skill_rank(id)`) can still be zero. Learning a class skill costs one
+point in town. Ranks 2–5 cost one point each; ranks 6–10 cost
+2/2/3/3/4 points. See the [roster](docs/gameplay/BUILDS.md) and the
+[Mage Gem Board policy](scripts/examples/mage_gem_board.py) for an executable
+example of fitting a compatible support and casting the resulting spell.
 
 `skill.definition` and `skill.next_rank` are immutable, rank-resolved content.
 Inspect `hits`, `area_of_effect`, `chain_jumps`, `combo_gain`, `burn_duration`,
@@ -892,7 +938,7 @@ same domain commands, including all location and ownership checks.
 Approach the Blacksmith before `player.salvage`, `player.reroll` or
 `player.apply_legendary_power`. Examples 14–16 navigate using NPC facts.
 Character Gold and merchant transaction sequences persist with exact equipment
-ownership in current schema 16. Supported save migrations preserve those values. Gold gain/spend and buy/sell facts use bounded
+ownership in current schema 17. Supported save migrations preserve those values. Gold gain/spend and buy/sell facts use bounded
 structured events (`gold_gained`, `gold_spent`, `item_bought`, `item_sold`);
 `gold_dropped` records newly observed currency. No economy events run per frame.
 
@@ -959,10 +1005,13 @@ See [build rules and class formulas](docs/gameplay/BUILDS.md).
 `player.build_presets()` returns immutable `BuildPresetView` records with `id`,
 `name`, `recipe`, `valid`, `reason` and `matches_current`. The immutable recipe
 contains `id`, `name`, `character_id`, `class_id`, `attribute_allocations`, all
-`skill_ranks`, four `skill_slots`, `format_version`, optional `equipment` and
+`skill_ranks`, four quick bindings in `skill_slots`, `gem_layout`,
+`format_version`, optional `equipment` and
 `equipment_captured`. Equipment is `None` for Build only, otherwise immutable
 `(slot, canonical item ID, display name)` entries; omitted slots mean empty.
-No recipe is automatically applied. Python scripts stay current.
+A captured gem layout stores placements, quick bindings, selected shapes for
+placed gems and the Auto-cast preference. Applying it rechecks currently owned
+shapes and physical copies. No recipe is automatically applied.
 
 `player.save_build_preset(name, capture_equipment=False)`, `rename_build_preset(id, name)`,
 `overwrite_build_preset(id, capture_equipment=False)`,
@@ -1087,8 +1136,10 @@ Preview returns current investment/budget, cost/remaining, nominal effect/node c
 and authoritative before/after final Stats without RNG, events, spending or saving.
 Commands share manual authority; observations reuse the existing callback snapshot.
 
-Presets contain attributes, learned ranks, ordered four slots, and optionally
-exact equipment identities. Recipes without equipment data apply builds only.
+Presets contain attributes, paid mastery, gem placements, four manual shortcuts,
+the Auto-cast preference, and optional exact equipment identities. Applying a
+layout uses current gem ownership and shapes; it cannot create stock, refund
+ash or undo a reforge. Recipes without equipment data apply builds only.
 Saving a preset excludes Paragon; applying preserves current Paragon progression
 and investments. Preset/attribute/skill previews include active Paragon modifiers.
 
@@ -1146,7 +1197,7 @@ is absent from saves and presets; load/map transitions require normal resummonin
 
 The maintained [Summoner examples](scripts/examples/README.md#summoner-examples)
 show level-one guard focus/regroup and level-three mixed target/retreat decisions.
-They inspect equipped slots, readiness and immutable minion counts, back off on
+They inspect socketed skill IDs, readiness and immutable minion counts, back off on
 failed placement, and replace deaths with ordinary paid casts. They never learn
 skills or reallocate the player's build.
 
@@ -1494,7 +1545,7 @@ pre-existing effects/tokens. Removing duration Talents drops affected boosted
 class windows only after success. Cast-earned poison/burn/slow snapshots retain
 the normal ranked-skill contract; no temporary Talent token is persisted.
 
-Schema 16 is retained. Character `skill_build_json` accepts an optional `talents`
+Character `skill_build_json` accepts an optional `talents`
 object mapping stable node IDs to the single allocated value `1`; costs come from
 the catalog. Zero allocation needs no Talent entries. Preset
 `payload_json` accepts an optional tuple/list recipe under `talents`; newly saved

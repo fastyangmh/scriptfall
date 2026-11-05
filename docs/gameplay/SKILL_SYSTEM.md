@@ -1,51 +1,46 @@
-# Skill points, ranks and loadouts
+# Skill gem boards, mastery and casting
 
-Warrior/Ranger/Mage have nine actives and nine passives;
-Rogue/Martial Artist have nine actives and eleven
-passives. Summoner/Knight/Barbarian/Assassin have five actives and four passives.
-Each catalog includes an optional sequencing active/passive pair; starter grants remain free.
-See the [complete roster](BUILDS.md) and [class mechanics](CLASS_MECHANICS.md).
+Every class builds on a **5×5 board**. A skill works when its gem occupies legal cells. A passive contributes while socketed and unlocked. A socketed active can be cast by the automatic planner, a manual shortcut or a Python command. Four numbered shortcuts give quick access to part of the board. A fifth socketed skill can still be used by gem autocast or by ID in Python.
 
-The earned point budget is **2 × character level**, up to 80 at level 40.
-Original class starter skills receive rank 1 free. Learning another active or
-passive costs one point; ranks 2–5 cost one point. Ranks 6–10 cost 2/2/3/3/4 points at character levels 21/25/30/35/40. Level gates
-still apply. The budget invariant is:
+## Arrange a build
 
-`unspent + sum(cumulative_rank_cost - free_starter_rank_one_cost) = 2 × level`
+Open **Skills** with **B** in town. Select a gem in the collection, choose **Place / move**, rotate its footprint and choose its origin on the grid. The whole footprint must fit within the board and avoid occupied cells. Placing a gem again moves its existing stone. Unsocketing returns it to the collection and clears its shortcut. Each gem ID can occupy the board once. Select a socketed skill and choose a numbered binding to move its manual shortcut. Current bindings, legal cells and linked supports are visible before going back to combat. Use **Mastery details** to inspect class skills and their rank progression. The [Controls guide](../controls/CONTROLS.md) covers keyboard and mouse navigation.
 
-Exactly four slots, indexed 0–3 in Python and 1–4 in the UI, hold learned active
-or passive IDs or remain empty. Only equipped passives contribute. Equipping
-replaces the occupant and clears the skill's previous slot. Unequipping retains
-learned ranks. Ordinary attack is available outside the slots, using the original
-basic action at rank 1 when unequipped. Its learned rank applies when equipped;
-explicit `cast()` requires an equipped active. Mage basic attack still costs Mana.
+**Adjacent** means at least one cell of each gem shares an edge. Corners do not link. A support touching the same skill along two edges applies once. One support can affect multiple compatible skill gems, and one skill can receive multiple supports. Placement also sets autocast priority: the board scans origins from top to bottom and then left to right.
 
-Build changes require a living character in town. Free respec restores starter
-ranks/loadout and refunds earned points; swaps/respec retain cooldowns. Manual
-and Python build operations submit the same validated commands. New actives are
-not auto-equipped into old saves. Rank effects come from each definition's resolved
-tables, including mechanical milestones; use current/next-rank views rather than
-assuming every skill scales identically.
+| Gem | Affected skill | Effect |
+| --- | --- | --- |
+| Haste (`swift_link`) | Active | New-cast cooldown ×0.80 |
+| Spread (`wide_link`) | Area | Radius or direction-cone angle ×1.40, direct-hit damage ×0.85 |
+| Concentrate (`focus_link`) | Area | Radius or direction-cone angle ×0.70, direct-hit damage ×1.25 |
+| Fork (`fork_link`, Ranger) | Eligible projectile | One extra visible target in range on a successful hit, direct-hit damage ×0.70 |
+| Might (`vigor_link`, Barbarian) | Melee | Direct-hit damage ×1.20, resource cost ×1.15 |
+| Conserve (`thrift_link`, Mage) | Resource spender | Resource cost ×0.75 |
+| Prism (`prism_link`) | An adjacent off-class support | Enables that support for this class. The support must also touch a matching skill. |
 
-B with game focus opens **Skills** in the Character workspace. Up/Down selects a
-skill; Left/Right or 1–4 selects a slot. Enter learns/upgrades, E equips and U clears.
-R previews a respec; Enter confirms and Esc cancels. Every operation has a clickable
-control. [ / ] cycles the seven Character sections; Tab/Shift+Tab changes focus.
-Full details scroll with PageUp/PageDown or the wheel over their region. Opening
-Character pauses simulation and Python; F6 in Programming instead pauses scripts.
+For a concrete starting build, use Mage's original unrotated gems. Coordinates are zero-based from the top left. Put **Spread** at **(1, 1)** so it touches Fireball at **(0, 0)** and Frost Nova at **(3, 0)**. Both cover a larger area with less direct-hit damage. For a single boss, move Spread to **(3, 2)** and put Concentrate at **(0, 2)**. Frost Nova keeps its larger area. Fireball gets a smaller explosion and stronger direct damage. Both arrangements use the same skills.
 
-Python reads `skill_points`, `available_skills()`, `learned_skills()`,
-`equipped_skills()`, `skill_slots()` and `skill_rank(id)`. Writes use
-`learn_skill`, `upgrade_skill`, `equip_skill`, `unequip_skill`, `respec_skills`.
-These commands are queued, then validated and applied by a simulation tick or
-paused management processing. Views are immutable detached facts. See the
-[API reference](../../API_REFERENCE.md).
+## Acquire gems and change their shapes
 
-Saved builds persist validated learned ranks and exactly four slots. Loading
-resumes in town with transient combat mechanics reset.
+Characters start with their class starter gems plus Haste, Spread and Concentrate. Learning another class skill gives you its gem. A class skill stone found as loot can be socketed at base strength without spending a mastery point. The skill's level, category and targeting rules still apply. Mastery improves the skill's rank. Socketed passives apply through the same stat/effect rules as the class's other passives.
 
-Earned budgets and rank-ten loadout costs are recorded in the
-[progression rules](PROGRESSION.md#skill-point-budget). Four slots and rank 10 remain fixed.
+A dungeon kill awards 12 Ash, an elite 60 and a boss 180. Elites and bosses drop one gem, while ordinary kills have a 1-in-4 chance. A boss has a 1-in-6 chance and an elite a 1-in-16 chance of dropping a Prism. Other drops can be supports or class skills that meet the character’s level. A Prism enables a foreign support, while class skill gems stay with their own class. Check the actual collection for the gem's copies and footprint.
+
+In town, **Reforge shape** combines three copies of one gem and 1,000 Ash into one reshaped stone. The reshaped stone returns to the collection. Other copies keep their own forms. Select an owned shape for a gem in town. Changing the shape of a socketed stone must fit the current layout. A compact result takes one fewer cell down to a minimum of one. A bulky result takes one more cell and a bent result keeps its size. Rotation costs nothing. A preset stores its layout, checks the character’s current stock and shapes, and never refunds the resources spent on a reforge.
+
+## When an active casts
+
+New characters start with gem autocast enabled. The planner chooses a ready, affordable socketed active and a legal visible target, at most once per six simulation ticks. Among equally eligible targets it tries the nearest, then entity ID. It spends resources and starts cooldowns through the same cast path as manual input. The ordinary attack is available outside the board. Automatic casting does not move the player, claim loot, spend mastery points or issue a second script action.
+
+Turn **Auto** off to direct every cast yourself. In the desktop host, running a Python strategy gives the script control over combat. If it errors, the native planner waits until control is explicitly resumed. A manual cast, attack, stop, evade or world command takes precedence over the automatic decision in the same tick. Manual movement can continue while autocast is enabled.
+
+## Mastery and existing characters
+
+All nine classes retain their catalog and two mastery (Skill) Points per character level, up to 80 at level 40. Original starters have rank one for free. Learning costs one point, ranks 2–5 cost one point each, and ranks 6–10 cost 2/2/3/3/4 at character levels 21/25/30/35/40. Rank effects come from the skill's own tables. A living character can change the build in town. Respec restores starter mastery, returns spent skill points and retains running cooldowns. See the [complete roster](BUILDS.md), [class mechanics](CLASS_MECHANICS.md) and [progression rules](PROGRESSION.md#skill-point-budget).
+
+Schema 17 saves the character’s board, owned copies, shapes, Ash, crafting sequence and autocast preference. A supported older save is backed up before migration. Its learned ranks and old shortcut order (including empty bindings) are preserved. The equipped skills are placed on the board, with autocast **off** so the new planner does not unexpectedly take over. Old presets acquire a compatible layout when used. Characters resume in town.
+
+The [Python API](../../API_REFERENCE.md) exposes the immutable board, socketed skills, quick bindings, mastery and resolved cast facts. Existing `equip_skill` calls retain their shortcut/loadout-replacement behavior. Use the explicit board operations for spatial placement and binding without removing an unrelated stone.
 
 Build inspection labels ranked nominal cost/cooldown as Base and current prepared
 cost/new-cast cooldown as Now. Remaining is the already-started countdown; changing
@@ -104,7 +99,7 @@ changing vitals or mutating an earlier returned view.
 
 ## Universal Evade
 
-All nine classes have Evade outside their four skill/passive slots. Press **C**
+All nine classes have Evade outside the skill board and quick bindings. Press **C**
 along held arrow movement or the last facing direction, or submit `player.evade("east")` / `player.evade((dx, dy))`.
 Direction is explicit, finite and normalized; diagonal intent has the same distance.
 Zero script directions reject without cost. Keyboard Evade does not depend on pointer position.
@@ -176,7 +171,7 @@ See [exact timings and geometry](MONSTERS.md).
 
 The nine sequencing actives unlock at level 8 and cost one point to learn. Their
 passives use the level-one passive gate. Each uses ranks 1–10, the same
-incremental costs and level gates, and the same four shared slots. Discrete hit,
+incremental costs and level gates, and space on the same board. Discrete hit,
 chain and Combo milestones remain unchanged; sequencing skills add no rank-based target
 counts. Continuous damage, cost, cooldown, duration and passive magnitudes use
 the existing ranked resolver. Six conditional cost passives and applicable
@@ -195,7 +190,7 @@ an owned preparing Mark, while casting also validates its visible target.
 
 Successful persisted build changes cancel sequencing temporary windows and minion wards;
 failed persistence retains the prior build, vitals, cooldowns and effects. Saves
-persist validated learned IDs/ranks and slots. These optional skills are learned
+persist validated mastery, board placements and quick bindings. These optional skills are learned
 with the same point budget and never granted automatically.
 See [the roster and contracts](BUILDS.md#sequencing-and-positioning) and
 [point budgets](PROGRESSION.md#skill-point-budget).
@@ -204,7 +199,7 @@ The Build Skills catalog has a seven-row viewport. Arrows, the mouse wheel and
 row clicks select a skill; scrolling stops at the first/last entry for the wheel.
 Long row names use measured ellipsis while rank/type remain visible, and the
 selected full name appears below the list. Selection alone never learns/equips a
-skill. Exactly four slots remain shared by active and passive skills.
+skill. Learning grants mastery. Socket the gem to enable its combat effect.
 
 ## Visibility and level notices
 

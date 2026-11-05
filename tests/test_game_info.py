@@ -155,7 +155,7 @@ def test_all_skill_names_ranks_and_slot_states_remain_complete_in_info():
     section = next(section for section in info_sections(state) if section.id == 'skills')
     text = '\n'.join(section.lines)
     assert name in text and f'rank {first.rank}' in text and 'Cooldown 4.5s' in text
-    assert 'Slot 4' in text and 'Empty - equip in Skills' in text
+    assert 'Slot 4' in text and 'Empty - bind in Skill gems' in text
 
 
 def test_arbitrary_minimap_rect_preserves_cache_identity_until_view_or_size_changes():

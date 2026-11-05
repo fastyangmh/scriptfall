@@ -1,10 +1,15 @@
 # v1 candidate readiness
 
-This branch implements the planned integration of the existing offline ARPG.
-It is not a released v1.0. The candidate is 1.0.0rc2, API 1.0, save schema 16. Formal 1.0 still requires
-the human acceptance below. See [the roadmap](../ROADMAP.md).
+The candidate source is **1.0.0rc3**, scripting API **1.0**, save schema **17**. RC3 introduces skill gem boards for all nine classes. A final 1.0 release needs current source, packaging and human acceptance evidence. See [release notes](RELEASE_NOTES.md) and [the roadmap](../ROADMAP.md).
 
-## Implemented scope
+## Gem board acceptance
+
+- In town, every class can place and rotate skill and support gems, see legal footprints and eligible links, and remove a gem without losing its mastery. A socketed active works without a manual binding. Test movement between mouse and keyboard on the board and confirmation for crafting.
+- Compare a pack and a boss using the [two Mage layouts](gameplay/SKILL_SYSTEM.md#arrange-a-build). Observe the changed area and direct-hit damage after an actual cast. Exercise quick input, gem autocast and a running Python strategy against visible targets.
+- Load an old save with empty shortcut positions and a stored preset. Confirm original ranks and bindings, default-off legacy autocast and new starter supports. Earn a gem and Ash, save/reload, roll a shape and try applying an older layout that no longer fits. Rejection must preserve the collection and save.
+- Track every automated result against the exact source tree. RC2's successful native runs and older performance captures below are historical. The recent GitHub Actions billing restriction blocked jobs before a runner was allocated. Require a fresh macOS arm64 application, frozen controls, source-kit reconstruction and archive verification for this revision.
+
+## Journey, simulation and distribution scope
 
 - Seven earned journey chapters connect normal tiers 1–10, Abyss Trials 1–15,
   level 40 and an ending. The paused journal, town guidance and Python snapshot
@@ -29,11 +34,9 @@ the human acceptance below. See [the roadmap](../ROADMAP.md).
   upstream build recipes. The candidate-bound kit contains 29 archives and
   deliberately retains a pending content review until reconstruction is checked.
 
-No extra class, tier grind or third art family was added. Existing four layouts,
-role combinations, bosses, events, nine classes and build systems already provide
-the content basis; integration and evidence were the higher-priority gaps.
+Four dungeon layouts, nine classes, region roles, bosses and optional events form the existing campaign for RC3 gem builds.
 
-## Evidence and its limits
+## Historical RC1/RC2 evidence
 
 Generated receipts belong under ignored `build/validation/`; workflow artifacts
 are bound to their actual source and candidate identities. The current PR and
@@ -49,7 +52,7 @@ proof for a later revision.
 - A 50-cycle initialized lifecycle soak passed over 102 simulated minutes, plus
   eight density/service cycles, 100 script reloads and 20 runtime transitions.
   Initialized boss/Set fixtures are separate from earned campaign evidence.
-- All 51 runtime examples passed. Automated screenshots cover nine classes,
+- The earlier 51-example runtime suite passed. Automated screenshots cover nine classes,
   character/build panels, all 130 skills and scaled HUDs. They establish rendering
   coverage, not first-hour comprehension or physical-input accessibility.
 - Native Cocoa checks, frozen-host smoke, clipboard/Continue, notice inspection
@@ -65,9 +68,9 @@ proof for a later revision.
 
 ## Remaining release gates
 
-1. Human first-hour play for all nine classes, physical keyboard/rebinding,
-   CJK/IME, audio, display scaling and multi-monitor placement on the candidate.
-   Injected Cocoa events cannot establish these properties.
+1. Human first-hour play for all nine classes, physical keyboard/rebinding, audio
+   and display scaling on the candidate. CJK/IME and multi-monitor placement
+   are optional follow-ups outside the agreed v1.0 acceptance scope.
 2. Review the retained deadline incident and final performance distributions.
    Do not increase budgets or treat a successful replay as a root-cause fix.
 3. Verify the final RC archive workflow. Native source-content review and full

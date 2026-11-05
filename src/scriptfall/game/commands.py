@@ -139,6 +139,45 @@ class RespecSkills:
 
 
 @dataclass(frozen=True)
+class PlaceGem:
+    gem_id: str
+    x: int
+    y: int
+    rotation: int = 0
+
+
+@dataclass(frozen=True)
+class RemoveGem:
+    gem_id: str
+
+
+@dataclass(frozen=True)
+class BindGem:
+    gem_id: str | None
+    slot: int
+
+
+@dataclass(frozen=True)
+class RerollGem:
+    gem_id: str
+
+
+@dataclass(frozen=True)
+class SelectGemShape:
+    gem_id: str
+    variant: str
+
+
+@dataclass(frozen=True)
+class SetGemAutocast:
+    enabled: bool
+
+
+GemCommand = PlaceGem | RemoveGem | BindGem | RerollGem | SelectGemShape | SetGemAutocast
+GEM_COMMAND_TYPES = (PlaceGem, RemoveGem, BindGem, RerollGem, SelectGemShape, SetGemAutocast)
+
+
+@dataclass(frozen=True)
 class BuyItem:
     offer_id: str
     sequence: int
@@ -292,10 +331,10 @@ WORLD_COMMAND_TYPES = (ChooseDungeonEvent, Interact, EnterDungeon, ExitDungeon, 
 # Overlay operations can validate and persist without advancing combat time.
 # Pickup, drops, world transitions, potions and offensive actions remain tick-bound.
 MANAGEMENT_COMMAND_TYPES = (*SAFETY_COMMAND_TYPES, *STASH_COMMAND_TYPES,
-    *ECONOMY_COMMAND_TYPES, *CRAFT_COMMAND_TYPES, *BUILD_COMMAND_TYPES,
+    *ECONOMY_COMMAND_TYPES, *CRAFT_COMMAND_TYPES, *BUILD_COMMAND_TYPES, *GEM_COMMAND_TYPES,
     *ATTRIBUTE_COMMAND_TYPES, *PRESET_COMMAND_TYPES, *PARAGON_COMMAND_TYPES,
     *TALENT_COMMAND_TYPES, EquipItem, UnequipItem, Stop)
-Command = AllocateTalent | ResetTalents | SetItemProtected | ExecuteItemBatch | DepositItem | WithdrawItem | ChooseDungeonEvent | FocusMinions | RegroupMinions | AllocateParagon | ResetParagon | SaveBuildPreset | RenameBuildPreset | OverwriteBuildPreset | ApplyBuildPreset | DeleteBuildPreset | AllocateAttribute | ResetAttributes | UseConsumable | EnhanceItem | BuyItem | SellItem | BuildCommand | MoveTo | Move | Evade | Stop | Attack | CastSkill | ItemCommand | SalvageItem | RerollAffix | ApplyLegendaryPower | StartTraining | Interact | EnterDungeon | ExitDungeon | ReturnToTown | Explore
+Command = GemCommand | AllocateTalent | ResetTalents | SetItemProtected | ExecuteItemBatch | DepositItem | WithdrawItem | ChooseDungeonEvent | FocusMinions | RegroupMinions | AllocateParagon | ResetParagon | SaveBuildPreset | RenameBuildPreset | OverwriteBuildPreset | ApplyBuildPreset | DeleteBuildPreset | AllocateAttribute | ResetAttributes | UseConsumable | EnhanceItem | BuyItem | SellItem | BuildCommand | MoveTo | Move | Evade | Stop | Attack | CastSkill | ItemCommand | SalvageItem | RerollAffix | ApplyLegendaryPower | StartTraining | Interact | EnterDungeon | ExitDungeon | ReturnToTown | Explore
 
 
 def checked_command(command: Command) -> Command:
@@ -373,6 +412,19 @@ def checked_command(command: Command) -> Command:
         text(command.offer_id if isinstance(command, BuyItem) else command.item_id, 'Transaction ID')
         if type(command.sequence) is not int or command.sequence < 0:
             raise TypeError('Transaction sequence must be a nonnegative integer')
+    elif isinstance(command, GEM_COMMAND_TYPES):
+        if isinstance(command, SetGemAutocast):
+            if type(command.enabled) is not bool:
+                raise TypeError('Gem autocast setting must be a bool')
+        else:
+            if not isinstance(command, BindGem) or command.gem_id is not None:
+                text(command.gem_id, 'Gem ID')
+            if isinstance(command, SelectGemShape):
+                text(command.variant, 'Gem shape')
+            if isinstance(command, PlaceGem) and any(type(n) is not int for n in (command.x, command.y, command.rotation)):
+                raise TypeError('Gem cell and rotation must be integers')
+            if isinstance(command, BindGem) and type(command.slot) is not int:
+                raise TypeError('Gem quick binding must be an integer')
     elif isinstance(command, BUILD_COMMAND_TYPES):
         if isinstance(command, (LearnSkill, UpgradeSkill, EquipSkill)):
             text(command.skill_id, 'Skill ID')
@@ -443,7 +495,7 @@ class CommandQueue:
         self.capacity = capacity
 
     def submit(self, command: Command) -> None:
-        if not isinstance(command, (*SAFETY_COMMAND_TYPES, *STASH_COMMAND_TYPES, *MINION_COMMAND_TYPES, MoveTo, Move, Evade, Stop, Attack, CastSkill, UseConsumable, *ECONOMY_COMMAND_TYPES, *ITEM_COMMAND_TYPES, *CRAFT_COMMAND_TYPES, *WORLD_COMMAND_TYPES, *BUILD_COMMAND_TYPES, *ATTRIBUTE_COMMAND_TYPES, *PRESET_COMMAND_TYPES, *PARAGON_COMMAND_TYPES, *TALENT_COMMAND_TYPES)):
+        if not isinstance(command, (*SAFETY_COMMAND_TYPES, *STASH_COMMAND_TYPES, *MINION_COMMAND_TYPES, MoveTo, Move, Evade, Stop, Attack, CastSkill, UseConsumable, *ECONOMY_COMMAND_TYPES, *ITEM_COMMAND_TYPES, *CRAFT_COMMAND_TYPES, *WORLD_COMMAND_TYPES, *BUILD_COMMAND_TYPES, *GEM_COMMAND_TYPES, *ATTRIBUTE_COMMAND_TYPES, *PRESET_COMMAND_TYPES, *PARAGON_COMMAND_TYPES, *TALENT_COMMAND_TYPES)):
             raise TypeError('Unknown command')
         command = checked_command(command)
         batches = _script_batches.get()

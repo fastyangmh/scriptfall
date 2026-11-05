@@ -1,4 +1,4 @@
-# warrior_burst: Rally window before heavy impact. Four shared slots.
+# warrior_burst: Rally window before heavy impact. Uses four manual shortcuts.
 """Public combat, build and loot strategy. Enable with F5 or --auto."""
 from math import dist
 from scriptfall import EquipmentSlot, ObjectView, player, world

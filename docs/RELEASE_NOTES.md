@@ -1,29 +1,17 @@
-# Scriptfall 1.0.0rc2
+# Scriptfall 1.0.0rc3
 
-This is a release candidate for macOS Apple Silicon, using CPython 3.13.2.
-Scripting API 1.0 and save schema 16 remain unchanged. Existing characters and
-scripts retain their data; journey progress is derived from earned run history.
+RC3 introduces a 5×5 skill gem board for Warrior, Ranger, Mage, Rogue, Martial Artist, Summoner, Knight, Barbarian and Assassin. Moving a support to a different edge can change which active it modifies. Socketing an extra active beyond the four quick bindings works through native autocast or Python. Start with the [Mage pack/boss layouts](gameplay/SKILL_SYSTEM.md#arrange-a-build) to see the tradeoff in play.
 
-- Seven journey chapters connect normal tiers 1–10, Abyss Trials 1–15, level 40
-  and an ending, with a paused journal, next objective and Python observations.
-- Encounter briefing explains regions, visible enemy roles, boss state and optional
-  objectives. Manual expedition onboarding and remapped key guidance are clearer.
-- Information layout uses a bounded cache. Script time-limit diagnostics include
-  CPU time without raising the 100ms wall budget or changing command rollback.
-- Native dependency sources, recipes and patches are retained and reconstructed.
-  Rebuilt-wheel provenance, actual notices, extracted installs and source-bound
-  archive checksums are verified by the release workflows.
+- **Skills and progression.** Mastery points still improve class skill ranks. Found skill stones can introduce a class ability at base strength. Dungeon kills award Ash and can drop support or class gems. Earned copies can be reforged into compact, bulky or bent shapes. Prism enables an adjacent foreign support.
+- **Control.** In town, open Skills to arrange stones, inspect adjacency and set shortcuts. New characters use gem autocast by default. The desktop yields combat control to an active Python strategy. Manual input, native autocast and Python casts share the same validation, costs, cooldowns and targeting rules.
+- **Saves.** Save schema **17** stores board placements, bindings, stock, shapes, Ash and autocast. Existing four-slot builds migrate with ranks and shortcut order intact. Migrated autocast starts off. Build presets restore a layout against the character's current stones without duplicating loot or refunding crafting costs. Keep a separate backup before upgrading your own data.
+- **Python.** Scripting API **1.0** adds board inspection and commands. Existing shortcut-based scripts continue to use the four bindings for legacy equip operations. [Scripting guide](../SCRIPTING.md)
 
-Use the inner macOS install ZIP from the workflow artifact; raw Actions artifact
-files lose executable permissions. The app is ad-hoc signed, not notarized.
-Keep a backup of existing user data before testing a candidate.
+## Platform and verification
 
-The latest RC test and artifact links are maintained in issue #2.
-Human first-hour play, physical keyboard/CJK-IME/audio/display and multi-monitor
-acceptance remain open. One historical concurrent-campaign wall deadline could
-not be assigned an exact scheduling cause; repeated full replays passed, and a
-controlled suspension reproduces wall timeout with low CPU use. These limits are
-not a claim of completed human acceptance or a published final v1.0.
+The supported release target is macOS Apple Silicon with CPython 3.13.2. An installable candidate must pass validation on that platform. GitHub Actions billing blocked earlier runs from starting. Check the source and candidate identity in the current workflow artifacts before using an install ZIP. The macOS workflow produces an ad-hoc signed build.
+
+The intended manual acceptance includes first-hour play of all nine classes, physical keyboard and rebinding, audio, and display scaling. See [readiness](V1_READINESS.md) for the remaining gates. The following diagnostic notes describe RC2.
 
 ## RC2 deadline and performance correction
 

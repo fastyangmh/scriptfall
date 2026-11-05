@@ -189,7 +189,7 @@ def condition_ready(condition, book, caster, target=None):
         return target is not None and any(e.id == condition[7:] and e.remaining > 1e-9 for e in target.effects)
     if condition == 'combo_full': return m.combo_points == 3
     if condition == 'flow_full': return m.flow == 3
-    if condition == 'paired': return {'summon_guard','summon_spirit'} <= set(book.slots)
+    if condition == 'paired': return {'summon_guard','summon_spirit'} <= set(book.equipped_ids)
     if condition == 'counter_followup': return m.talent_counter_remaining > 1e-9
     if condition == 'command_window': return m.talent_command_remaining > 1e-9
     if condition == 'calm': return not active(('berserk',))
@@ -216,7 +216,7 @@ def prepare(skill, book, caster, *, ranked_skill=None):
         # efficiency. Flat Spirit reductions happen before that stage; dividing
         # the resolved cost by the ranked cost would count them as percentages.
         from scriptfall.game.skills import skill_resource_efficiency
-        passives = tuple(book.definition(s) for s in book.slots if s and book.level >= book.definition(s).unlock_level)
+        passives = tuple(book.definition(s) for s in book.equipped_ids if s and book.level >= book.definition(s).unlock_level)
         # A next-rank preview must retain its candidate, not reread the current
         # learned rank. Direct callers may omit it for current-rank preparation.
         ranked_skill = ranked_skill if ranked_skill is not None else book.definition(skill.id)

@@ -1,4 +1,4 @@
-# rogue_trap: Prepare a trap, control approach, spread poison. Four shared slots.
+# rogue_trap: Prepare a trap, control approach, spread poison. Uses four manual shortcuts.
 """Public combat, build and loot strategy. Enable with F5 or --auto."""
 from math import dist
 from scriptfall import EquipmentSlot, ObjectView, player, world

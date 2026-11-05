@@ -79,7 +79,7 @@ class GameScreen:
     def controls(self, state):
         controls = [Control(action, KEYMAP.label(action)+' '+label, pygame.Rect(x, y, width, 28))
                     for action, label, x, y, width in (
-                        ('inventory', 'Inventory', 984, 450, 128), ('build_panel', 'Skills', 1120, 450, 128),
+                        ('inventory', 'Inventory', 984, 450, 128), ('build_panel', 'Skill gems', 1120, 450, 128),
                         ('programming_window', 'Code', 984, 486, 128), ('settings', 'Settings', 1120, 486, 128),
                         ('world_info', 'World details', 984, 524, 264))]
         controls += [Control(f'skill_slot_{i+1}', KEYMAP.label(f'skill_slot_{i+1}'), rect) for i, rect in enumerate(SKILLS)]
@@ -245,7 +245,10 @@ class GameScreen:
         elif not prompt:
             prompt = KEYMAP.hint('Arrows move / {target_next} target / {basic_attack} attack / {pickup} loot / Shift+Enter inspect')
         self._text(surface, prompt, message.inflate(-16, -2), font=self.small, color=GOLD)
-        self._text(surface, f'Gold {state.gold}', (984, 568, 280, 20), font=self.small, color=GOLD)
+        gem_status = 'off'
+        if state.gem_board.auto_cast:
+            gem_status = 'held by Python' if runtime_state in ('Running', 'Error') else 'on'
+        self._text(surface, f'Gold {state.gold}  /  Gem auto {gem_status}', (984, 568, 280, 20), font=self.small, color=GOLD)
         self._text(surface, f'{KEYMAP.label("run_script")} Run / {runtime_state}', (984, 588, 280, 20), font=self.small, color=MUTED)
         self.draw_vitals(surface, state)
         for index, rect in enumerate(SKILLS):
@@ -329,7 +332,7 @@ class GameScreen:
 
     @staticmethod
     def draw_aim(surface, state, presentation, combat, slot):
-        ground = [s for s in state.skills if s.category == 'active' and s.definition.targeting == 'position']
+        ground = [s for s in state.skills if s.slot is not None and s.category == 'active' and s.definition.targeting == 'position']
         skill = next((s for s in ground if s.slot == slot), next(iter(ground), None))
         if skill is None:
             return
