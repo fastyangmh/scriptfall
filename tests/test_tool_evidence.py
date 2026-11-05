@@ -431,3 +431,22 @@ def test_example_validator_preserves_failed_attempt_and_refuses_overwrite(tmp_pa
     with pytest.raises(ValueError, match='overwrite'):
         tool.main()
     assert output.read_bytes() == before
+
+
+def test_earned_campaign_only_credits_casts_requested_by_its_policy(monkeypatch):
+    from tools import natural_progression
+
+    def noncombat_policy(self, game):
+        if game.world.kind == 'town':
+            game.player.x, game.player.y = 184, 136
+            natural_progression.world.enter_dungeon(seed=123)
+        else:
+            # Put a legal target in range without issuing a cast or attack.
+            for enemy in game.enemies:
+                enemy.x, enemy.y = game.player.x, game.player.y
+
+    monkeypatch.setattr(natural_progression.Policy, 'update', noncombat_policy)
+    result = natural_progression.campaign(('mage', 'general', 123, False, 24))
+    assert result['error'] is None and result['final']['entered'] == 1
+    assert result['runtime_executions'] > 0
+    assert result['final']['metrics'].get('skill_cast', 0) == 0

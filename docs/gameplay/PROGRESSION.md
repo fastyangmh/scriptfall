@@ -1,7 +1,7 @@
 # Character progression
 
 Character level caps at **40**, skill rank at **10**, enhancement at **+5** and
-Paragon at **20**. Nine classes share four equipped active/passive slots. Normal
+Paragon at **20**. All nine classes fit active, passive and support gems on a 5×5 board. The four manual shortcuts can address a subset of those gems. Normal
 dungeons have ten tiers and four [themes](DUNGEON_THEMES.md); Abyss Trials form
 fifteen finite, sequential challenges.
 

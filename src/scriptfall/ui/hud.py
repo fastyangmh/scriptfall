@@ -1,4 +1,4 @@
-"""Shared HUD action geometry and factual four-slot readiness."""
+"""Shared HUD action geometry and manual gem shortcut readiness."""
 import pygame
 from scriptfall.ui.bindings import KEYMAP
 from scriptfall.ui.navigation import Control
@@ -10,7 +10,7 @@ def controls(state):
                       pygame.Rect(367, 120 + i * 16, 110, 15))
               for i, (action, label) in enumerate(rows)]
     result += [Control('inventory', KEYMAP.label('inventory') + ' Pack', pygame.Rect(367, 152, 50, 15)),
-               Control('build_panel', KEYMAP.label('build_panel') + ' Skills', pygame.Rect(419, 152, 58, 15)),
+               Control('build_panel', KEYMAP.label('build_panel') + ' Gems', pygame.Rect(419, 152, 58, 15)),
                Control('use_health_potion', KEYMAP.label('use_health_potion') + ' Potion',
                        pygame.Rect(8, 176, 140, 18) if state.map_kind == 'town' else pygame.Rect(367, 184, 110, 25))]
     result += [Control(f'skill_slot_{i+1}', KEYMAP.label(f'skill_slot_{i+1}'),
@@ -26,7 +26,7 @@ def controls(state):
 
 def slot_status(skill, state):
     if skill is None:
-        return 'Empty - equip in Skills'
+        return 'Empty - bind in Skill gems'
     if skill.category == 'passive':
         return f'Passive R{skill.rank}'
     if not state.player.alive:

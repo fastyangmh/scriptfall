@@ -15,7 +15,9 @@ def main():
         app = Application.open(save, new=True, seed=123, log=lambda _: None)
         records = []
         for cycle in range(20):
-            game = app.simulation; scriptfall.bind(game)
+            game = app.simulation
+            game.script_controls_combat = True
+            scriptfall.bind(game)
             strategy.write_text('from scriptfall import player, world\n'
                 'def update():\n'
                 '    if world.in_dungeon():\n'

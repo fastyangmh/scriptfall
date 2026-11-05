@@ -7,6 +7,7 @@ import subprocess
 import sys
 import pygame
 import pytest
+from tests.support.sets import socket_skills
 from scriptfall.application import Application
 from scriptfall.game.classes import CLASSES
 from scriptfall.game.commands import AllocateTalent, ResetTalents, SaveBuildPreset, ApplyBuildPreset, LearnSkill, EquipSkill, CastSkill, FocusMinions, RegroupMinions, Evade
@@ -51,7 +52,11 @@ def enable(g,n):
     if n.condition == 'calm_after_strike':m.talent_previous='fury_strike';m.talent_sequence_remaining=3
     if n.condition == 'combo_full':m.combo_points=3
     if n.condition == 'flow_full':m.flow=3
-    if n.condition == 'paired':g.skills.slots=['summon_guard','summon_spirit',None,None]
+    if n.condition == 'paired':
+        from scriptfall.game.commands import LearnSkill
+        if 'summon_spirit' not in g.skills.ranks:
+            g.skills.execute(LearnSkill('summon_spirit'), in_town=True)
+        socket_skills(g, 'summon_guard', 'summon_spirit')
     if n.condition == 'counter_followup':m.talent_counter_remaining=3
     if n.condition == 'command_window':m.talent_command_remaining=3
     if n.condition == 'mark_ready':m.mark=TargetMark(0,1,0,2,.75,1)

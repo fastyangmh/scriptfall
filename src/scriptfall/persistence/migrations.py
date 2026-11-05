@@ -154,7 +154,33 @@ def version_sixteen(connection: Connection) -> None:
         connection.exec_driver_sql("ALTER TABLE item_instances ADD COLUMN protected BOOLEAN NOT NULL DEFAULT 0 CHECK(protected IN (0, 1))")
 
 
-MIGRATIONS = (version_one, version_two, version_three, version_four, version_five, version_six, version_seven, version_eight, version_nine, version_ten, version_eleven, version_twelve, version_thirteen, version_fourteen, version_fifteen, version_sixteen)
+def version_seventeen(connection: Connection) -> None:
+    """Install the geometric loadout for each character without changing earned ranks or hotkeys."""
+    from scriptfall.game.classes import CLASSES
+    from scriptfall.game.gems import GemBoard
+    from scriptfall.game.combat.actions import SkillBook
+    from scriptfall.persistence.skill_build import read_skill_build
+    # Some upgrade fixtures reopen an otherwise newer database at an earlier
+    # schema version. Preserve an already initialized board in that case.
+    if 'gem_board_json' not in {column['name'] for column in inspect(connection).get_columns('characters')}:
+        connection.exec_driver_sql("ALTER TABLE characters ADD COLUMN gem_board_json VARCHAR NOT NULL DEFAULT ''")
+    for row in connection.exec_driver_sql(
+            "SELECT id, class_id, level, skill_build_json FROM characters WHERE gem_board_json='' OR gem_board_json IS NULL").all():
+        try:
+            starters = CLASSES[row.class_id].skills
+            build = read_skill_build(row.skill_build_json)
+            slots = starters[:4] if build is None else build['slots']
+            board = GemBoard.from_legacy(row.class_id, slots, auto_cast=False)
+            SkillBook(starters, level=row.level, class_id=row.class_id, board=board,
+                      ranks=None if build is None else build['ranks'],
+                      skill_points=None if build is None else build['points'])
+            connection.exec_driver_sql('UPDATE characters SET gem_board_json=? WHERE id=?',
+                                       (json.dumps(board.to_dict(), sort_keys=True), row.id))
+        except (KeyError, TypeError, ValueError) as error:
+            raise PersistenceError(f'Cannot migrate skill gems for character {row.id}: {error}') from error
+
+
+MIGRATIONS = (version_one, version_two, version_three, version_four, version_five, version_six, version_seven, version_eight, version_nine, version_ten, version_eleven, version_twelve, version_thirteen, version_fourteen, version_fifteen, version_sixteen, version_seventeen)
 CURRENT_VERSION = len(MIGRATIONS)
 
 

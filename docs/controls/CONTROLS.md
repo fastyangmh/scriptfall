@@ -57,7 +57,7 @@ F6 resumes the retained script state. The API leaves automation under script con
 | `interact` | Interact | E | gameplay | Single press | Yes | Closest in-range object with clear geometry opens/activates; HUD and event choices use the same target. Locked exits retain objective feedback. | Retained: existing purpose and authoritative command validation. |
 | `pickup` | Pickup | F | gameplay | Single press | Yes | Nearby visible eligible loot is collected; capacity/range feedback. | Retained: existing purpose and authoritative command validation. |
 | `inventory` | Inventory | I | gameplay | Single press | Yes | Open Inventory from any other Character section; press again in Inventory to close. Section changes remain paused. | Adjusted: direct sections in one character workspace, avoiding stacked management windows. |
-| `build_panel` | Skills | B | gameplay | Single press | Yes | Open Skills from any other Character section; press again in Skills to close. Section changes remain paused. | Adjusted: direct sections in one character workspace, avoiding stacked management windows. |
+| `build_panel` | Skills | B | gameplay | Single press | Yes | Open the skill gem board from any other Character section; press again in Skills to close. Section changes remain paused. | Adjusted: direct sections in one character workspace, avoiding stacked management windows. |
 | `world_info` | World Info | M | gameplay | Single press | Yes | Either saved binding toggles complete world/target/effect/objective facts, map and journey; freezes world and Python while open. | Added: full read-only details preserve information abbreviated in the combat HUD. |
 | `programming_window` | Programming Window | F4 | programming | Single press | Fixed | Named panel or runtime state updates; focused owner handles the event. | Retained: existing purpose and authoritative command validation. |
 | `settings` | Settings | F3 | menu | Single press | Fixed | Named panel or runtime state updates; focused owner handles the event. | Retained: existing purpose and authoritative command validation. |
@@ -105,6 +105,23 @@ F6 resumes the retained script state. The API leaves automation under script con
 | `programming.cycle_panel` | Next / previous Programming panel | Cmd/Ctrl+Tab / Cmd/Ctrl+Shift+Tab; click tab | Programming | Single press | Fixed | Added: Editor, Console, API, Events, Examples remain reachable without consuming editor Tab. |
 | `programming.examples` | Browse/load example script | Cmd/Ctrl+O; Examples button | Programming | Single press | Fixed | Added shortcut/pointer parity; dirty replacement has Save / Discard / Cancel. |
 | `programming.toolbar` | Save, Run, Pause Py, Stop Py, Pause game, Step, Template, Examples | Named toolbar buttons; corresponding fixed shortcuts | Programming | Single click/press | Fixed | Added complete pointer route using the same semantic operations; no simulated keys. |
+
+### Gems
+
+| Action ID | Player name | Default input | Context | Trigger | Remappable | Feedback / decision |
+| --- | --- | --- | --- | --- | --- | --- |
+| `gems.place` | Place | E | gems | Single press | Fixed | Retained: focused selection, value or operation updates; unavailable action reports reason. |
+| `gems.rotate` | Rotate | R | gems | Single press | Fixed | Retained: focused selection, value or operation updates; unavailable action reports reason. |
+| `gems.remove` | Remove | U | gems | Single press | Fixed | Retained: focused selection, value or operation updates; unavailable action reports reason. |
+| `gems.learn` | Learn | L | gems | Single press | Fixed | Retained: focused selection, value or operation updates; unavailable action reports reason. |
+| `gems.shape` | Shape | V | gems | Single press | Fixed | Retained: focused selection, value or operation updates; unavailable action reports reason. |
+| `gems.reroll` | Reroll | F2 | gems | Single press | Fixed | Retained: focused selection, value or operation updates; unavailable action reports reason. |
+| `gems.auto` | Auto | A | gems | Single press | Fixed | Retained: focused selection, value or operation updates; unavailable action reports reason. |
+| `gems.mastery` | Mastery | M | gems | Single press | Fixed | Retained: focused selection, value or operation updates; unavailable action reports reason. |
+| `gems.bind_1` | Bind 1 | 1 | gems | Single press | Fixed | Retained: focused selection, value or operation updates; unavailable action reports reason. |
+| `gems.bind_2` | Bind 2 | 2 | gems | Single press | Fixed | Retained: focused selection, value or operation updates; unavailable action reports reason. |
+| `gems.bind_3` | Bind 3 | 3 | gems | Single press | Fixed | Retained: focused selection, value or operation updates; unavailable action reports reason. |
+| `gems.bind_4` | Bind 4 | 4 | gems | Single press | Fixed | Retained: focused selection, value or operation updates; unavailable action reports reason. |
 
 ### Navigation
 
@@ -308,7 +325,7 @@ F6 resumes the retained script state. The API leaves automation under script con
 | Death | Death notice / restart action | Restart key shown in death notice | Restart through normal game lifecycle | Restart is only legal while dead | Town/gameplay | Death/domain rules |
 | Pause | Resume | Arrows/Tab or pointer selects Resume/Programming/API Reference/Settings/Controls/Learn to Play/Save/Return to Title/Quit | Selected destination or save result | Esc resumes; dirty code uses separate save/discard/cancel | Gameplay / chosen panel | Simulation and automation paused |
 | Character workspace | Inventory for I; Skills for B | Direct header selects Overview / Inventory / Skills / Attributes / Presets / Paragon / Talents; [ / ] cycles sections; Tab changes focused region | One shared workspace; persistent gear or stats/skills summary; no extra window | Search/name/confirmation must finish or cancel before switching; Esc cancels inner state then closes | Gameplay | Simulation and automation paused; physical window size preserved |
-| Character Overview | Equipment region and first gear slot | I then [ or click Overview; Tab/ShiftTab traverses equipment, carried items, stats, skills, details, actions; arrows/click select; PageUp/PageDown or detail wheel reads full text | Nine gear slots, all final stat groups and four skill slots visible side by side; full selected details on the same page | Enter equips/unequips or opens the relevant management section; Esc closes | Character section or gameplay | Simulation and automation paused; inspection never mutates game data |
+| Character Overview | Equipment region and first gear slot | I then [ or click Overview; Tab/ShiftTab traverses equipment, carried items, stats, skills, details, actions; arrows/click select; PageUp/PageDown or detail wheel reads full text | Nine gear slots, all final stat groups and four manual gem shortcuts visible side by side; full selected details on the same page | Enter equips/unequips or opens the relevant management section; Esc closes | Character section or gameplay | Simulation and automation paused; inspection never mutates game data |
 | Inventory Items / equipment | Carried item list; selected stable ID | Tab/ShiftTab changes region; arrows select every gear slot/item; Enter equip/unequip; U alias; D drop; Search/Done starts/ends text capture | Details, comparison and disabled reasons update; search owns its bottom row and hides Drop/Protect/Ring actions | Esc cancels inner search/action then closes workspace | Gameplay | Simulation and automation paused |
 | Inventory Stats / comparison | Selected region or stat page | V Stats alias; C compare; J/K ring comparisons; details scroll; [ / ] chooses another Character section | Core/Offense/Defense/Utility and complete item facts available | Esc returns/closes | Inventory / gameplay | Simulation and automation paused |
 | Organization / search / protection | Current list and stable item ID | O sort; M direction; P rarity; H slot; / search; X clear; L protect; Shift+L unprotect | Filter/sort preserve valid identity; hidden or removed selections clear | Enter/Esc ends text input; another Esc closes panel | Owning list | Inherits owner pause state |
@@ -316,7 +333,7 @@ F6 resumes the retained script state. The API leaves automation under script con
 | Forge Salvage / Reroll / Powers / Enhance | Item list | [ / ] service; Tab focus; arrows select choices; buttons/key aliases preview | Exact target, resource cost and effect; protected items excluded | Separate confirm commits; Esc cancels then closes | Owning service / gameplay | Simulation and automation paused |
 | Stash carried / stored | Carried pane and stable item ID | Tab cycles carried/stored, details and actions; arrows/click select; Enter/Transfer moves item; sort/filter/search | Transfer validates capacity; selection reconciles after removal | Esc ends search before closing | Gameplay | Simulation and automation paused |
 | Training dummy | Nearby world object or selected target | Attack/cast; E/Interact resets existing measurements | Town training DPS and elapsed time stay fixed on the right of the interaction strip below the scene; full hits/damage/crit remain in sidebar information and M World details; no XP/loot/Gold | Move away; no modal confirmation | Gameplay | Live |
-| Character Skills | Skill list | [ / ] character section; Tab focus; arrows select skill/slot; Enter learn; E equip; U unequip; R reset preview | Current/next rank, resources, slot state and town restrictions | Reset requires confirmation; Esc cancels first | Character / gameplay | Simulation and automation paused |
+| Character Skills | Gem inventory and 5×5 socket board | [ / ] character section; Tab/Shift+Tab focus; arrows select; E place/move, R rotate, Enter socket; U remove; L learn/rank; V cycle owned shapes; 1–4 bind/clear; A toggle auto-cast; F2 reforge shape; M mastery details. Mouse uses the same board cells and buttons. | Inspect footprints, compatible edge links, effective costs/cooldowns, manual keys and ash. Layout edits require town. | Reforge requires confirmation. Esc cancels placement or confirmation first. | Character / gameplay | Simulation and automation paused |
 | Character Attributes | Attribute list | Arrows select; allocation buttons/keyboard; reset preview | Point budget and projected result | Separate confirm; Esc cancels first | Character / gameplay | Simulation and automation paused |
 | Character Presets / name entry | Saved preset list | N save; F2 rename; Enter apply preview; O overwrite; Delete delete; pointer equivalents | Full name/difference/cost details; Unicode text owns keys | Separate confirm; Esc cancels naming or preview | Presets / Character | Simulation and automation paused |
 | Character Paragon / Talents | Node list | Arrows/click inspect; Enter allocation preview; R reset preview; details scroll | Unlock/points/effect and unavailable reason | Separate confirm; Esc cancels before closing | Character / gameplay | Simulation and automation paused |
@@ -360,7 +377,7 @@ All range, sight, collision, resource, cooldown and skill displacement rules rem
 Manual inputs temporarily suspend automation callbacks while arrows are held or a manual
 command executes. The next eligible callback resumes without catch-up.
 
-Space attacks once per press. 1–4 use the four persistent skill slots; empty/passive slots
+Space attacks once per press. 1–4 are manual shortcuts for socketed skill gems; empty/passive keys
 never cast, and cooldown/resource/locked states remain inspectable. C Evade keeps its
 two charges, up-to-40-unit displacement, sequential 4-second recharge and 0.20-second window.
 Q uses a Health Potion (up to 30% maximum HP, or 24% with Thin Vials; 30-second cooldown, stack five).
@@ -372,7 +389,7 @@ nearby eligible equipment, Gold and materials. The Training Dummy grants no rewa
 Once a town training measurement starts, `Dummy DPS ... / ...s` stays on the right of the
 interaction strip below the scene. Other status or objective updates do not replace it.
 Full hits, damage and critical-hit measurements remain in sidebar information and M World details.
-I opens Inventory and B opens Skills directly in the Character workspace. From another
+I opens Inventory and B opens Skills (the gem board) directly in the Character workspace. From another
 Character section, these shortcuts switch sections while world and Python remain paused.
 Press the same shortcut again in its own section to close. Esc first cancels
 inner state, then closes the workspace. Confirmations, naming and search must finish or cancel
@@ -428,7 +445,7 @@ their object/cost/consequence before confirmation. Search/name capture owns all 
 Inventory Search changes to Done while typing; Done or Esc ends capture before item actions.
 Pending Merchant/Forge quotes retain ownership: [ / ], tabs and service shortcuts cannot
 discard them. Confirm the displayed quote, or cancel with Esc before changing pages.
-Overview shows all nine equipment slots, every final stat group and the four skill slots
+Overview shows all nine equipment slots, every final stat group and the four manual gem shortcuts
 side by side. Select any item, stat or skill to update the same-page scrolling details.
 Inventory and growth sections retain a permanent stats/skills or equipment summary.
 Stash Tab/Shift+Tab cycles carried/stored panes, details and actions. Inventory equipment focus reaches every slot;
@@ -439,7 +456,7 @@ Enter or U can unequip the selected slot. Sort/filter/transfer reconcile stable 
 
 The default physical window is **1280×720**. Window-size choices 1/2/3 select
 **640×360 / 1280×720 / 1920×1080**; existing stored values remain compatible.
-The complete logical view uses nearest-neighbor fitted scaling, including fractional
+The gameplay view uses nearest-neighbor fitted scaling, including fractional
 enlargement, and centered aspect-ratio letterboxing. Pointer input inverts the same rectangle.
 Main gameplay has a 1280×720 presentation with native 16/18-pixel antialiased HUD text.
 The 360×210 pixel-art scene is enlarged into (16, 16, 936, 546); it carries necessary
@@ -452,8 +469,9 @@ and Evade occupy the bottom. All existing keyboard bindings remain available.
 A skill card keeps essential refusal conditions visible; long summaries show an ellipsis
 and the Skills key. Hover a card to read its full readiness reason, or open Skills for full details.
 Character has a 1280×720 logical workspace. Its Overview displays gear, stats and skills
-together; other sections reuse a 480×270 management pane at 2× starting at (16, 88)
-with the persistent summary beside it. No additional window opens to inspect a row.
+together. Skill gems uses the full workspace for its grid, inventory and inspector.
+The other management panes use 480×270 at 2× starting at (16, 88)
+with the persistent summary beside it. Smaller windows downsample the gem editor text for readability.
 Changing sections or showing/hiding the embedded editor preserves physical window size.
 Explicit window-size/fullscreen changes in Settings, or native resizing, change it.
 

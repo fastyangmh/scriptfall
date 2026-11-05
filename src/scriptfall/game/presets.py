@@ -5,6 +5,7 @@ from unicodedata import category, normalize
 from uuid import UUID, uuid4
 from scriptfall.game.attributes import ATTRIBUTE_IDS, available_points, allocation_modifiers
 from scriptfall.game.classes import CLASSES
+from scriptfall.game.gems import GemBoard, GemLayout
 from scriptfall.game.immutable import value_hash, value_state
 from scriptfall.game.skills import SKILLS, rank_requirement
 from scriptfall.game.stats import Stats, StatModifier, calculate_stats
@@ -37,6 +38,7 @@ class BuildPreset:
     format_version: int = PRESET_FORMAT
     equipment: tuple[tuple[str, str, str], ...] | None = None
     talents: tuple[tuple[str, int], ...] | None = None
+    gem_layout: GemLayout | None = None
 
     @property
     def equipment_captured(self):
@@ -101,6 +103,9 @@ def validate_records(records, character_id, class_id):
                 any(s is not None and (type(s) is not str or not s or len(s) > 80 or
                     any(category(c).startswith('C') for c in s)) for s in recipe.skill_slots)):
             raise ValueError('Invalid preset slots')
+        if recipe.gem_layout is not None:
+            if not isinstance(recipe.gem_layout, GemLayout) or recipe.gem_layout.bindings != recipe.skill_slots:
+                raise ValueError('Preset gem layout and quick bindings disagree')
 
 
 @dataclass(frozen=True)
@@ -109,10 +114,12 @@ class ProposedBuild:
     attribute_points: int
     passive_modifiers: tuple[StatModifier, ...]
     allocation_modifiers: tuple[StatModifier, ...]
+    gem_board: GemBoard
+    equipped_ids: tuple[str, ...]
 
 
 @lru_cache(maxsize=256)
-def resolve_build(recipe, character_id, class_id, level):
+def resolve_build(recipe, character_id, class_id, level, board=None):
     validate_records((recipe,), character_id, class_id)
     if recipe.format_version != PRESET_FORMAT:
         raise ValueError(f'Unsupported preset payload version: {recipe.format_version}')
@@ -134,9 +141,11 @@ def resolve_build(recipe, character_id, class_id, level):
     if any(ranks.get(s, 0) < 1 for s in defaults.skill_ids):
         raise ValueError('Preset is missing free starter skill grants')
     for index, skill_id in enumerate(recipe.skill_slots):
-        if skill_id is not None and skill_id not in ranks:
+        if recipe.gem_layout is None and skill_id is not None and skill_id not in ranks:
             raise ValueError(f'Slot {index+1} skill is not learned: {skill_id}')
-        if (skill_id is not None and level < SKILLS[skill_id].unlock_level and
+        if skill_id is not None and skill_id not in defaults.catalog:
+            raise ValueError(f'Unknown or other-class skill: {skill_id}')
+        if (recipe.gem_layout is None and skill_id is not None and level < SKILLS[skill_id].unlock_level and
                 defaults.slots[index] != skill_id):
             raise ValueError(f'Slot {index+1}: {skill_id} requires level {SKILLS[skill_id].unlock_level}')
     remaining = defaults.skill_points - defaults.investment_cost(ranks)
@@ -145,10 +154,25 @@ def resolve_build(recipe, character_id, class_id, level):
     if recipe.talents is not None:
         from scriptfall.game.talents import validate_allocations
         validate_allocations(class_id, level, recipe.talents)
+    current = board if board is not None else defaults.board
+    # Only the layout belongs to a preset. Always resolve it against the live
+    # character's gem stock and current shapes; never restore historical balances.
+    layout = recipe.gem_layout
+    if layout is None:
+        try:
+            layout = GemBoard.from_legacy(class_id, recipe.skill_slots, auto_cast=current.auto_cast).layout
+            # Historical recipes never selected a shape. Use the currently owned
+            # form, but still reject the recipe if that form cannot fit its anchor.
+            forms = ((p.gem_id, current.selected_shape(p.gem_id, ranks)) for p in layout.placements)
+            layout = replace(layout, shapes=tuple((key, form) for key, form in forms if form != 'base'))
+        except ValueError as error:
+            raise ValueError(f'Invalid skill build: {error}') from error
+    target_board = current.with_layout(layout, learned=ranks)
     proposed = SkillBook(defaults.skill_ids, level=level, class_id=class_id, ranks=ranks,
-                         slots=list(recipe.skill_slots), skill_points=remaining)
+                         slots=list(recipe.skill_slots), skill_points=remaining, board=target_board)
     return ProposedBuild(remaining, points, proposed.passive_modifiers(),
-                         allocation_modifiers(class_id, recipe.attribute_allocations))
+                         allocation_modifiers(class_id, recipe.attribute_allocations), target_board,
+                         tuple(proposed.equipped_ids))
 
 
 @dataclass(frozen=True)
@@ -198,18 +222,22 @@ class BuildPresetPreview:
     talent_changes: tuple[tuple[str, int, int], ...] = ()
     talent_points: int | None = None
     talent_effects: tuple = ()
+    gem_layout_before: GemLayout | None = None
+    gem_layout_after: GemLayout | None = None
 
 
-def preset_views(records, character_id, class_id, level, allocations, ranks, slots, equipment=(), talents=()):
+def preset_views(records, character_id, class_id, level, allocations, ranks, slots, equipment=(), talents=(), *, board=None):
     result = []
     for recipe in records:
         try:
-            resolve_build(recipe, character_id, class_id, level)
+            proposed = resolve_build(recipe, character_id, class_id, level, board)
             valid, reason = True, ''
         except ValueError as error:
             valid, reason = False, str(error)
         matches = (recipe.attribute_allocations == allocations and dict(recipe.skill_ranks) == dict(ranks)
                    and recipe.skill_slots == slots)
+        if valid and board is not None:
+            matches = matches and proposed.gem_board.layout == board.layout
         if recipe.talents is not None:
             matches = matches and dict(recipe.talents) == dict(talents)
         if recipe.equipment_captured:
@@ -233,7 +261,7 @@ def preview_preset(state, preset_id, mode='full'):
     plan, proposed, after = None, None, None
     resulting_sets, build_reason, errors = (), '', []
     try:
-        proposed = resolve_build(recipe, state.character_id, state.class_id, state.progression.level)
+        proposed = resolve_build(recipe, state.character_id, state.class_id, state.progression.level, state.gem_board)
     except ValueError as error:
         build_reason = str(error)
         errors.append(build_reason)
@@ -260,11 +288,11 @@ def preview_preset(state, preset_id, mode='full'):
         try:
             from scriptfall.game.combat.effects import knight_position_modifiers
             position_modifiers = knight_position_modifiers(state.player.effects, state.player.position,
-                recipe.skill_slots, dict(recipe.skill_ranks))
+                proposed.equipped_ids, dict(recipe.skill_ranks))
             from scriptfall.game.combat.legendary import dedicated_effect
             active_ids = {getattr(item.legendary_power, 'id', None) for _, item in plan.equipment} if plan else set()
             temporary = tuple(m for effect in state.player.effects
-                if effect.id not in invalid_window_ids(state.talent_allocations, talents) and not dedicated_effect(effect) and (effect.id != 'berserk' or effect.id in recipe.skill_slots)
+                if effect.id not in invalid_window_ids(state.talent_allocations, talents) and not dedicated_effect(effect) and (effect.id != 'berserk' or effect.id in proposed.equipped_ids)
                 and (plan is None or not effect.id.startswith('power:') or effect.id.removeprefix('power:').removesuffix(':cooldown') in active_ids)
                 for m in effect.stat_modifiers)
             after = calculate_stats(state.base_stats, state.primary_stat, base_modifiers +
@@ -287,7 +315,8 @@ def preview_preset(state, preset_id, mode='full'):
         recipe.equipment_captured, mode, plan.changes if plan else (), plan.reasons if plan else (), resulting_sets, build_reason,
         changes(state.talent_allocations, talents),
         validate_talents(state.class_id,state.progression.level,talents) if proposed else None,
-        tuple(NODES[id] for id,_ in talents if id in NODES))
+        tuple(NODES[id] for id,_ in talents if id in NODES),
+        state.gem_board.layout if state.gem_board else None, proposed.gem_board.layout if proposed else None)
 
 
 class BuildPresets:
@@ -301,8 +330,8 @@ class BuildPresets:
         from scriptfall.game.items.views import item_view
         captured = tuple((str(slot), item.id, item_view(item).name) for slot, item in game.items.equipment.items()) if capture_equipment else None
         recipe = BuildPreset(id, preset_name(name), game.character_id, game.class_definition.id,
-            game.attributes.allocations, tuple(sorted(game.skills.ranks.items())), tuple(game.skills.slots), equipment=captured, talents=game.talents.allocations)
-        resolve_build(recipe, game.character_id, game.class_definition.id, game.progression.level)
+            game.attributes.allocations, tuple(sorted(game.skills.ranks.items())), tuple(game.skills.slots), equipment=captured, talents=game.talents.allocations, gem_layout=game.skills.board.layout)
+        resolve_build(recipe, game.character_id, game.class_definition.id, game.progression.level, game.skills.board)
         return recipe
 
     def execute(self, game, command):
@@ -334,7 +363,7 @@ class BuildPresets:
                 records = tuple(p for p in records if p.id != recipe.id)
             elif isinstance(command, ApplyBuildPreset):
                 apply_mode(command.mode)
-                proposed = resolve_build(recipe, game.character_id, game.class_definition.id, game.progression.level)
+                proposed = resolve_build(recipe, game.character_id, game.class_definition.id, game.progression.level, game.skills.board)
                 if recipe.equipment_captured and command.mode == 'full':
                     from scriptfall.game.preset_equipment import plan_equipment
                     items = game.items
@@ -344,7 +373,7 @@ class BuildPresets:
                         raise ValueError('; '.join(plan.reasons))
             validate_records(records, game.character_id, game.class_definition.id)
             stats, book = game.player.stats, game.skills
-            old = (self.records, game.attributes.allocations, book.ranks, book.slots, book.skill_points,
+            old = (self.records, game.attributes.allocations, book.ranks, book.skill_points, book.board,
                    stats.allocation_modifiers, stats.effect_modifiers, stats.derived, stats.health, stats.resource,
                    stats.equipment_modifiers, game.items.inventory.slots(), game.items.stash.slots(),
                    game.items.equipment._slots.copy(), game.items.equipment.revision, game.talents.allocations, book.talent_allocations)
@@ -361,23 +390,25 @@ class BuildPresets:
                     # One complete stat calculation; no intermediate clamp/reset/cast.
                     from scriptfall.game.combat.legendary import dedicated_effect
                     temporary = tuple(m for effect in game.player.effects
-                        if effect.id not in invalid_window_ids(game.talents.allocations, talents) and not dedicated_effect(effect) and (effect.id != 'berserk' or effect.id in recipe.skill_slots)
+                        if effect.id not in invalid_window_ids(game.talents.allocations, talents) and not dedicated_effect(effect) and (effect.id != 'berserk' or effect.id in proposed.equipped_ids)
                         and (plan is None or not effect.id.startswith('power:') or effect.id.removeprefix('power:').removesuffix(':cooldown') in {item.legendary_power_id for _, item in plan.equipment})
                         for m in effect.stat_modifiers)
                     from scriptfall.game.combat.effects import knight_position_modifiers
                     position_modifiers = knight_position_modifiers(game.player.effects,
-                        (game.player.x, game.player.y), recipe.skill_slots, dict(recipe.skill_ranks))
+                        (game.player.x, game.player.y), proposed.equipped_ids, dict(recipe.skill_ranks))
                     stats.set_build_modifiers(proposed.allocation_modifiers, proposed.passive_modifiers + temporary + position_modifiers + talent_modifiers(talents))
                     game.talents.allocations = book.talent_allocations = talents
                     game.attributes.allocations = recipe.attribute_allocations
-                    book.ranks, book.slots, book.skill_points = dict(recipe.skill_ranks), list(recipe.skill_slots), proposed.skill_points
+                    book.ranks, book.skill_points = dict(recipe.skill_ranks), proposed.skill_points
+                    book.restore_board(proposed.gem_board, recipe.skill_slots)
                 self.records = records
                 if not self.persist():
                     raise ValueError('Preset save failed')
             except Exception as error:
-                (self.records, game.attributes.allocations, book.ranks, book.slots, book.skill_points,
+                (self.records, game.attributes.allocations, book.ranks, book.skill_points, old_board,
                  stats.allocation_modifiers, stats.effect_modifiers, stats.derived, stats.health, stats.resource,
                  stats.equipment_modifiers, inventory, stash, equipment, revision, game.talents.allocations, book.talent_allocations) = old
+                book.restore_board(old_board)
                 game.items.inventory.restore_slots(inventory)
                 game.items.stash.restore_slots(stash)
                 game.items.equipment._slots, game.items.equipment.revision = equipment, revision

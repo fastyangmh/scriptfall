@@ -254,5 +254,5 @@ def info_sections(state, presentation=None, logs=(), show_log=False, *, selected
         lines.append(f'Slot {index+1} [{keymap.label(f"skill_slot_{index+1}")}] / '+
                      (f'{skill.name} / rank {skill.rank}' if skill else 'Empty'))
         lines.append(slot_status(skill, state))
-    sections.append(InfoSection('skills', 'Four skill slots', tuple(lines)))
+    sections.append(InfoSection('skills', 'Manual skill shortcuts', tuple(lines)))
     return tuple(sections)

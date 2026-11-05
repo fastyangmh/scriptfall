@@ -131,7 +131,7 @@ relax runtime budgets to suppress a failure.
 | `programming_acceptance --controller tools/native_encounter_controller.py` | Adds native enemy-mechanic encounters to content checks. |
 | `programming_acceptance --controller tools/native_density_controller.py --fixture-level 40 --completed-trial-fixture 14` | Adds declared dense-room and finite-Trial checks. |
 | `mobility_acceptance` | Native movement-skill smoke; optional `--executable APP`; uses `native_mobility_controller`. |
-| `native_build_smoke --data NEW_DIR --output FILE` | Native-rendered skill learning/equip/save smoke using injected SDL events; imported by controls tests. |
+| `native_build_smoke --data NEW_DIR --output FILE` | Uses injected keyboard events on Cocoa to learn a passive, place a fifth skill, bind it, link Spread to two spells and verify the entire board after save/reload. |
 | `native_clipboard_clean_install --bundle BUNDLE --output FILE` | Frozen fresh install, OS clipboard and persisted Continue; uses `native_clipboard_acceptance`. |
 | `native_fullscreen` | Fullscreen game and detached Programming focus/lifecycle. |
 | `set_economy_cocoa --output DIR` | Native town/Set/economy/reload; uses `native_set_economy_controller`. |
@@ -200,8 +200,7 @@ revalidated with that migration.
 
 `python -m tools.compare_runtime_work --baseline CHECKOUT --output NEW_DIRECTORY`
 runs two serial ABBA cycles against the baseline source using the same interpreter,
-6,000 ticks per scene and unchanged script limits. Periodic public-state/RNG hashes
-must match. The gate compares median per-run thread-CPU mean/p50/p95/p99 values
+6,000 ticks per scene and unchanged script limits. Each run retains complete public-state/RNG hashes. Two revisions using the same board format must match in full. Across an old four-slot checkout and a gem-board checkout, the scripted fixture uses the same four bound skills, with autocast disabled and no supports equipped. Its RC2-compatible hashes include every legacy observation and the full RNG state. Only the added board, equivalent socket indicators and zero extra-projectile declarations are removed from that comparison. The complete new hashes must also match on repeated runs of each side. This fixture measures legacy-equivalent work. Exercise native autocast, gem acquisition and linked attacks in separate gameplay scenarios. The gate compares median per-run thread-CPU mean/p50/p95/p99 values
 with a 10% allowance; every raw sample, including unfavorable samples, is retained.
 Before comparison, versioned receipts must contain complete ABBA cycles, the
 expected ordered scenes, matching tick/interpreter/platform/clock/tool metadata,

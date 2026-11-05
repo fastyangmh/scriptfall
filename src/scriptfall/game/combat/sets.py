@@ -148,7 +148,7 @@ class SetEffects:
                 self._effect(caster, id, 3)
                 self._effect(caster, id + ':cooldown', 8)
                 book.mechanics.fact('set_bonus_triggered', bonus_id=bonus.id)
-            if bonus.hook == 'mark_step' and mark_consumed and 'measured_step' in book.slots:
+            if bonus.hook == 'mark_step' and mark_consumed and 'measured_step' in book.equipped_ids:
                 before = book.cooldowns.get('measured_step', 0)
                 book.cooldowns['measured_step'] = max(0, before - bonus.value)
                 book.mechanics.fact('set_bonus_triggered', bonus_id=bonus.id,

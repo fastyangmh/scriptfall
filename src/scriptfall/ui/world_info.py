@@ -62,7 +62,7 @@ class WorldInfoPanel:
             result += [f'TRIAL: Challenge {state.mutator_challenge} / completion XP x{state.mutator_reward_percent/100:.2f}']
             for m in state.mutators:
                 result += [m.name, m.description]
-        result += ['FOUR SKILL SLOTS / full rank details in Skills']
+        result += ['MANUAL SKILL SHORTCUTS / full board in Skill gems']
         from scriptfall.ui.hud import slot_status
         for slot in range(4):
             skill = next((s for s in state.skills if s.slot == slot), None)

@@ -38,12 +38,18 @@ def require(condition, message):
         raise ValueError('Invalid runtime-work receipt: ' + message)
 
 
-def validate_scenario(row, ticks, theme):
+def validate_scenario(row, ticks, theme, version, layout):
     from tools.density_scenarios import summary
     require(isinstance(row, dict) and row.get('theme') == theme, 'scenario identity/order differs')
     states = row.get('states')
     require(isinstance(states, list) and len(states) == (ticks + 599) // 600
             and all(digest(state) for state in states), 'missing or invalid state checkpoints')
+    if version == 2:
+        compatibility = row.get('rc2_states')
+        require(isinstance(compatibility, list) and len(compatibility) == len(states)
+                and all(digest(state) for state in compatibility), 'invalid RC2 state checkpoints')
+        if layout == 'legacy-slots':
+            require(compatibility == states, 'legacy snapshots must be compared in full')
     raw, summaries = row.get('raw_seconds'), row.get('summaries')
     require(isinstance(raw, dict) and set(raw) == set(PHASES), 'missing raw phases')
     require(isinstance(summaries, dict) and set(summaries) == set(PHASES), 'missing summaries')
@@ -68,9 +74,16 @@ def validate_runs(runs, threshold):
     require(isinstance(runs, list) and len(runs) > 0 and len(runs) % 4 == 0, 'complete ABBA cycles required')
     require(all(isinstance(run, dict) for run in runs), 'runs must be objects')
     require(tuple(run.get('side') for run in runs) == ABBA * (len(runs) // 4), 'ABBA order differs')
-    first, sources = runs[0], {}
+    first, sources, layouts = runs[0], {}, {}
     for run in runs:
-        require(type(run.get('receipt_version')) is int and run['receipt_version'] == 1, 'unsupported receipt version')
+        version = run.get('receipt_version')
+        require(type(version) is int and version in (1, 2) and version == first.get('receipt_version'),
+                'unsupported or mixed receipt versions')
+        layout = run.get('layout')
+        if version == 2:
+            require(layout in ('legacy-slots', 'gem-board'), 'unknown layout format')
+            previous_layout = layouts.setdefault(run['side'], layout)
+            require(previous_layout == layout, 'layout format changed within one side')
         ticks = run.get('ticks')
         require(type(ticks) is int and ticks >= 600 and ticks == first.get('ticks'), 'tick counts differ or are invalid')
         source = run.get('source_sha256')
@@ -85,7 +98,7 @@ def validate_runs(runs, threshold):
         rows = run.get('results')
         require(isinstance(rows, list) and len(rows) == len(THEMES), 'missing or extra scenarios')
         for row, theme in zip(rows, THEMES):
-            validate_scenario(row, ticks, theme)
+            validate_scenario(row, ticks, theme, version, layout)
 
 
 def plain(value):
@@ -100,6 +113,36 @@ def plain(value):
     return value
 
 
+def state_digest(snapshot, rng):
+    state = dict(snapshot=snapshot, rng=repr(rng))
+    return hashlib.sha256(json.dumps(state, sort_keys=True).encode()).hexdigest()
+
+
+def state_checkpoints(snapshot, rng):
+    """Keep the full hash; additionally express a legacy-equivalent build in RC2's vocabulary."""
+    state = plain(snapshot)
+    full = state_digest(state, rng)
+    if 'gem_board' not in state:
+        return 'legacy-slots', full, full
+    board = state.pop('gem_board')
+    # This fixture measures the same *scripted*, four-bound build on both engines.
+    # Native autocast, unbound gems or linked effects constitute different work.
+    require(isinstance(board, dict) and board.get('auto_cast') is False,
+            'legacy comparison requires gem autocast disabled')
+    skills = {sid for sid in state['skill_slots'] if sid is not None}
+    require({placement['gem_id'] for placement in board['placements']} == skills,
+            'legacy comparison requires only the original bound skills on the board')
+    for view in (*state['skills'], *state['skill_catalog']):
+        require(view.pop('socketed') == (view['slot'] is not None),
+                'socketed skill differs from legacy binding')
+        for name in ('definition', 'next_rank', 'effective_definition', 'next_effective_definition'):
+            definition = view[name]
+            if definition is not None:
+                require(definition.pop('extra_projectiles') == 0,
+                        'forked projectiles cannot be compared with a legacy build')
+    return 'gem-board', full, state_digest(state, rng)
+
+
 def sample(output, ticks):
     import scriptfall
     from scriptfall.scripting.runtime import ScriptRuntime
@@ -109,6 +152,7 @@ def sample(output, ticks):
     source_before = source_identity(root)['sha256']
     tool_before = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
     rows = []
+    sample_layout = None
     for theme in THEMES:
         game = initialize('warrior_defensive', 15)
         scriptfall.bind(game)
@@ -117,7 +161,7 @@ def sample(output, ticks):
             path.write_text(strategy('warrior_defensive', 7, 15, theme, 123))
             runtime = ScriptRuntime(path, game.logs.append)
             values = {k: [] for k in PHASES}
-            states = []
+            states, rc2_states = [], []
             for tick in range(ticks):
                 if tick % 6 == 0:
                     wall, cpu = perf_counter(), thread_time()
@@ -131,14 +175,17 @@ def sample(output, ticks):
                 values['simulation_cpu'].append(thread_time()-cpu)
                 values['simulation_wall'].append(perf_counter()-wall)
                 if (tick+1) % 600 == 0 or tick+1 == ticks:
-                    state = dict(snapshot=plain(game.snapshot()), rng=repr(game.rng.getstate()))
-                    states.append(hashlib.sha256(json.dumps(state, sort_keys=True).encode()).hexdigest())
-            rows.append(dict(theme=theme, states=states, raw_seconds=values,
+                    layout, full, compatible = state_checkpoints(game.snapshot(), game.rng.getstate())
+                    require(sample_layout in (None, layout), 'snapshot layout changed while sampling')
+                    sample_layout = layout
+                    states.append(full)
+                    rc2_states.append(compatible)
+            rows.append(dict(theme=theme, states=states, rc2_states=rc2_states, raw_seconds=values,
                              summaries={k: summary(v) for k, v in values.items()}))
     source_after = source_identity(root)['sha256']
     tool_after = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
     require(source_after == source_before and tool_after == tool_before, 'source/tool changed while sampling')
-    output.write_text(json.dumps(dict(receipt_version=1, module=scriptfall.__file__,
+    output.write_text(json.dumps(dict(receipt_version=2, layout=sample_layout, module=scriptfall.__file__,
         source_sha256_before=source_before, source_sha256=source_after,
         tool_sha256=tool_after, ticks=ticks, python=sys.version,
         platform=platform.platform(), cpu_clock='thread_time', results=rows), indent=2, allow_nan=False)+'\n')
@@ -148,7 +195,13 @@ def compare(runs, threshold):
     validate_runs(runs, threshold)
     comparisons = []
     for index, scenario in enumerate(runs[0]['results']):
-        states = [r['results'][index]['states'] for r in runs]
+        full_by_side = {
+            side: [r['results'][index]['states'] for r in runs if r['side'] == side]
+            for side in ('baseline', 'candidate')}
+        reproducible = all(all(row == rows[0] for row in rows) for rows in full_by_side.values())
+        mixed_layouts = len({run.get('layout') for run in runs}) > 1
+        key = 'rc2_states' if mixed_layouts else 'states'
+        states = [run['results'][index][key] for run in runs]
         costs = {}
         for phase in ('callback_cpu', 'simulation_cpu'):
             costs[phase] = {}
@@ -156,7 +209,9 @@ def compare(runs, threshold):
                 before = statistics.median(r['results'][index]['summaries'][phase][metric] for r in runs if r['side']=='baseline')
                 after = statistics.median(r['results'][index]['summaries'][phase][metric] for r in runs if r['side']=='candidate')
                 costs[phase][metric] = dict(before=before, after=after, percent_change=(after/before-1)*100)
-        comparisons.append(dict(theme=scenario['theme'], states_equal=all(s==states[0] for s in states), costs=costs))
+        comparisons.append(dict(theme=scenario['theme'], full_states_reproducible=reproducible,
+            state_comparison='rc2-compatible' if mixed_layouts else 'full',
+            states_equal=reproducible and all(s==states[0] for s in states), costs=costs))
     maximum = max(m['percent_change'] for c in comparisons for p in c['costs'].values() for m in p.values())
     return dict(status='passed' if maximum <= threshold and all(c['states_equal'] for c in comparisons) else 'failed',
         threshold_percent=threshold, maximum_increase_percent=maximum, comparisons=comparisons,

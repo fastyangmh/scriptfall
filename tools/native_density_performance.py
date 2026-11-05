@@ -28,7 +28,7 @@ def main():
                 app=Application.open(data/'scriptfall.db',new=True,log=lambda _:None)
                 state=initialized_state(app,name='warrior_defensive',trial=10 if args.tier else 15)
                 # Unequip retaliation so the legal defensive hold retains threats.
-                state=replace(state,skill_slots=tuple('war_cry' if s=='retaliatory_guard' else s for s in state.skill_slots))
+                state=replace(state,gem_board=None,skill_slots=tuple('war_cry' if s=='retaliatory_guard' else s for s in state.skill_slots))
                 app.repository.save(state);app.database.close()
                 public=directory/'strategy.py';public.write_text(strategy('warrior_defensive',args.tier or 7,0 if args.tier else 15,theme,123).replace("'retaliatory_guard'","'war_cry'"))
                 controller=directory/'controller.py';controller.write_text((ROOT/'tools/native_density_performance_controller.py').read_text())

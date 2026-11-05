@@ -33,7 +33,7 @@ def test_audit_preserves_source_across_reordered_migration_columns(tmp_path, mon
     assert script.read_bytes() == original_script
 
 
-@pytest.mark.parametrize('version', (5, migrations.CURRENT_VERSION))
+@pytest.mark.parametrize('version', (5, 16, migrations.CURRENT_VERSION))
 @pytest.mark.parametrize('legacy_layout', (False, True))
 def test_audit_checks_scripts_in_current_and_legacy_installations(tmp_path, version, legacy_layout):
     path = tmp_path / ('saves/scriptfall.db' if legacy_layout else 'scriptfall.db')
@@ -53,7 +53,7 @@ def test_audit_checks_scripts_in_current_and_legacy_installations(tmp_path, vers
     assert path.read_bytes() == original_database
 
 
-@pytest.mark.parametrize('version', (5, migrations.CURRENT_VERSION))
+@pytest.mark.parametrize('version', (5, 16, migrations.CURRENT_VERSION))
 def test_audit_detects_changed_legacy_script(tmp_path, monkeypatch, version):
     from scriptfall.persistence.repositories import SaveRepository
     path = tmp_path / 'saves/scriptfall.db'

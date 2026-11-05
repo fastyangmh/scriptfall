@@ -1,4 +1,4 @@
-# ranger_mobility: Slow, reposition, then attack in a primed window. Four shared slots.
+# ranger_mobility: Slow, reposition, then attack in a primed window. Uses four manual shortcuts.
 """Public combat, build and loot strategy. Enable with F5 or --auto."""
 from math import dist
 from scriptfall import EquipmentSlot, ObjectView, player, world

@@ -69,4 +69,4 @@ def knight_position_modifiers(effects, position, slots, ranks):
     if zone is None:
         return ()
     from scriptfall.game.skills import SKILLS
-    return (StatModifier('armor', flat=SKILLS['steadfast'].at_rank(ranks['steadfast']).passive_value),)
+    return (StatModifier('armor', flat=SKILLS['steadfast'].at_rank(ranks.get('steadfast', 1)).passive_value),)

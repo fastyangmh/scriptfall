@@ -359,7 +359,7 @@ def test_schema16_save_discards_all_f18_transients(tmp_path):
     app.close()
     import sqlite3
     with sqlite3.connect(tmp_path/'isolated.db') as db:
-        assert db.execute('select version from schema_version').fetchone()==(16,)
+        assert db.execute('select version from schema_version').fetchone() == (17,)
 
 
 def test_brute_frozen_heavy_hit_procs_belong_to_minion_target():

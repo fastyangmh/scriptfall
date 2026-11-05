@@ -38,7 +38,8 @@ def events():
     if _frame == 6:
         panel = host.view.builds
         assert panel.open
-        panel.selected = game.skills.catalog.index(_skill)
+        host.view.workspace.gems.select(game.snapshot(), _skill)
+        assert host.view.workspace.gems.selected == _skill
     if _frame == 8:
         pygame.image.save(pygame.display.get_surface(), str(path.with_name('build.png')))
         native('b', 11)

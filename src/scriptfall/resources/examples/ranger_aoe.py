@@ -1,4 +1,4 @@
-# ranger_aoe: Narrow corridor multihit versus wide volley. Four shared slots.
+# ranger_aoe: Narrow corridor multihit versus wide volley. Uses four manual shortcuts.
 """Public combat, build and loot strategy. Enable with F5 or --auto."""
 from math import dist
 from scriptfall import EquipmentSlot, ObjectView, player, world

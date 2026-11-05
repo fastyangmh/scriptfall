@@ -250,7 +250,10 @@ def campaign(task):
     with TemporaryDirectory(prefix='scriptfall-natural-progression-') as directory:
         app=Application.open(Path(directory)/'fresh.db',new=True,class_id=cls,seed=seed,
                              character_id=f'00000000-0000-0000-0000-{seed:012d}',log=lambda _:None)
-        g=app.simulation;scriptfall.bind(g);policy=Policy(cls,arm,enhance,journey)
+        g = app.simulation
+        g.script_controls_combat = True
+        scriptfall.bind(g)
+        policy = Policy(cls, arm, enhance, journey)
         assert player.level==1 and not world.completed_runs and not player.auto_loot_enabled
         from tools import natural_progression as host
         host.ACTIVE_GAME=g;host.ACTIVE_POLICY=policy

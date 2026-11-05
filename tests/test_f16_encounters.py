@@ -334,7 +334,7 @@ def test_phase_and_hazards_are_transient_in_existing_save_policy(tmp_path):
     g.ai.ground_effects[101]=GroundEffect(g.enemies[0],(g.player.x,g.player.y),'VOLATILE')
     assert app.save();app.close()
     restored=Application.open(tmp_path/'f16.db')
-    assert CURRENT_VERSION==16
+    assert CURRENT_VERSION == 17
     assert not restored.simulation.ai.ground_effects
     assert not restored.simulation.ai.brains
     restored.close()

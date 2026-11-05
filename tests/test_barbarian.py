@@ -184,7 +184,7 @@ def test_build_failure_rolls_back_pair_and_success_no_free_recovery(operation):
     g=arena();burst(g);g._command(SaveBuildPreset('Burst'));recipe=g.presets.records[0]
     effect=replace(g.player.effects[0]);cooldowns=dict(g.skills.cooldowns)
     g.player.hp=50;g.player.stats.resource=10
-    stripped=replace(recipe,skill_slots=('fury_strike','heavy_swing',None,None))
+    stripped=replace(recipe,gem_layout=None,skill_slots=('fury_strike','heavy_swing',None,None))
     g.presets.records=(stripped,)
     cmd=ApplyBuildPreset(recipe.id) if operation=='preset' else RespecSkills() if operation=='respec' else UnequipSkill(2)
     before=(dict(g.skills.ranks),list(g.skills.slots),g.player.stats.derived)
@@ -206,7 +206,7 @@ def test_save_preset_and_identical_apply_preserve_window_preview_matches_removal
     g._command(SaveBuildPreset('A'));p=g.presets.records[0]
     g._command(ApplyBuildPreset(p.id))
     assert state==(g.player.effects[0],g.skills.cooldowns,g.player.stats.resource)
-    g.presets.records=(replace(p,skill_slots=('fury_strike','heavy_swing',None,None)),)
+    g.presets.records=(replace(p,gem_layout=None,skill_slots=('fury_strike','heavy_swing',None,None)),)
     preview=preview_preset(g.snapshot(),p.id)
     g._command(ApplyBuildPreset(p.id))
     assert preview.after==g.player.stats.derived

@@ -4,6 +4,7 @@ from dataclasses import replace, FrozenInstanceError
 from random import Random
 import sqlite3
 import pytest
+from tests.support.sets import socket_skills
 from scriptfall.application import Application
 from scriptfall.game.classes import CLASSES
 from scriptfall.game.commands import (EquipItem, UnequipItem, EnhanceItem, RerollAffix,
@@ -166,7 +167,7 @@ def test_rogue_combo_cap_finisher_timing_and_poison_extension():
     assert game.skills.mechanics.combo_points == 2
     cast(game, 'quick_strike')
     assert game.skills.mechanics.combo_points == 3
-    game.skills.slots = ['finisher', None, None, None]
+    socket_skills(game, 'finisher')
     game.player.stats.resource = 9
     assert PlayerAPI(game.snapshot, game.commands.submit).skill_ready('finisher')
     assert cast(game, 'finisher')
@@ -331,6 +332,9 @@ def test_populated_frozen_schemas_forward_only_preserve_existing_state(tmp_path,
     # dropped. Original source-tag compatibility is tested separately in economy.
     from tools.historical_save_fixture import historical_fixture
     historical_fixture(path, schema)
+    # Historical saves had no auto-cast setting or geometry; migration packs their
+    # old keys and keeps manual combat until the player enables auto-cast.
+    expected = replace(expected, gem_board=None)
     if schema < 8:
         expected = replace(expected, consumables=(('health_potion', 0, 0.),))
     if schema < 7:
@@ -376,7 +380,7 @@ def test_set_and_other_slot_legendary_hooks_coexist_without_double_power():
     execute(game, EquipItem(legendary.id))
     game.sync_powers()
     game.player.stats.resource = 50
-    game.skills.slots = ['whirlwind', None, None, None]
+    socket_skills(game, 'whirlwind')
     events = cast_skill(CastSkill('whirlwind'), game.player, game.enemies, game.skills, game.rng,
                         powers=game.powers, sets=game.sets)
     assert any(e.legendary_power_id == 'whirlwind_echo' for e in events)

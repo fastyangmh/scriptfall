@@ -160,7 +160,7 @@ def test_lifecycle(change):
     if change=='owner_death':g.player.hp=0;g._record_player_death()
     if change=='run':g.world.run+=1
     if change=='reset':g.reset_mechanics()
-    if change=='source':g.skills.slots[1]=None
+    if change=='source':g.skills.set_board(g.skills.board.remove('patient_mark'))
     g.skills.mechanics.advance(.01,g);assert g.skills.mechanics.mark is None
 
 

@@ -69,8 +69,7 @@ class Minions:
     def reconcile(self, game):
         for m in tuple(self.owned):
             if (m.owner is not game.player or m.owner_id != game.character_id or game.player.hp <= 0
-                    or m.lifetime != self.lifetime(game) or m.source_skill not in game.skills.slots
-                    or m.source_skill not in game.skills.ranks
+                    or m.lifetime != self.lifetime(game) or m.source_skill not in game.skills.equipped_ids
                     or game.skills.level < SKILLS[m.source_skill].unlock_level or m.actor.hp <= 0):
                 self.owned.remove(m)
                 game.navigator.clear(m.actor.id)
@@ -96,7 +95,7 @@ class Minions:
         owner = self.owner_stats(game)
         power = game.skills.definition(source).summon_power
         def passive(hook):
-            return sum(game.skills.definition(s).passive_value for s in game.skills.slots if s
+            return sum(game.skills.definition(s).passive_value for s in game.skills.equipped_ids if s
                        and game.skills.level >= SKILLS[s].unlock_level and SKILLS[s].passive_hook == hook)
         guard = type == 'guard'
         return Stats(max_health=((45 if guard else 28) + owner.max_health * (.45 if guard else .25))
@@ -117,11 +116,17 @@ class Minions:
             self.stat_refreshes += 1
 
     def prepare(self, game, skill):
+        if skill.id != 'directed_ward':
+            self.reconcile(game)
+        return self.plan(game, skill)
+
+    def plan(self, game, skill):
+        """Validate placement and return the deferred action without committing a summon."""
         if skill.id == 'directed_ward':
             # Validate without mutation: rejected commands are atomic.
             recipients = tuple(m for m in self.owned if m.actor.hp > 0 and m.owner is game.player
                 and m.owner_id == game.character_id and m.lifetime == self.lifetime(game)
-                and m.source_skill in game.skills.slots)
+                and m.source_skill in game.skills.equipped_ids)
             if game.class_definition.id != 'summoner' or not recipients:
                 raise CastRejected('Directed Ward requires existing living owned summons')
             def command():
@@ -133,7 +138,6 @@ class Minions:
                     m.actor.stats.set_effect_modifiers(tuple(mod for e in m.actor.effects for mod in e.stat_modifiers))
                 game.skills.mechanics.fact('minion_ward', recipients=tuple(m.actor.id for m in recipients), duration=skill.buff_duration)
             return command
-        self.reconcile(game)
         if game.class_definition.id != 'summoner' or game.player.hp <= 0:
             raise CastRejected('summoning requires a living Summoner')
         if len(self.owned) >= TOTAL_CAP:

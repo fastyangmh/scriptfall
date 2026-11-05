@@ -1,5 +1,7 @@
 """One small repository: exact rows in, validated detached save data out."""
 from scriptfall.persistence.models import BuildPresetRow
+from scriptfall.game.classes import CLASSES
+from scriptfall.game.gems import GemBoard, GemLayout
 from scriptfall.game.presets import BuildPreset
 from collections.abc import Iterable
 import json
@@ -10,17 +12,11 @@ from scriptfall.game.items.models import RolledAffix
 from scriptfall.game.items.slots import EquipmentSlot
 from scriptfall.persistence import MissingCharacterError, PersistenceError
 from scriptfall.persistence.database import Database
+from scriptfall.persistence.skill_build import read_skill_build, unique_json_object
 from scriptfall.persistence.mappers import (Preferences, RunRecord, SaveState, _ValidatedRunHistory,
-    _timestamp, reconstruct_item, validate, validate_preference_fields, validate_preferences)
+    _timestamp, reconstruct_item, saved_gem_board, validate, validate_preference_fields, validate_preferences)
 from scriptfall.persistence.models import (Character, Item, Affix, InventorySlot,
     EquipmentSlotRow, StashSlot, Waypoint, DungeonRun, Setting, MaterialBalance, LegendaryUnlock)
-
-
-def _unique_object(pairs):
-    result = dict(pairs)
-    if len(result) != len(pairs):
-        raise ValueError('Duplicate saved JSON key')
-    return result
 
 
 def _read_settings(session):
@@ -148,6 +144,8 @@ class SaveRepository:
                     if character_id is None:
                         raise PersistenceError('Active character does not exist')
                     raise MissingCharacterError(active, 'Active character does not exist')
+                if character.class_id not in CLASSES or not character.name:
+                    raise PersistenceError('Invalid character class/name')
                 preferences = _preferences_from_settings(settings)
                 items = {}
                 rolls = {}
@@ -191,15 +189,13 @@ class SaveRepository:
                 from scriptfall.game.crafting import MATERIALS
                 quantities = {r.material_id: r.quantity for r in session.scalars(select(MaterialBalance).where(MaterialBalance.character_id == active))}
                 library = tuple(session.scalars(select(LegendaryUnlock.legendary_power_id).where(LegendaryUnlock.character_id == active).order_by(LegendaryUnlock.legendary_power_id)))
-                build = json.loads(character.skill_build_json, object_pairs_hook=_unique_object) if character.skill_build_json is not None else None
-                if build is not None and (not isinstance(build, dict) or set(build) not in ({'points', 'ranks', 'slots'}, {'points', 'ranks', 'slots', 'talents'})
-                    or not isinstance(build['ranks'], dict) or not isinstance(build['slots'], list)):
-                    raise PersistenceError('Invalid saved skill build')
+                build = read_skill_build(character.skill_build_json)
+                board = GemBoard.from_dict(json.loads(character.gem_board_json, object_pairs_hook=unique_json_object),
+                                           class_id=character.class_id,
+                                           learned=build['ranks'] if build is not None else CLASSES[character.class_id].skills)
                 talents = build.get('talents', {}) if build is not None else {}
-                if not isinstance(talents, dict):
-                    raise PersistenceError('Invalid saved Talents')
                 from scriptfall.game.consumables import CONSUMABLES
-                consumables = json.loads(character.consumables_json, object_pairs_hook=_unique_object)
+                consumables = json.loads(character.consumables_json, object_pairs_hook=unique_json_object)
                 if not isinstance(consumables, dict) or any(id not in CONSUMABLES for id in consumables):
                     raise PersistenceError('Invalid saved consumables')
                 from scriptfall.game.attributes import ATTRIBUTE_IDS
@@ -221,7 +217,7 @@ class SaveRepository:
                 presets = []
                 for row in session.scalars(select(BuildPresetRow).where(BuildPresetRow.character_id == active).order_by(BuildPresetRow.position)):
                     payload = json.loads(row.payload_json, object_pairs_hook=allocation_object)
-                    if (not isinstance(payload, dict) or not {'version', 'allocations', 'ranks', 'slots'} <= set(payload) or set(payload) - {'version', 'allocations', 'ranks', 'slots', 'equipment', 'talents'} or
+                    if (not isinstance(payload, dict) or not {'version', 'allocations', 'ranks', 'slots'} <= set(payload) or set(payload) - {'version', 'allocations', 'ranks', 'slots', 'equipment', 'talents', 'gems'} or
                             not isinstance(payload['allocations'], list) or not isinstance(payload['ranks'], list) or
                             not isinstance(payload['slots'], list)):
                         raise PersistenceError('Invalid preset payload structure')
@@ -229,14 +225,15 @@ class SaveRepository:
                         tuple(tuple(p) for p in payload['allocations']), tuple(tuple(p) for p in payload['ranks']),
                         tuple(payload['slots']), payload['version'],
                         tuple(tuple(entry) for entry in payload['equipment']) if payload.get('equipment') is not None else None,
-                        tuple(tuple(entry) for entry in payload['talents']) if 'talents' in payload else None))
+                        tuple(tuple(entry) for entry in payload['talents']) if 'talents' in payload else None,
+                        GemLayout.from_dict(payload['gems']) if 'gems' in payload else None))
                 state = SaveState(character.id, character.name, character.class_id, character.created_at,
                                   character.last_played_at, character.seed, character.entered_runs, character.completed_runs,
                                   inventory, equipment, waypoints, runs, preferences, character.level, character.experience,
                                   tuple((m, quantities.get(m, 0)) for m in MATERIALS), library, character.crafting_sequence,
                                   build['points'] if build is not None else None,
                                   tuple(sorted(build['ranks'].items())) if build is not None else (),
-                                  tuple(build['slots']) if build is not None else (), character.gold, character.economy_sequence, stacks, allocations, tuple(presets), paragon['level'], paragon['xp'], tuple((id, paragon['allocations'][id]) for id in NODES), stash, tuple(sorted(talents.items())))
+                                  tuple(build['slots']) if build is not None else (), character.gold, character.economy_sequence, stacks, allocations, tuple(presets), paragon['level'], paragon['xp'], tuple((id, paragon['allocations'][id]) for id in NODES), stash, tuple(sorted(talents.items())), board)
                 validate(state)
             # The caller keeps its previous state if the read transaction fails
             # to commit. Do not acknowledge newer timestamps or history until
@@ -274,6 +271,7 @@ class SaveRepository:
                     paragon_json=json.dumps({'level': state.paragon_level, 'xp': state.paragon_xp, 'allocations': dict(state.paragon_allocations)}),
                     attribute_allocations_json=json.dumps(dict(state.attribute_allocations)),
                     consumables_json=json.dumps({id: [q, cd] for id, q, cd in state.consumables}),
+                    gem_board_json=json.dumps(saved_gem_board(state).to_dict(), sort_keys=True),
                     skill_build_json=json.dumps({'points': state.skill_points, 'ranks': dict(state.skill_ranks),
                                                  'slots': state.skill_slots, **({'talents': dict(state.talent_allocations)} if state.talent_allocations else {})}, sort_keys=True) if state.skill_points is not None else None))
                 session.flush()
@@ -285,7 +283,8 @@ class SaveRepository:
                         'version': recipe.format_version, 'allocations': recipe.attribute_allocations,
                         'ranks': recipe.skill_ranks, 'slots': recipe.skill_slots,
                         **({'equipment': recipe.equipment} if recipe.equipment_captured else {}),
-                        **({'talents': recipe.talents} if recipe.talents is not None else {})}, ensure_ascii=False))
+                        **({'talents': recipe.talents} if recipe.talents is not None else {}),
+                        **({'gems': recipe.gem_layout.to_dict()} if recipe.gem_layout is not None else {})}, ensure_ascii=False))
                     for position, recipe in enumerate(state.build_presets)])
                 self._save_items(session, state)
                 for model, collection, key in ((InventorySlot, state.inventory, 'position'),

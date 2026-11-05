@@ -13,7 +13,7 @@ def update():
     global _last_target, _retry, _warned
     if not player.hp:
         return
-    if not {'spirit_bolt', 'summon_guard'} <= set(player.skill_slots()):
+    if not {'spirit_bolt', 'summon_guard'} <= set(player.gem_board().placed_skills):
         if not _warned:
             print('Starter requires equipped Spirit Bolt and Summon Guard; configure in town.')
             _warned = True

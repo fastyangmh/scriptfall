@@ -1,7 +1,7 @@
 # Class combat mechanics
 
-All nine classes share two Skill Points per level, ranks 1–10, four active/passive
-slots, equipment and the same validated manual/Python commands. This guide explains
+All nine classes share two Skill Points per level, ranks 1–10, a 5×5 gem board
+and four quick bindings, equipment and the same validated manual/Python commands. This guide explains
 resource and timing rules; [Builds](BUILDS.md) covers slot choices, attributes and
 presets, and [Skills](SKILL_SYSTEM.md) covers ranks and universal Evade.
 
@@ -288,8 +288,8 @@ resource deadlock. No second resource ledger or counter tokens exist.
 | Resolve Discipline (`resolve_discipline`) | Learn at level 1; passive slot | Judgment/Sanctuary cost reduction: 4% per rank through five, 2% thereafter; shared 50% efficiency cap |
 | Tempered Blade (`tempered_blade`) | Learn at level 1; passive slot | +1 attack power per rank through five, +0.5 thereafter |
 
-These core skills plus Resolve Wave and Sanctuary Momentum share four active/passive slots. Guard is an ordinary
-active and grants no free input outside its equipped slot. Ordinary Attack uses
+These core skills plus Resolve Wave and Sanctuary Momentum occupy cells on the skill gem board. Guard is an ordinary
+active that must be socketed to cast. Ordinary Attack uses
 Knight Strike under the existing basic-attack fallback: if unequipped, rank one;
 if equipped, learned rank. Starter rank-one grants do not consume the two initial
 Skill Points. Additional learning and upgrades use the unchanged point budget.
@@ -368,7 +368,7 @@ Resolve-oriented: Strike/Judgment/Sanctuary/Resolve Discipline with Intelligence
 allocation. They have different slot tradeoffs; neither needs all passives.
 
 The three character-owned presets retain the complete learned-rank configuration,
-allocations and four slots. Saving a recipe leaves combat state alone. Applying
+allocations, board placements and four quick bindings. Saving a recipe leaves combat state alone. Applying
 a valid recipe preserves existing cooldowns and surviving defense instances,
 including their original facing, remaining duration and window budget. Removing
 the relevant equipped skill cancels its instance **after** persistence succeeds.
@@ -410,7 +410,7 @@ changes keep absolute HP/Fury and clamp to new maxima, never refill them.
 
 Fury Strike follows existing basic-attack semantics: equipped uses learned rank;
 unequipped ordinary Attack uses rank one. The five actives and four passives,
-including Fury Surge and Calm Cycle, share four slots.
+including Fury Surge and Calm Cycle, compete for gem board space.
 Free grants spend none of the two initial Skill Points. The shared rank 1–10
 level gates, incremental costs and damage/cost/cooldown/duration tables apply.
 Strike gain grows 5% per rank step, capped at **15 per action**, irrespective of
@@ -673,4 +673,4 @@ Combo-finisher bonuses apply to Venom Throw; Spirit/Flow bonuses apply to Turnin
 Sweep; ranged efficiency applies to new ranged attacks. Paired minion attacks may
 occur faster during Directed Ward, while their original bounds remain. No new
 active counts as Guard, Sanctuary, Berserk, Measured Step, Focus, Regroup or
-ready-Mark consumption. These choices still compete for the same four active/passive slots.
+ready-Mark consumption. These choices share the same finite board space as the class’s other active and passive gems.

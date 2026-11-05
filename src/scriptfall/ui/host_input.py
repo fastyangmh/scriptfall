@@ -34,6 +34,7 @@ def input_owner(panel, forge, builds, settings, pause, programming, shell, event
               builds.open, forge.open, bool(event_panel and event_panel.open), bool(info and info.open)]
     if workspace and workspace.active(panel, builds):
         owners.append(workspace.page(panel, builds))
+        owners.append(workspace.gems.confirming)
     for controller in (panel, builds, forge, settings,
                        getattr(settings, 'controls', None),
                        getattr(forge, 'forge', None), getattr(forge, 'enhancement', None),
@@ -205,6 +206,9 @@ def route_event(host: HostContext, event, transform):
         view.panel.open = view.builds.open = view.settings.open = False
         view.forge.close()
         controls.game_keys.clear()
+    elif view.builds.open and view.builds.tab_index == 0 and view.workspace.gems.confirming:
+        view.workspace.handle(event, session.simulation.snapshot(), session.simulation.commands.submit,
+                              view.panel, view.builds, view.window.get_size())
     elif view.builds.open and owns_decision(view.builds):
         view.builds.handle(event, session.simulation.snapshot(), session.simulation.commands.submit, view.workspace.content_transform(view.window.get_size()))
     elif view.forge.open and owns_decision(view.forge):
@@ -398,7 +402,7 @@ def route_game_action(host: HostContext, event, action_name, transform):
                 return
             session.simulation = session.application.simulation
         else:
-            session.simulation = factories.simulation(session.args.class_id or 'warrior', session.args.seed or 0)
+            session.simulation = factories.simulation(session.args.class_id or 'warrior', session.args.seed or 0, gem_autocast=True)
         scriptfall.bind(session.simulation)
         session.runtime = factories.runtime(session.args.script, session.simulation.logs.append, auto_start=session.automation)
         view.presentation = factories.presentation(session.preferences, audio=not session.args.no_audio)

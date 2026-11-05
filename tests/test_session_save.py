@@ -122,7 +122,7 @@ def test_record_validation_reuse_requires_compatible_immutable_history(tmp_path,
     if context == 'character':
         state = replace(state, character_id=str(uuid4()))
     elif context == 'class':
-        state = replace(state, class_id='ranger', skill_points=None, skill_ranks=(), skill_slots=())
+        state = replace(state, class_id='ranger', skill_points=None, skill_ranks=(), skill_slots=(), gem_board=None)
     elif context == 'bound':
         state = replace(state, entered_runs=2)
     else:
@@ -168,7 +168,7 @@ def test_history_checkpoint_respects_class_and_run_counter_bounds(tmp_path, chan
     app = Application.open(tmp_path / 'save.db', log=lambda _: None)
     history(app, 1)
     original = app.state
-    state = replace(original, skill_points=None, skill_ranks=(), skill_slots=(), **changes)
+    state = replace(original, skill_points=None, skill_ranks=(), skill_slots=(), gem_board=None, **changes)
     with pytest.raises(PersistenceError, match='Invalid dungeon history'):
         app.repository.save(state)
     app.database.close()

@@ -109,7 +109,7 @@ def test_health_payment_reads_and_resource_clamp():
 def test_rejected_cast_preserves_state(reason):
     g=arena();skill='shield_guard';kw={'direction':(0,0)}
     if reason=='cooldown':g.skills.cooldowns[skill]=1;kw={'direction':(1,0)}
-    if reason=='unequipped':g.skills.slots[1]=None;kw={'direction':(1,0)}
+    if reason=='unequipped':g.skills.set_board(g.skills.board.remove('shield_guard'));kw={'direction':(1,0)}
     if reason in ('resource','range'):
         learn(g,'judgment',2);skill='judgment';kw={'target_id':1}
         if reason=='resource':g.player.stats.resource=0
@@ -181,7 +181,7 @@ def test_presets_save_only_success_and_failure_keep_effects_and_cooldowns():
     assert state==(effect(g),g.skills.cooldowns,g.player.stats.resource)
     g.skills.persist=lambda:False
     g._command(UnequipSkill(1));assert 'shield_guard' in g.skills.slots and effect(g)==state[0]
-    g.presets.records=(replace(p,skill_slots=('knight_strike',None,None,None)),)
+    g.presets.records=(replace(p,gem_layout=None,skill_slots=('knight_strike',None,None,None)),)
     g.presets.persist=lambda:False
     before=(list(g.skills.slots),g.player.stats.derived,g.player.hp,g.player.stats.resource,replace(effect(g)))
     g._command(ApplyBuildPreset(p.id));assert before==(g.skills.slots,g.player.stats.derived,g.player.hp,g.player.stats.resource,effect(g))
@@ -322,7 +322,7 @@ def test_sanctuary_final_build_preset_and_rank_previews_match_action():
     preview=preview_preset(g.snapshot(),p.id)
     g._command(ApplyBuildPreset(p.id))
     assert preview.after==g.player.stats.derived
-    g.presets.records=(replace(p,skill_slots=('knight_strike','shield_guard',None,'steadfast')),)
+    g.presets.records=(replace(p,gem_layout=None,skill_slots=('knight_strike','shield_guard',None,'steadfast')),)
     preview=preview_preset(g.snapshot(),p.id);g._command(ApplyBuildPreset(p.id))
     assert preview.after==g.player.stats.derived and not g.player.effects
 

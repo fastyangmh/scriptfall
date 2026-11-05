@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from math import isfinite
 from uuid import UUID
 from scriptfall.game.classes import CLASSES
+from scriptfall.game.gems import GemBoard
 from scriptfall.game.inventory import Inventory
 from scriptfall.game.items.affixes import AFFIXES
 from scriptfall.game.items.definitions import BASE_ITEMS
@@ -182,6 +183,15 @@ class SaveState:
     paragon_allocations: tuple[tuple[str, int], ...] = ZERO
     stash: tuple[tuple[int, ItemInstance], ...] = ()
     talent_allocations: tuple[tuple[str, int], ...] = ()
+    gem_board: GemBoard | None = None
+
+
+def saved_gem_board(state: SaveState) -> GemBoard:
+    """Resolve legacy in-memory fixtures once, using the same deterministic migration as SQLite."""
+    if state.gem_board is not None:
+        return state.gem_board
+    slots = state.skill_slots or CLASSES[state.class_id].skills[:4]
+    return GemBoard.from_legacy(state.class_id, slots, auto_cast=False)
 
 
 def reconstruct_item(item_id: str, base_id: str, rarity: str, level: int,
@@ -335,8 +345,12 @@ def validate(state: SaveState, *, _history: _ValidatedRunHistory | None = None) 
             legacy = state.skill_points is None and not state.skill_ranks and not state.skill_slots
             if not legacy and (state.skill_points is None or not state.skill_ranks or len(state.skill_slots) != 4):
                 raise PersistenceError('Incomplete saved skill build')
+            board = saved_gem_board(state)
+            if board.class_id != state.class_id or (not legacy and tuple(board.bindings) != state.skill_slots):
+                raise PersistenceError('Saved gem board does not match character or quick bindings')
             SkillBook(CLASSES[state.class_id].skills, level=state.level, class_id=state.class_id,
-                      ranks=dict(state.skill_ranks), slots=list(state.skill_slots), skill_points=state.skill_points)
+                      ranks=dict(state.skill_ranks), slots=list(board.bindings), skill_points=state.skill_points,
+                      board=board)
         if state.class_id not in CLASSES or not state.name:
             raise PersistenceError('Invalid character class/name')
         if _timestamp(state.last_played_at) < _timestamp(state.created_at):
@@ -392,8 +406,8 @@ def restore(state: SaveState, *, loot_profiles=None) -> Simulation:
     game.player.stats.set_allocation_modifiers(allocation_modifiers(state.class_id, state.attribute_allocations))
     if state.skill_points is not None:
         game.skills.ranks = dict(state.skill_ranks)
-        game.skills.slots = list(state.skill_slots)
         game.skills.skill_points = state.skill_points
+    game.skills.restore_board(saved_gem_board(state))
     game.economy.wallet.gain(state.gold)
     game.economy.sequence = state.economy_sequence
     game.sync_effect_stats()
@@ -426,4 +440,4 @@ def logical_snapshot(state: SaveState) -> tuple:
     """Stable test/debug comparison; last-played timestamps are intentionally excluded."""
     return (state.character_id, state.name, state.class_id, state.created_at, state.seed,
             state.entered_runs, state.completed_runs, state.inventory, state.equipment,
-            state.waypoints, state.runs, state.preferences, state.level, state.experience, state.materials, state.legendary_library, state.crafting_sequence, state.skill_points, state.skill_ranks, state.skill_slots, state.gold, state.economy_sequence, state.consumables, state.attribute_allocations, state.build_presets, state.paragon_level, state.paragon_xp, state.paragon_allocations, state.stash, state.talent_allocations)
+            state.waypoints, state.runs, state.preferences, state.level, state.experience, state.materials, state.legendary_library, state.crafting_sequence, state.skill_points, state.skill_ranks, state.skill_slots, state.gold, state.economy_sequence, state.consumables, state.attribute_allocations, state.build_presets, state.paragon_level, state.paragon_xp, state.paragon_allocations, state.stash, state.talent_allocations, saved_gem_board(state))

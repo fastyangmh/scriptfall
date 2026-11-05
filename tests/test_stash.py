@@ -256,7 +256,7 @@ def test_frozen_schema14_migration_preserves_existing_columns_and_script(app, tm
         state = SaveRepository(database).load()
         assert state.stash == () and state.inventory == ((7, item),)
         with sqlite3.connect(path) as connection:
-            assert connection.execute('SELECT version FROM schema_version').fetchone()[0] == 16
+            assert connection.execute('SELECT version FROM schema_version').fetchone()[0] == 17
             assert {table: connection.execute(f'SELECT {columns[table]} FROM "{table}"').fetchall() for table in tables} == rows
         assert script.read_bytes() == content
     finally:

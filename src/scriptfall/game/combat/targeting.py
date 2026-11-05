@@ -78,3 +78,18 @@ def select_targets(skill: SkillDefinition, command: CastSkill, caster: Entity,
         if distance <= skill.range and projection >= distance * skill.cone_cosine:
             targets.append(enemy)
     return tuple(targets)
+
+
+def fork_targets(skill, command, caster, enemies, primary):
+    """An additional bolt can hit a different visible target once; it cannot fork again."""
+    if not primary:
+        return primary
+    hit = {target.id for target in primary}
+    aim = command.position
+    if aim is None:
+        target = next((enemy for enemy in primary if enemy.id == command.target_id), primary[0])
+        aim = target.x, target.y
+    candidates = (enemy for enemy in enemies if enemy.id not in hit and enemy.hp > 0
+                  and caster.distance(enemy) <= skill.range)
+    extra = sorted(candidates, key=lambda enemy: (hypot(enemy.x - aim[0], enemy.y - aim[1]), enemy.id))
+    return primary + tuple(extra[:skill.extra_projectiles])

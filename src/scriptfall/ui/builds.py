@@ -3,7 +3,7 @@ from dataclasses import dataclass, field
 from textwrap import wrap
 from scriptfall.ui.bindings import KEYMAP
 import pygame
-from scriptfall.game.commands import LearnSkill, UpgradeSkill, EquipSkill, UnequipSkill, RespecSkills
+from scriptfall.game.commands import BindGem, LearnSkill, UpgradeSkill, EquipSkill, UnequipSkill, RespecSkills
 from scriptfall.ui.items import modifier_label
 from scriptfall.ui.navigation import (buttons, cycle_focus, draw_text_view, focus_step, hit, paint_controls,
                                      pointer, reject_action_repeat, tab_step, wrapped_lines)
@@ -162,7 +162,8 @@ class BuildPanel:
         elif self.tab_index:
             actions = (('learn_upgrade', 'Preview'), ('respec', 'Reset'), ('back', 'Close'))
         else:
-            actions = (('learn_upgrade', 'Learn / rank'), ('equip', 'Equip'), ('unequip', 'Unequip'), ('respec', 'Reset'))
+            actions = (('learn_upgrade', 'Learn / rank'), ('equip', 'Quickbind' if self.workspace_mode else 'Equip'),
+                       ('unequip', 'Clear key' if self.workspace_mode else 'Unequip'), ('respec', 'Reset'))
         return buttons(actions, y=235, height=17)
 
     def handle(self, event, state, submit, transform=None):
@@ -318,9 +319,10 @@ class BuildPanel:
                 skill = state.skill_catalog[self.selected]
                 submit(UpgradeSkill(skill.id) if skill.learned else LearnSkill(skill.id))
             elif key == KEYMAP.key('equip', 'build'):
-                submit(EquipSkill(state.skill_catalog[self.selected].id, self.slot))
+                gem_id = state.skill_catalog[self.selected].id
+                submit(BindGem(gem_id, self.slot) if self.workspace_mode else EquipSkill(gem_id, self.slot))
             elif key == KEYMAP.key('unequip', 'build'):
-                submit(UnequipSkill(self.slot))
+                submit(BindGem(None, self.slot) if self.workspace_mode else UnequipSkill(self.slot))
             elif key == KEYMAP.key('respec', 'build'):
                 self.pending_skill = 'respec'
             elif key in (KEYMAP.key('detail_up', 'build'), KEYMAP.key('detail_down', 'build')):
@@ -469,8 +471,8 @@ class BuildPanel:
         surface.fill((21, 22, 30))
         def text(message, x, y, color=(216, 208, 187)):
             surface.blit(font.render(message, False, color), (x, y))
-        text(f'SKILLS / {state.skill_points} Skill Points / {KEYMAP.label("build_panel")} close / {KEYMAP.label("back")} back', 10, 10)
-        text(f'{state.skill_points} Skill Points / town only / free reset', 10, 25)
+        text(f'GEM MASTERY / {KEYMAP.label("build_panel")} close / {KEYMAP.label("back")} back', 10, 10)
+        text(f'{state.skill_points} mastery points / town only / free reset', 10, 25)
         self.selected = min(self.selected, len(state.skill_catalog) - 1)
         self.scroll = max(0, min(self.scroll, self.selected))
         if self.selected >= self.scroll + 7:
@@ -498,13 +500,13 @@ class BuildPanel:
         text(KEYMAP.hint('{detail_up}/{detail_down}', 'build') + f' {self.detail_scroll + 1}-{min(len(lines), self.detail_scroll + rows)}/{len(lines)}', 238, 206)
         surface.set_clip(old_clip)
         for i, s in enumerate(state.skill_slots):
-            text(f'{">" if i == self.slot else " "} Slot {i+1}: {s or "empty"}', 10, 174 + i * 12)
+            text(f'{">" if i == self.slot else " "} Key {i+1}: {s or "empty"}', 10, 174 + i * 12)
         text(KEYMAP.hint('{previous}/{next}/wheel skill | {previous_slot}/{next_slot} slot', 'build'), 10, 226)
-        text(KEYMAP.hint('{learn_upgrade} learn/upgrade | {equip} equip | {unequip} off | {respec} respec', 'build'), 10, 240)
+        text(KEYMAP.hint('{learn_upgrade} learn/rank | {equip} bind | {unequip} clear | {respec} reset', 'build'), 10, 240)
         labels = {'LearnSkill': 'Skill learned', 'UpgradeSkill': 'Rank upgraded',
                   'EquipSkill': 'Skill equipped', 'UnequipSkill': 'Slot cleared',
                   'RespecSkills': 'Skills reset'}
-        text(next((str(e.data.get('message', labels.get(e.data.get('action'), 'Build updated')))[:84] for e in reversed(state.events) if e.type in ('build_changed', 'build_rejected')), 'Active and passive skills share all four slots'), 10, 254)
+        text(next((str(e.data.get('message', labels.get(e.data.get('action'), 'Build updated')))[:84] for e in reversed(state.events) if e.type in ('build_changed', 'build_rejected')), 'Manual shortcuts are separate from board capacity.'), 10, 254)
 
     def handle_paragon(self, event, state, submit, action=None):
         from scriptfall.game.paragon import NODES, preview_snapshot
@@ -750,7 +752,7 @@ class BuildPanel:
             text(f'{">" if i == self.preset_selected else " "} {view.name} / ' +
                  ('matches current' if view.matches_current else 'valid' if view.valid else 'INVALID') +
                  (' / equipment captured' if view.equipment_captured else ' / build only'), rows.y+i*spacing)
-        text('Changes: allocations, ALL learned ranks, four skill slots', 87)
+        text('Changes: allocations, gem mastery, placements and manual shortcuts', 87)
         text('Equipment optional; Paragon and Python scripts stay current.', 101)
         text('HP/resource clamp; cooldowns stay; dependent effects reconcile.', 115)
         lines = []
@@ -772,6 +774,11 @@ class BuildPanel:
                 lines = [f'PENDING APPLY: {preview.name} / ' + ('complete executable' if preview.valid else preview.reason),
                          'Equipment: ' + ('Captured' if preview.equipment_captured else 'Not captured'),
                          ('Full preset' if self.preset_apply_mode == 'full' else 'Build only (equipment ignored)') + ' / F4 switches mode']
+                if preview.gem_layout_after and preview.gem_layout_before != preview.gem_layout_after:
+                    layout = preview.gem_layout_after
+                    lines += ['Gem grid: ' + (', '.join(f'{p.gem_id} ({p.x+1},{p.y+1}) rot {p.rotation}'
+                                                       for p in layout.placements) or 'empty')]
+                    lines += ['Auto-cast: ' + ('on' if layout.auto_cast else 'off')]
                 if preview.build_reason:
                     lines += ['Build: ' + preview.build_reason]
                 if preview.valid:

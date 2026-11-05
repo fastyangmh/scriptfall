@@ -44,6 +44,7 @@ from scriptfall.game.economy import MerchantOffer
 from scriptfall.game.enhancement import EnhancementCost, enhancement_cost
 from scriptfall.game.equipment import compare_item
 from scriptfall.game.events import EventView
+from scriptfall.game.gems import GemBoard
 from scriptfall.game.item_safety import BatchPreview
 from scriptfall.game.items.currency import GoldView
 from scriptfall.game.items.materials import MaterialView
@@ -63,6 +64,10 @@ from scriptfall.game.journey import JourneyView
 
 def _inside_world(state: Snapshot, x: float, y: float) -> bool:
     return 8 <= x <= state.width - 8 and 8 <= y <= state.height - 8
+
+
+def _mastered_gems(state: Snapshot) -> tuple[str, ...]:
+    return tuple(skill.id for skill in state.skill_catalog if skill.learned)
 
 
 class EventsAPI:
@@ -563,6 +568,53 @@ class PlayerAPI:
     def skill_slots(self) -> tuple[str | None, ...]:
         return self._read().skill_slots
 
+    def gem_board(self) -> GemBoard:
+        """Detached board, including placements, active links, stock and quick bindings."""
+        return self._read().gem_board
+
+    def preview_gem(self, gem_id: str, x: int, y: int, rotation: int = 0) -> GemBoard:
+        """Return the proposed layout from one observation; reject an illegal footprint."""
+        from scriptfall.game.gem_actions import preview_placement
+
+        state = self._read()
+        return preview_placement(state.gem_board, gem_id, x, y, rotation,
+                                 learned=_mastered_gems(state), level=state.progression.level)
+
+    def gem_shapes(self, gem_id: str) -> tuple[str, ...]:
+        """Shape variants owned for this gem type, from one character observation."""
+        state = self._read()
+        return state.gem_board.owned_shapes(gem_id, _mastered_gems(state))
+
+    def select_gem_shape(self, gem_id: str, variant: str) -> None:
+        from scriptfall.game.commands import SelectGemShape
+
+        self._submit(SelectGemShape(gem_id, variant))
+
+    def place_gem(self, gem_id: str, x: int, y: int, rotation: int = 0) -> None:
+        from scriptfall.game.commands import PlaceGem
+
+        self._submit(PlaceGem(gem_id, x, y, rotation))
+
+    def remove_gem(self, gem_id: str) -> None:
+        from scriptfall.game.commands import RemoveGem
+
+        self._submit(RemoveGem(gem_id))
+
+    def bind_gem(self, gem_id: str | None, slot: int) -> None:
+        from scriptfall.game.commands import BindGem
+
+        self._submit(BindGem(gem_id, slot))
+
+    def reroll_gem(self, gem_id: str) -> None:
+        from scriptfall.game.commands import RerollGem
+
+        self._submit(RerollGem(gem_id))
+
+    def set_gem_autocast(self, enabled: bool) -> None:
+        from scriptfall.game.commands import SetGemAutocast
+
+        self._submit(SetGemAutocast(enabled))
+
     def available_skills(self) -> tuple[SkillView, ...]:
         return self._read().skill_catalog
 
@@ -721,9 +773,11 @@ class PlayerAPI:
         return self._read().progression.progress_to_next_level
 
     def cooldown(self, skill_id: str) -> float:
-        """Read a learned skill's cooldown, including while it is unequipped."""
-        for skill in self._read().skill_catalog:
-            if skill.id == skill_id and skill.learned:
+        """Read an owned skill gem's cooldown, including while it is stored."""
+        state = self._read()
+        for skill in state.skill_catalog:
+            if skill.id == skill_id and (skill.learned or skill.equipped or
+                    (state.gem_board is not None and state.gem_board.copies(skill_id, ()) > 0)):
                 return skill.remaining_cooldown
         raise ValueError(f"Unknown or unlearned skill: {skill_id}")
 

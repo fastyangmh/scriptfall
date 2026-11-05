@@ -1,4 +1,9 @@
 """Domain state and detached read models; no graphics dependencies."""
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from scriptfall.game.gems import GemBoard
+
 from scriptfall.game.combat.assassin import MarkView
 from scriptfall.game.paragon import ParagonView
 from dataclasses import dataclass, field
@@ -200,3 +205,4 @@ class Snapshot:
     mutators: tuple = ()
     mutator_challenge: int = 0
     mutator_reward_percent: int = 100
+    gem_board: "GemBoard | None" = field(default=None, kw_only=True)

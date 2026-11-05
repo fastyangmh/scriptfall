@@ -30,7 +30,7 @@ def main():
         app = Application.open(path, new=True, class_id='warrior', seed=123,
             character_id=str(UUID(int=124, version=4)), log=lambda _: None)
         state = replace(app.capture(), equipment=benchmark_state('warrior').equipment,
-            level=20, skill_points=None, skill_ranks=(), skill_slots=())
+            level=20, skill_points=None, skill_ranks=(), skill_slots=(), gem_board=None)
         app.simulation = restore(state)
         app.simulation.economy.persist = app.save
         assert app.save()

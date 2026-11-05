@@ -1,4 +1,4 @@
-# warrior_defensive: Armor window and visible-attacker retaliation. Four shared slots.
+# warrior_defensive: Armor window and visible-attacker retaliation. Uses four manual shortcuts.
 """Public combat, build and loot strategy. Enable with F5 or --auto."""
 from math import dist
 from scriptfall import EquipmentSlot, ObjectView, player, world

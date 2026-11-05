@@ -1,4 +1,4 @@
-# rogue_poison: Maintain poison and spend Combo to spread it. Four shared slots.
+# rogue_poison: Maintain poison and spend Combo to spread it. Uses four manual shortcuts.
 """Public combat, build and loot strategy. Enable with F5 or --auto."""
 from math import dist
 from scriptfall import EquipmentSlot, ObjectView, player, world

@@ -104,6 +104,8 @@ class SkillDefinition:
     rank_cost: tuple[float, ...] = (1, 1, .95, .9, .85)
     rank_cooldown: tuple[float, ...] = (1, 1, .95, .9, .85)
 
+    extra_projectiles: int = 0
+
     @property
     def max_rank(self) -> int:
         return MAX_SKILL_RANK
@@ -507,6 +509,7 @@ class SkillView:
     capped_stat_fields: tuple[str, ...] = ()
     active_remaining: float = 0
     recovery_remaining: float = 0
+    socketed: bool = False
 
     @property
     def effective_resource_cost(self) -> float | None:
@@ -522,7 +525,7 @@ class SkillView:
 
     @property
     def equipped(self) -> bool:
-        return self.slot is not None
+        return self.socketed or self.slot is not None
 
     @property
     def id(self) -> str:

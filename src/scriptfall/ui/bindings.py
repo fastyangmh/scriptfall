@@ -38,6 +38,9 @@ POINTER_ACTIONS = {
 }
 
 CONTEXT_BINDINGS = {
+    'gems': {'place': ('e',), 'rotate': ('r',), 'remove': ('u',), 'learn': ('l',),
+             'shape': ('v',), 'reroll': ('f2',), 'auto': ('a',), 'mastery': ('m',),
+             **{f'bind_{i}': (str(i),) for i in range(1, 5)}},
     'navigation': {'focus_next': ('tab',), 'previous_tab': ('[',), 'next_tab': (']',)},
     'world_info': {'focus_next': ('tab',), 'previous_tab': ('[',), 'next_tab': (']',),
         'scroll_up': ('up',), 'scroll_down': ('down',), 'page_up': ('pageup',),
@@ -394,7 +397,7 @@ def controls_lines(keymap=KEYMAP):
     return (
         'MOVEMENT', 'Arrow keys only; release and press again after changing focus.',
         'Click selects targets or uses nearby objects; it never walks.',
-        'COMBAT', f'{k("basic_attack")} attack | {"/".join(k(f"skill_slot_{i}") for i in range(1, 5))} skill slots',
+        'COMBAT', f'{k("basic_attack")} attack | {"/".join(k(f"skill_slot_{i}") for i in range(1, 5))} gem shortcuts',
         f'{k("target_next")} next target | {previous} previous',
         f'{k("use_health_potion")} Potion | {k("evade")} Evade along movement / facing',
         f'{k("clear_target")} clear target | {k("aim_nearer")}/{k("aim_farther")} facing aim distance',
@@ -403,7 +406,7 @@ def controls_lines(keymap=KEYMAP):
         keymap.hint('{previous_tier} {next_tier} tier | {theme} theme | {trials} Trials'),
         keymap.hint('{restart} return to town from dungeon (no clear) / restart after death'),
         f'{k("focus_minions")} minions focus target | {k("regroup_minions")} regroup',
-        'UI', f'{k("inventory")} Inventory | {k("build_panel")} Skills | {k("settings")} Settings | Esc Back/Pause',
+        'UI', f'{k("inventory")} Inventory | {k("build_panel")} Skill gems | {k("settings")} Settings | Esc Back/Pause',
         f'{k("world_info")} World details / Map (pauses world and Python)',
         'Tab/Shift+Tab focus | [ / ] page | Arrows select | Enter act',
         keymap.hint('{loot_labels} show/hide loot labels (separate from Auto-Loot)'),

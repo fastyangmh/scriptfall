@@ -139,7 +139,7 @@ completed native or human verification. Use disposable characters.
 | Check | Current expectation |
 | --- | --- |
 | Management panels | Inventory, Build, Forge, Settings and Pause freeze simulation and Python. Permitted management commands still validate, apply and save; closing resumes without catch-up. Programming retains explicit live/pause/step controls, and dungeon event choices remain live. |
-| Character workspace | I opens Inventory and B opens Skills in the same seven-section workspace. Overview shows all nine gear slots, complete grouped stats and four skills together. Tab changes focus; brackets change sections; Esc cancels the innermost operation. |
+| Character workspace | I opens Inventory and B opens Skills in the same seven-section workspace. Overview shows all nine gear slots, complete grouped stats and four quick bindings together. Check gem placement, rotation, links and an unbound socketed skill. Tab changes focus; brackets change sections; Esc cancels the innermost operation. |
 | Skill inspection | Inspect all nine classes, locked/passive/empty slots, resource requirements, cooldowns, Berserk and higher ranks. Overview and gameplay cards share readiness rules; full details remain scrollable without selecting another skill. |
 | World guidance | Fixed HUD text stays outside the scene; object labels and aim/loot markers remain readable. Sidebar wheel shows full feedback and class/objective facts without pausing; M opens paused World details. Locked exits describe unfinished objectives. |
 | Remapped orders | Remap Summoner focus/regroup and confirm both input and HUD hints use the new bindings. |
