@@ -150,6 +150,42 @@ def test_bad_external_reload_keeps_healthy_globals_until_explicit_resume(script)
     assert runtime.state == ScriptState.RUNNING
 
 
+def test_failed_reload_after_unplayed_edit_resumes_last_successful_callback(script):
+    game, path, runtime = script
+    path.write_text('count = 0\ndef update():\n    global count\n    count += 1\n    print("healthy", count)\n')
+    runtime.update()
+    assert game.logs[-1] == '[Python] healthy 1'
+
+    path.write_text('def update():\n    print("unplayed edit")\n')
+    assert runtime.run()
+    path.write_text('def update(:\n')
+    assert not runtime.run() and runtime.state == ScriptState.ERROR
+    assert runtime.resume()
+    runtime.update()
+    assert game.logs[-1] == '[Python] healthy 2'
+
+
+@pytest.mark.parametrize(('replacement', 'expected_state'), [
+    ('def update(:\n', ScriptState.ERROR),
+    ('def update(): pass\n', ScriptState.RUNNING),
+])
+def test_limit_diagnostic_tracks_current_script_error(script, replacement, expected_state):
+    _, path, runtime = script
+    runtime.lines = 30
+    path.write_text('def update():\n    while True:\n        pass\n')
+    runtime.update(1)
+    assert runtime.limit_diagnostic['limit_reason'] == 'line_budget'
+
+    path.write_text(replacement)
+    runtime.update(2)
+    assert runtime.state == expected_state
+    assert runtime.limit_diagnostic is None
+    if expected_state == ScriptState.ERROR:
+        assert 'SyntaxError' in runtime.last_error
+    else:
+        assert not runtime.last_error
+
+
 @pytest.mark.parametrize('source', [
     'while True:\n    pass\n',
     'def update():\n    while True:\n        pass\n',

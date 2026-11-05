@@ -214,15 +214,16 @@ def test_host_editor_consumes_combat_and_typing_with_no_stale_movement(monkeypat
     game = Simulation(start='town'); game.player.hp = 1; game.consumables.quantities['health_potion'] = 2
     initial = game.player.view().position
     def editor_events(shell):
-        return [pygame.event.Event(pygame.KEYDOWN, key=v, mod=0, window=shell.window)
+        select_all = pygame.event.Event(pygame.KEYDOWN, key=pygame.K_a, mod=pygame.KMOD_CTRL, window=shell.window)
+        return [select_all] + [pygame.event.Event(pygame.KEYDOWN, key=v, mod=0, window=shell.window)
                 for v in (pygame.K_w, pygame.K_1, pygame.K_q, pygame.K_e)] + [
                 pygame.event.Event(pygame.TEXTINPUT, text='wasd1234qe', window=shell.window)]
     def focus_game(shell):
-        assert shell.ui.editor.text.endswith('wasd1234qe')
+        assert shell.ui.editor.text == 'wasd1234qe'
         return [pygame.event.Event(pygame.WINDOWFOCUSGAINED, window=shell.main)]
     frames = host(monkeypatch, tmp_path, game, [tap(pygame.K_F4), editor_events, focus_game, tap(pygame.K_UP), []])
-    assert all(f.player.position == initial for f in frames[:3])
     # A tap released within the same event batch has no held movement.
+    assert [frame.player.position for frame in frames] == [initial] * 5
     assert game.consumables.quantities['health_potion'] == 2
     assert not any(e.type in ('skill_cast', 'service_opened', 'consumable_used') for e in game.events.views())
 

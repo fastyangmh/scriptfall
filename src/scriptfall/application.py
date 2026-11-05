@@ -1,6 +1,6 @@
 """Application lifecycle: safe tick-boundary saves, preferences and run history."""
 from collections.abc import Iterable
-from dataclasses import fields, replace
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from time import monotonic
@@ -9,7 +9,8 @@ from scriptfall.game.seeds import checked_seed
 from scriptfall.game.simulation import Simulation
 from scriptfall.persistence import MissingCharacterError, PersistenceError
 from scriptfall.persistence.database import DEFAULT_DATABASE, Database
-from scriptfall.persistence.mappers import Preferences, RunRecord, SaveState, now, restore, validate_preference_fields
+from scriptfall.persistence.mappers import (Preferences, RunRecord, SaveState, now, restore,
+                                         validate_preference_fields, validate_preferences)
 from scriptfall.persistence.repositories import SaveRepository
 
 
@@ -42,7 +43,6 @@ class Application:
     def _restore_simulation(self) -> Simulation:
         """Restore the character and attach application-owned persistence services."""
         game = restore(self.state)
-        game.configure_loot(self.preferences)
         persist = self._save_transaction
         game.economy.persist = persist
         game.talents.persist = persist
@@ -183,9 +183,7 @@ class Application:
             self._revision += 1
         try:
             state = self.capture()
-            selected = self._pending_preference_fields | {
-                field.name for field in fields(Preferences)
-                if getattr(self.preferences, field.name) != getattr(self.state.preferences, field.name)}
+            selected = self._pending_preference_fields | self.preferences.changed_fields(self.state.preferences)
             self.repository.save(state, preference_fields=selected)
             self.state = state
             self._pending_preference_fields.clear()
@@ -253,9 +251,8 @@ class Application:
         explicit = {name: value for name, value in dict(automation=automation, show_log=show_log,
                     editor_visible=editor_visible, console_visible=console_visible).items() if value is not None}
         updated = replace(presentation or self.preferences, **explicit)
-        selected = validate_preference_fields(preference_fields) | explicit.keys() | {
-            field.name for field in fields(Preferences)
-            if getattr(updated, field.name) != getattr(self.preferences, field.name)}
+        selected = validate_preference_fields(preference_fields) | explicit.keys() | updated.changed_fields(self.preferences)
+        validate_preferences(updated)
         self.preferences = updated
         self._pending_preference_fields.update(selected)
         self.simulation.configure_loot(self.preferences)

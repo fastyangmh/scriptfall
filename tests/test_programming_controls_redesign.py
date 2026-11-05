@@ -2,6 +2,7 @@
 import pygame
 import pytest
 import scriptfall
+from tests.support.controls import launch_session
 
 from scriptfall.game.commands import MoveTo
 from scriptfall.game.simulation import Simulation
@@ -349,7 +350,7 @@ def test_real_embedded_host_scales_toolbar_clicks_and_returns_world_focus(tmp_pa
     monkeypatch.setattr(pygame.display, 'flip', capture)
     monkeypatch.setattr('sys.argv', ['scriptfall', '--training', '--editor', '--scale', '2', '--no-audio',
                                    '--script', str(path), '--frames', '10'])
-    app.main()
+    launch_session(tmp_path)
     assert sizes == [(1280, 720)] * 10  # Opening the editor preserves the window.
     assert activated[:4] == [('run_script', ScriptState.RUNNING), ('pause_script', ScriptState.PAUSED),
                               ('pause_script', ScriptState.RUNNING), ('stop_script', ScriptState.STOPPED)]

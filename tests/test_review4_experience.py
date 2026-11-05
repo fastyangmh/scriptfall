@@ -18,14 +18,7 @@ from tests.support.controls import host, key, tap
 from tests.support.game_screen_host import capture_commands, capture_panels
 
 
-@pytest.fixture(autouse=True)
-def display(monkeypatch):
-    monkeypatch.setenv('SDL_VIDEODRIVER', 'dummy')
-    monkeypatch.setenv('SDL_AUDIODRIVER', 'dummy')
-    KEYMAP.configure()
-    yield
-    KEYMAP.configure()
-    pygame.quit()
+pytestmark = pytest.mark.usefixtures('headless_controls')
 
 
 @pytest.mark.parametrize('action,command_type,outcome', [

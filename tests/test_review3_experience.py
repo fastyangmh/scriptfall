@@ -8,19 +8,11 @@ from scriptfall.game.commands import DropItem
 from scriptfall.game.items.generation import generate_item
 from scriptfall.game.items.models import Rarity
 from scriptfall.game.simulation import Simulation
-from scriptfall.ui.bindings import KEYMAP
 from tests.support.controls import host, key, tap
 from tests.support.game_screen_host import capture_panels
 
 
-@pytest.fixture(autouse=True)
-def display(monkeypatch):
-    monkeypatch.setenv('SDL_VIDEODRIVER', 'dummy')
-    monkeypatch.setenv('SDL_AUDIODRIVER', 'dummy')
-    KEYMAP.configure()
-    yield
-    KEYMAP.configure()
-    pygame.quit()
+pytestmark = pytest.mark.usefixtures('headless_controls')
 
 
 def shortcut(value, modifier):

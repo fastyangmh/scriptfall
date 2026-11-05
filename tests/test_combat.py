@@ -265,6 +265,17 @@ def test_bad_directions_rejected(direction):
     assert game.player.stats.resource == 80
 
 
+@pytest.mark.parametrize('magnitude', [1e308, 1.7e308, 5e-324])
+def test_cone_cast_keeps_aim_and_hits_for_extreme_finite_directions(magnitude):
+    def hit_points(scale):
+        game = setup_arena('ranger', ((120, 120), (85, 85)))
+        game.commands.submit(CastSkill('multishot', direction=(scale, scale)))
+        game.tick()
+        return tuple(e.hp for e in game.enemies)
+
+    assert hit_points(magnitude) == hit_points(1.0) == (28, 40)
+
+
 def test_fireball_single_and_position_splash():
     game = setup_arena('mage', ((140, 100), (150, 100), (160, 100)))
     game.commands.submit(CastSkill('fireball', target_id=1))

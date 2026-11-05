@@ -10,8 +10,11 @@ _cast_submitted = False
 
 def events():
     global _content_casts, _content_done, _cast_submitted, frame
+    host = active_host()
+    if host is None:
+        return _window_events()
+    shell = host.view.programming_window
     if frame == 5:
-        shell = next(o for o in gc.get_objects() if isinstance(o,ProgrammingWindow))
         application = send(objc.objc_getClass(b'NSApplication'),'sharedApplication')
         ready = (shell.visible and shell.window.focused and shell.ui.focused and
                  shell.ui._text_input_active and send(application,'keyWindow') == shell.window.handle)
@@ -26,16 +29,11 @@ def events():
         frame = 194 # Hold the final close until asynchronous native input resolves.
     result = _window_events()
     import scriptfall
-    from scriptfall.game.simulation import Simulation
     from scriptfall.game.skills import CLASS_ACTIVES
     from scriptfall.game.items.generation import generate_item
     from scriptfall.game.items.models import Rarity
     from random import Random
-    games = [o for o in gc.get_objects() if isinstance(o, Simulation)]
-    if not games:
-        return result
-    game = games[0]
-    shell = next(o for o in gc.get_objects() if isinstance(o,ProgrammingWindow))
+    game = host.session.simulation
     ui = shell.ui
     if frame == 190:
         class_id = game.class_definition.id

@@ -4,12 +4,12 @@ OUTPUT_PATH, SCREENSHOT_DIR and native_events are supplied by the launchers.
 Host event frames drive management even while simulation/Python are paused.
 """
 import atexit
-import gc
 import json
 import ctypes as C
 from pathlib import Path
 import pygame
 from scriptfall import player, world, events
+from scriptfall.ui.host_state import active_host, current_host
 from scriptfall.game.items.sets import EQUIPMENT_SETS
 
 restart_path = Path(OUTPUT_PATH + '.restart')
@@ -176,8 +176,7 @@ def advance():
         if not focus_game():
             return
         checks.add('programming_open_and_game_focus')
-        from scriptfall.ui.programming_window import ProgrammingWindow
-        shell = next(o for o in gc.get_objects() if isinstance(o, ProgrammingWindow))
+        shell = current_host().view.programming_window
         assert shell.visible and shell.window and not shell.fallback
         pygame.image.save(shell.window.get_surface(), str(Path(SCREENSHOT_DIR)/'programming.png'))
         restart_path.write_text(json.dumps(sorted(checks)))
@@ -204,8 +203,8 @@ def host_events():
         import traceback
         _controller_error = traceback.format_exc()
         Path(OUTPUT_PATH + '.error').write_text(_controller_error)
-        from scriptfall.ui.services import TownServicePanel
-        panel = next((o for o in gc.get_objects() if isinstance(o, TownServicePanel)), None)
+        host = active_host()
+        panel = host.view.forge if host is not None else None
         Path(OUTPUT_PATH + '.diagnostic.json').write_text(json.dumps(dict(stage=stage, frame=frame, tick=events.tick,
             service=panel.service if panel else None, selected_ids=sorted(panel.bulk.selected_ids) if panel else [],
             error=panel.bulk.error if panel else None, confirmation=repr(panel.bulk.confirmation) if panel else None), indent=2))

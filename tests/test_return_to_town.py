@@ -395,6 +395,7 @@ def test_host_dead_training_player_keeps_existing_restart_lifecycle(monkeypatch,
         restored.append(replacement)
         return replacement
 
-    host(monkeypatch, tmp_path, game, [tap(pygame.K_r), []], simulation_factory=restart)
+    frames = host(monkeypatch, tmp_path, game, [tap(pygame.K_r), []], simulation_factory=restart)
     assert len(restored) == 1 and restored[0] is not game
     assert restored[0].world.kind == 'training' and restored[0].player.hp > 0
+    assert frames[-1] == restored[0].snapshot()

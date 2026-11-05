@@ -132,6 +132,13 @@ def test_guard_target_cast_movement_and_immutable_public_facts():
     assert v.remaining>effect(g).remaining
 
 
+@pytest.mark.parametrize('magnitude', [5e-324, 1.7e308])
+def test_shield_guard_keeps_a_unit_facing_vector(magnitude):
+    game = arena()
+    cast(game, direction=(magnitude, magnitude))
+    assert effect(game).direction == pytest.approx((2 ** -0.5, 2 ** -0.5))
+
+
 @pytest.mark.parametrize('rank',[1,5,6,10])
 @pytest.mark.parametrize('haste',[1,10,1000])
 def test_rank_preview_effect_duration_cooldown_and_budget(rank,haste):

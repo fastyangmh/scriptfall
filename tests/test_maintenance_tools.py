@@ -229,3 +229,19 @@ def test_native_economy_two_slot_clicks_unequip_both_items_through_host(tmp_path
     remaining = {str(view.slot) for view in frames[-1].equipment if view.item}
     assert remaining == {'helmet', 'gloves'}
     assert all(frame.tick == frames[0].tick for frame in frames)
+
+
+def test_performance_probe_counts_every_paused_render_after_warmup(tmp_path, monkeypatch):
+    import pygame
+    from tools.native_performance import measure_mode
+
+    # Use SDL's dummy display to test instrumentation counts, not Cocoa timing.
+    monkeypatch.setenv('SDL_VIDEODRIVER', 'dummy')
+    monkeypatch.setenv('SDL_AUDIODRIVER', 'dummy')
+    monkeypatch.setattr(pygame.display, 'get_driver', lambda: 'cocoa')
+    events = iter([[pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE, mod=0)]])
+    monkeypatch.setattr(pygame.event, 'get', lambda: next(events, []))
+
+    result = measure_mode('closed', tmp_path, frames=4, warmup=1)
+
+    assert [result[key]['samples'] for key in ('main_render', 'frame', 'programming_loop')] == [3, 3, 3]

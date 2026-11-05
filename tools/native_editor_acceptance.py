@@ -7,9 +7,7 @@ import atexit
 import json
 atexit.register(preserve_clipboard())
 import pygame
-import gc
-from scriptfall.ui.programming import ProgrammingUI
-from scriptfall.scripting.runtime import ScriptRuntime
+from scriptfall.ui.host_state import active_host
 real_get=pygame.event.get
 frame=0
 observed=[]
@@ -34,13 +32,12 @@ def replace(panel, text):
 
 def events():
     global frame, runtime, game
-    panels=[o for o in gc.get_objects() if isinstance(o,ProgrammingUI)]
-    runtimes=[o for o in gc.get_objects() if isinstance(o,ScriptRuntime)]
-    if not panels or not runtimes: return real_get()
-    panel=panels[0]; runtime=runtimes[0]
     import scriptfall
-    from scriptfall.game.simulation import Simulation
-    game=next(o for o in gc.get_objects() if isinstance(o,Simulation))
+    host = active_host()
+    if host is None:
+        return real_get()
+    panel = host.view.programming
+    runtime, game = host.session.runtime, host.session.simulation
     frame+=1
     if frame==1:
         panel._acceptance_position = game.snapshot().player.position

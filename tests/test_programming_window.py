@@ -10,6 +10,7 @@ from scriptfall.game.simulation import Simulation
 from scriptfall.scripting.runtime import ScriptRuntime, ScriptState
 from scriptfall.ui.programming import ProgrammingUI
 from scriptfall.ui.programming_window import ProgrammingWindow, safe_geometry
+from tests.support.controls import launch_session
 
 
 def key(value, window=None, mod=0):
@@ -113,6 +114,62 @@ def test_native_window_failure_falls_back_without_losing_editor(host,monkeypatch
     assert ui.size==(640,520)
 
 
+def test_shutdown_preserves_embedded_panes_after_secondary_window_failure(host, tmp_path, monkeypatch):
+    shell, ui, game, runtime = host
+    database = tmp_path / 'embedded.db'
+    app = Application.open(database)
+
+    def unavailable(*args, **kwargs):
+        raise pygame.error('no secondary window')
+
+    monkeypatch.setattr(pygame, 'Window', unavailable)
+    try:
+        assert not shell.open(game, app)
+        ui.select_panel('Console', game)
+        shell.shutdown(app)
+    finally:
+        app.close()
+
+    restored = Application.open(database)
+    try:
+        assert not restored.preferences.editor_visible
+        assert restored.preferences.console_visible
+    finally:
+        restored.close()
+
+
+def test_shutdown_releases_window_when_preferences_fail(host, monkeypatch):
+    shell, ui, game, runtime = host
+    assert shell.open(game)
+    native = shell.window
+
+    def fail(application):
+        raise RuntimeError('preferences failed')
+
+    with monkeypatch.context() as patch:
+        patch.setattr(shell, 'remember', fail)
+        with pytest.raises(RuntimeError, match='preferences failed'):
+            shell.shutdown()
+
+    assert not shell.visible and shell.window is None and not ui.focused
+    with pytest.raises(pygame.error):
+        native.get_surface()
+
+
+def test_rejected_panel_selection_retains_visible_and_saved_tab(host, tmp_path):
+    shell, ui, game, runtime = host
+    app = Application.open(tmp_path / 'tabs.db')
+    try:
+        assert shell.open(game, app, 'Events')
+        with pytest.raises(ValueError, match='Unknown programming panel'):
+            shell.select('invalid')
+        assert shell.panel == ui.active_panel == 'Events'
+        shell.remember(app)
+        assert app.preferences.programming_panel == 'Events'
+    finally:
+        app.close()
+
+
 def test_quit_routes_primary_close_but_secondary_close_only_hides(host):
     shell,ui,game,runtime=host; shell.open(game)
     assert shell.route(pygame.event.Event(pygame.WINDOWCLOSE,window=shell.window),runtime,game)=='consumed'
@@ -182,7 +239,7 @@ def test_host_continues_ticks_suppresses_held_keys_and_closes_both(tmp_path,monk
     monkeypatch.setattr(pygame.event,'get',events)
     monkeypatch.setattr(pygame.display,'flip',lambda:(positions.append(game.snapshot().player.position),ticks.append(game.ticks)))
     monkeypatch.setattr('sys.argv',['scriptfall','--training','--script',str(tmp_path/'player.py'),'--frames','10','--no-audio'])
-    app.main()
+    launch_session(tmp_path)
     assert ticks[0]>0 and ticks[1]>ticks[0]
     assert positions[0]==positions[1]
     assert positions[2]==positions[1]  # no phantom movement on refocus

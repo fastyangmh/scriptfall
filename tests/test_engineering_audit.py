@@ -40,6 +40,23 @@ def test_readonly_diagnostics_closes_database_on_success_and_error(tmp_path, mon
         connections[0].execute('SELECT 1')
 
 
+@pytest.mark.parametrize('active_character', ('{invalid', str(2**100)))
+def test_diagnostics_reports_readable_schema_when_character_setting_is_damaged(tmp_path, active_character):
+    paths = UserPaths(tmp_path)
+    app = Application.open(paths.database, new=True, log=lambda _: None)
+    assert app.close()
+    with closing(sqlite3.connect(paths.database)) as database, database:
+        schema = database.execute('SELECT version FROM schema_version WHERE id=1').fetchone()[0]
+        database.execute("UPDATE settings SET value_json=? WHERE key='active_character'", (active_character,))
+    original = paths.database.read_bytes()
+
+    report = diagnostics(paths).splitlines()
+
+    assert f'Save schema {schema}' in report
+    assert 'Character: unavailable' in report
+    assert paths.database.read_bytes() == original
+
+
 def test_runtime_read_stays_bounded_when_source_grows_after_stat(tmp_path, monkeypatch):
     path = tmp_path / 'player.py'
     path.write_bytes(b'#' + b'x' * MAX_SOURCE_BYTES + b'\ndef update(): pass\n')

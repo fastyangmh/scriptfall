@@ -1,13 +1,12 @@
 """Audit the real graphical host's fullscreen and detached-window policy."""
 import ctypes as C
-import gc
 import json
 from pathlib import Path
 import sys
 import tempfile
 import pygame
 from scriptfall.ui import app
-from scriptfall.ui.programming_window import ProgrammingWindow
+from scriptfall.ui.host_state import current_host
 
 
 def main():
@@ -19,9 +18,8 @@ def main():
     def flip():
         nonlocal frame, initial_ticks, game_size, shell
         original_flip(); frame += 1
-        shell = next(obj for obj in gc.get_objects() if isinstance(obj, ProgrammingWindow))
-        from scriptfall.game.simulation import Simulation
-        game = next(obj for obj in gc.get_objects() if isinstance(obj, Simulation))
+        host = current_host()
+        shell, game = host.view.programming_window, host.session.simulation
         assert pygame.display.get_driver() == 'cocoa'
         if frame == 1:
             game_size = pygame.display.get_surface().get_size()

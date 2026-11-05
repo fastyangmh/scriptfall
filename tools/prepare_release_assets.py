@@ -20,6 +20,26 @@ from tools.source_identity import source_identity, validate_candidate
 STAGED_GUIDES = ('README.md', 'LGPL_DISTRIBUTION.md', 'RELINKING.md')
 
 
+def copy_source_kit(source, destination):
+    """Stage the complete kit without following links into the host filesystem."""
+    root = destination.resolve()
+    if root.is_relative_to(source.resolve()):
+        raise ValueError('Source-kit staging must be outside the input kit')
+    destination.mkdir()
+    try:
+        shutil.copytree(source, destination, dirs_exist_ok=True, symlinks=True)
+        for path in destination.rglob('*'):
+            if not path.is_symlink():
+                continue
+            if path.readlink().is_absolute() or not path.resolve().is_relative_to(root):
+                raise ValueError(f'External source-kit link: {path.relative_to(destination)}')
+            if not path.exists():
+                raise ValueError(f'Broken source-kit link: {path.relative_to(destination)}')
+    except BaseException:
+        shutil.rmtree(destination)
+        raise
+
+
 def archive_members(path):
     """Read member indexes/content without extracting user-supplied archives."""
     try:
@@ -154,7 +174,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix='.release-assets-', dir=DIST) as temporary:
         stage = Path(temporary)
         kit = stage / kit_destination.name
-        shutil.copytree(input_kit, kit)
+        copy_source_kit(input_kit, kit)
         prepare_staged_kit(kit, version)
         validate_source_kit(kit, candidate=candidate)
         binary = stage / f'Scriptfall-macOS-{version}.zip'

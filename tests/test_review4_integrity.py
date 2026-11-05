@@ -222,3 +222,21 @@ def test_invalid_preference_intent_cannot_mutate_local_or_durable_state(tmp_path
         assert read_committed(app.database.path) == before
     finally:
         app.database.close()
+
+
+def test_invalid_preference_value_cannot_poison_later_character_saves(tmp_path):
+    app = Application.open(tmp_path / 'invalid-volume.db', log=lambda _: None)
+    try:
+        original = app.preferences
+        invalid = replace(original, auto_loot=True, master_volume=2)
+        with pytest.raises(PersistenceError, match='audio volume'):
+            app.set_preferences(presentation=invalid)
+        assert app.preferences == original and not app.pending_save
+        assert app.simulation.auto_loot_enabled == original.auto_loot
+
+        app.simulation.economy.wallet.gain(17)
+        assert app.save()
+        saved = app.repository.load()
+        assert saved.gold == 17 and saved.preferences == original
+    finally:
+        app.database.close()

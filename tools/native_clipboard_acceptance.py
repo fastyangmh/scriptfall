@@ -3,13 +3,11 @@ Runs via --script in source or frozen host. Never injects editor text or TEXTINP
 Set SCRIPTFALL_CLIPBOARD_REPRODUCE=1 to capture the unfixed behavior.
 Does not claim TextEdit/physical keyboard acceptance.
 """
-import gc
 import json
 import os
 import subprocess
 import pygame
-from scriptfall.ui.programming import ProgrammingUI
-from scriptfall.scripting.runtime import ScriptRuntime
+from scriptfall.ui.host_state import active_host
 
 # Reuse the trusted native NSEvent dispatcher without installing its controller.
 real_get = pygame.event.get
@@ -33,15 +31,13 @@ def external():
 
 def events():
     global frame, runtime, game
-    panels = [o for o in gc.get_objects() if isinstance(o, ProgrammingUI)]
-    runtimes = [o for o in gc.get_objects() if isinstance(o, ScriptRuntime)]
-    if not panels or not runtimes:
+    host = active_host()
+    if host is None:
         if os.environ.get('SCRIPTFALL_CLIPBOARD_CONTINUE'):
             native('\r', 36)
         return real_get()
-    from scriptfall.game.simulation import Simulation
-    panel, runtime = panels[0], runtimes[0]
-    game = next(o for o in gc.get_objects() if isinstance(o, Simulation))
+    panel = host.view.programming
+    runtime, game = host.session.runtime, host.session.simulation
     frame += 1
     if frame == 2 and not panel.editor_visible:
         native('', 118)

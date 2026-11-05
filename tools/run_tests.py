@@ -2,6 +2,7 @@
 import argparse
 from collections import Counter
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -44,8 +45,12 @@ def partition(cases, workers, timings=None, affinities=()):
     return [shard for shard in shards if shard]
 
 
-def case_id(case):
-    return case.attrib['classname'].replace('.', '/') + '.py::' + case.attrib['name']
+def junit_address(nodeid):
+    """Map a collected pytest node to JUnit's (classname, name) columns."""
+    location, bracket, parameters = nodeid.partition('[')
+    module, *classes, name = location.split('::')
+    classname = '.'.join([module.removesuffix('.py').replace('/', '.'), *classes])
+    return classname, name + bracket + parameters
 
 
 def verify_cases(expected, reported):
@@ -88,18 +93,28 @@ def main():
 
 
 def execute(args, output, report, started):
-    collection = subprocess.run([sys.executable, '-m', 'pytest', '--collect-only', '-q'],
-        cwd=ROOT, text=True, capture_output=True)
+    # A full-suite receipt must collect and run every case even when the caller
+    # normally focuses pytest with e.g. PYTEST_ADDOPTS="-k smoke" or ini addopts.
+    environment = os.environ.copy()
+    environment.pop('PYTEST_ADDOPTS', None)
+    full_suite_options = ['-o', 'addopts=']
+    collection = subprocess.run([sys.executable, '-m', 'pytest', *full_suite_options,
+        '--collect-only', '-q', 'tests'], cwd=ROOT, env=environment, text=True, capture_output=True)
     (output / 'collection.txt').write_text(collection.stdout)
     (output / 'collection-stderr.txt').write_text(collection.stderr)
     collection.check_returncode()
     cases = [line for line in collection.stdout.splitlines() if line.startswith('tests/') and '::' in line]
     if not cases:
         raise ValueError('No test cases collected')
+    nodeids = {junit_address(nodeid): nodeid for nodeid in cases}
+    if len(nodeids) != len(cases):
+        raise ValueError('Collected tests have ambiguous JUnit addresses')
     timings = {}
     if args.timings:
         for case in ET.parse(args.timings).getroot().iter('testcase'):
-            timings[case_id(case)] = float(case.attrib.get('time', '0'))
+            nodeid = nodeids.get((case.attrib['classname'], case.attrib['name']))
+            if nodeid is not None:
+                timings[nodeid] = float(case.attrib.get('time', '0'))
     shards = partition(cases, args.workers, timings, AFFINITIES)
     processes, streams, directories = [], [], []
     try:
@@ -110,11 +125,11 @@ def execute(args, output, report, started):
             streams.append(log)
             shard_path = Path(directory.name) / 'cases.json'
             shard_path.write_text(json.dumps(shard, ensure_ascii=False), encoding='utf-8')
-            arguments = ['-q', '--basetemp', str(Path(directory.name) / 'tests'),
+            arguments = [*full_suite_options, '-q', '--basetemp', str(Path(directory.name) / 'tests'),
                 '-o', f'cache_dir={Path(directory.name) / "cache"}',
                 f'--junitxml={output / f"worker-{index}.xml"}']
             processes.append(subprocess.Popen(worker_command(shard_path, arguments),
-                cwd=ROOT, stdout=log, stderr=subprocess.STDOUT))
+                cwd=ROOT, env=environment, stdout=log, stderr=subprocess.STDOUT))
         statuses = [process.wait() for process in processes]
     finally:
         for process in processes:
@@ -135,9 +150,10 @@ def execute(args, output, report, started):
         for suite in ET.parse(output / f'worker-{index}.xml').getroot().iter('testsuite'):
             for key in totals:
                 totals[key] += int(suite.attrib[key])
-            reported.extend(case_id(case) for case in suite.findall('testcase'))
+            reported.extend((case.attrib['classname'], case.attrib['name'])
+                            for case in suite.findall('testcase'))
             merged.append(suite)
-    verify_cases(cases, reported)
+    verify_cases(nodeids.keys(), reported)
     ET.ElementTree(merged).write(output / 'full.xml', encoding='utf-8', xml_declaration=True)
     report.update(workers=len(shards), **totals, worker_exit_codes=statuses,
         every_collected_case_executed_once=True)

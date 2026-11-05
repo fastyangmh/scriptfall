@@ -162,11 +162,11 @@ def test_slam_uses_counter_without_recursive_rewards():
     enemy = add(game, 'crypt_mauler', (3, 2))
     enemy.hp = 1
     game.player.effects.append(StatusEffect('counter_ready', 2, 0, 2, 1))
+    before_xp = game.world.mutator_base_xp
     game.ai.update(game, 1 / 60)
     advance(game, SLAM_WARNING)
     assert enemy.hp == 0
-    assert enemy.id in game._rewarded_monsters
-    assert enemy.id in game._processed_deaths
+    assert game.world.mutator_base_xp > before_xp
     assert len([e for e in game.events.views() if e.type == 'counter_triggered']) == 1
     gold = tuple(game.items.ground)
     xp = game.progression.xp

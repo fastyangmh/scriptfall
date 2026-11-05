@@ -11,6 +11,50 @@ from scriptfall.scripting.observations import _observations, observation_batch, 
 from scriptfall.scripting.runtime import ScriptRuntime, ScriptState
 
 
+def test_host_world_queries_use_the_position_and_entities_of_one_observation():
+    from dataclasses import replace
+    from scriptfall.game.dungeon.world import ObjectView
+    from scriptfall.game.items.currency import GoldView
+    from scriptfall.scripting.api import WorldAPI
+
+    state = Simulation().snapshot()
+    origin, destination = (20, 20), (80, 80)
+    chest = ObjectView('first', 'chest', 'First', origin, 'closed')
+    gold = GoldView('origin', 1, origin, 1)
+    first = replace(state, player=replace(state.player, position=origin), ground_items=(gold,),
+                    objects=(chest, replace(chest, id='second', position=destination)))
+    later = replace(first, player=replace(first.player, position=destination), ground_items=(), width=8, height=8)
+
+    def world():
+        # Host queries outside a callback may see a different state on every read.
+        return WorldAPI(iter((first, later, later)).__next__)
+
+    assert world().nearest_chest() == chest
+    assert world().nearest_gold() == gold
+    assert world().path_to(*destination) == (origin, destination)
+
+
+def test_host_health_and_crafting_queries_use_one_observation():
+    from dataclasses import replace
+    from random import Random
+    from scriptfall.game.items.generation import generate_item
+    from scriptfall.game.items.models import Rarity
+    from scriptfall.game.items.views import item_view
+
+    game = Simulation()
+    state = game.snapshot()
+    item = item_view(generate_item('iron_sword', Rarity.RARE, 1, Random(1)))
+    first = replace(state, player=replace(state.player, hp=50, max_hp=100), inventory=(item,), crafting_sequence=7)
+    later = replace(first, player=replace(first.player, max_hp=200), inventory=(), crafting_sequence=8)
+
+    def player():
+        return PlayerAPI(iter((first, later)).__next__, game.commands.submit)
+
+    assert player().hp_percent == 50
+    options = player().reroll_options(item, 0)
+    assert options and all(option.sequence == 7 for option in options)
+
+
 @pytest.mark.parametrize('class_id', ['assassin', 'summoner'])
 def test_snapshot_shares_visibility_pass_for_enemy_mark_and_minion_views(monkeypatch, class_id):
     from scriptfall.game.combat.assassin import TargetMark

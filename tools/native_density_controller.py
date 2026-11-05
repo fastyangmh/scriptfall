@@ -1,5 +1,6 @@
 """Native Phase 3 fixtures extend all existing encounter/editor assertions."""
 from pathlib import Path
+from scriptfall.ui.host_state import current_host
 import os
 exec(Path(os.environ['SCRIPTFALL_PROGRAMMING_CONTROLLER']).with_name('native_encounter_controller.py').read_text())
 _density_events = events
@@ -38,9 +39,8 @@ def events():
         return result
     import scriptfall
     from collections import Counter
-    from scriptfall.game.simulation import Simulation
-    game = next(o for o in gc.get_objects() if isinstance(o, Simulation))
-    shell = next(o for o in gc.get_objects() if isinstance(o, ProgrammingWindow))
+    host = current_host()
+    game, shell = host.session.simulation, host.view.programming_window
     if _density_stage != _density_previous_stage:
         sys.stderr.write(f'Phase 3 native stage {_density_stage}, frame {frame}, tick {game.ticks}\n')
         _density_previous_stage = _density_stage

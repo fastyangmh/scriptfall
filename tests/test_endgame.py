@@ -1,7 +1,5 @@
 """Finite challenge generation/progression and actual fixed-step build measurements."""
 from dataclasses import FrozenInstanceError
-from pathlib import Path
-import sys
 import pytest
 import scriptfall
 from scriptfall.game.challenges import available_challenges, modify_layout, MAX_ITEM_LEVEL
@@ -12,8 +10,7 @@ from scriptfall.game.monsters.spawning import spawn_monster
 from scriptfall.game.monsters.definitions import MONSTERS
 from scriptfall.game.training import TrainingMeasurement
 from scriptfall.persistence.mappers import restore
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
-from balance_report import benchmark_state, campaign, training_measurement
+from tools.balance_report import benchmark_state, campaign, training_measurement
 
 
 def test_challenge_unlock_order_bounds():
@@ -36,7 +33,6 @@ def test_challenge_unlock_order_bounds():
     game.tick()
     assert scriptfall.world.current_challenge() == 1
     assert len(scriptfall.world.challenge_modifiers()) == 6
-    scriptfall.player.hp  # Public property remains read-only.
 
 
 @pytest.mark.parametrize('theme', ['ashen_catacombs','infernal_crypt'])

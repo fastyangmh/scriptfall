@@ -3,7 +3,7 @@ import pygame
 import scriptfall
 from scriptfall.game.commands import Attack, Stop
 from scriptfall.ui.input import click, movement, pickup_nearest, interact_nearest, gameplay_action, ManualCombat
-from scriptfall.ui.bindings import KEYMAP, controls_lines
+from scriptfall.ui.bindings import KEYMAP
 from scriptfall.ui.dungeon_events import event_click
 from scriptfall.ui.world import VIEWPORT
 from scriptfall.persistence import PersistenceError
@@ -505,7 +505,7 @@ def route_pause(host: HostContext, event, transform):
         controls.menu_settings = True
         controls.pause = None
     elif action == 'Learn to Play':
-        controls.pause = Menu(action, ('Skip Tutorial',) if action == 'Learn to Play' else ('Back',), controls_lines() if action == 'Controls' else learn_lines())
+        controls.pause = Menu(action, ('Skip Tutorial',), learn_lines())
     elif action == 'Save' and session.application:
         session.application.save()
     elif action in ('Return to Title', 'Quit'):

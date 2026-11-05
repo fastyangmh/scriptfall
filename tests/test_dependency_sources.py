@@ -113,3 +113,29 @@ def test_reconstructed_candidate_requires_installed_wheel_provenance(digest):
     if digest=='a'*64: validate_candidate_wheel(metadata,'a'*64)
     else:
         with pytest.raises(ValueError,match='reconstructed wheel'): validate_candidate_wheel(metadata,'a'*64)
+
+
+@pytest.mark.parametrize('escape', ['parent', 'symlink'])
+def test_reconstruction_receipt_cannot_bind_external_wheel(tmp_path, escape):
+    from tools.prepare_reconstructed_release import inputs_digest, prepare
+
+    kit = tmp_path / 'kit'
+    kit.mkdir()
+    manifest = {'components': []}
+    (kit / 'SOURCE_MANIFEST.json').write_text(json.dumps(manifest))
+    review = tmp_path / 'review.json'
+    review.write_text(json.dumps(dict(schema_version=1, status='reviewed', reviewer='fixture',
+        reference='test only', inputs_sha256=inputs_digest(manifest))))
+    reconstruction = tmp_path / 'rebuild'
+    reconstruction.mkdir()
+    wheel = tmp_path / 'external.whl'
+    wheel.write_bytes(b'outside')
+    path = reconstruction / '..' / wheel.name
+    if escape == 'symlink':
+        path = reconstruction / 'alias.whl'
+        path.symlink_to(wheel)
+    (reconstruction / 'reconstruction.json').write_text(json.dumps(dict(
+        status='passed', input_manifest=manifest, wheel=str(path),
+        wheel_sha256=hashlib.sha256(wheel.read_bytes()).hexdigest())))
+    with pytest.raises(ValueError, match='wheel escapes'):
+        prepare(kit, reconstruction, review, tmp_path / 'unused.json')
