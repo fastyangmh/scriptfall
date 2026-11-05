@@ -5,6 +5,7 @@ state. Passives contribute only while equipped; traps snapshot ranked cast facts
 """
 from dataclasses import dataclass, field, replace
 from math import dist
+from scriptfall.game.geometry import unit_direction
 from scriptfall.game.classes import CLASSES
 from scriptfall.game.combat.assassin import TargetMark
 from scriptfall.game.combat.damage import DamageRequest
@@ -201,12 +202,9 @@ class CombatMechanics:
 
     def after_cast(self, command, skill, caster, targets, events, book, poisoned, *, action_id=None):
         if skill.guard_duration:
-            from math import hypot
-            dx, dy = command.direction
-            length = hypot(dx, dy)
             caster.effects[:] = [e for e in caster.effects if e.id != 'shield_guard']
             caster.effects.append(StatusEffect('shield_guard', skill.guard_duration, caster.id,
-                skill.guard_duration, .5, direction=(dx/length, dy/length), cone_cosine=skill.cone_cosine))
+                skill.guard_duration, .5, direction=unit_direction(*command.direction), cone_cosine=skill.cone_cosine))
         if skill.zone_duration:
             caster.effects[:] = [e for e in caster.effects if e.id != 'sanctuary']
             caster.effects.append(StatusEffect('sanctuary', skill.zone_duration, caster.id,

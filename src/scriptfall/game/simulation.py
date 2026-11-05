@@ -1,6 +1,7 @@
 """Fixed-step room combat; all state mutations occur on the simulation thread."""
 from collections import deque
 from math import ceil, hypot, isfinite
+from scriptfall.game.geometry import unit_direction
 from random import Random
 from scriptfall.game.crafting import Crafting
 from scriptfall.game.stats import StatModifier
@@ -75,7 +76,6 @@ class Simulation:
         self._exploring = False
         self.class_definition = CLASSES[class_id]
         self.progression = progression or Progression()
-        self._rewarded_monsters: set[int] = set()
         self._processed_deaths: set[int] = set()
         self._player_death_recorded = False
         self.level_notice, self._notice_remaining = '', 0.0
@@ -215,7 +215,6 @@ class Simulation:
         """
         owned = {enemy.id for enemy in self.enemies}
         self._processed_deaths.intersection_update(owned)
-        self._rewarded_monsters.intersection_update(owned)
         self.items._looted_monsters.intersection_update(owned)
 
     @property
@@ -606,6 +605,7 @@ class Simulation:
         visible = target.id == 0 or self._can_observe((target.x, target.y))
         target_label = f'{target.name} #{target.id}' if visible else 'Unseen enemy'
         self.logs.append(f'[Combat] {target_label} takes {event.amount:.1f} {event.damage_type}{critical}')
+        source = None
         if visible:
             # Incoming damage may originate outside sight. Do not reveal its ID.
             attacker = next((enemy for enemy in self.enemies if enemy.id == event.source_id), None)
@@ -614,42 +614,44 @@ class Simulation:
             self.emit('player_damaged' if target.id == 0 else 'enemy_damaged', source, target.id,
                       amount=event.amount, critical=event.critical, damage_type=str(event.damage_type), position=(target.x, target.y),
                       legendary_power_id=event.legendary_power_id)
-        if target.id == self.player.id and target.hp == 0:
+        if target.hp != 0:
+            return
+        if target is self.player:
             self._record_player_death(event)
-        if target.hp == 0:
-            self.navigator.clear(target.id)
-        if target.hp == 0 and target.id != self.player.id and target.id not in self._processed_deaths:
-            if target.id != self.player.id:
-                self._processed_deaths.add(target.id)
-            self.ai.enemy_died(self, target)
-            self.logs.append(f'[Combat] {target_label} died')
-            if target.id != self.player.id:
-                if visible:
-                    self.emit('enemy_died', source, target.id, enemy=self._entity_view(target))
-                reward_source = target.name if visible else 'Unseen enemy'
-                if self.world.kind == 'dungeon':
-                    profile = 'elite' if target.elite else MONSTERS[target.monster_id].loot_profile
-                    table, rolls = self.loot_profiles[profile]
-                    self.items.monster_died(target, progression_loot(table, target.level), rolls, source=reward_source)
-                    if target.id not in self._rewarded_monsters:
-                        self._rewarded_monsters.add(target.id)
-                        amount = xp_reward(MONSTERS[target.monster_id].xp, target.level, target.dungeon_tier, bool(target.elite))
-                        self.world.mutator_base_xp += amount
-                        self.grant_xp(amount, reward_source)
-                    if target.is_boss:
-                        self.world.boss_defeated_run = self.world.run
-                        portal = next(o for o in self.world.objects.values() if o.kind == 'exit')
-                        if self.world.objective is None:
-                            portal.state = 'active'
-                        suffix = '; exit unlocked' if self.world.objective is None or self.world.objective.kind == 'boss_hunt' else ''
-                        boss_label = MONSTERS[target.monster_id].name if visible else 'Unseen boss'
-                        self.logs.append(f'[Boss] {boss_label} defeated{suffix}')
-                        if visible:
-                            self.emit('boss_killed', source, target.id, enemy=self._entity_view(target))
-                    from scriptfall.game.dungeon.objectives import enemy_died
-                    enemy_died(self, target)
-                else:
-                    self.items.monster_died(target, source=reward_source)
+        self.navigator.clear(target.id)
+        if target is not self.player and target.id not in self._processed_deaths:
+            self._record_enemy_death(target, target_label, visible, source)
+
+    def _record_enemy_death(self, target, label, visible, source):
+        self._processed_deaths.add(target.id)
+        self.ai.enemy_died(self, target)
+        self.logs.append(f'[Combat] {label} died')
+        if visible:
+            self.emit('enemy_died', source, target.id, enemy=self._entity_view(target))
+        reward_source = target.name if visible else 'Unseen enemy'
+        if self.world.kind != 'dungeon':
+            self.items.monster_died(target, source=reward_source)
+            return
+
+        definition = MONSTERS[target.monster_id]
+        profile = 'elite' if target.elite else definition.loot_profile
+        table, rolls = self.loot_profiles[profile]
+        self.items.monster_died(target, progression_loot(table, target.level), rolls, source=reward_source)
+        amount = xp_reward(definition.xp, target.level, target.dungeon_tier, bool(target.elite))
+        self.world.mutator_base_xp += amount
+        self.grant_xp(amount, reward_source)
+        if target.is_boss:
+            self.world.boss_defeated_run = self.world.run
+            portal = next(o for o in self.world.objects.values() if o.kind == 'exit')
+            if self.world.objective is None:
+                portal.state = 'active'
+            suffix = '; exit unlocked' if self.world.objective is None or self.world.objective.kind == 'boss_hunt' else ''
+            boss_label = definition.name if visible else 'Unseen boss'
+            self.logs.append(f'[Boss] {boss_label} defeated{suffix}')
+            if visible:
+                self.emit('boss_killed', source, target.id, enemy=self._entity_view(target))
+        from scriptfall.game.dungeon.objectives import enemy_died
+        enemy_died(self, target)
 
     def _cast(self, command: CastSkill, report_failure: bool = True, basic_attack: bool = False) -> None:
         # Damage recording confirms dummy contact after resource/mechanic hooks.
@@ -858,19 +860,18 @@ class Simulation:
     def _evade(self, command):
         from scriptfall.game.evade import DISTANCE
         reason = ''
+        direction = unit_direction(command.dx, command.dy)
         if self.player.hp <= 0:
             reason = 'player is dead'
-        elif not all(isfinite(v) for v in (command.dx, command.dy)) or not hypot(command.dx, command.dy):
+        elif direction is None:
             reason = 'explicit nonzero finite direction required'
         elif self.evade.active:
             reason = 'Evade already active'
         elif not self.evade.charges:
             reason = 'no charges'
         if not reason:
-            scale = max(abs(command.dx), abs(command.dy))
-            ux, uy = command.dx / scale, command.dy / scale
-            length = hypot(ux, uy)
-            dx, dy = ux / length * DISTANCE, uy / length * DISTANCE
+            ux, uy = direction
+            dx, dy = ux * DISTANCE, uy * DISTANCE
             before = (self.player.x, self.player.y)
             self._move(self.player, dx, dy, 0, distance_limit=DISTANCE, known_only=True)
             if before == (self.player.x, self.player.y):
@@ -992,8 +993,7 @@ class Simulation:
                                      max(8, min(self.height - 8, command.y)))
                 self._direction = (0, 0)
             else:
-                length = hypot(*values)
-                self._direction = (command.dx / length, command.dy / length) if length else (0, 0)
+                self._direction = unit_direction(*values) or (0, 0)
                 self._destination = None
         elif isinstance(command, Stop):
             self._direction, self._destination, self._target, self._exploring = (0, 0), None, None, False

@@ -1,6 +1,7 @@
 """Select victims without changing state; reject invalid targeting intentions."""
 from math import hypot, isfinite
 from scriptfall.game.commands import CastSkill
+from scriptfall.game.geometry import unit_direction
 from scriptfall.game.models import Entity
 from scriptfall.game.skills import SkillDefinition, Targeting
 
@@ -66,10 +67,14 @@ def select_targets(skill: SkillDefinition, command: CastSkill, caster: Entity,
     else:
         assert command.direction is not None
         dx, dy = command.direction
-    length = hypot(dx, dy)
-    if not all(isfinite(v) for v in (dx, dy, length)) or length == 0:
+    direction = unit_direction(dx, dy)
+    if direction is None:
         raise CastRejected('invalid direction')
-    return tuple(e for e in alive if caster.distance(e) <= skill.range and
-                 (caster.distance(e) == 0 or
-                  ((e.x - caster.x) * dx + (e.y - caster.y) * dy) /
-                  (caster.distance(e) * length) >= skill.cone_cosine))
+    ux, uy = direction
+    targets = []
+    for enemy in alive:
+        distance = caster.distance(enemy)
+        projection = (enemy.x - caster.x) * ux + (enemy.y - caster.y) * uy
+        if distance <= skill.range and projection >= distance * skill.cone_cosine:
+            targets.append(enemy)
+    return tuple(targets)

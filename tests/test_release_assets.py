@@ -194,6 +194,34 @@ def previous_delivery(dist):
     return previous
 
 
+@pytest.mark.parametrize('external_kind', ['file', 'directory'])
+def test_delivery_rejects_external_links_even_in_unlisted_kit_contents(tmp_path, monkeypatch, external_kind):
+    archiver, kit, _, _, calls = delivery_fixture(tmp_path, monkeypatch)
+    previous = previous_delivery(archiver.DIST)
+    outside = tmp_path / 'outside'
+    outside.mkdir()
+    external_file = outside / 'private.txt'
+    external_file.write_text('outside the kit')
+    (kit / 'extra').symlink_to(external_file if external_kind == 'file' else outside)
+    with pytest.raises(ValueError, match='External source-kit link'):
+        archiver.main()
+    assert not calls
+    assert all(path.read_bytes() == data for path, data in previous.items())
+
+
+def test_delivery_keeps_internal_links_and_extra_regular_files(tmp_path, monkeypatch):
+    from scriptfall.version import __version__
+    archiver, kit, _, _, _ = delivery_fixture(tmp_path, monkeypatch)
+    (kit / 'notes.txt').write_text('retained instructions')
+    (kit / 'notes-link').symlink_to('notes.txt')
+    archiver.main()
+    name = f'Scriptfall-LGPL-Source-{__version__}'
+    with tarfile.open(archiver.DIST / f'{name}.tar.gz') as archive:
+        assert archive.extractfile(f'{name}/notes.txt').read() == b'retained instructions'
+        link = archive.getmember(f'{name}/notes-link')
+        assert link.issym() and link.linkname == 'notes.txt'
+
+
 @pytest.mark.parametrize('reserved', ['README.md', 'LGPL_DISTRIBUTION.md', 'RELINKING.md', './README.md'])
 def test_reserved_recipe_is_rejected_before_any_delivery_replacement(tmp_path, monkeypatch, reserved):
     archiver, kit, manifest, _, calls = delivery_fixture(tmp_path, monkeypatch)

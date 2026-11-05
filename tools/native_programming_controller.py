@@ -4,7 +4,6 @@ Not a physical keyboard, IME composition, or multi-monitor human playtest.
 """
 import atexit
 import ctypes as C
-import gc
 import json
 import os
 import subprocess
@@ -12,11 +11,9 @@ import sys
 import traceback
 from time import perf_counter
 import pygame
-from scriptfall.ui.programming_window import ProgrammingWindow
-from scriptfall.ui.exit_guard import ExitGuard
+from scriptfall.ui.host_state import active_host
 from scriptfall.ui.character_workspace import CharacterWorkspace
 from scriptfall.ui.game_screen import GameScreen
-from scriptfall.scripting.runtime import ScriptRuntime
 
 real_get = pygame.event.get
 frame = 0
@@ -99,13 +96,12 @@ def _programming_events():
     global frame,last_frame,position,ticks,retained,paused_ticks,maximized_size
     global close_editor, close_guard, close_saved_text, close_disk_text
     global _controller_path, _controller_context
-    shells=[o for o in gc.get_objects() if isinstance(o,ProgrammingWindow)]
-    runtimes=[o for o in gc.get_objects() if isinstance(o,ScriptRuntime)]
-    if not shells or not runtimes: return real_get()
-    shell=shells[0]; ui=shell.ui; runtime=runtimes[-1]
     import scriptfall
-    from scriptfall.game.simulation import Simulation
-    game=next(o for o in gc.get_objects() if isinstance(o,Simulation))
+    host = active_host()
+    if host is None:
+        return real_get()
+    shell, ui = host.view.programming_window, host.view.programming
+    runtime, game = host.session.runtime, host.session.simulation
     frame+=1
     _controller_path = ui.editor.path
     _controller_context = dict(frame=frame, panel=shell.panel, active_panel=ui.active_panel,
@@ -289,8 +285,7 @@ def _programming_events():
     if frame == 200:
         assert ui.editor.dirty and ui.editor.text.endswith('# native close decision')
         close_editor = ui.editor
-        close_guard = next(o for o in gc.get_objects() if isinstance(o, ExitGuard)
-                           and o is not ui.guard and o.editor is ui.editor)
+        close_guard = host.input.exit_guard
         close_saved_text, close_disk_text = ui.editor.text, ui.editor.path.read_text()
         shell.main.focus()
         send(shell.main.handle, 'performClose:', (None,), (C.c_void_p,), None)

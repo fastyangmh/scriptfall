@@ -114,9 +114,14 @@ class HostContext:
 _ACTIVE_HOST: ContextVar[HostContext | None] = ContextVar('scriptfall_desktop_host', default=None)
 
 
+def active_host() -> HostContext | None:
+    """Return the bound desktop, or None before assembly and after release."""
+    return _ACTIVE_HOST.get()
+
+
 def current_host() -> HostContext:
     """Return the active desktop for trusted host diagnostics and native drivers."""
-    host = _ACTIVE_HOST.get()
+    host = active_host()
     if host is None:
         raise RuntimeError('No active desktop host')
     return host

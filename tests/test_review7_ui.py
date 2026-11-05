@@ -9,19 +9,11 @@ from scriptfall.game.dungeon.maps import Tile, TileMap
 from scriptfall.game.dungeon.world import WorldObject
 from scriptfall.game.simulation import Simulation
 from scriptfall.game.town import NPCS
-from scriptfall.ui.bindings import KEYMAP
 from scriptfall.ui.dungeon_events import DungeonEventPanel
 from scriptfall.ui.input import click, interact_nearest, interaction_prompt, nearby_object
 
 
-@pytest.fixture(autouse=True)
-def display(monkeypatch):
-    monkeypatch.setenv('SDL_VIDEODRIVER', 'dummy')
-    monkeypatch.setenv('SDL_AUDIODRIVER', 'dummy')
-    KEYMAP.configure()
-    yield
-    KEYMAP.configure()
-    pygame.quit()
+pytestmark = pytest.mark.usefixtures('headless_controls')
 
 
 def interaction_pair(*, reachable_kind='chest'):

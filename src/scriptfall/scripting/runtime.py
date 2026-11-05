@@ -58,6 +58,12 @@ class Console(TextIOBase):
     def __init__(self, log: Callable[[str], None]) -> None:
         super().__init__()
         self.log, self.pending, self.remaining = log, '', 8192
+        self._host_stdout = sys.stdout
+
+    def _log_line(self, line: str) -> None:
+        # Host loggers may themselves print; keep their output out of this console.
+        with redirect_stdout(self._host_stdout):
+            self.log('[Python] ' + line)
 
     def _ensure_open(self) -> None:
         if self.closed:
@@ -78,13 +84,13 @@ class Console(TextIOBase):
         self.pending += value
         while '\n' in self.pending:
             line, self.pending = self.pending.split('\n', 1)
-            self.log('[Python] ' + line)
+            self._log_line(line)
         return size
 
     def flush(self) -> None:
         self._ensure_open()
         if self.pending:
-            self.log('[Python] ' + self.pending)
+            self._log_line(self.pending)
             self.pending = ''
 
 
@@ -212,7 +218,9 @@ class ScriptRuntime:
         cpu_started = process_time()
         self.last_observation_ms = 0.0
         try:
-            with module_registration(module or self._module), redirect_stdout(console), command_batch(), observation_batch():
+            # Restore the host and flush partial output before committing commands.
+            with (command_batch(), console, module_registration(module or self._module),
+                  redirect_stdout(console), observation_batch()):
                 if prepare_observation:
                     # Detached host facts are input preparation, like committing
                     # the bounded command batch is host work after the callback.
@@ -234,14 +242,16 @@ class ScriptRuntime:
                         raise TypeError('update() must be synchronous; async and generator results are not supported')
                     return result
         finally:
-            try:
-                console.close()
-            finally:
-                self.last_execution_ms = (monotonic() - started) * 1000
-                self.last_execution_cpu_ms = (process_time() - cpu_started) * 1000
+            self.last_execution_ms = (monotonic() - started) * 1000
+            self.last_execution_cpu_ms = (process_time() - cpu_started) * 1000
+
+    def _restore_healthy_module(self) -> None:
+        self._module = self._healthy_module
+        self._module_filename = self._healthy_filename
 
     def _error(self, error: BaseException) -> None:
         self.state = ScriptState.ERROR
+        self.limit_diagnostic = None
         if isinstance(error, ExecutionLimit):
             # Coordinates/function names only: never copy a player's source buffer.
             frames = traceback.extract_tb(error.__traceback__)[-8:]
@@ -287,11 +297,16 @@ class ScriptRuntime:
             self._module = module
             self._module_filename = filename
             self.last_error = ''
+            self.limit_diagnostic = None
             if self.state == ScriptState.ERROR:
                 self.state = ScriptState.PAUSED
             self.log('[Script] Loaded ' + str(self.path))
             return True
         except (Exception, ExecutionLimit, SystemExit) as error:
+            # A loaded edit may still be awaiting its first callback when the
+            # next edit fails. Prefer the last proven strategy and its globals.
+            if self._healthy_module is not None:
+                self._restore_healthy_module()
             self._error(error)
             return False
 
@@ -332,6 +347,5 @@ class ScriptRuntime:
             self._healthy_module = self._module
             self._healthy_filename = self._module_filename
         except (Exception, ExecutionLimit, SystemExit) as error:
-            self._module = self._healthy_module
-            self._module_filename = self._healthy_filename
+            self._restore_healthy_module()
             self._error(error)

@@ -54,6 +54,19 @@ def test_native_controls_observe_actual_assembled_panels(tmp_path, monkeypatch):
         current_host()
 
 
+def test_host_driver_propagates_event_failures_without_touching_player_data(tmp_path, monkeypatch):
+    from scriptfall.game.simulation import Simulation
+    player_data = tmp_path / 'player-data'
+    monkeypatch.setenv('SCRIPTFALL_USER_DATA', str(player_data))
+
+    def failed_event(shell):
+        raise AssertionError('scheduled event failed')
+
+    with pytest.raises(AssertionError, match='scheduled event failed'):
+        run_host(monkeypatch, tmp_path, Simulation(), [failed_event])
+    assert not player_data.exists()
+
+
 def test_render_observer_installed_after_assembly_sees_embedded_frame(tmp_path, monkeypatch):
     from scriptfall.game.simulation import Simulation
     from scriptfall.ui import host_frames
@@ -71,3 +84,32 @@ def test_render_observer_installed_after_assembly_sees_embedded_frame(tmp_path, 
 
     frames = run_host(monkeypatch, tmp_path, game, [open_pause])
     assert observed == frames
+
+
+def test_clipboard_driver_waits_for_game_and_uses_live_session(tmp_path, monkeypatch):
+    from scriptfall.game.simulation import Simulation
+    from scriptfall.scripting.runtime import ScriptRuntime
+    from scriptfall.ui.programming import ProgrammingUI
+
+    # An old session may still be referenced while the title waits for Continue.
+    old_game = Simulation()
+    old_panel = ProgrammingUI(tmp_path / 'old.py')
+    old_runtime = ScriptRuntime(old_panel.editor.path, old_game.logs.append, auto_start=False)
+    native_keys = []
+    monkeypatch.setenv('SCRIPTFALL_CLIPBOARD_CONTINUE', '1')
+    monkeypatch.setattr(pygame.event, 'get', lambda: [])
+    namespace = {'native': lambda *args: native_keys.append(args)}
+    exec(Path('tools/native_clipboard_acceptance.py').read_text(), namespace)
+
+    assert namespace['events']() == []
+    assert native_keys == [('\r', 36)] and namespace['frame'] == 0
+
+    def inspect(shell):
+        namespace['events']()
+        session = current_host().session
+        assert namespace['game'] is session.simulation and namespace['game'] is not old_game
+        assert namespace['runtime'] is session.runtime and namespace['runtime'] is not old_runtime
+        assert namespace['frame'] == 1
+        return []
+
+    run_host(monkeypatch, tmp_path, Simulation(), [inspect])

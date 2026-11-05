@@ -190,6 +190,32 @@ def runner_fixture(tmp_path, monkeypatch, source='def test_ok(): assert True\n')
     return run_tests
 
 
+@pytest.mark.parametrize('settings', ['environment', 'configuration'])
+def test_full_suite_cannot_hide_a_failure_with_pytest_addopts(tmp_path, monkeypatch, settings):
+    runner = runner_fixture(tmp_path, monkeypatch,
+        'def test_visible(): pass\ndef test_hidden_failure(): assert False\n')
+    if settings == 'environment':
+        monkeypatch.setenv('PYTEST_ADDOPTS', '-k visible')
+    else:
+        (tmp_path / 'pytest.ini').write_text('[pytest]\naddopts = -k visible\n')
+    assert runner.main() == 1
+    output, = (tmp_path / 'build/validation').iterdir()
+    receipt = json.loads((output / 'summary.json').read_text())
+    assert (receipt['status'], receipt['tests'], receipt['failures']) == ('failed', 2, 1)
+    assert receipt['every_collected_case_executed_once']
+
+
+def test_full_suite_recognizes_class_case_and_parametrized_node_id(tmp_path, monkeypatch):
+    runner = runner_fixture(tmp_path, monkeypatch,
+        'import pytest\nclass TestGroup:\n'
+        '    @pytest.mark.parametrize("n", [7], ids=["one::two"])\n'
+        '    def test_class_case(self, n): assert n == 7\n')
+    assert runner.main() == 0
+    output, = (tmp_path / 'build/validation').iterdir()
+    receipt = json.loads((output / 'summary.json').read_text())
+    assert receipt['tests'] == 1 and receipt['every_collected_case_executed_once']
+
+
 def test_default_runner_preserves_two_runs_and_source_environment(tmp_path, monkeypatch):
     runner = runner_fixture(tmp_path, monkeypatch)
     assert runner.main() == 0

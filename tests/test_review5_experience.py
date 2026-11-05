@@ -9,14 +9,7 @@ from tests.support.character_workspace_host import capture_workspace, click
 from tests.support.controls import host, key, tap
 
 
-@pytest.fixture(autouse=True)
-def display(monkeypatch):
-    monkeypatch.setenv('SDL_VIDEODRIVER', 'dummy')
-    monkeypatch.setenv('SDL_AUDIODRIVER', 'dummy')
-    KEYMAP.configure()
-    yield
-    KEYMAP.configure()
-    pygame.quit()
+pytestmark = pytest.mark.usefixtures('headless_controls')
 
 
 @pytest.mark.parametrize('custom', [False, True], ids=['default', 'remapped'])

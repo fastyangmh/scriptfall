@@ -1,5 +1,10 @@
 """Reusable setup and drivers for controls tests."""
+import logging
+
 import pygame
+from scriptfall.paths import UserPaths
+from scriptfall.ui import app
+from scriptfall.ui.host_state import current_host
 
 
 def key(value, mod=0, repeat=False):
@@ -10,9 +15,13 @@ def tap(value):
     return [key(value), pygame.event.Event(pygame.KEYUP, key=value)]
 
 
+def launch_session(tmp_path):
+    """Run one desktop session against test storage; surface errors directly to pytest."""
+    return app._launch(UserPaths(tmp_path), logging.getLogger(__name__))
+
+
 def host(monkeypatch, tmp_path, game, schedule, *, simulation_factory=None):
     """Actual event loop and domain ticks, with a deterministic SDL event source."""
-    from scriptfall.ui import app
     monkeypatch.setenv('SDL_VIDEODRIVER', 'dummy')
     monkeypatch.setattr(app, 'Simulation', simulation_factory or (lambda *a, **kw: game))
     shells = []; frames = []; batch = iter(schedule)
@@ -28,7 +37,10 @@ def host(monkeypatch, tmp_path, game, schedule, *, simulation_factory=None):
     class Clock:
         def tick(self, fps): return 100
     monkeypatch.setattr(pygame.time, 'Clock', Clock)
-    monkeypatch.setattr(pygame.display, 'flip', lambda: frames.append(game.snapshot()))
+    def record_frame():
+        frames.append(current_host().session.simulation.snapshot())
+
+    monkeypatch.setattr(pygame.display, 'flip', record_frame)
     monkeypatch.setattr('sys.argv', ['scriptfall', '--training', '--no-audio', '--script', str(tmp_path/'test.py'), '--frames', str(len(schedule))])
-    app.main()
+    launch_session(tmp_path)
     return frames

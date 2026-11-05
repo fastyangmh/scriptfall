@@ -61,6 +61,16 @@ def test_invalid_positions_and_stale_targets():
         game.tick(float('nan'))
 
 
+def test_finite_diagonal_movement_is_independent_of_direction_magnitude():
+    positions = []
+    for magnitude in (1.0, 1.7e308):
+        game = Simulation()
+        game.commands.submit(Move(magnitude, magnitude))
+        game.tick()
+        positions.append(game.snapshot().player.position)
+    assert positions[1] == pytest.approx(positions[0])
+
+
 def test_attack_range_cooldown_damage_and_death():
     game = Simulation()
     enemy = game.enemies[0]

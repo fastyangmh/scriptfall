@@ -71,11 +71,11 @@ class ProgrammingUI:
         return ('Examples' if self.examples_visible else 'Editor' if self.editor_visible else
                 'API' if self.reference_visible else 'Events' if self.event_mode else 'Console')
 
-    def select_panel(self, panel, game):
-        self.cancel_drag()
-        self.debug_menu = None
+    def select_panel(self, panel, game=None):
         if panel not in PANELS:
             raise ValueError('Unknown programming panel')
+        self.cancel_drag()
+        self.debug_menu = None
         if self.browser and panel != 'Examples':
             self.browser.cancel()
         self.examples_visible = panel == 'Examples'
@@ -84,8 +84,11 @@ class ProgrammingUI:
         self.console_visible = panel in ('Console', 'Events')
         self.event_mode = panel == 'Events'
         self.focused = True
-        if panel == 'Examples':
-            self.open_examples(game)
+        if panel == 'Examples' and game is not None:
+            if self.browser is None:
+                from scriptfall.ui.example_browser import ExampleBrowser
+                self.browser = ExampleBrowser(self.editor)
+            self.browser.bind(self.editor, game)
 
     def cycle_panel(self, game, reverse=False):
         self.select_panel(PANELS[(PANELS.index(self.active_panel) + (-1 if reverse else 1)) % len(PANELS)], game)
@@ -255,14 +258,7 @@ class ProgrammingUI:
         game.logs.append(f'[Editor] {name} template in buffer; Ctrl+Z undo, Ctrl/Cmd+S saves.')
 
     def open_examples(self, game):
-        self.cancel_drag()
-        self.debug_menu = None
-        from scriptfall.ui.example_browser import ExampleBrowser
-        if self.browser is None:
-            self.browser = ExampleBrowser(self.editor)
-        self.browser.bind(self.editor, game)
-        self.examples_visible = self.focused = True
-        self.editor_visible = self.console_visible = self.reference_visible = False
+        self.select_panel('Examples', game)
 
     def _handle(self, event, runtime: ScriptRuntime, game, application=None) -> bool:
         from scriptfall.ui.display import DisplayTransform

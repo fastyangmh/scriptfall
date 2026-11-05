@@ -1,6 +1,5 @@
 """Public end-to-end loot/crafting/challenge/reload scenarios with actual combat."""
 from pathlib import Path
-import sys
 import pytest
 import scriptfall
 from scriptfall.application import Application
@@ -10,8 +9,7 @@ from scriptfall.persistence.database import Database
 from scriptfall.persistence.mappers import logical_snapshot
 from scriptfall.persistence.repositories import SaveRepository
 from scriptfall.scripting.runtime import ScriptRuntime
-sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'tools'))
-from balance_report import benchmark_state
+from tools.balance_report import benchmark_state
 
 
 def application(path,class_id,power=None):

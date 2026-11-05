@@ -129,6 +129,22 @@ def test_nested_overflow_does_not_partially_merge_other_queues():
     assert second.pending() == ()
 
 
+def test_nested_overflow_counts_pending_and_enclosing_commands():
+    queue = CommandQueue(capacity=4)
+    queue.submit(Move(0, -1))
+    with command_batch():
+        queue.submit(Move(1, 0))
+        with command_batch():
+            queue.submit(Move(0, 1))
+            with pytest.raises(OverflowError):
+                with command_batch():
+                    queue.submit(Move(-1, 0))
+                    queue.submit(Move(-1, 0))
+            queue.submit(Move(1, 1))
+
+    assert queue.pending() == (Move(0, -1), Move(1, 0), Move(0, 1), Move(1, 1))
+
+
 @pytest.mark.parametrize(('key', 'value'), (
     ('automation', '"yes"'),
     ('master_volume', '2'),

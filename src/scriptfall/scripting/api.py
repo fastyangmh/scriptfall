@@ -61,6 +61,10 @@ from scriptfall.game.training import TrainingView
 from scriptfall.game.journey import JourneyView
 
 
+def _inside_world(state: Snapshot, x: float, y: float) -> bool:
+    return 8 <= x <= state.width - 8 and 8 <= y <= state.height - 8
+
+
 class EventsAPI:
     def __init__(self, read: Callable[[], Snapshot]) -> None:
         self._read = read
@@ -156,46 +160,27 @@ class WorldAPI:
 
         return OFFERS if self.in_town() else ()
 
-    def nearest_material(self) -> MaterialView | None:
+    def _nearest_drop(self, drop_type):
         state = self._read()
         x, y = state.player.position
-
         return min(
-            self.material_drops(),
-            key=lambda material: (
-                hypot(material.position[0] - x, material.position[1] - y)
-                if material.position
+            (drop for drop in state.ground_items if isinstance(drop, drop_type)),
+            key=lambda drop: (
+                hypot(drop.position[0] - x, drop.position[1] - y)
+                if drop.position
                 else float("inf")
             ),
             default=None,
         )
+
+    def nearest_material(self) -> MaterialView | None:
+        return self._nearest_drop(MaterialView)
 
     def nearest_gold(self) -> GoldView | None:
-        state = self._read()
-        x, y = state.player.position
-
-        return min(
-            self.gold_drops(),
-            key=lambda gold: (
-                hypot(gold.position[0] - x, gold.position[1] - y)
-                if gold.position
-                else float("inf")
-            ),
-            default=None,
-        )
+        return self._nearest_drop(GoldView)
 
     def nearest_item(self) -> ItemView | None:
-        state = self._read()
-        x, y = state.player.position
-        return min(
-            self.items(),
-            key=lambda item: (
-                hypot(item.position[0] - x, item.position[1] - y)
-                if item.position
-                else float("inf")
-            ),
-            default=None,
-        )
+        return self._nearest_drop(ItemView)
 
     def distance(
         self,
@@ -215,29 +200,25 @@ class WorldAPI:
             raise ValueError("distance requires two finite coordinate pairs")
         return dist(*positions)
 
-    def nearest_chest(self) -> ObjectView | None:
-        """Nearest discovered chest, including used chests."""
+    def _nearest_object(self, kind: str) -> ObjectView | None:
+        state = self._read()
         return min(
-            self.chests(),
-            key=lambda o: self.distance(self._read().player.position, o),
+            (obj for obj in state.objects if obj.kind == kind),
+            key=lambda obj: self.distance(state.player.position, obj),
             default=None,
         )
+
+    def nearest_chest(self) -> ObjectView | None:
+        """Nearest discovered chest, including used chests."""
+        return self._nearest_object("chest")
 
     def nearest_shrine(self) -> ObjectView | None:
         """Nearest discovered shrine, including used shrines."""
-        return min(
-            self.shrines(),
-            key=lambda o: self.distance(self._read().player.position, o),
-            default=None,
-        )
+        return self._nearest_object("shrine")
 
     def nearest_door(self) -> ObjectView | None:
         """Nearest discovered door, including open doors."""
-        return min(
-            self.doors(),
-            key=lambda o: self.distance(self._read().player.position, o),
-            default=None,
-        )
+        return self._nearest_object("door")
 
     def current_map(self) -> str:
         return self._read().map_name
@@ -289,7 +270,7 @@ class WorldAPI:
     def is_walkable(self, x: float, y: float) -> bool:
         state = self._read()
         if state.map_view is None:
-            return 8 <= x <= state.width - 8 and 8 <= y <= state.height - 8
+            return _inside_world(state, x, y)
         return state.map_view.is_walkable(x, y)
 
     def is_visible(self, x: float, y: float) -> bool:
@@ -338,7 +319,7 @@ class WorldAPI:
         state = self._read()
         view = state.map_view
         if view is None:
-            return (state.player.position, (x, y)) if self.is_walkable(x, y) else ()
+            return (state.player.position, (x, y)) if _inside_world(state, x, y) else ()
         from math import isfinite
 
         if not all(isfinite(v) for v in (x, y)):
@@ -466,7 +447,8 @@ class PlayerAPI:
 
     @property
     def hp_percent(self) -> float:
-        return 100 * self.hp / self.max_hp
+        player = self._read().player
+        return 100 * player.hp / player.max_hp
 
     @property
     def position(self) -> tuple[float, float]:
@@ -829,28 +811,29 @@ class PlayerAPI:
     def legendary_powers(self) -> tuple[LegendaryPowerView, ...]:
         return self._read().legendary_library
 
-    def _carried(self, item):
+    @staticmethod
+    def _carried(inventory, item):
         item_id = item if isinstance(item, str) else item.id
-        known = next((i for i in self._read().inventory if i.id == item_id), None)
+        known = next((i for i in inventory if i.id == item_id), None)
         if known is None:
             raise ValueError("item is not in inventory")
         return known
 
     def salvage_yield(self, item: ItemView | str) -> Mapping[str, int]:
-        return salvage_yield(self._carried(item))
+        return salvage_yield(self._carried(self._read().inventory, item))
 
     def salvage(self, item: ItemView | str) -> None:
         self._submit(SalvageItem(item if isinstance(item, str) else item.id))
 
     def reroll_cost(self, item: ItemView | str) -> Mapping[str, int]:
-        return reroll_cost(self._carried(item))
+        return reroll_cost(self._carried(self._read().inventory, item))
 
     def reroll_options(
         self, item: ItemView | str, affix_index: int
     ) -> tuple[RerollOption, ...]:
         state = self._read()
         return reroll_options(
-            self._carried(item),
+            self._carried(state.inventory, item),
             affix_index,
             state.crafting_identity,
             state.crafting_sequence,

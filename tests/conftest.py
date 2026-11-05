@@ -3,6 +3,7 @@ import pygame
 import pytest
 from scriptfall.game.simulation import Simulation
 from scriptfall.scripting.runtime import ScriptRuntime
+from scriptfall.ui.bindings import KEYMAP
 from scriptfall.ui.programming import ProgrammingUI
 
 
@@ -27,4 +28,14 @@ def title_display(monkeypatch):
     monkeypatch.setenv('SDL_VIDEODRIVER', 'dummy')
     pygame.display.init(); pygame.font.init()
     yield
+    pygame.quit()
+
+
+@pytest.fixture
+def headless_controls(monkeypatch):
+    monkeypatch.setenv('SDL_VIDEODRIVER', 'dummy')
+    monkeypatch.setenv('SDL_AUDIODRIVER', 'dummy')
+    KEYMAP.configure()
+    yield
+    KEYMAP.configure()
     pygame.quit()

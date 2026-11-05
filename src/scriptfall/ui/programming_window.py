@@ -12,7 +12,6 @@ import pygame
 from scriptfall.ui.bindings import KEYMAP
 from scriptfall.persistence.mappers import Preferences
 
-from scriptfall.ui.programming import PANELS
 INPUT_EVENTS = (pygame.KEYDOWN, pygame.KEYUP, pygame.TEXTINPUT, pygame.TEXTEDITING,
                 pygame.MOUSEBUTTONDOWN, pygame.MOUSEBUTTONUP, pygame.MOUSEMOTION,
                 pygame.MOUSEWHEEL)
@@ -100,27 +99,20 @@ class ProgrammingWindow:
     def game_focused(self):
         return self.focused_id == self.main.id if self.main else pygame.key.get_focused()
 
-    def select(self, panel):
-        self.ui.cancel_drag()
-        self.ui.debug_menu = None
+    def select(self, panel, game=None):
+        self.ui.select_panel(panel, game)
         self.panel = panel
-        if panel not in PANELS:
-            raise ValueError('Unknown programming panel')
-        self.ui.examples_visible = panel == 'Examples'
-        if panel != 'Examples' and self.ui.browser:
-            self.ui.browser.cancel()
-        self.ui.editor_visible = panel == 'Editor'
-        self.ui.reference_visible = panel == 'API'
-        self.ui.console_visible = panel in ('Console', 'Events')
-        self.ui.event_mode = panel == 'Events'
         self.ui.focused = self.visible and self.focused_id == self.window.id
         self.redraw = True
 
     def remember(self, application=None):
         preferences = application.preferences if application else self.preferences
-        fields = dict(editor_visible=self.visible, console_visible=self.visible,
-                      programming_panel='Editor' if self.panel == 'Examples' else self.panel,
-                      editor_font_size=self.ui.editor.font_size)
+        fields = dict(editor_font_size=self.ui.editor.font_size)
+        if self.fallback:
+            fields.update(editor_visible=self.ui.editor_visible, console_visible=self.ui.console_visible)
+        else:
+            fields.update(editor_visible=self.visible, console_visible=self.visible,
+                          programming_panel='Editor' if self.panel == 'Examples' else self.panel)
         if self.window:
             width, height = self.window.size
             x, y = self.window.position
@@ -152,9 +144,7 @@ class ProgrammingWindow:
             self.visible = True
             self.focused_id = self.window.id
             self.ui.layout_size = self.window.size
-            self.select(panel or self.panel)
-            if self.panel == 'Examples':
-                self.ui.open_examples(game)
+            self.select(panel or self.panel, game)
             try:
                 self.ui.editor.refresh()
             except OSError as error:
@@ -242,9 +232,7 @@ class ProgrammingWindow:
             self.ui.sync_text_input(reset=True)
             return 'consumed'
         if self.window and identity == self.window.id:
-            if event.type == pygame.WINDOWMINIMIZED:
-                self.minimized = True
-            elif event.type in (pygame.WINDOWRESTORED, pygame.WINDOWMAXIMIZED):
+            if event.type in (pygame.WINDOWRESTORED, pygame.WINDOWMAXIMIZED):
                 self.minimized = False
             if event.type in (pygame.WINDOWMOVED, pygame.WINDOWRESIZED, pygame.WINDOWSIZECHANGED):
                 # Save geometry on close/quit, avoiding SQLite writes during dragging.
@@ -299,11 +287,15 @@ class ProgrammingWindow:
         self.render_ms = (perf_counter() - start) * 1000
 
     def shutdown(self, application=None):
-        self.ui.cancel_drag()
-        self.remember(application)
-        self.ui.focused = False
-        self.ui.sync_text_input(suspended=True)
-        if self.window:
-            self.window.destroy()
-            self.window = None
-        self.visible = False
+        try:
+            self.remember(application)
+        finally:
+            self.ui.focused = False
+            try:
+                self.ui.sync_text_input(suspended=True)
+            finally:
+                window, self.window = self.window, None
+                self.visible = self.minimized = False
+                self.focused_id = None
+                if window is not None:
+                    window.destroy()

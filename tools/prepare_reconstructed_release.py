@@ -12,7 +12,7 @@ import subprocess
 import sys
 
 from tools.reconstruct_dependencies import verified_components
-from tools.prepare_release_assets import validate_source_kit
+from tools.prepare_release_assets import copy_source_kit, validate_source_kit
 from tools.source_identity import validate_candidate
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -44,7 +44,7 @@ def prepare(kit, reconstruction, review_path, acceptance):
     rebuilt = json.loads((reconstruction/'reconstruction.json').read_text())
     if rebuilt.get('status') != 'passed' or rebuilt.get('input_manifest') != manifest:
         raise ValueError('Reconstruction does not prove these source inputs')
-    wheel = Path(rebuilt['wheel'])
+    wheel = Path(rebuilt['wheel']).resolve()
     if not wheel.is_relative_to(reconstruction.resolve()):
         raise ValueError('Rebuilt wheel escapes reconstruction directory')
     if hashlib.sha256(wheel.read_bytes()).hexdigest() != rebuilt['wheel_sha256']:
@@ -56,9 +56,8 @@ def prepare(kit, reconstruction, review_path, acceptance):
     destination = ROOT/'dist'/f'Scriptfall-macOS-{__version__}'
     if destination.exists(): raise FileExistsError(destination)
     destination.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copytree(bundle.parent, destination, symlinks=True)
     reviewed = reconstruction/'reviewed-source-kit'
-    shutil.copytree(kit, reviewed)
+    copy_source_kit(kit, reviewed)
     manifest.update(source_sha256=metadata['source_identity']['sha256'],
         candidate_sha256=metadata['candidate_identity']['sha256'],
         content_review=dict(status='reviewed', reviewer=review['reviewer'],
@@ -70,6 +69,7 @@ def prepare(kit, reconstruction, review_path, acceptance):
     for name in ('recipe-original.sh','recipe-adapted.sh','reconstruction.json'):
         shutil.copy2(reconstruction/name, reviewed/name)
     validate_source_kit(reviewed, candidate=metadata)
+    shutil.copytree(bundle.parent, destination, symlinks=True)
     subprocess.run([sys.executable,'-m','tools.prepare_release_assets','--lgpl-kit',str(reviewed),
                     '--acceptance',str(acceptance)],cwd=ROOT,check=True)
 

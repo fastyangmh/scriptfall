@@ -242,21 +242,28 @@ def test_six_class_seeded_combat_owner_rewards_and_lifecycle(effect, class_id):
         assert obj.state == 'available'  # Friendly actors do not activate events.
     decide(game, obj)
     waves = 2 if effect == 'trial_chamber' else 1
+    defeated_guardians = []
     for _ in range(waves):
         for enemy in list(game.enemies):
             if enemy.id not in obj.guardian_ids:
                 continue
             damage = apply_damage(DamageRequest(attacker.id, enemy.id, DamageType.PHYSICAL, 99999, 0),
                                   attacker, enemy, game.rng)
+            prior_xp = game.world.mutator_base_xp
             game._record_damage(damage)
-            prior = (game.progression.xp, tuple(game.items.ground))
+            awarded_xp = game.world.mutator_base_xp
+            assert awarded_xp > prior_xp
+            rewarded = game.progression.xp, tuple(game.items.ground)
             game._record_damage(damage)
-            assert prior == (game.progression.xp, tuple(game.items.ground))
-            assert enemy.id in game._rewarded_monsters
+            assert game.world.mutator_base_xp == awarded_xp
+            assert (game.progression.xp, tuple(game.items.ground)) == rewarded
+            defeated_guardians.append(enemy.id)
         update_events(game)
     assert obj.state == 'completed' and game.events.count('dungeon_event_completed') == 1
-    if class_id == 'summoner':
-        assert all(e.source_id == attacker.id for e in game.events.views() if e.type == 'enemy_died')
+    deaths = [event for event in game.events.views() if event.type == 'enemy_died']
+    assert defeated_guardians
+    assert sorted(event.target_id for event in deaths) == sorted(defeated_guardians)
+    assert all(event.source_id == attacker.id for event in deaths)
     game.player.hp = 0
     game.tick()
     assert game.world.kind == 'town' and not game.minions.owned and not game.enemies

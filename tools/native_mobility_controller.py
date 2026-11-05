@@ -1,13 +1,11 @@
 """Focused Cocoa build-panel and manual/public-Python movement Rank 2 smoke."""
 import ctypes as C
-import gc
 import json
 import pygame
-from scriptfall.game.simulation import Simulation
 from scriptfall.game.models import Entity
 from scriptfall.game.stats import CharacterStats, Stats
 from scriptfall.ui.builds import BuildPanel
-from scriptfall.ui.programming_window import ProgrammingWindow
+from scriptfall.ui.host_state import active_host
 _real_get = pygame.event.get
 _frame = 0
 _facts = {}
@@ -16,12 +14,11 @@ _facts = {}
 def events():
     global _frame, _before, _origin, _skill, _manual_tick
     result = _real_get()
-    games = [o for o in gc.get_objects() if isinstance(o, Simulation)]
-    if not games:
+    host = active_host()
+    if host is None:
         return result
     import scriptfall
-    game = games[0]
-    shell = next(o for o in gc.get_objects() if isinstance(o, ProgrammingWindow))
+    game, shell = host.session.simulation, host.view.programming_window
     path = shell.ui.editor.path
     _frame += 1
     if _frame == 1:
@@ -39,7 +36,7 @@ def events():
         _facts['rank2'] = dict(skill=_skill, cooldown=view.cooldown, next_cooldown=view.next_rank.cooldown)
         native('b', 11)  # Build through Cocoa host routing
     if _frame == 6:
-        panel = next(o for o in gc.get_objects() if isinstance(o, BuildPanel))
+        panel = host.view.builds
         assert panel.open
         panel.selected = game.skills.catalog.index(_skill)
     if _frame == 8:
@@ -49,9 +46,7 @@ def events():
                        CharacterStats(Stats(max_health=10000, attack_power=0, movement_speed=0)))]
         _before = game.player.view().position
     if _frame == 9:
-        from scriptfall.ui.presentation import Presentation
-        presentation = next(o for o in gc.get_objects() if isinstance(o, Presentation))
-        ox, oy = presentation.offset
+        ox, oy = host.view.presentation.offset
         from scriptfall.ui.display import DisplayTransform
         transform = DisplayTransform(shell.ui.size, pygame.display.get_surface().get_size())
         aim = (int((_origin[0]+32-ox)*transform.scale+transform.rect.x), int((_origin[1]-oy)*transform.scale+transform.rect.y))

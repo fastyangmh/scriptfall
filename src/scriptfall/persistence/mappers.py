@@ -81,6 +81,40 @@ class Preferences:
         object.__setattr__(self, 'control_bindings', normalize_bindings(self.control_bindings, notices=notices))
         object.__setattr__(self, 'control_notices', tuple(notices))
 
+    def changed_fields(self, previous: 'Preferences') -> set[str]:
+        return {field.name for field in fields(Preferences)
+                if getattr(self, field.name) != getattr(previous, field.name)}
+
+
+def validate_preferences(preferences: Preferences) -> None:
+    if not isinstance(preferences, Preferences):
+        raise PersistenceError('Invalid saved preferences')
+    if any(type(getattr(preferences, name)) is not bool for name in
+           ('automation', 'show_log', 'editor_visible', 'console_visible', 'screen_shake',
+            'damage_numbers', 'reduced_flashes', 'smooth_camera', 'fullscreen')):
+        raise PersistenceError('Invalid saved preferences')
+    for name in ('master_volume', 'music_volume', 'effects_volume', 'ui_volume'):
+        value = getattr(preferences, name)
+        if type(value) not in (int, float) or not 0 <= value <= 1:
+            raise PersistenceError('Invalid saved audio volume')
+    if type(preferences.ui_scale) is not int or not 1 <= preferences.ui_scale <= 3:
+        raise PersistenceError('Invalid saved UI scale')
+    if type(preferences.editor_font_size) is not int or not 10 <= preferences.editor_font_size <= 28:
+        raise PersistenceError('Invalid editor text size')
+    for name, low, high in (('programming_width', 480, 7680), ('programming_height', 320, 4320)):
+        value = getattr(preferences, name)
+        if type(value) is not int or not low <= value <= high:
+            raise PersistenceError('Invalid programming window size')
+    for name in ('programming_x', 'programming_y'):
+        value = getattr(preferences, name)
+        if value is not None and type(value) is not int:
+            raise PersistenceError('Invalid programming window position')
+    if preferences.programming_panel not in ('Editor', 'Console', 'API', 'Events'):
+        raise PersistenceError('Invalid programming panel')
+    from scriptfall.game.loot_policy import CATEGORIES
+    if any(type(getattr(preferences, name)) is not bool for name in
+           ('auto_loot', *(prefix + c for prefix in ('loot_show_', 'loot_auto_') for c in CATEGORIES))):
+        raise PersistenceError('Invalid loot preferences')
 
 
 def validate_preference_fields(selected: Iterable[str] | None) -> frozenset[str]:
@@ -312,32 +346,7 @@ def validate(state: SaveState, *, _history: _ValidatedRunHistory | None = None) 
         checked_seed(state.seed)
         if not 0 <= state.completed_runs <= state.entered_runs:
             raise PersistenceError('Invalid dungeon counters')
-        if any(type(getattr(state.preferences, name)) is not bool for name in
-               ('automation', 'show_log', 'editor_visible', 'console_visible', 'screen_shake',
-                'damage_numbers', 'reduced_flashes', 'smooth_camera', 'fullscreen')):
-            raise PersistenceError('Invalid saved preferences')
-        for name in ('master_volume', 'music_volume', 'effects_volume', 'ui_volume'):
-            value = getattr(state.preferences, name)
-            if type(value) not in (int, float) or not isfinite(value) or not 0 <= value <= 1:
-                raise PersistenceError('Invalid saved audio volume')
-        if type(state.preferences.ui_scale) is not int or not 1 <= state.preferences.ui_scale <= 3:
-            raise PersistenceError('Invalid saved UI scale')
-        if type(state.preferences.editor_font_size) is not int or not 10 <= state.preferences.editor_font_size <= 28:
-            raise PersistenceError('Invalid editor text size')
-        for name, low, high in (('programming_width', 480, 7680), ('programming_height', 320, 4320)):
-            value = getattr(state.preferences, name)
-            if type(value) is not int or not low <= value <= high:
-                raise PersistenceError('Invalid programming window size')
-        for name in ('programming_x', 'programming_y'):
-            value = getattr(state.preferences, name)
-            if value is not None and type(value) is not int:
-                raise PersistenceError('Invalid programming window position')
-        if state.preferences.programming_panel not in ('Editor', 'Console', 'API', 'Events'):
-            raise PersistenceError('Invalid programming panel')
-        from scriptfall.game.loot_policy import CATEGORIES
-        if any(type(getattr(state.preferences, name)) is not bool for name in
-               ('auto_loot', *(prefix + c for prefix in ('loot_show_', 'loot_auto_') for c in CATEGORIES))):
-            raise PersistenceError('Invalid loot preferences')
+        validate_preferences(state.preferences)
         positions = [position for position, _ in state.inventory]
         slots = [slot for slot, _ in state.equipment]
         if (len(positions) != len(set(positions)) or any(type(p) is not int or not 0 <= p < Inventory().capacity for p in positions)

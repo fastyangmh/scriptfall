@@ -2,6 +2,7 @@
 from tests.support.editor_pointer_selection import draw, event
 import pygame
 import pytest
+from tests.support.controls import launch_session
 
 from scriptfall.ui.programming_window import ProgrammingWindow
 
@@ -203,7 +204,7 @@ def test_real_embedded_host_exit_modal_cancels_drag_before_return_to_editor(tmp_
     monkeypatch.setattr(pygame.display, 'flip', capture)
     monkeypatch.setattr('sys.argv', ['scriptfall', '--training', '--editor', '--no-audio',
         '--script', str(path), '--frames', '8'])
-    app.main()
+    launch_session(tmp_path)
     by_frame = {row[0]: row[1:] for row in captured}
     assert by_frame[3][0] and by_frame[4][0]
     assert not by_frame[5][0] and not by_frame[7][0]

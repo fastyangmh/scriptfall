@@ -316,7 +316,6 @@ def test_minion_reward_arithmetic_through_authoritative_death(boundary):
     before=(g.progression.view(),g.paragon.view(),tuple(g.items.ground.values()),g.items._next_ground_id)
     g._record_damage(event)
     assert before==(g.progression.view(),g.paragon.view(),tuple(g.items.ground.values()),g.items._next_ground_id)
-    assert len(g._rewarded_monsters)==1 and len(g._processed_deaths)==1
 
 
 def test_summoner_fresh_process_continue_and_character_switch(tmp_path):

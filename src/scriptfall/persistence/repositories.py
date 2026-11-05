@@ -10,7 +10,8 @@ from scriptfall.game.items.models import RolledAffix
 from scriptfall.game.items.slots import EquipmentSlot
 from scriptfall.persistence import MissingCharacterError, PersistenceError
 from scriptfall.persistence.database import Database
-from scriptfall.persistence.mappers import validate_preference_fields, Preferences, RunRecord, SaveState, _ValidatedRunHistory, _timestamp, reconstruct_item, validate
+from scriptfall.persistence.mappers import (Preferences, RunRecord, SaveState, _ValidatedRunHistory,
+    _timestamp, reconstruct_item, validate, validate_preference_fields, validate_preferences)
 from scriptfall.persistence.models import (Character, Item, Affix, InventorySlot,
     EquipmentSlotRow, StashSlot, Waypoint, DungeonRun, Setting, MaterialBalance, LegendaryUnlock)
 
@@ -20,6 +21,15 @@ def _unique_object(pairs):
     if len(result) != len(pairs):
         raise ValueError('Duplicate saved JSON key')
     return result
+
+
+def _read_settings(session):
+    return {row.key: json.loads(row.value_json) for row in session.scalars(select(Setting))}
+
+
+def _preferences_from_settings(settings):
+    return Preferences(**{field.name: settings[field.name] for field in fields(Preferences)
+                          if field.name in settings})
 
 
 @dataclass(frozen=True)
@@ -35,6 +45,17 @@ class CharacterSummary:
     gold: int
 
 
+def _character_summaries(session, *, exclude=None):
+    query = select(Character.id, Character.name, Character.class_id, Character.level,
+                   Character.created_at, Character.last_played_at, Character.gold)
+    if exclude is not None:
+        query = query.where(Character.id != exclude)
+    summaries = (CharacterSummary(*row) for row in session.execute(query.order_by(Character.id)))
+    # ISO text can contain different offsets. Keep microseconds and use the UUID
+    # order above as the stable tie-break for equal instants.
+    return tuple(sorted(summaries, key=lambda row: _timestamp(row.last_played_at), reverse=True))
+
+
 class SaveRepository:
     def __init__(self, database: Database) -> None:
         self.database = database
@@ -44,12 +65,7 @@ class SaveRepository:
         self._validated_history = None
 
     def save_preferences(self, preferences, *, preference_fields: Iterable[str] | None = None):
-        # Validate through a detached temporary state; no character is created.
-        from scriptfall.persistence.mappers import now
-        from uuid import uuid4
-        stamp = now()
-        validate(SaveState(str(uuid4()), 'Preferences', 'warrior', stamp, stamp,
-                           0, 0, 0, (), (), preferences=preferences))
+        validate_preferences(preferences)
         selected = validate_preference_fields(preference_fields)
         try:
             with self.database.sessions.begin() as session:
@@ -62,12 +78,8 @@ class SaveRepository:
     def preferences(self):
         try:
             with self.database.sessions() as session:
-                settings = {r.key: json.loads(r.value_json) for r in session.scalars(select(Setting))}
-                result = Preferences(**{f.name: settings.get(f.name, f.default) for f in fields(Preferences)})
-            from scriptfall.persistence.mappers import now
-            stamp = now()
-            validate(SaveState('00000000-0000-4000-8000-000000000001', 'Preferences', 'warrior',
-                               stamp, stamp, 0, 0, 0, (), (), preferences=result))
+                result = _preferences_from_settings(_read_settings(session))
+            validate_preferences(result)
             return result
         except (SQLAlchemyError, ValueError, TypeError, OverflowError) as error:
             raise PersistenceError(f'Cannot load preferences: {error}') from error
@@ -80,10 +92,8 @@ class SaveRepository:
         """Read summaries without loading ownership or changing active selection."""
         try:
             with self.database.sessions() as session:
-                return tuple(CharacterSummary(c.id, c.name, c.class_id, c.level,
-                    c.created_at, c.last_played_at, c.gold) for c in session.scalars(
-                    select(Character).order_by(Character.last_played_at.desc(), Character.id)))
-        except SQLAlchemyError as error:
+                return _character_summaries(session)
+        except (SQLAlchemyError, ValueError, TypeError) as error:
             raise PersistenceError(f'Cannot list saved characters: {error}') from error
 
     def delete_character(self, character_id: str) -> None:
@@ -95,13 +105,11 @@ class SaveRepository:
                     raise MissingCharacterError(character_id)
                 active = session.get(Setting, 'active_character')
                 if active is not None and json.loads(active.value_json) == character_id:
-                    replacement = session.scalar(select(Character.id)
-                        .where(Character.id != character_id)
-                        .order_by(Character.last_played_at.desc(), Character.id).limit(1))
-                    if replacement is None:
+                    remaining = _character_summaries(session, exclude=character_id)
+                    if not remaining:
                         session.delete(active)
                     else:
-                        active.value_json = json.dumps(replacement)
+                        active.value_json = json.dumps(remaining[0].character_id)
                 # Foreign keys cascade through every owned table, including item affixes.
                 session.delete(character)
             self._known_characters.add(character_id)
@@ -127,7 +135,7 @@ class SaveRepository:
     def load(self, character_id: str | None = None) -> SaveState | None:
         try:
             with self.database.sessions.begin() as session:
-                settings = {row.key: json.loads(row.value_json) for row in session.scalars(select(Setting))}
+                settings = _read_settings(session)
                 active = character_id if character_id is not None else settings.get('active_character')
                 if active is None:
                     if session.scalar(select(Character.id).limit(1)) is not None:
@@ -140,8 +148,7 @@ class SaveRepository:
                     if character_id is None:
                         raise PersistenceError('Active character does not exist')
                     raise MissingCharacterError(active, 'Active character does not exist')
-                preferences = Preferences(**{field.name: settings.get(field.name, field.default)
-                                             for field in fields(Preferences)})
+                preferences = _preferences_from_settings(settings)
                 items = {}
                 rolls = {}
                 for affix in session.scalars(select(Affix).join(Item, Affix.item_id == Item.id)

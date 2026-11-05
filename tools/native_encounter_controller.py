@@ -1,5 +1,6 @@
 """Extend existing native editor/content acceptance with two declared room fixtures."""
 from pathlib import Path
+from scriptfall.ui.host_state import current_host
 import os
 exec(Path(os.environ['SCRIPTFALL_PROGRAMMING_CONTROLLER']).with_name('native_content_controller.py').read_text())
 _encounter_events = events
@@ -56,9 +57,8 @@ def events():
     if not _content_done or frame != 195:
         return result
     import scriptfall
-    from scriptfall.game.simulation import Simulation
-    game = next(o for o in gc.get_objects() if isinstance(o, Simulation))
-    shell = next(o for o in gc.get_objects() if isinstance(o, ProgrammingWindow))
+    host = current_host()
+    game, shell = host.session.simulation, host.view.programming_window
     if _phase_stage == 0:
         shell.main.focus()
         _phase_enemy, _phase_response = room_fixture(game, 'ashen_catacombs', 'crypt_mauler')

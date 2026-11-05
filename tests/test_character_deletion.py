@@ -100,6 +100,24 @@ def test_delete_active_selects_most_recent_remaining_character(repository):
     assert tuple(row[0] for row in repository.characters()) == (newest.character_id, oldest.character_id)
 
 
+def test_picker_and_delete_fallback_order_offset_timestamps_by_instant_then_uuid(repository):
+    rows = (
+        (1, 'Older', '2026-01-03T08:00:00.000001+08:00'),
+        (3, 'Tied B', '2026-01-03T02:00:00.000002+02:00'),
+        (2, 'Tied A', '2026-01-03T00:00:00.000002+00:00'),
+        (4, 'Active', '2026-01-04T00:00:00+00:00'),
+    )
+    for number, name, last_played in rows:
+        state = replace(character(name), character_id=f'00000000-0000-4000-8000-{number:012d}',
+                        last_played_at=last_played)
+        repository.save(state)
+
+    displayed = [entry.name for entry in repository.character_summaries()]
+    repository.delete_character(repository.load().character_id)
+    assert displayed == ['Active', 'Tied A', 'Tied B', 'Older']
+    assert repository.load().name == 'Tied A'
+
+
 def test_delete_nonactive_preserves_active_selection_and_other_cache(repository):
     removed, active = character('Newest', 3), character('Active', 1)
     repository.save(removed)

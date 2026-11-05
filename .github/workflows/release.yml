@@ -38,6 +38,8 @@ jobs:
         run: uv run --no-sync python -m tools.native_clipboard_clean_install --bundle "$CANDIDATE_BUNDLE" --output build/validation/candidate-clipboard.json
       - name: Frozen dense-room frame and callback measurements
         run: uv run --no-sync python -m tools.native_density_performance --executable "$CANDIDATE_BUNDLE/Contents/MacOS/Scriptfall" --output build/validation/candidate-density.json
+      - name: Check native render sampling with Programming closed and open
+        run: uv run --no-sync python -m tools.native_performance
       - name: Same-host source density comparison against 0.4
         run: |
           git worktree add --detach "$RUNNER_TEMP/scriptfall-v04" a5d9ba902c4458d80d1301c8ec03313f09df191c
@@ -126,3 +128,4 @@ jobs:
           name: Scriptfall-macOS-candidate
           path: |
             build/validation/candidate-*
+            build/validation/performance.json

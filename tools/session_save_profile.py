@@ -93,7 +93,7 @@ def lifecycle(cycles):
         rows.append(dict(cycle=cycle + 1, ticks=game.ticks, simulated_seconds=game.ticks / 60,
                          enemies=len(game.enemies), effects=sum(len(e.effects) for e in [game.player, *game.enemies]),
                          traps=len(game.skills.mechanics.traps), processed=len(game._processed_deaths),
-                         rewarded=len(game._rewarded_monsters), spotted=len(game._spotted), observed_items=len(game._observed_items),
+                         spotted=len(game._spotted), observed_items=len(game._observed_items),
                          events=len(game.events.views()), logs=len(game.logs), damage=len(game.damage_events),
                          allocated=allocated, allocation_peak=peak, **rss()))
     tracemalloc.stop()
@@ -131,8 +131,7 @@ def persisted_lifecycle(output, cycles):
         transition(app.simulation, cycle, app._observe)
         assert app.save() and not app.pending_save
         rows.append(dict(cycle=cycle + 1, history=len(app.runs),
-                         processed=len(app.simulation._processed_deaths),
-                         rewarded=len(app.simulation._rewarded_monsters)))
+                         processed=len(app.simulation._processed_deaths)))
     expected = app.state
     app.database.close()
     reopened = Application.open(path, log=lambda _: None)

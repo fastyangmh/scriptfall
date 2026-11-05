@@ -1,6 +1,6 @@
 """Shared intentions submitted by input and automation."""
 from dataclasses import dataclass, replace
-from collections import deque
+from collections import Counter, deque
 from contextlib import contextmanager
 from contextvars import ContextVar
 from numbers import Real
@@ -401,38 +401,40 @@ def checked_command(command: Command) -> Command:
         text(command.theme, 'Dungeon theme')
     return command
 
-_script_batch: ContextVar[list | None] = ContextVar('scriptfall_commands', default=None)
+_script_batches: ContextVar[tuple[list, ...]] = ContextVar('scriptfall_commands', default=())
 
 
 @contextmanager
 def command_batch():
     """Commit script intentions only after successful bounded execution."""
     batch = []
-    parent = _script_batch.get()
-    token = _script_batch.set(batch)
+    ancestors = _script_batches.get()
+    batches = (*ancestors, batch)
+    token = _script_batches.set(batches)
     try:
         yield
-        queues = {queue for queue, command in batch}
-        if any(len(queue.pending()) + sum(q is queue for q, c in batch) > queue.capacity for queue in queues):
-            raise OverflowError('Command queue is full')
-        if parent is not None and any(len(parent) + index >= queue.capacity
-                                     for index, (queue, command) in enumerate(batch)):
-            raise OverflowError('Script command batch is full')
-    except BaseException:
-        raise
-    else:
-        _script_batch.reset(token)
-        token = None
-        if parent is not None:
-            # Validate the whole merge first: a failed child callback must never
-            # leave a prefix of its intentions in a parent that can still succeed.
-            parent.extend(batch)
-        else:
-            for queue, command in batch:
-                queue.submit(command)
     finally:
-        if token is not None:
-            _script_batch.reset(token)
+        _script_batches.reset(token)
+    if not batch:
+        return
+
+    # A child can commit only if its destinations can hold both the already
+    # queued work and all work staged by enclosing callbacks.
+    counts = Counter(queue for queue, _ in batch)
+    for parent in ancestors:
+        for queue, _ in parent:
+            if queue in counts:
+                counts[queue] += 1
+    if any(len(queue.pending()) + count > queue.capacity for queue, count in counts.items()):
+        raise OverflowError('Command queue is full')
+    if ancestors:
+        staged_size = sum(len(parent) for parent in ancestors)
+        if any(staged_size + index >= queue.capacity for index, (queue, _) in enumerate(batch)):
+            raise OverflowError('Script command batch is full')
+        ancestors[-1].extend(batch)
+    else:
+        for queue, command in batch:
+            queue.submit(command)
 
 
 class CommandQueue:
@@ -444,8 +446,9 @@ class CommandQueue:
         if not isinstance(command, (*SAFETY_COMMAND_TYPES, *STASH_COMMAND_TYPES, *MINION_COMMAND_TYPES, MoveTo, Move, Evade, Stop, Attack, CastSkill, UseConsumable, *ECONOMY_COMMAND_TYPES, *ITEM_COMMAND_TYPES, *CRAFT_COMMAND_TYPES, *WORLD_COMMAND_TYPES, *BUILD_COMMAND_TYPES, *ATTRIBUTE_COMMAND_TYPES, *PRESET_COMMAND_TYPES, *PARAGON_COMMAND_TYPES, *TALENT_COMMAND_TYPES)):
             raise TypeError('Unknown command')
         command = checked_command(command)
-        batch = _script_batch.get()
-        if batch is not None:
+        batches = _script_batches.get()
+        if batches:
+            batch = batches[-1]
             if len(batch) >= self.capacity:
                 raise OverflowError('Script command batch is full')
             batch.append((self, command))

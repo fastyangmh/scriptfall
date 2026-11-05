@@ -1,8 +1,10 @@
 """World/inventory/equipment item transitions on the simulation thread."""
 from __future__ import annotations
+from hashlib import sha256
 from math import dist
 from random import Random
 from typing import Callable
+from uuid import UUID
 from scriptfall.game.commands import DropItem, EquipItem, ItemCommand, PickupItem, UnequipItem
 from scriptfall.game.equipment import Equipment
 from scriptfall.game.inventory import Inventory, ItemError
@@ -39,8 +41,7 @@ class ItemSystem:
     def ground_views(self) -> tuple[ItemView | GoldView | MaterialView, ...]:
         ground = tuple(self.ground.values())
         if ground != getattr(self, '_ground_items', None):
-            self._ground_views = tuple(GoldView(g.item.id, g.item.amount, g.position, g.id) if isinstance(g.item, Gold)
-                                      else item_view(g.item, g.position, g.id) for g in ground)
+            self._ground_views = tuple(item_view(g.item, g.position, g.id) for g in ground)
             self._ground_items = ground
         return self._ground_views
 
@@ -113,28 +114,19 @@ class ItemSystem:
 
     def monster_died(self, monster: Entity, table: LootTable | None = None, rolls: int = 1,
                      *, source: str | None = None) -> None:
-        if monster.id in self._looted_monsters:
-            return
-        if monster.monster_id == 'training_dummy':
+        if monster.id in self._looted_monsters or monster.monster_id == 'training_dummy':
             return
         self._looted_monsters.add(monster.id)
         self.drop_from_table(table or self.loot_table, rolls, (monster.x, monster.y),
                             monster.name if source is None else source)
-        if monster.monster_id != 'training_dummy':
-            from hashlib import sha256
-            from scriptfall.game.items.currency import Gold
-            from uuid import UUID
-            # Independent deterministic stream preserves equipment RNG and IDs.
-            seed = sha256(f'{self.gold_seed}:{monster.id}:gold'.encode()).digest()
-            rng = Random(int.from_bytes(seed, 'big'))
-            amount = rng.randint(1, 3) * monster.level * (3 if monster.is_boss else 2 if monster.elite else 1)
-            self.place(Gold(str(UUID(int=rng.getrandbits(128), version=4)), amount), (monster.x, monster.y))
-            self.drop_materials(monster)
+        # Independent deterministic stream preserves equipment RNG and IDs.
+        seed = sha256(f'{self.gold_seed}:{monster.id}:gold'.encode()).digest()
+        rng = Random(int.from_bytes(seed, 'big'))
+        amount = rng.randint(1, 3) * monster.level * (3 if monster.is_boss else 2 if monster.elite else 1)
+        self.place(Gold(str(UUID(int=rng.getrandbits(128), version=4)), amount), (monster.x, monster.y))
+        self.drop_materials(monster)
 
     def drop_materials(self, monster):
-        from hashlib import sha256
-        from uuid import UUID
-        from scriptfall.game.items.materials import MaterialDrop
         seed = sha256(f'{self.gold_seed}:{monster.id}:materials'.encode()).digest()
         rng = Random(int.from_bytes(seed, 'big'))
         scrap = 3 if monster.is_boss else 2 if monster.elite else int(rng.randrange(4) == 0)
@@ -161,14 +153,13 @@ class ItemSystem:
                     raise ItemError('item is not on the ground')
                 if dist((player.x, player.y), ground.position) > PICKUP_RANGE:
                     raise ItemError('item is out of pickup range')
-                from scriptfall.game.items.currency import Gold
                 if isinstance(ground.item, Gold):
                     self.wallet.gain(ground.item.amount)
                     del self.ground[command.item_id]
                     self.pickup_schedule.pop(command.item_id, None)
                     self.emit('gold_gained', player.id, ground.item.id, amount=ground.item.amount, source='loot')
                     return
-                from scriptfall.game.items.materials import MaterialDrop, MAX_MATERIAL
+                from scriptfall.game.items.materials import MAX_MATERIAL
                 if isinstance(ground.item, MaterialDrop):
                     material, quantity = ground.item.material_id, ground.item.quantity
                     if self.materials[material] + quantity > MAX_MATERIAL:

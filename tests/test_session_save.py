@@ -189,7 +189,7 @@ def test_roster_cleanup_and_deduplication(theme, boundary):
     game.observe()
     game._record_damage(damage)
     assert rewards == (game.progression.xp, game.progression.level, tuple(game.items.ground))
-    assert old_id in game._processed_deaths and old_id in game._rewarded_monsters
+    assert old_id in game._processed_deaths
     assert old_id in game.items._looted_monsters
     game.skills.mechanics.traps.append(Trap((enemy.x, enemy.y), SKILLS['poison_trap'], 10, 1, 30))
     enemy.effects.append(StatusEffect('poison', 30, 0, 30, 1))
@@ -204,7 +204,7 @@ def test_roster_cleanup_and_deduplication(theme, boundary):
         game.player.hp = 0
         game.recover_from_death()
         assert not game.commands.pending()
-    assert not game._processed_deaths and not game._rewarded_monsters
+    assert not game._processed_deaths
     assert not game.items._looted_monsters
     assert not game.skills.mechanics.traps and not game.ai.brains
     del enemy
@@ -214,13 +214,13 @@ def test_roster_cleanup_and_deduplication(theme, boundary):
     assert min(e.id for e in game.enemies) > old_id
     game.commands.submit(Attack(old_id))  # stale intention cannot target new run
     game.tick()
-    assert not game._processed_deaths and not game._rewarded_monsters
+    assert not game._processed_deaths
     # Explicit controlled ID reuse after the old owner has been discarded.
     enemy = game.enemies[0]
     enemy.id = old_id
     enemy.hp = 0
     game._record_damage(damage)
-    assert old_id in game._processed_deaths and old_id in game._rewarded_monsters
+    assert old_id in game._processed_deaths
     assert old_id in game.items._looted_monsters
 
 
@@ -232,7 +232,7 @@ def test_training_replacement_prunes_only_discarded_roster():
     assert game._processed_deaths
     game.world.town()
     game.start_training()
-    assert not game._processed_deaths and not game._rewarded_monsters
+    assert not game._processed_deaths
     assert not game.items._looted_monsters
 
 
@@ -361,7 +361,7 @@ def test_transition_save_failure_and_fresh_runtime(tmp_path, boundary):
     event.remove(app.database.engine, 'commit', fail)
     assert app.save()
     app.restart()
-    assert not app.simulation._processed_deaths and not app.simulation._rewarded_monsters
+    assert not app.simulation._processed_deaths
     # New callback/runtime binding after reconstruction observes the new town.
     scriptfall.bind(app.simulation)
     runtime = ScriptRuntime(Path('scripts/player.py'), app.simulation.logs.append)
@@ -373,7 +373,7 @@ from scriptfall.application import Application
 import sys
 a=Application.open(Path(sys.argv[1]), log=lambda _: None)
 assert a.simulation.world.kind == 'town'
-assert not a.simulation._processed_deaths and not a.simulation._rewarded_monsters
+assert not a.simulation._processed_deaths
 r=a.state.runs[0]
 assert r.failed == (sys.argv[2] == 'death')
 assert r.returned_to_town == (sys.argv[2] == 'success')

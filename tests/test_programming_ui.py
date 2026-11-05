@@ -8,6 +8,7 @@ from scriptfall.scripting.runtime import ScriptRuntime, ScriptState
 from scriptfall.scripting.templates import STARTER
 from scriptfall.ui.editor import CodeEditor, EditorConflict
 from scriptfall.ui.programming import ProgrammingUI
+from tests.support.controls import launch_session
 
 
 def key(value, mod=0):
@@ -218,7 +219,7 @@ def test_real_host_routes_editor_save_run_and_resizes(monkeypatch, tmp_path):
     sizes = []
     monkeypatch.setattr(pygame.display, 'flip', lambda: sizes.append(pygame.display.get_surface().get_size()))
     monkeypatch.setattr('sys.argv', ['scriptfall', '--training', '--script', str(path), '--frames', '3'])
-    app.main()
+    launch_session(tmp_path)
     assert '[Python] in-game' in game.logs
     assert 'in-game' in path.read_text()
     assert sizes == [(1280, 720)] * 3
@@ -238,18 +239,17 @@ def test_real_host_simulation_pause_step_is_exactly_one_tick(monkeypatch, tmp_pa
             return 100
     monkeypatch.setattr(pygame.time, 'Clock', Clock)
     monkeypatch.setattr('sys.argv', ['scriptfall', '--training', '--script', str(tmp_path / 'player.py'), '--frames', '3'])
-    app.main()
+    launch_session(tmp_path)
     assert game.ticks == 1
 
 
 def test_real_host_launch_panel_preferences_round_trip(monkeypatch, tmp_path):
-    from scriptfall.ui import app
     monkeypatch.setenv('SDL_VIDEODRIVER', 'dummy')
     database = tmp_path / 'saved.sqlite3'
     path = tmp_path / 'player.py'
     monkeypatch.setattr('sys.argv', ['scriptfall', '--database', str(database), '--script', str(path),
                                    '--editor', '--console', '--frames', '1'])
-    app.main()
+    launch_session(tmp_path)
     restored = Application.open(database)
     assert restored.preferences.editor_visible and restored.preferences.console_visible
     restored.close()
@@ -353,7 +353,7 @@ def test_text_input_lifecycle_and_shortcut_routing(tmp_path, display, monkeypatc
     initial = game.snapshot().player.position
     monkeypatch.setattr(pygame.display, 'flip', lambda: positions.append(game.snapshot().player.position))
     monkeypatch.setattr('sys.argv', ['scriptfall', '--training', '--script', str(path), '--frames', '4', '--no-audio'])
-    app.main()
+    launch_session(tmp_path)
     assert positions[:2] == [initial, initial]
     assert positions[2] == initial  # stale global arrow never resumes movement
     assert positions[3][1] < initial[1]
