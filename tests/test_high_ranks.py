@@ -206,7 +206,23 @@ def test_historical_rank_one_to_five_definition_receipt():
     # Recorded from clean HEAD 709d8c7 before F2; no regenerated expected values.
     import hashlib,json
     from dataclasses import asdict
-    records={s:[{k:v for k,v in asdict(d.at_rank(r)).items() if k not in ('summon_type','summon_power','guard_duration','zone_duration','spacing_threshold')} for r in range(1,6)] for s,d in SKILLS.items() if s not in {id for pair in F19_SKILLS.values() for id in pair} and s not in CLASSES['summoner'].active_skills+CLASSES['summoner'].passives+CLASSES['knight'].active_skills+CLASSES['knight'].passives+CLASSES['barbarian'].active_skills+CLASSES['barbarian'].passives+CLASSES['assassin'].active_skills+CLASSES['assassin'].passives}
+    later_fields = {'summon_type', 'summon_power', 'guard_duration', 'zone_duration', 'spacing_threshold'}
+    later_skills = {skill_id for pair in F19_SKILLS.values() for skill_id in pair}
+    for class_id in ('summoner', 'knight', 'barbarian', 'assassin'):
+        later_skills.update(CLASSES[class_id].active_skills)
+        later_skills.update(CLASSES[class_id].passives)
+
+    records = {}
+    for skill_id, definition in SKILLS.items():
+        if skill_id in later_skills:
+            continue
+        records[skill_id] = []
+        for rank in range(1, 6):
+            record = asdict(definition.at_rank(rank))
+            # An unlinked historical skill must never gain a fork from the board.
+            assert record.pop('extra_projectiles') == 0
+            records[skill_id].append({key: value for key, value in record.items() if key not in later_fields})
+
     # GP-07/08 and the retaliation visibility review authorize these prose corrections. Assert
     # their exact new contract, then retain the original historical checksum
     # for every other field and skill; do not regenerate the expected hash.
