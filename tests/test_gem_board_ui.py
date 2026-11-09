@@ -116,6 +116,29 @@ def test_keyboard_binding_clear_and_rebind_preserve_placed_gem_and_toggle_auto()
     assert not e.ui.mastery and e.builds.open
 
 
+def test_binding_button_uses_board_shortcut_after_combat_key_is_remapped():
+    from scriptfall.ui.bindings import KEYMAP
+
+    previous = tuple(KEYMAP.bindings.items())
+    try:
+        KEYMAP.configure((('skill_slot_1', ('x',)),))
+        editor = Editor()
+        editor.select('fireball')
+        state = editor.game.snapshot()
+        button = next(c for c in editor.ui.controls(state) if c.action == 'bind_0')
+        assert button.label == '1  Clear'
+        assert 'Manual quick key: X' in editor.ui._details(state, None)
+
+        editor.key(pygame.K_x)
+        assert editor.game.skills.board.bindings[0] == 'fireball'
+        editor.key(pygame.K_1)
+        assert editor.game.skills.board.bindings[0] is None
+        editor.press('bind_0')
+        assert editor.game.skills.board.bindings[0] == 'fireball'
+    finally:
+        KEYMAP.configure(previous)
+
+
 def test_reforge_confirmation_cannot_be_accepted_by_page_switch_or_initial_enter():
     e = Editor()
     board = e.game.skills.board

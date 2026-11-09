@@ -16,6 +16,7 @@ Source-controlled tools contain procedures and fixtures, not validation receipts
 
 | Entry | Purpose and retained dependency |
 | --- | --- |
+| `local_acceptance --output NEW_DIR` | Serial local lint, documentation, full suite, example execution and packaging-input checks. Saves each step's log and source/environment identity, stops on failure and rejects changed sources. Output stays under `build/validation/`; native macOS and human acceptance remain pending. See the [local acceptance guide](../docs/validation/LOCAL_ACCEPTANCE.zh-TW.md). |
 | `run_tests` | CI and local full-suite runner; verifies every collected case ran exactly once with no skips. Defaults to one worker and a unique `build/validation/tests-<UTC>-<nonce>/` directory; explicit `--output` must not exist. Invocation/summary retain initial source identity and environment, including on failure/interruption. Completed worker results also record final source identity and changed paths; differing source bytes reject acceptance. `--workers N` is an explicitly parallel diagnostic; `--timings previous.xml` balances shards without filtering cases. |
 | `check_docs` | Check Markdown links/anchors, both generated API/Controls copies, Python snippet/example syntax and direct canonical API members/call signatures, current schema/example counts, required notices and validation-output locations. Both CI workflows run this command; it never executes snippets. Aliases and argument values are not inferred; dynamic `*args`/`**kwargs` defer signature checks. |
 | `controls_docs` | Generate both Controls copies from the keymap and interaction contract; `--check` detects drift. |
@@ -38,6 +39,7 @@ edits before running the acceptance suite, then rerun if the content changed.
 | --- | --- |
 | `campaigns` | Deterministic normal/Trial campaigns using maintained public strategies; also exercised by stabilization tests. |
 | `natural_progression --output DIR` | Fresh level-1 characters, natural rewards/services, checkpoints through level 40, event-ledger reconciliation and save/reload. `--classes warrior --arms general --workers 1 --max-ticks N` bounds a diagnostic; `--require-endgame` requires all selected runs to reach the endgame without bounded stops. `--journey` continues through every Trial to the journal ending and requires its progress to survive save/reload; it does not inject levels, equipment or clears. |
+| `natural_progression --arms gems --retain-saves --output NEW_DIR` | Earned gem-focused builds using public placement and skill APIs, per-skill cast telemetry and exact board/bindings/preset save checks. Retained character copies include provenance and a standalone player script for later manual acceptance. `gem_campaigns` supplies this policy; it is not a second campaign runner. |
 | `progression_scenarios` | Initialized level-40 campaigns and high-level economy services; does not establish natural progression. |
 | `encounter_scenarios --output FILE` | Controlled monster/theme encounters; `--set` includes equipped-Set scenarios. |
 | `boss_measurements --output FILE` | Bounded public-runtime Boss duels with scalar combat telemetry; `--complete` expands the encounter matrix. |
@@ -66,6 +68,8 @@ all nine classes.
 
 | Entry | Purpose / retained users |
 | --- | --- |
+| `gem_invariants --output NEW_FILE` | Deterministic catalog-wide shape, rotation, edge, support-tag, Prism, effect and forging-conservation checks. Reports coverage counts and unchanged source identity; does not enumerate every possible multi-gem board. |
+| `gem_balance --output NEW_FILE` | Catalog coefficients, shape/support space costs and controlled real casts for all nine expansion skills. Reports fixture assumptions separately from sustained DPS, natural progression and human balance judgments. See [measurement interpretation](../docs/validation/GEM_BALANCE.zh-TW.md). |
 | `build_audit` | Deterministic declared builds plus every class's skill ranks. |
 | `build_measurements --output FILE` | Skill-build comparisons imported by skill-build tests. |
 | `balance_report` | Shared benchmark states and factual combat/campaign measurements; used by tests and economy/save tools. |

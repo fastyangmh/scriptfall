@@ -5,9 +5,12 @@ No original user data is opened. Output directories must not already exist.
 """
 import argparse
 from collections import Counter, defaultdict
+from contextlib import closing
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import asdict
 import json
+import shutil
+import sqlite3
 from hashlib import sha256
 import sys
 from math import dist
@@ -235,7 +238,7 @@ def snapshot(g,metrics,tick):
         runs=g.world.completed_runs,entered=g.world.run,tier=g.world.layout.tier if g.world.layout else None,
         metrics=dict(metrics),gold=g.economy.wallet.gold,materials=dict(g.crafting.balances),
         potions=player.potion_count(),equipment=eq,skill_points=dict(earned=2*g.progression.level,
-        spent=g.skills.investment_cost(g.skills.ranks),unspent=g.skills.skill_points),ranks=dict(g.skills.ranks),slots=list(g.skills.slots),
+        spent=g.skills.investment_cost(g.skills.ranks),unspent=g.skills.skill_points),ranks=dict(g.skills.ranks),slots=list(g.skills.slots),gem_board=g.skills.board.to_dict(),
         attributes=list(g.attributes.allocations),attribute_unspent=player.attribute_points,
         talents=list(g.talents.allocations),talent_unspent=player.talent_points,
         stats=asdict(player.stats),resource=player.resource,paragon=asdict(g.paragon.view()),
@@ -246,6 +249,7 @@ def snapshot(g,metrics,tick):
 def campaign(task):
     cls,arm,seed,enhance,max_ticks,*options=task
     journey = bool(options and options[0])
+    retained = Path(options[1]) if len(options) > 1 else None
     started=perf_counter();metrics=Counter();checkpoints=[];town_checkpoints=[];runs=[];drops=[];rejections=[];actions=defaultdict(Counter)
     with TemporaryDirectory(prefix='scriptfall-natural-progression-') as directory:
         app=Application.open(Path(directory)/'fresh.db',new=True,class_id=cls,seed=seed,
@@ -253,7 +257,11 @@ def campaign(task):
         g = app.simulation
         g.script_controls_combat = True
         scriptfall.bind(g)
-        policy = Policy(cls, arm, enhance, journey)
+        if arm == 'gems':
+            from tools.gem_campaigns import GemPolicy
+            policy = GemPolicy(cls, arm, enhance, journey)
+        else:
+            policy = Policy(cls, arm, enhance, journey)
         assert player.level==1 and not world.completed_runs and not player.auto_loot_enabled
         from tools import natural_progression as host
         host.ACTIVE_GAME=g;host.ACTIVE_POLICY=policy
@@ -261,56 +269,62 @@ def campaign(task):
         source.write_text('from tools.natural_progression import ACTIVE_POLICY, ACTIVE_GAME\ndef update():\n    ACTIVE_POLICY.update(ACTIVE_GAME)\n')
         runtime=ScriptRuntime(source,g.logs.append)
         initial=snapshot(g,metrics,0);initial['checkpoint']=1;checkpoints.append(initial);seen={1};last=0;run_start=None;error=None;last_progress=0;stop_reason=None
-        for tick in range(max_ticks):
-            if tick%6==0:
-                runtime.update()
-                if runtime.last_error:error=runtime.last_error;break
+        try:
+            for tick in range(max_ticks):
+                if tick%6==0:
+                    runtime.update()
+                    if runtime.last_error:error=runtime.last_error;break
 
-            # Actual lifecycle observes run boundaries and autosaves legal ownership changes.
-            app.tick()
-            if tick and tick%30000==0:
-                print('progress',cls,arm,tick,player.level,g.world.run,world.completed_runs,list(g.logs)[-3:],flush=True)
-            for e in g.events.views():
-                if e.id<=last:continue
-                last=e.id
-                if e.type in ('xp_gained','dungeon_completed','item_picked_up','gold_gained','materials_gained'):last_progress=tick
-                if 'rejected' in e.type:rejections.append(dict(tick=tick,type=e.type,data=dict(e.data),logs=list(g.logs)[-5:]))
-                if e.type in ('skill_cast','combo_point_gained','combo_finisher','flow_changed','counter_triggered','mark_applied','mark_consumed','minion_summoned','minion_order'):
-                    metrics[e.type]+=1
-                if e.type=='enemy_damaged':metrics['damage_dealt']+=e.data['amount']
-                if e.type=='player_damaged':metrics['damage_received']+=e.data['amount']
-                if e.type in ('player_died','consumable_used','item_equipped','item_bought','item_sold','item_salvaged','item_enhanced') or 'rejected' in e.type:metrics[e.type]+=1
-                if e.type=='item_batch_completed':
-                    receipt=e.data['receipt'];metrics['bulk_'+receipt.action]+=len(receipt.ids)
-                    metrics['gold_gained:bulk_sale']+=receipt.gold
-                    for k,v in receipt.materials:metrics['materials_gained:salvage:'+k]+=v
-                if e.type in ('xp_gained','paragon_xp_gained'):metrics[e.type]+=e.data['amount']
-                if e.type in ('gold_gained','gold_spent'):metrics[e.type+':'+e.data['source']]+=e.data['amount']
-                if e.type in ('materials_gained','item_enhanced'):
-                    for k,v in e.data.get('materials',{}).items():metrics[e.type+':'+k]+=v
-                item=e.data.get('item')
-                if item and hasattr(item,'base_id'):
-                    actions[e.type][item.base_id]+=1
-                    if e.type=='item_dropped':drops.append(dict(run=g.world.run,tick=tick,level=g.progression.level,
-                        base=item.base_id,id=item.id,rarity=item.rarity.value,power=item.legendary_power.id if item.legendary_power else None,set=item.set_id,piece=item.set_piece_id,item_level=item.item_level))
-                if e.type=='dungeon_entered':
-                    town_checkpoints.append(snapshot(g,metrics,tick+1))
-                    run_start=(tick,dict(metrics),g.progression.level,g.world.layout.seed,g.world.layout.tier,g.world.layout.challenge,list(g.world.mutator_ids))
-                if e.type in ('dungeon_completed','run_failed') and run_start:
-                    t,m,l,s,ti,ch,mu=run_start
-                    runs.append(dict(run=g.world.run,seed=s,tier=ti,challenge=ch,mutators=mu,outcome=e.type,
-                        seconds=(tick-t)/60,start_level=l,end_level=g.progression.level,
-                        metrics={k:v-m.get(k,0) for k,v in metrics.items()}));run_start=None
-            for checkpoint in CHECKPOINTS:
-                if g.progression.level>=checkpoint and checkpoint not in seen:
-                    capture=snapshot(g,metrics,tick+1);capture['checkpoint']=checkpoint
-                    checkpoints.append(capture);seen.add(checkpoint)
-            if world.in_town() and (world.journey.completed if journey else player.level==40 and policy.postcap>=4):break
-            if tick-last_progress>=18000:stop_reason='300 simulation seconds without reward/completion progress';break
-            if g.world.run>=150 or metrics['player_died']>=12:
-                stop_reason='entry/death budget exhausted';break
-        else:
-            stop_reason='tick budget exhausted'
+                # Actual lifecycle observes run boundaries and autosaves legal ownership changes.
+                app.tick()
+                if tick and tick%30000==0:
+                    print('progress',cls,arm,tick,player.level,g.world.run,world.completed_runs,list(g.logs)[-3:],flush=True)
+                for e in g.events.views():
+                    if e.id<=last:continue
+                    last=e.id
+                    if e.type in ('xp_gained','dungeon_completed','item_picked_up','gold_gained','materials_gained'):last_progress=tick
+                    if 'rejected' in e.type:rejections.append(dict(tick=tick,type=e.type,data=dict(e.data),logs=list(g.logs)[-5:]))
+                    if e.type in ('skill_cast','combo_point_gained','combo_finisher','flow_changed','counter_triggered','mark_applied','mark_consumed','minion_summoned','minion_order','trap_triggered','poison_applied','burn_applied'):
+                        metrics[e.type]+=1
+                    if e.type == 'skill_cast':
+                        metrics['cast:' + e.data['skill_id']] += 1
+                        metrics['cast_hits:' + e.data['skill_id']] += len(e.data['hits'])
+                    if e.type=='enemy_damaged':metrics['damage_dealt']+=e.data['amount']
+                    if e.type=='player_damaged':metrics['damage_received']+=e.data['amount']
+                    if e.type in ('player_died','consumable_used','item_equipped','item_bought','item_sold','item_salvaged','item_enhanced') or 'rejected' in e.type:metrics[e.type]+=1
+                    if e.type=='item_batch_completed':
+                        receipt=e.data['receipt'];metrics['bulk_'+receipt.action]+=len(receipt.ids)
+                        metrics['gold_gained:bulk_sale']+=receipt.gold
+                        for k,v in receipt.materials:metrics['materials_gained:salvage:'+k]+=v
+                    if e.type in ('xp_gained','paragon_xp_gained'):metrics[e.type]+=e.data['amount']
+                    if e.type in ('gold_gained','gold_spent'):metrics[e.type+':'+e.data['source']]+=e.data['amount']
+                    if e.type in ('materials_gained','item_enhanced'):
+                        for k,v in e.data.get('materials',{}).items():metrics[e.type+':'+k]+=v
+                    item=e.data.get('item')
+                    if item and hasattr(item,'base_id'):
+                        actions[e.type][item.base_id]+=1
+                        if e.type=='item_dropped':drops.append(dict(run=g.world.run,tick=tick,level=g.progression.level,
+                            base=item.base_id,id=item.id,rarity=item.rarity.value,power=item.legendary_power.id if item.legendary_power else None,set=item.set_id,piece=item.set_piece_id,item_level=item.item_level))
+                    if e.type=='dungeon_entered':
+                        town_checkpoints.append(snapshot(g,metrics,tick+1))
+                        run_start=(tick,dict(metrics),g.progression.level,g.world.layout.seed,g.world.layout.tier,g.world.layout.challenge,list(g.world.mutator_ids))
+                    if e.type in ('dungeon_completed','run_failed') and run_start:
+                        t,m,l,s,ti,ch,mu=run_start
+                        runs.append(dict(run=g.world.run,seed=s,tier=ti,challenge=ch,mutators=mu,outcome=e.type,
+                            seconds=(tick-t)/60,start_level=l,end_level=g.progression.level,
+                            metrics={k:v-m.get(k,0) for k,v in metrics.items()}));run_start=None
+                for checkpoint in CHECKPOINTS:
+                    if g.progression.level>=checkpoint and checkpoint not in seen:
+                        capture=snapshot(g,metrics,tick+1);capture['checkpoint']=checkpoint
+                        checkpoints.append(capture);seen.add(checkpoint)
+                if world.in_town() and (world.journey.completed if journey else player.level==40 and policy.postcap>=4):break
+                if tick-last_progress>=18000:stop_reason='300 simulation seconds without reward/completion progress';break
+                if g.world.run>=150 or metrics['player_died']>=12:
+                    stop_reason='entry/death budget exhausted';break
+            else:
+                stop_reason='tick budget exhausted'
+        finally:
+            runtime.stop()
         final=snapshot(g,metrics,tick+1)
         final['position']=player.position
         final['policy_context']=dict(last_enemy=policy.last_enemy,phase=policy.phase,completed_tiers=sorted(policy.completed_tiers))
@@ -327,13 +341,36 @@ def campaign(task):
             previews.append(dict(name=preset.name,valid=view.valid,reason=view.reason,equipment_captured=view.equipment_captured))
         from tools.failure_context import failure_context
         diagnostic = failure_context(g, runtime) if error else None
-        app.save();state=app.state;app.close()
+        state=app.capture()
+        save_succeeded=app.save()
+        close_succeeded=app.close()
         reopened=Application.open(Path(directory)/'fresh.db',log=lambda _:None)
         persisted=reopened.state
         journey_roundtrip = reopened.simulation.snapshot().journey == g.snapshot().journey
-        roundtrip=all(getattr(state,k)==getattr(persisted,k) for k in ('level','experience','gold','materials','skill_ranks','attribute_allocations','talent_allocations','equipment','inventory','stash','paragon_level','paragon_xp'))
+        roundtrip=save_succeeded and close_succeeded and all(getattr(state,k)==getattr(persisted,k) for k in ('level','experience','gold','materials','skill_ranks','attribute_allocations','talent_allocations','equipment','inventory','stash','paragon_level','paragon_xp','gem_board','skill_slots','build_presets'))
         reopened.close()
-        return dict(class_id=cls,policy=arm,enhancement=enhance,seed=seed,max_ticks=max_ticks,
+        gem_coverage = None
+        if arm == 'gems':
+            from scriptfall.game.skills import EXPANSION_ACTIVES
+            skill_id = EXPANSION_ACTIVES[cls]
+            gem_coverage = dict(skill_id=skill_id, casts=metrics['cast:' + skill_id],
+                direct_hits=metrics['cast_hits:' + skill_id],
+                linked_supports=list(state.gem_board.links(skill_id)),
+                socketed=skill_id in state.gem_board.placed_skills)
+        save_export = None
+        if retained is not None:
+            retained.mkdir(parents=True, exist_ok=False)
+            target = retained / 'scriptfall.db'
+            with closing(sqlite3.connect(Path(directory) / 'fresh.db')) as original:
+                with closing(sqlite3.connect(target)) as copy:
+                    original.backup(copy)
+            shutil.copyfile(Path('scripts/examples/08_full_bot.py'), retained / 'player.py')
+            save_export = dict(path=str(target), sha256=sha256(target.read_bytes()).hexdigest(),
+                character_id=state.character_id, class_id=cls, seed=seed,
+                level=state.level, policy=arm, roundtrip=roundtrip,
+                canonical_script='scripts/examples/08_full_bot.py')
+            (retained / 'origin.json').write_text(json.dumps(save_export, indent=2) + '\n')
+        return dict(gem_coverage=gem_coverage, save_succeeded=save_succeeded, close_succeeded=close_succeeded, save_export=save_export,class_id=cls,policy=arm,enhancement=enhance,seed=seed,max_ticks=max_ticks,
             goal='journey' if journey else 'progression', journey_roundtrip=journey_roundtrip,
             wall_seconds=perf_counter()-started,error=error,failure_context=diagnostic,stop_reason=stop_reason,runtime_executions=runtime.executions,roundtrip=roundtrip,
             checkpoints=checkpoints,town_checkpoints=town_checkpoints,final=final,runs=runs,drops=drops,
@@ -363,18 +400,25 @@ def validate_receipt(result):
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output',type=Path,required=True)
     p.add_argument('--workers',type=int,default=3);p.add_argument('--max-ticks',type=int,default=600000)
-    p.add_argument('--classes',nargs='+',default=list(CLASSES));p.add_argument('--arms',nargs='+',default=['general','mechanic'])
+    p.add_argument('--classes',nargs='+',choices=tuple(CLASSES),default=list(CLASSES));p.add_argument('--arms',nargs='+',choices=('general','mechanic','gems'),default=['general','mechanic'])
     p.add_argument('--require-endgame',action='store_true');p.add_argument('--seed',type=int);p.add_argument('--enhance',action='store_true')
+    p.add_argument('--retain-saves',action='store_true',help='Keep earned SQLite characters and a canonical script under output/saves')
     p.add_argument('--journey',action='store_true',help='Require the complete earned journey, including Trials 1–15')
     a=p.parse_args()
+    if a.workers < 1 or a.max_ticks < 1:
+        p.error('--workers and --max-ticks must be positive')
     started=perf_counter()
     a.output.mkdir(parents=True,exist_ok=False)
-    tasks=[(c,arm,SEEDS[c] if a.seed is None else a.seed,a.enhance,a.max_ticks,a.journey) for c in a.classes for arm in a.arms]
+    tasks=[(c,arm,SEEDS[c] if a.seed is None else a.seed,a.enhance,a.max_ticks,a.journey)
+        + ((str(a.output / 'saves' / f'{c}-{arm}'),) if a.retain_saves else ())
+        for c in a.classes for arm in a.arms]
     results=[]
     production=sha256()
     for path in sorted(Path('src/scriptfall').rglob('*.py')):
         production.update(str(path).encode());production.update(path.read_bytes())
-    manifest=dict(command=sys.argv,tool_sha256=sha256(Path(__file__).read_bytes()).hexdigest(),production_sha256=production.hexdigest(),seeds=SEEDS,additional_seeds=ADDITIONAL_SEEDS)
+    from tools.source_identity import source_identity, environment_identity
+    initial_source = source_identity(Path.cwd())
+    manifest=dict(source_identity=initial_source, environment=environment_identity(Path.cwd()), command=sys.argv,tool_sha256=sha256(Path(__file__).read_bytes()).hexdigest(),production_sha256=production.hexdigest(),seeds=SEEDS,additional_seeds=ADDITIONAL_SEEDS)
     (a.output/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
     with ProcessPoolExecutor(max_workers=a.workers) as pool:
         for result in pool.map(campaign,tasks):
@@ -384,12 +428,15 @@ def main():
             validate_receipt(result)
             print(result['class_id'],result['policy'],result['final']['level'],len(result['runs']),result['error'],round(result['wall_seconds'],2),flush=True)
 
-    summary=dict(wall_seconds=perf_counter()-started,worker_seconds=sum(r['wall_seconds'] for r in results),campaigns=len(results),errors=sum(bool(r['error']) for r in results),level40=sum(r['final']['level']==40 for r in results),roundtrips=sum(r['roundtrip'] for r in results),
+    final_source = source_identity(Path.cwd())
+    summary=dict(source_unchanged=initial_source == final_source, source_identity=final_source, wall_seconds=perf_counter()-started,worker_seconds=sum(r['wall_seconds'] for r in results),campaigns=len(results),errors=sum(bool(r['error']) for r in results),level40=sum(r['final']['level']==40 for r in results),roundtrips=sum(r['roundtrip'] for r in results),
         journeys_complete=sum(r['final']['journey_complete'] for r in results),
+        expansion_skills_cast=sum(bool(r.get('gem_coverage', {}).get('casts')) for r in results if r.get('gem_coverage')),
         journey_roundtrips=sum(r['journey_roundtrip'] for r in results))
     (a.output/'summary.json').write_text(json.dumps(summary,indent=2)+'\n')
-    print(summary,flush=True)
-    if (any(r['error'] or not r['roundtrip'] for r in results)
+    print({key: value for key, value in summary.items() if key != 'source_identity'},flush=True)
+    if (initial_source != final_source or any(r['error'] or not r['roundtrip'] for r in results)
+            or ((a.journey or a.require_endgame) and any(r.get('gem_coverage') is not None and not r['gem_coverage']['casts'] for r in results))
             or (a.journey and any(not r['final']['journey_complete'] or not r['journey_roundtrip'] or r['stop_reason'] for r in results))
             or (a.require_endgame and any(r['final']['level']!=40 or r['stop_reason'] for r in results))):
         raise SystemExit('See retained campaign failures')
