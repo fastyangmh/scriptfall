@@ -190,7 +190,7 @@ class Policy:
                         player.cast('summon_guard');return
                     if player.minions():player.focus_minions(enemy)
                 for s in reversed(player.equipped_skills()):
-                    d=s.definition
+                    d=s.effective_definition or s.definition
                     if not player.skill_ready(s.id):continue
                     if s.id.startswith('summon_'):
                         count=sum(m.source_skill==s.id for m in player.minions())
@@ -198,11 +198,12 @@ class Policy:
                     if s.id in ('finisher','venom_throw') and player.combo_points<3:continue
                     if s.id in ('flurry','spirit_burst') and player.flow<3:continue
                     if s.id=='patient_mark' and player.mark is not None:continue
+                    if s.id=='prepared_dart' and (player.mark is None or player.mark.target_id != enemy.id):continue
                     if s.id=='counter' and not player.flow:continue
                     if s.id in ('measured_step','reposition'):continue
                     if d.targeting in ('around_player','self') and dist(player.position,enemy.position)>max(d.area_of_effect,40):continue
                     if s.id in ('charge','pressing_advance') and not all(world.is_walkable(player.position[0]+(enemy.position[0]-player.position[0])*j/8,player.position[1]+(enemy.position[1]-player.position[1])*j/8) for j in range(1,9)):continue
-                    if dist(player.position,enemy.position)>d.range and d.targeting in ('single','direction'):continue
+                    if dist(player.position,enemy.position)>d.range and d.targeting in ('single','direction','position','ground'):continue
                     if d.targeting in ('single','direction'):player.cast(s.id,target=enemy)
                     elif d.targeting in ('position','ground'):player.cast(s.id,position=enemy.position)
                     else:player.cast(s.id)
