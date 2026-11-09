@@ -123,7 +123,9 @@ class GemBoardPanel:
                    ('auto', 'Auto: ' + ('on' if board.auto_cast else 'off')), ('mastery', 'Mastery details')]
         controls = [Control(action, name, pygame.Rect(16 + i * 156, 584, 150, 41))
                     for i, (action, name) in enumerate(actions)]
-        controls.extend(Control('bind_' + str(i), KEYMAP.label(f'skill_slot_{i+1}') +
+        # Assignment keys belong to this panel; the inspector shows the
+        # independently remappable key used to cast the assigned skill.
+        controls.extend(Control('bind_' + str(i), KEYMAP.label(f'bind_{i+1}', 'gems') +
                                 ('  Clear' if board.bindings[i] == self.selected else '  Bind'),
                                 pygame.Rect(854 + i * 98, 526, 90, 30))
                         for i in range(4))
